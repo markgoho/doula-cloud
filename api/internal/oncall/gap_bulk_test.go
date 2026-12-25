@@ -1,9 +1,12 @@
 package oncall_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -85,7 +88,7 @@ func TestBulkGap_ADoulaRecordsOnEveryBirthShesOnCall(t *testing.T) {
 	if opts := got.Births[1].CoverOptions; opts == nil || len(opts) != 0 {
 		t.Errorf("Camille's cover options = %+v, want an empty list", opts)
 	}
-	if got.Births[0].ExistingGap != nil || !got.Births[0].StartsAt.Equal(gapStart) || !got.Births[0].EndsAt.Equal(gapEnd) {
+	if len(got.Births[0].ExistingGaps) != 0 || !isOneTime(got.Births[0].Times, gapStart, gapEnd) {
 		t.Errorf("Ada = %+v, want the whole time and no gap yet", got.Births[0])
 	}
 
@@ -190,15 +193,15 @@ func TestBulkGap_IsCutToHerOwnDays(t *testing.T) {
 	e.narrow(backup.ID, oncall.Stretch{From: &from})
 
 	mine := e.preview(e.SignedIn, e.Doula.ID)
-	if len(mine.Births) != 1 || !mine.Births[0].StartsAt.Equal(gapStart) {
+	if len(mine.Births) != 1 || !mine.Births[0].Times[0].StartsAt.Equal(gapStart) {
 		t.Fatalf("her preview = %+v, want the birth from the start of the time", mine.Births)
 	}
 	endOfHerDays := time.Date(2026, 10, 18, 4, 0, 0, 0, time.UTC)
-	if !mine.Births[0].EndsAt.Equal(endOfHerDays) {
-		t.Fatalf("her time ends %s, want her last day's end %s", mine.Births[0].EndsAt, endOfHerDays)
+	if !mine.Births[0].Times[0].EndsAt.Equal(endOfHerDays) {
+		t.Fatalf("her time ends %s, want her last day's end %s", mine.Births[0].Times[0].EndsAt, endOfHerDays)
 	}
 	theirs := e.preview(e.SignedIn, backup.ID)
-	if len(theirs.Births) != 1 || !theirs.Births[0].StartsAt.Equal(endOfHerDays) || !theirs.Births[0].EndsAt.Equal(gapEnd) {
+	if len(theirs.Births) != 1 || !isOneTime(theirs.Births[0].Times, endOfHerDays, gapEnd) {
 		t.Fatalf("the backup's preview = %+v, want her days only", theirs.Births)
 	}
 
@@ -241,10 +244,10 @@ func TestBulkGap_ABirthWithAGapOfHersAlreadyOverItIsLeftAsItIs(t *testing.T) {
 	for _, b := range got.Births {
 		byName[b.ClientName] = b
 	}
-	if g := byName[adaWhitfield].ExistingGap; g == nil || g.ID != existing.ID {
-		t.Fatalf("Ada's existing gap = %+v, want the recorded one", g)
+	if g := byName[adaWhitfield].ExistingGaps; len(g) != 1 || g[0].ID != existing.ID || len(byName[adaWhitfield].Times) != 0 {
+		t.Fatalf("Ada = %+v, want the recorded gap and no time left", byName[adaWhitfield])
 	}
-	if byName[camilleBoyd].ExistingGap != nil {
+	if len(byName[camilleBoyd].ExistingGaps) != 0 {
 		t.Fatalf("Camille has an existing gap, want none")
 	}
 
@@ -334,7 +337,6 @@ func TestBulkGap_RefusesWhatItShould(t *testing.T) {
 		{"no start", oncall.BulkGapRequest{StaffID: e.Doula.ID, EndsAt: &gapEnd, Births: hit}, fieldStartsAt, oncall.MsgStartsAtRequired},
 		{"no end", oncall.BulkGapRequest{StaffID: e.Doula.ID, StartsAt: &gapStart, Births: hit}, fieldEndsAt, oncall.MsgEndsAtRequired},
 		{"it runs backward", oncall.BulkGapRequest{StaffID: e.Doula.ID, StartsAt: &gapStart, EndsAt: &early, Births: hit}, fieldEndsAt, oncall.MsgEndsBeforeStarts},
-		{"no birth is chosen", bulkBody(e.Doula.ID), "births", oncall.MsgNoBirthsChosen},
 		{"a cover is not on that birth", bulkBody(e.Doula.ID, elsewhere...), "births[1].coveringStaffId", oncall.MsgNotOnCall},
 		{"a cover is the same Doula", bulkBody(e.Doula.ID, same...), "births[1].coveringStaffId", oncall.MsgCoverIsTheSame},
 		{"the reason is too long", oncall.BulkGapRequest{StaffID: e.Doula.ID, StartsAt: &gapStart, EndsAt: &gapEnd, Reason: &long, Births: hit}, "reason", oncall.MsgReasonTooLong},
@@ -355,6 +357,20 @@ func TestBulkGap_RefusesWhatItShould(t *testing.T) {
 		reqtest.ExpectStatus(t, http.MethodPost, e.bulkURL(), http.StatusBadRequest,
 			e.SignedIn, reqtest.Header("Idempotency-Key", "k-junk"), reqtest.RawJSON([]byte("{")))
 	})
+	t.Run("no birth is chosen", func(t *testing.T) {
+		got := reqtest.Expect[refusal](t, http.MethodPost, e.bulkURL(), http.StatusUnprocessableEntity,
+			e.SignedIn, reqtest.Header("Idempotency-Key", "k-none"), reqtest.JSON(bulkBody(e.Doula.ID)))
+		if got.Details["births"] != oncall.MsgNoBirthsChosen {
+			t.Fatalf("details = %v", got.Details)
+		}
+	})
+	t.Run("a preview with times that are not times", func(t *testing.T) {
+		got := reqtest.Expect[refusal](t, http.MethodGet,
+			e.PracticeURL("/coverage-gaps/preview?startsAt=tonight&endsAt=2026-02-31T10:00:00Z&staffId="+e.Doula.ID), http.StatusBadRequest, e.SignedIn)
+		if got.Details[fieldStartsAt] != oncall.MsgStartsAtMalformed || got.Details[fieldEndsAt] != oncall.MsgEndsAtMalformed {
+			t.Fatalf("details = %v", got.Details)
+		}
+	})
 	t.Run("a preview with no times", func(t *testing.T) {
 		got := reqtest.Expect[refusal](t, http.MethodGet, e.PracticeURL("/coverage-gaps/preview?staffId="+e.Doula.ID), http.StatusBadRequest, e.SignedIn)
 		if got.Details[fieldStartsAt] != oncall.MsgStartsAtRequired || got.Details[fieldEndsAt] != oncall.MsgEndsAtRequired {
@@ -363,5 +379,113 @@ func TestBulkGap_RefusesWhatItShould(t *testing.T) {
 	})
 	if n := e.gapRows(); n != 0 {
 		t.Fatalf("%d gaps written by refused requests; a refusal on one birth must write on none", n)
+	}
+}
+
+func isOneTime(times []oncall.GapTime, from, to time.Time) bool {
+	return len(times) == 1 && times[0].StartsAt.Equal(from) && times[0].EndsAt.Equal(to)
+}
+
+// Two acts about one Doula that overlap in time, each with its own key: one
+// writes, and the other reads what it wrote and is refused.
+func TestBulkGap_TwoActsAtOnceWriteOneGapOnABirth(t *testing.T) {
+	for name, who := range map[string]func(*env) reqtest.Option{
+		"the Owner": func(e *env) reqtest.Option { return e.SignedIn },
+		"the Doula": func(e *env) reqtest.Option { return e.As(e.Doula) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			signedIn := who(e)
+			e.DB.OptOutOfOneConnectionPool("the acts must overlap, each on its own connection, for the row lock to be what orders them")
+			held, err := e.DB.Admin.BeginTx(t.Context(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = held.Rollback() }()
+			if _, err := held.ExecContext(t.Context(), `SELECT 1 FROM engagement_attachments WHERE staff_id = $1 FOR UPDATE`, e.Doula.ID); err != nil {
+				t.Fatal(err)
+			}
+
+			body := bulkBody(e.Doula.ID, birthOf(e.Birth.ID, nil))
+			statuses := make([]int, 2)
+			var wg sync.WaitGroup
+			for i := range statuses {
+				wg.Go(func() {
+					resp := reqtest.Do(t, http.MethodPost, e.bulkURL(), signedIn,
+						reqtest.Header("Idempotency-Key", fmt.Sprintf("k-%d", i)), reqtest.JSON(body))
+					statuses[i] = resp.StatusCode
+					_ = resp.Body.Close()
+				})
+			}
+			waitFor(t, func() bool {
+				return e.count(`SELECT count(*) FROM pg_stat_activity
+				                 WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FOR UPDATE OF ea%'`) == 2
+			})
+			if err := held.Rollback(); err != nil {
+				t.Fatal(err)
+			}
+			wg.Wait()
+
+			slices.Sort(statuses)
+			if !slices.Equal(statuses, []int{http.StatusCreated, http.StatusConflict}) {
+				t.Errorf("statuses = %v, want one 201 and one 409", statuses)
+			}
+			if n := e.gapRows(); n != 1 {
+				t.Errorf("%d gaps, want 1", n)
+			}
+		})
+	}
+}
+
+func waitFor(t *testing.T, isDone func() bool) {
+	t.Helper()
+	for range 500 {
+		if isDone() {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("the two acts never waited on the Doula's attachments together")
+}
+
+func TestBulkGap_ATimeHalfRecordedAlreadyWritesTheRest(t *testing.T) {
+	hour := func(n int) time.Time { return gapStart.Add(time.Duration(n) * time.Hour) }
+	end := gapEnd.Sub(gapStart)
+	tests := []struct {
+		name     string
+		from, to time.Time
+		want     []oncall.GapTime
+	}{
+		{"its start is held", hour(-1), hour(2), []oncall.GapTime{{StartsAt: hour(2), EndsAt: gapEnd}}},
+		{"its end is held", hour(2), gapEnd.Add(time.Hour), []oncall.GapTime{{StartsAt: gapStart, EndsAt: hour(2)}}},
+		{"its middle is held", hour(1), hour(2), []oncall.GapTime{{StartsAt: gapStart, EndsAt: hour(1)}, {StartsAt: hour(2), EndsAt: gapStart.Add(end)}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e := newEnv(t)
+			held := gapBody(e.Doula.ID, nil)
+			held.StartsAt, held.EndsAt = &tt.from, &tt.to
+			existing := e.recordGap(e.SignedIn, held)
+			e.Exec(`UPDATE coverage_gap_outbox SET status = 'sent', sent_at = now()`)
+
+			got := e.preview(e.SignedIn, e.Doula.ID).Births[0]
+			sameTime := func(a, b oncall.GapTime) bool { return a.StartsAt.Equal(b.StartsAt) && a.EndsAt.Equal(b.EndsAt) }
+			if !slices.EqualFunc(got.Times, tt.want, sameTime) || len(got.ExistingGaps) != 1 || got.ExistingGaps[0].ID != existing.ID {
+				t.Fatalf("preview = %+v, want %v left beside the recorded gap", got, tt.want)
+			}
+
+			out := e.record(e.SignedIn, "k-1", bulkBody(e.Doula.ID, birthOf(e.Birth.ID, nil)))
+			if !slices.EqualFunc(out.Gaps, tt.want, func(g oncall.Gap, w oncall.GapTime) bool {
+				return sameTime(oncall.GapTime{StartsAt: g.StartsAt, EndsAt: g.EndsAt}, w)
+			}) {
+				t.Fatalf("gaps = %+v, want %v", out.Gaps, tt.want)
+			}
+			if n := e.count(`SELECT count(*) FROM coverage_gap_outbox WHERE status = 'pending'`); n != 1 {
+				t.Errorf("%d notices for one birth, want 1", n)
+			}
+			if after := e.preview(e.SignedIn, e.Doula.ID).Births[0]; len(after.Times) != 0 {
+				t.Errorf("times left = %v, want none", after.Times)
+			}
+		})
 	}
 }

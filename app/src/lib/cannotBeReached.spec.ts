@@ -7,7 +7,9 @@ import {
 	coverFor,
 	coverRequired,
 	isAsked,
+	isPartlyAdded,
 	isWritable,
+	notOnCallThen,
 	journeyAddressFrom,
 	journeyHref,
 	loadDoulaChoices,
@@ -18,6 +20,7 @@ import {
 	recordGaps,
 	recordedMessage,
 	rosterHrefFor,
+	timesWords,
 	whenQuestion,
 	type PreviewBirth
 } from './cannotBeReached.js';
@@ -26,8 +29,8 @@ import { jsonResponse } from './testResponse.js';
 const birth: PreviewBirth = {
 	engagementId: 'e1',
 	clientName: 'Camille Boyd',
-	startsAt: '2026-11-14T23:00:00Z',
-	endsAt: '2026-11-15T14:00:00Z',
+	times: [{ startsAt: '2026-11-14T23:00:00Z', endsAt: '2026-11-15T14:00:00Z' }],
+	existingGaps: [],
 	coverOptions: [{ staffId: 's2', name: 'Bethany Kroll' }]
 };
 
@@ -59,8 +62,10 @@ describe('the words', () => {
 		expect(whenQuestion(false, 'Rowan Petrosyan')).toBe('When are you away?');	});
 
 	it('says each birth and its cover', () => {
-		expect(birthLegend(birth, 'America/New_York', new Date('2026-11-14T12:00:00Z'))).toBe(
-			'Camille Boyd, Sat Nov 14, 6:00pm to Sun Nov 15, 9:00am'
+		const now = new Date('2026-11-14T12:00:00Z');
+		expect(birthLegend('Camille Boyd', birth.times, 'America/New_York', now)).toBe('Camille Boyd, Sat Nov 14, 6:00pm to Sun Nov 15, 9:00am');
+		expect(timesWords([...birth.times, { startsAt: '2026-11-15T23:00:00Z', endsAt: '2026-11-16T01:00:00Z' }], 'America/New_York', now)).toBe(
+			'Sat Nov 14, 6:00pm to Sun Nov 15, 9:00am and Sun Nov 15, 6:00pm to 8:00pm'
 		);
 		expect(coverRequired('Camille Boyd')).toBe("Choose who is covering Camille Boyd's birth, or Nobody on call");
 		expect(nobodyElse('Camille Boyd')).toBe("Nobody else is on Camille Boyd's birth, so nobody can cover.");
@@ -68,6 +73,12 @@ describe('the words', () => {
 		expect(recordButton(3)).toBe('Add to 3 births');
 		expect(coverAnswer('Priya Raman')).toBe('Priya Raman covering');
 		expect(coverAnswer(undefined)).toBe('Nobody covering');
+	});
+
+	it('says whose time meets no birth', () => {
+		expect(notOnCallThen(true, 'Rowan Petrosyan')).toBe('You are not on call for any birth then.');
+		expect(notOnCallThen(false, '')).toBe('You are not on call for any birth then.');
+		expect(notOnCallThen(false, 'Rowan Petrosyan')).toBe('Rowan is not on call for any birth then.');
 	});
 
 	it('says nobody yet when no other Doula is on one birth or on several', () => {
@@ -91,15 +102,18 @@ describe('the words', () => {
 });
 
 describe('who is asked and what is written', () => {
-	const recorded = { ...birth, existingGap: { id: 'g' } as never };
+	const recorded = { ...birth, times: [], existingGaps: [{ id: 'g' } as never] };
+	const partly = { ...birth, existingGaps: recorded.existingGaps };
 	const alone = { ...birth, coverOptions: [] };
 
-	it('asks a birth that has another Doula and no gap of hers yet', () => {
+	it('asks a birth that has another Doula and time left to record', () => {
 		expect(isAsked(birth)).toBe(true);
 		expect(isAsked(alone)).toBe(false);
 		expect(isAsked(recorded)).toBe(false);
 		expect(isWritable(alone)).toBe(true);
 		expect(isWritable(recorded)).toBe(false);
+		expect(isAsked(partly)).toBe(true);
+		expect([birth, partly, recorded].map((each) => isPartlyAdded(each))).toEqual([false, true, false]);
 	});
 
 	it('reads the answer for a birth: a Doula, nobody, or none yet', () => {

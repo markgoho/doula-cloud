@@ -170,7 +170,7 @@ func TestDays_ATimeAwayOverSeveralStretchesIsOneGapFromTheFirstToTheLast(t *test
 
 	got := reqtest.Expect[oncall.GapPreview](t, http.MethodGet, e.previewURL(e.Doula.ID, from, to), http.StatusOK, e.SignedIn)
 
-	if len(got.Births) != 1 || !got.Births[0].StartsAt.Equal(from.AddDate(0, 0, 1)) || !got.Births[0].EndsAt.Equal(to.AddDate(0, 0, -1)) {
+	if len(got.Births) != 1 || !got.Births[0].Times[0].StartsAt.Equal(from.AddDate(0, 0, 1)) || !got.Births[0].Times[0].EndsAt.Equal(to.AddDate(0, 0, -1)) {
 		t.Errorf("births = %+v, want one from the 13th to the end of the 15th", got.Births)
 	}
 }

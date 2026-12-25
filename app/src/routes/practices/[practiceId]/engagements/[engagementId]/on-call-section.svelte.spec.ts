@@ -3,7 +3,7 @@
  * #3540): a bar for this one birth, and three quiet acts that each open a
  * drawer. The gap in cover leads the page, with the Doulas who could take it.
  */
-import { page as testPage } from 'vitest/browser';
+import { page as testPage, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { createRawSnippet } from 'svelte';
@@ -271,7 +271,30 @@ describe('the on-call section on a birth (#1093)', () => {
 		await vi.waitFor(() => expect(puts).toHaveLength(1));
 		expect(defined(puts[0]).path).toBe(`${gapsPath}/gap-1`);
 		expect(defined(puts[0]).body.coveringStaffId).toBe('staff-2');
-		await expect.element(testPage.getByText(/time away is changed\./)).toBeVisible();
+		await expect.element(testPage.getByText(/time away is changed\. Bo Ng is covering\./)).toBeVisible();
+	});
+
+	it('asks who is covering before the times, one Tab from who is away', async () => {
+		await setupGapForm();
+		await gapStaffField().selectOptions('Bo Ng');
+
+		await userEvent.keyboard('{Tab}');
+
+		await expect.element(coveringField()).toHaveFocus();
+	});
+
+	it('says a time already added that the one typed overlaps, before Save', async () => {
+		await setupAway();
+		await recordGapOpener().click();
+		await gapStaffField().selectOptions('Persephone Vandermeulen-Achterberg, CD(DONA)');
+		const overlap = testPage.getByText('Already added: Sat Oct 17, 6:00pm to Sun Oct 18, 6:00am');
+
+		await testPage.getByLabelText('From', { exact: true }).fill('2026-10-18T06:00');
+		await testPage.getByLabelText('Until', { exact: true }).fill('2026-10-18T09:00');
+		await expect.element(overlap).not.toBeInTheDocument();
+
+		await testPage.getByLabelText('From', { exact: true }).fill('2026-10-18T05:00');
+		await expect.element(overlap).toBeVisible();
 	});
 
 	it('records a gap for a doula on the birth, and reads the section back', async () => {
@@ -284,7 +307,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		expect(body.staffId).toBe(defined(onCallPanel.doulas[1]).staffId);
 		expect(body.reason).toBe('Away overnight');
 		expect(body.coveringStaffId).toBeUndefined();
-		await expect.element(testPage.getByText("Bo Ng's time away is added.")).toBeVisible();
+		await expect.element(testPage.getByText("Bo Ng's time away is added. Nobody is covering.")).toBeVisible();
 		await button('Add time away').first().click();
 		await recordGapOpener().click();
 		await expect.element(gapStaffField()).toHaveValue('');

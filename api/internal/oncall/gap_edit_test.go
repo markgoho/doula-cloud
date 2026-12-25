@@ -1,12 +1,15 @@
 package oncall_test
 
 import (
+	"encoding/json/v2"
 	"net/http"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/oncall"
 	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/testdb"
 )
 
 // gapEnv is the env with a backup on the birth and one uncovered gap
@@ -123,4 +126,30 @@ func TestClearGap_ClearsOnceAndRecordsIt(t *testing.T) {
 	}
 	reqtest.ExpectStatus(t, http.MethodDelete, e.gapURL(), http.StatusNotFound, e.SignedIn)
 	reqtest.ExpectStatus(t, http.MethodPut, e.gapURL(), http.StatusNotFound, e.SignedIn, reqtest.JSON(gapBody(e.Doula.ID, nil)))
+}
+
+func TestGapWrites_TheEntryHoldsTheCoverAndTheTimeBeforeAndAfter(t *testing.T) {
+	e := newGapEnv(t)
+	later := gapEnd.Add(-time.Hour)
+	changed := gapBody(e.Doula.ID, &e.Backup.ID)
+	changed.EndsAt = &later
+	e.save(e.SignedIn, changed)
+
+	type side struct {
+		StaffID         string    `json:"staffId"`
+		CoveringStaffID *string   `json:"coveringStaffId"`
+		StartsAt        time.Time `json:"startsAt"`
+		EndsAt          time.Time `json:"endsAt"`
+	}
+	var diff struct{ Before, After side }
+	raw := testdb.Scalar[string](t, e.DB.Admin, `SELECT diff::text FROM activity WHERE action = 'coverage_gap_updated'`)
+	if err := json.Unmarshal([]byte(raw), &diff, json.MatchCaseInsensitiveNames(true)); err != nil {
+		t.Fatal(err)
+	}
+	if diff.Before.CoveringStaffID != nil || !diff.Before.StartsAt.Equal(gapStart) || !diff.Before.EndsAt.Equal(gapEnd) {
+		t.Errorf("before = %+v, want nobody covering the whole time", diff.Before)
+	}
+	if diff.After.CoveringStaffID == nil || *diff.After.CoveringStaffID != e.Backup.ID || !diff.After.EndsAt.Equal(later) {
+		t.Errorf("after = %+v, want the backup covering until an hour earlier", diff.After)
+	}
 }
