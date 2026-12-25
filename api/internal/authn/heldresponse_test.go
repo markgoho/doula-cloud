@@ -55,3 +55,40 @@ func TestHeldResponse_OnlyAFaultOfTheServersIsAFailure(t *testing.T) {
 		t.Fatal("500 does not read as failed")
 	}
 }
+
+type wrapped struct{ http.ResponseWriter }
+
+func (w wrapped) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+func TestAfterRelease_WritesStraightThroughOnceTheHeldBodyIsSent(t *testing.T) {
+	rec := httptest.NewRecorder()
+	held := authn.Hold(rec)
+	w := wrapped{held}
+	if _, err := w.Write([]byte("held, ")); err != nil {
+		t.Fatal(err)
+	}
+	var before string
+	authn.AfterRelease(w, func() {
+		before = rec.Body.String()
+		if _, err := w.Write([]byte("then streamed")); err != nil {
+			t.Error(err)
+		}
+	})
+	if rec.Body.Len() != 0 || before != "" {
+		t.Fatalf("before Release: sent %q, want nothing", rec.Body.String())
+	}
+
+	held.Release(rec)
+
+	if before != "held, " || rec.Body.String() != "held, then streamed" {
+		t.Fatalf("rest saw %q and the caller got %q, want the held body first", before, rec.Body.String())
+	}
+}
+
+func TestAfterRelease_RunsAtOnceWhereNothingIsHeld(t *testing.T) {
+	ran := false
+	authn.AfterRelease(httptest.NewRecorder(), func() { ran = true })
+	if !ran {
+		t.Fatal("rest did not run over a writer that holds nothing")
+	}
+}

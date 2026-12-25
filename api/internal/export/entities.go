@@ -48,6 +48,7 @@ const (
 	colDecidedAt          = "decided_at"
 	colDecidedBy          = "decided_by_staff_id"
 	colState              = "state"
+	colSignedPDFFile      = "signed_pdf_file"
 	colReceivedAt         = "received_at"
 	colPaidOn             = "paid_on"
 	colMethod             = "method"
@@ -112,9 +113,7 @@ func clientNoteRows(ctx context.Context, tx *sql.Tx, practiceID string) ([][]str
 //
 // Excluded throughout, and not a judgment call (issue #288's own
 // wording): token_digest, access_code_digest and every other
-// credential- or key-shaped column; signed_pdf_object_path and
-// attachment_object_path, which point at rendered documents and
-// object-store content this ticket leaves out; and every outbox,
+// credential- or key-shaped column; and every outbox,
 // session, token, idempotency-key, rate-limit and raw-webhook table,
 // none of which is a domain record a Practice owns.
 func entities() []entity {
@@ -177,7 +176,7 @@ func entities() []entity {
 			header:      []string{colStaffID, "first_name", "last_name", colEmail, "roles", colEmploymentType, "work_state", "last_active_at", "membership_created_at", "picture_file", "npi", "certification", "work_state_reported_at", "color"},
 			query: `SELECT s.id::text, s.first_name, s.last_name, s.email, array_to_string(pm.roles, ','), pm.employment_type::text,
 			               s.work_state, s.last_active_at::text, pm.created_at::text,
-			               CASE WHEN s.picture_version IS NULL THEN '' ELSE '` + pictureDirectory + `' || s.id::text || '.jpg' END,
+			               ` + pictureFile + `,
 			               s.npi, s.certification, s.work_state_reported_at::text, pm.color::text
 			          FROM practice_memberships pm
 			          JOIN staff s ON s.id = pm.staff_id
@@ -455,36 +454,39 @@ func entities() []entity {
 			          FROM contract_templates WHERE practice_id = $1`,
 		},
 		{
-			// signed_pdf_object_path points at a rendered document, out of
-			// scope for this ticket (#288's "not a judgment call" list),
-			// and is deliberately not selected.
 			file:        "contract.csv",
-			description: "Each piece of work's own Contract, its merge fields, and how and when she signed it.",
-			header:      []string{"id", colEngagementID, colStatus, "prose", "merge_field_values", "signer_full_name", "signer_attestation", "signer_ip", "signed_at", colCreatedAt, colAmountCents, "amount_overridden", "amount_changed_at", "sent_at", "sent_by_staff_id", "voided_at", "voided_by_staff_id", "voided_by_erasure", "created_by_staff_id", colOpenedAt, colVersion, "postpartum_minutes", "overnight_minutes", colHourlyCents, colNightHourlyCents, "added_cents", "included_minutes_overridden"},
+			description: "Each piece of work's own Contract, its merge fields, how and when it was signed, and the file of the signed PDF.",
+			header:      []string{"id", colEngagementID, colStatus, "prose", "merge_field_values", "signer_full_name", "signer_attestation", "signer_ip", "signed_at", colCreatedAt, colAmountCents, "amount_overridden", "amount_changed_at", "sent_at", "sent_by_staff_id", "voided_at", "voided_by_staff_id", "voided_by_erasure", "created_by_staff_id", colOpenedAt, colVersion, "postpartum_minutes", "overnight_minutes", colHourlyCents, colNightHourlyCents, "added_cents", "included_minutes_overridden", colSignedPDFFile},
 			query: `SELECT c.id::text, c.engagement_id::text, c.status::text, c.prose, c.merge_field_values::text,
 			               c.signer_full_name, c.signer_attestation::text, c.signer_ip, c.signed_at::text, c.created_at::text,
 			               c.amount_cents::text, c.amount_overridden::text, c.amount_changed_at::text, c.sent_at::text, c.sent_by::text,
 			               c.voided_at::text, c.voided_by::text, c.voided_by_erasure::text, c.created_by::text, c.opened_at::text, c.version::text,
 			               c.postpartum_minutes::text, c.overnight_minutes::text, c.hourly_cents::text, c.overnight_hourly_cents::text,
-			               c.added_cents::text, c.included_minutes_overridden::text
+			               c.added_cents::text, c.included_minutes_overridden::text,
+			               ` + contractFile + `
 			          FROM contracts c
 			          JOIN engagements e ON e.id = c.engagement_id
+			          JOIN clients cl ON cl.id = e.client_id
 			         WHERE e.practice_id = $1
 			         ORDER BY c.created_at`,
 		},
 		{
 			file:        "contract_added_hours.csv",
-			description: "Every set of hours added to a signed Contract, their price, and how and when the Client agreed to them.",
+			description: "Every set of hours added to a signed Contract, their price, how and when the Client agreed to them, and the file of the signed PDF.",
 			header: []string{"id", colContractID, colEngagementID, colState, colMinutes, "overnight_minutes", colHourlyCents, colNightHourlyCents,
 				colAmountCents, "contract_amount_before_cents", "contract_amount_after_cents", "added_by_staff_id", "added_at",
-				"withdrawn_by_staff_id", "withdrawn_at", "withdrawn_by_erasure", "signer_full_name", "signer_attestation", "signed_at", "signer_ip"},
-			query: `SELECT id::text, contract_id::text, engagement_id::text, state::text, minutes::text, overnight_minutes::text,
-			               hourly_cents::text, overnight_hourly_cents::text, amount_cents::text,
-			               contract_amount_before_cents::text, contract_amount_after_cents::text, added_by::text, added_at::text,
-			               withdrawn_by::text, withdrawn_at::text, withdrawn_by_erasure::text,
-			               signer_full_name, signer_attestation::text, signed_at::text, signer_ip
-			          FROM contract_added_hours WHERE practice_id = $1
-			         ORDER BY added_at, id`,
+				"withdrawn_by_staff_id", "withdrawn_at", "withdrawn_by_erasure", "signer_full_name", "signer_attestation", "signed_at", "signer_ip", colSignedPDFFile},
+			query: `SELECT h.id::text, h.contract_id::text, h.engagement_id::text, h.state::text, h.minutes::text, h.overnight_minutes::text,
+			               h.hourly_cents::text, h.overnight_hourly_cents::text, h.amount_cents::text,
+			               h.contract_amount_before_cents::text, h.contract_amount_after_cents::text, h.added_by::text, h.added_at::text,
+			               h.withdrawn_by::text, h.withdrawn_at::text, h.withdrawn_by_erasure::text,
+			               h.signer_full_name, h.signer_attestation::text, h.signed_at::text, h.signer_ip,
+			               ` + addedHoursFile + `
+			          FROM contract_added_hours h
+			          JOIN engagements e ON e.id = h.engagement_id
+			          JOIN clients cl ON cl.id = e.client_id
+			         WHERE h.practice_id = $1
+			         ORDER BY h.added_at, h.id`,
 		},
 		{
 			file:        "cant_do_request.csv",
@@ -794,28 +796,27 @@ func entities() []entity {
 		},
 		{
 			file:        "payer_enrollment_task.csv",
-			description: "Every task the clearinghouse gave this Practice for a payer enrollment, what it asked for, and who did it. Answers typed into a task are not kept.",
+			description: "Every task the clearinghouse gave this Practice for a payer enrollment, what it asked for, who did it, and the file of the signed copy. Answers typed into a task are not kept.",
 			header: []string{"id", "clearinghouse_enrollment_id", "instructions", colFields, "requested_document", "complete",
-				"first_seen_at", "completed_at", "assigned_to_staff_id", "assigned_at", "signed_copy_name", "uploaded_by_staff_id", "uploaded_at"},
+				"first_seen_at", "completed_at", "assigned_to_staff_id", "assigned_at", "signed_copy_name", "uploaded_by_staff_id", "uploaded_at", "signed_copy_file"},
 			query: `SELECT id::text, enrollment_id, instructions, fields::text, requested_document, complete::text,
 			               first_seen_at::text, completed_at::text, assigned_to::text, assigned_at::text,
-			               signed_copy_name, uploaded_by::text, uploaded_at::text
-			          FROM payer_enrollment_tasks WHERE practice_id = $1 AND responsible_party = 'provider'
+			               signed_copy_name, uploaded_by::text, uploaded_at::text,
+			               ` + signedCopyFile + `
+			          FROM payer_enrollment_tasks t WHERE practice_id = $1 AND responsible_party = 'provider'
 			         ORDER BY first_seen_at, id`,
 		},
 		{
-			// attachment_object_path points at object-store content, out of
-			// scope for this ticket, and is deliberately not selected --
-			// attachment_filename/content_type/byte_size still say what it
-			// was.
 			file:        "message.csv",
-			description: "Every Message sent on a piece of work's thread. Attachment content itself is out of scope; the filename, type and size still say what it was.",
-			header:      []string{"id", colEngagementID, "sender_type", "sender_id", colBody, "attachment_filename", "attachment_content_type", "attachment_byte_size", colCreatedAt, "support_person_id"},
+			description: "Every Message sent on a piece of work's thread, and the file attached to it, with the filename, type and size it was sent with.",
+			header:      []string{"id", colEngagementID, "sender_type", "sender_id", colBody, "attachment_filename", "attachment_content_type", "attachment_byte_size", colCreatedAt, "support_person_id", "attachment_file"},
 			query: `SELECT m.id::text, m.engagement_id::text, m.sender_type::text, m.sender_id::text, m.body,
 			               m.attachment_filename, m.attachment_content_type, m.attachment_byte_size::text,
-			               m.created_at::text, m.support_person_id::text
+			               m.created_at::text, m.support_person_id::text,
+			               ` + attachmentFile + `
 			          FROM messages m
 			          JOIN engagements e ON e.id = m.engagement_id
+			          JOIN clients cl ON cl.id = e.client_id
 			         WHERE e.practice_id = $1
 			         ORDER BY m.created_at`,
 		},

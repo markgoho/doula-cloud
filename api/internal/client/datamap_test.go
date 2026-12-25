@@ -30,6 +30,15 @@ func itoa(i int) string { return strconv.Itoa(i) }
 func newDataEnv(t *testing.T) *env {
 	t.Helper()
 	store := objectstore.NewMemoryStore()
+	// Each stored object holds its own seeded path, so the archive carries the
+	// marker of a path column exactly when it carries the file.
+	for column := range strings.FieldsFuncSeq(strings.Join(seedStatements, " "), func(r rune) bool { return r == '\'' }) {
+		if strings.HasPrefix(column, "zz:") && strings.HasSuffix(column, "_object_path") {
+			if err := store.Put(t.Context(), column, "", strings.NewReader(column)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
 	mount := fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
 		client.Mount(g, ir)
 		export.Mount(g, store)
@@ -491,8 +500,8 @@ func TestDataTables_ErasureAndExportDoWhatTheyDeclare(t *testing.T) {
 		"visits.notes: the export carries it is true")
 	named(t, exportProblems(before, files, altered("client_notes", func(d *client.DataTable) { d.ExportFile = "" })),
 		"client_notes.body: the export carries it is true")
-	named(t, exportProblems(before, files, altered("contracts", func(d *client.DataTable) { d.Omitted = nil })),
-		"contracts.signed_pdf_object_path: the export carries it is false")
+	maps.DeleteFunc(files, func(name, _ string) bool { return strings.HasSuffix(name, ".pdf") })
+	named(t, exportProblems(before, files, tables), "contracts.signed_pdf_object_path: the export carries it is false")
 }
 
 // Row-Level Security hides a row without saying so, so a file that comes out
