@@ -1582,6 +1582,8 @@ export interface ClientRecordEngagement {
 	dueDate?: string;
 	birthOutcome?: string;
 	pregnancyEndedOn?: string;
+	babies?: number;
+	babiesBornAlive?: number;
 	doulas: ClientEngagementDoula[];
 	contract?: ClientEngagementContract;
 	nextVisitAt?: string;
@@ -2094,6 +2096,8 @@ export interface EngagementBirthOutcomeResponse {
 	engagementId: string;
 	birthOutcome?: string;
 	pregnancyEndedOn?: string;
+	babies?: number;
+	babiesBornAlive?: number;
 	birthOutcomeRecordedBy?: string;
 	birthOutcomeRecordedAt?: string;
 }
@@ -2109,6 +2113,8 @@ export interface EngagementDetail {
 	dueDate?: string;
 	birthOutcome?: string;
 	pregnancyEndedOn?: string;
+	babies?: number;
+	babiesBornAlive?: number;
 	birthOutcomeKept?: boolean;
 	birthOutcomeRecordedBy?: string;
 	birthOutcomeRecordedAt?: string;

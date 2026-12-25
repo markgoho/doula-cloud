@@ -50,14 +50,22 @@
 	import { FormSubmission, orServiceProblem, type FormError } from '#lib/formSubmission.svelte.js';
 	import { SectionState } from '#lib/sectionState.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
+
+	const MAX_BABIES = 9;
+
+	function countIn(typed: string): number | undefined {
+		return /^\d$/.test(typed.trim()) ? Number(typed) : undefined;
+	}
 
 	interface Properties {
 		/** The recorded outcome, or undefined for an Engagement that has
@@ -67,6 +75,10 @@
 		/** The date the pregnancy ended, `YYYY-MM-DD`. Absent for an
 		 * `unknown` outcome, which is never asked for a date. */
 		endedOn?: string;
+		/** How many babies, and how many born alive where that is not all of
+		 * them (#4255). Neither is given for one baby. */
+		babies?: number;
+		babiesBornAlive?: number;
 		/**
 		 * What the Practice sold, which decides what a record changed.
 		 */
@@ -104,6 +116,8 @@
 	let {
 		outcome,
 		endedOn,
+		babies,
+		babiesBornAlive,
 		kind,
 		recordedBy,
 		recordedOn,
@@ -120,6 +134,8 @@
 	   `${name}-${value}` and DateFields names its boxes `${name}-${field}`. */
 	const OUTCOME_NAME = 'birth-outcome';
 	const DATE_NAME = 'pregnancy-ended-on';
+	const BABIES_ID = 'babies';
+	const BORN_ALIVE_ID = 'babies-born-alive';
 	/* An error-summary entry links to a control, and a radio group's is
 	   its first option -- GOV.UK's own rule, and what the hub's ending
 	   reason group already does. */
@@ -129,19 +145,32 @@
 	   group itself is a <fieldset> and is not focusable. */
 	const FIELD_IDS = {
 		birthOutcome: OUTCOME_FIELD_ID,
-		pregnancyEndedOn: dateFieldId(DATE_NAME, 'day')
+		pregnancyEndedOn: dateFieldId(DATE_NAME, 'day'),
+		babies: BABIES_ID,
+		babiesBornAlive: BORN_ALIVE_ID
 	};
+
+	const ONE_BABY_HINT =
+		'The day the pregnancy ended, which is often not the day you are recording it. For example, 11 3 2026 for November 3, 2026.';
+	const LAST_BABY_HINT = 'The day the last baby was born. For example, 11 3 2026 for November 3, 2026.';
 
 	let isFormShown = $state(false);
 	const isQuestionShown = $derived(isFormShown || (!isRecorded && canRecord));
 	let choice = $state('');
 	let parts = $state<DateParts>({ ...EMPTY_DATE_PARTS });
+	/*
+	 * One is there already, so a birth of one baby answers nothing more.
+	 */
+	let babiesTyped = $state('1');
+	let bornAliveTyped = $state('');
 	const submission = new FormSubmission();
 
 	/* Progressive disclosure, ADR-0015's own rule read as a screen: an
 	   `unknown` outcome is the Practice saying it never learned, so a date
 	   is not asked for -- absent from the page, never a disabled box. */
 	const isDateAsked = $derived(choice !== '' && choice !== 'unknown');
+	const isSeveral = $derived((countIn(babiesTyped) ?? 1) > 1);
+	const isBornAliveAsked = $derived(choice === 'live_birth' && isSeveral);
 
 	/* The frozen press-through's own state. `pendingRequest` always holds
 	   a request rather than `undefined`, so the confirm handler needs no
@@ -179,6 +208,8 @@
 	function openForm(current: string, date: string | undefined) {
 		choice = current;
 		parts = date === undefined ? { ...EMPTY_DATE_PARTS } : splitDate(date);
+		babiesTyped = String(babies ?? 1);
+		bornAliveTyped = babies === undefined || current !== 'live_birth' ? '' : String(babiesBornAlive ?? babies);
 		// `dateRefusal` derives from `submission.errors`, so clearing this
 		// is the only reset a form reopened after a refused date needs --
 		// otherwise it would render the old message against boxes nobody
@@ -222,12 +253,32 @@
 		return result.errors;
 	}
 
+	/*
+	 * The counts to send, or the first one that has to change.
+	 */
+	function readCounts(): FormError | Pick<BirthOutcomeRequest, 'babies' | 'babiesBornAlive'> {
+		if (!isDateAsked) return {};
+		const count = countIn(babiesTyped);
+		if (count === undefined || count < 1) {
+			return { message: `Enter how many babies there were, from 1 to ${MAX_BABIES}`, targetId: BABIES_ID };
+		}
+		if (count === 1) return {};
+		if (!isBornAliveAsked) return { babies: count };
+		const alive = countIn(bornAliveTyped);
+		if (alive === undefined || alive < 1 || alive > count) {
+			return { message: `Enter how many babies were born alive, from 1 to ${count}`, targetId: BORN_ALIVE_ID };
+		}
+		return { babies: count, babiesBornAlive: alive };
+	}
+
 	async function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 		await submission.run(async () => {
 			if (choice === '') {
 				return [{ message: 'Select what happened to the pregnancy', targetId: OUTCOME_FIELD_ID }];
 			}
+			const counts = readCounts();
+			if ('message' in counts) return [counts];
 			let pregnancyEndedOn: string | undefined;
 			if (isDateAsked) {
 				const date = joinDate(parts, 'The date the pregnancy ended');
@@ -244,6 +295,7 @@
 			return send({
 				birthOutcome: choice,
 				pregnancyEndedOn,
+				...counts,
 				// A first recording carries no correction flag at all: the
 				// BFF refuses one offered where nothing is recorded, and
 				// sending it always would make the deliberate act the default.
@@ -276,6 +328,8 @@
 			if (errors.length > 0) throw new Error(errors.map((entry) => entry.message).join(' '));
 			choice = '';
 			parts = { ...EMPTY_DATE_PARTS };
+			babiesTyped = '1';
+			bornAliveTyped = '';
 			submission.errors = [];
 		}, 'We could not remove the recorded outcome.');
 	}
@@ -312,9 +366,21 @@
 				/>
 
 				{#if isDateAsked}
+					<LabeledField id={BABIES_ID} label="How many babies?" width={2} error={submission.errorFor(BABIES_ID)}>
+						{#snippet children({ id, describedBy, invalid, width })}
+							<TextInput {id} {describedBy} {invalid} {width} inputmode="numeric" value={babiesTyped} onInput={(value) => (babiesTyped = value)} />
+						{/snippet}
+					</LabeledField>
+					{#if isBornAliveAsked}
+						<LabeledField id={BORN_ALIVE_ID} label="How many were born alive?" width={2} error={submission.errorFor(BORN_ALIVE_ID)}>
+							{#snippet children({ id, describedBy, invalid, width })}
+								<TextInput {id} {describedBy} {invalid} {width} inputmode="numeric" value={bornAliveTyped} onInput={(value) => (bornAliveTyped = value)} />
+							{/snippet}
+						</LabeledField>
+					{/if}
 					<DateFields
 						legend="When did the pregnancy end?"
-						hint="The day the pregnancy ended, which is often not the day you are recording it. For example, 11 3 2026 for November 3, 2026."
+						hint={isSeveral ? LAST_BABY_HINT : ONE_BABY_HINT}
 						name={DATE_NAME}
 						{parts}
 						onChange={(next) => (parts = next)}
@@ -345,9 +411,12 @@
 	{:else if outcome === undefined}
 		<Text text="Nothing recorded yet" />
 	{:else}
-		{@const effects = birthOutcomeEffects(outcome, kind)}
+		{@const effects = birthOutcomeEffects(outcome, kind, { babies, babiesBornAlive })}
 		<div class="said" tabindex="-1" {@attach isJustSaved && takeFocus}>
-			<p class="big">{birthOutcomeLabel(outcome)}</p>
+			<p class="big">{birthOutcomeLabel(outcome, { babies, babiesBornAlive })}</p>
+			{#if outcome === 'loss' && babies !== undefined}
+				<p>{babies} babies</p>
+			{/if}
 			{#if endedOn !== undefined}
 				<p class="day">{formatCalendarDay(endedOn)}</p>
 			{/if}

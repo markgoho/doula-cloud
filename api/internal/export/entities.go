@@ -276,11 +276,11 @@ func entities() []entity {
 		},
 		{
 			file:        "engagement.csv",
-			description: "Every piece of work -- a Client's episode of care -- this Practice has run, how it ended, and its own on-call rule where it has one (blank means the Practice's).",
+			description: "Every piece of work -- a Client's episode of care -- this Practice has run, how it ended, how many babies the birth had (babies_born_alive is filled in only where some were born alive and some were not), and its own on-call rule where it has one (blank means the Practice's).",
 			header: []string{"id", colClientID, colKind, colStatus, colDueDate, colCreatedAt,
-				"ending_reason", "ending_note", "birth_outcome", "pregnancy_ended_on", colOnCallStartRule, colOnCallStartWeek},
+				"ending_reason", "ending_note", "birth_outcome", "pregnancy_ended_on", "babies", "babies_born_alive", colOnCallStartRule, colOnCallStartWeek},
 			query: `SELECT id::text, client_id::text, kind::text, status::text, due_date::text, created_at::text,
-			               ending_reason::text, ending_note, birth_outcome::text, pregnancy_ended_on::text,
+			               ending_reason::text, ending_note, birth_outcome::text, pregnancy_ended_on::text, babies::text, babies_born_alive::text,
 			               on_call_start_rule::text, on_call_start_week::text
 			          FROM engagements WHERE practice_id = $1
 			         ORDER BY created_at`,

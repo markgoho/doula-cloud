@@ -50,7 +50,11 @@ function shorten(heading: SectionHeading, words: string, hasInvoices: boolean): 
 			return words.replace(/ owed$/, '');
 		}
 		case 'Birth outcome': {
-			return words.replace(/^The baby was born alive,? ?/, 'Born ').replace(/^Not known how the pregnancy ended.*$/, 'Not known').trim();
+			return words
+				.replace(/^One baby was born alive and one was not.*$/, '1 of 2 born alive')
+				.replace(/^(\d of \d) babies (?:was|were) born alive.*$/, '$1 born alive')
+				.replace(/^(?:The baby was|Both babies were|All \d babies were) born alive,? ?/, 'Born ')
+				.replace(/^Not known how the pregnancy ended.*$/, 'Not known').trim();
 		}
 		case 'Offers': {
 			return words.replace(/,.*$/, '');

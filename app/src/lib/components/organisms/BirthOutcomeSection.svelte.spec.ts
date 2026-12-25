@@ -18,7 +18,9 @@ const recorded: BirthOutcomeResult = {
  */
 const BIRTH_OUTCOME_FIELD_IDS = {
 	birthOutcome: 'birth-outcome-live_birth',
-	pregnancyEndedOn: 'pregnancy-ended-on-day'
+	pregnancyEndedOn: 'pregnancy-ended-on-day',
+	babies: 'babies',
+	babiesBornAlive: 'babies-born-alive'
 };
 
 const frozen: BirthOutcomeResult = {
@@ -29,6 +31,8 @@ const frozen: BirthOutcomeResult = {
 interface SetupOptions {
 	outcome?: string;
 	endedOn?: string;
+	babies?: number;
+	babiesBornAlive?: number;
 	kind?: string;
 	recordedBy?: string;
 	recordedOn?: string;
@@ -45,6 +49,8 @@ interface SetupOptions {
 async function setup({
 	outcome,
 	endedOn,
+	babies,
+	babiesBornAlive,
 	kind = 'birth',
 	recordedBy,
 	recordedOn,
@@ -65,6 +71,8 @@ async function setup({
 	const screen = await render(BirthOutcomeSection, {
 		outcome,
 		endedOn,
+		babies,
+		babiesBornAlive,
 		kind,
 		recordedBy,
 		recordedOn,
@@ -85,6 +93,11 @@ async function chooseAndDate(option: string, month: string, day: string, year: s
 	await page.getByLabelText('Month').fill(month);
 	await page.getByLabelText('Day').fill(day);
 	await page.getByLabelText('Year').fill(year);
+}
+
+async function recordLiveBirth() {
+		await chooseAndDate('A baby was born alive', '8', '14', '2026');
+		await page.getByRole('button', { name: 'Record this outcome' }).click();
 }
 
 const REFUSED_CLEAR = 'Work that was completed keeps its birth outcome. Correct what was recorded instead.';
@@ -115,7 +128,7 @@ describe('BirthOutcomeSection', () => {
 		await setup();
 
 		await expect.element(page.getByText('What happened to the pregnancy?')).toBeVisible();
-		await expect.element(page.getByLabelText('The baby was born alive')).toBeVisible();
+		await expect.element(page.getByLabelText('A baby was born alive')).toBeVisible();
 		await expect
 			.element(page.getByLabelText('The pregnancy ended without a living baby'))
 			.toBeVisible();
@@ -126,7 +139,7 @@ describe('BirthOutcomeSection', () => {
 
 	it('asks for the date the pregnancy ended, as three boxes', async () => {
 		await setup();
-		await page.getByLabelText('The baby was born alive').click();
+		await page.getByLabelText('A baby was born alive').click();
 
 		await expect.element(page.getByText('When did the pregnancy end?')).toBeVisible();
 		await expect.element(page.getByLabelText('Month')).toBeVisible();
@@ -176,7 +189,7 @@ describe('BirthOutcomeSection', () => {
 
 	it('refuses an outcome with no date, naming the date and linking to the month box', async () => {
 		const { onRecord } = await setup();
-		await page.getByLabelText('The baby was born alive').click();
+		await page.getByLabelText('A baby was born alive').click();
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
 		await expect
@@ -189,7 +202,7 @@ describe('BirthOutcomeSection', () => {
 
 	it('refuses a date that is not a real one, naming the box the day is wrong in', async () => {
 		const { onRecord } = await setup();
-		await chooseAndDate('The baby was born alive', '2', '30', '2026');
+		await chooseAndDate('A baby was born alive', '2', '30', '2026');
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
 		await expect
@@ -213,6 +226,82 @@ describe('BirthOutcomeSection', () => {
 		await expect.element(page.getByText('Aug 14, 2026')).toBeVisible();
 		await expect.element(page.getByText('Recorded Nov 28 by Priya Raman')).toBeVisible();
 		await expect.element(page.getByText('What happened to the pregnancy?')).not.toBeInTheDocument();
+	});
+
+	it('asks how many were born alive only for more than one baby, and sends both counts', async () => {
+		const { onRecord } = await setup();
+		await chooseAndDate('A baby was born alive', '8', '14', '2026');
+
+		await expect.element(page.getByLabelText('How many babies?')).toHaveValue('1');
+		await expect.element(page.getByLabelText('How many were born alive?')).not.toBeInTheDocument();
+		await page.getByLabelText('How many babies?').fill('2');
+		await expect.element(page.getByText(/^The day the last baby was born/)).toBeVisible();
+		await page.getByLabelText('How many were born alive?').fill('1');
+		await page.getByRole('button', { name: 'Record this outcome' }).click();
+
+		expect(onRecord).toHaveBeenCalledWith(
+			{ birthOutcome: 'live_birth', pregnancyEndedOn: '2026-08-14', babies: 2, babiesBornAlive: 1 },
+			BIRTH_OUTCOME_FIELD_IDS
+		);
+	});
+
+	it('asks nothing of how many were born alive after a loss of more than one', async () => {
+		const { onRecord } = await setup();
+		await chooseAndDate('The pregnancy ended without a living baby', '8', '14', '2026');
+		await page.getByLabelText('How many babies?').fill('2');
+		await expect.element(page.getByLabelText('How many were born alive?')).not.toBeInTheDocument();
+		await page.getByRole('button', { name: 'Record this outcome' }).click();
+
+		expect(onRecord).toHaveBeenCalledWith(
+			{ birthOutcome: 'loss', pregnancyEndedOn: '2026-08-14', babies: 2 },
+			BIRTH_OUTCOME_FIELD_IDS
+		);
+	});
+
+	it.each([
+		{ babies: '', alive: undefined, message: 'Enter how many babies there were, from 1 to 9', href: '#babies' },
+		{ babies: '12', alive: undefined, message: 'Enter how many babies there were, from 1 to 9', href: '#babies' },
+		{ babies: '2', alive: '', message: 'Enter how many babies were born alive, from 1 to 2', href: '#babies-born-alive' },
+		{ babies: '2', alive: '3', message: 'Enter how many babies were born alive, from 1 to 2', href: '#babies-born-alive' }
+	])('refuses $babies babies with "$alive" born alive', async ({ babies, alive, message, href }) => {
+		const { onRecord } = await setup();
+		await chooseAndDate('A baby was born alive', '8', '14', '2026');
+		await page.getByLabelText('How many babies?').fill(babies);
+		if (alive !== undefined) await page.getByLabelText('How many were born alive?').fill(alive);
+		await page.getByRole('button', { name: 'Record this outcome' }).click();
+
+		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', href);
+		expect(onRecord).not.toHaveBeenCalled();
+	});
+
+	it('reads one of twins not born alive as both facts, with the Birth Plan closed', async () => {
+		await setup({ outcome: 'live_birth', endedOn: '2026-08-14', babies: 2, babiesBornAlive: 1 });
+
+		await expect.element(page.getByText('One baby was born alive and one was not')).toBeVisible();
+		await expect
+			.element(page.getByText('The Birth Plan is closed to the Client, and a new one is no longer offered.'))
+			.toBeVisible();
+		await expect.element(page.getByText('The record shows the day the last baby was born.')).toBeVisible();
+
+		await openCorrection();
+		await expect.element(page.getByLabelText('How many babies?')).toHaveValue('2');
+		await expect.element(page.getByLabelText('How many were born alive?')).toHaveValue('1');
+	});
+
+	it('says how many babies a loss was of, and leaves the count alive to be asked', async () => {
+		await setup({ outcome: 'loss', endedOn: '2026-08-14', babies: 2 });
+		await expect.element(page.getByText('2 babies')).toBeVisible();
+
+		await openCorrection();
+		await page.getByLabelText('A baby was born alive').click();
+		await expect.element(page.getByLabelText('How many were born alive?')).toHaveValue('');
+	});
+
+	it('opens a correction of twins both born alive with both counted', async () => {
+		await setup({ outcome: 'live_birth', endedOn: '2026-08-14', babies: 2 });
+		await expect.element(page.getByText('Both babies were born alive')).toBeVisible();
+		await openCorrection();
+		await expect.element(page.getByLabelText('How many were born alive?')).toHaveValue('2');
 	});
 
 	it('says nothing of who recorded it when no row carries that', async () => {
@@ -269,7 +358,7 @@ describe('BirthOutcomeSection', () => {
 		// Prefilled with what is recorded, so a correction of the date alone
 		// does not mean retyping the outcome.
 		await expect.element(page.getByLabelText('Year')).toHaveValue('2026');
-		await page.getByLabelText('The baby was born alive').click();
+		await page.getByLabelText('A baby was born alive').click();
 		await page.getByRole('button', { name: 'Save the correction' }).click();
 
 		expect(onRecord).toHaveBeenCalledWith(
@@ -296,8 +385,7 @@ describe('BirthOutcomeSection', () => {
 
 	it('renders a frozen row as a confirmation an Owner presses through', async () => {
 		const { onRecord } = await setup({ result: frozen });
-		await chooseAndDate('The baby was born alive', '8', '14', '2026');
-		await page.getByRole('button', { name: 'Record this outcome' }).click();
+		await recordLiveBirth();
 
 		await expect
 			.element(page.getByRole('heading', { name: 'This work already has a recorded outcome' }))
@@ -320,8 +408,7 @@ describe('BirthOutcomeSection', () => {
 				errors: [{ message: 'only a Practice Owner can correct a recorded birth outcome' }]
 			}
 		});
-		await chooseAndDate('The baby was born alive', '8', '14', '2026');
-		await page.getByRole('button', { name: 'Record this outcome' }).click();
+		await recordLiveBirth();
 		await page.getByRole('button', { name: 'Overwrite the outcome' }).click();
 
 		await expect
@@ -331,8 +418,7 @@ describe('BirthOutcomeSection', () => {
 
 	it('renders a frozen row as itself to a reader who cannot press through it', async () => {
 		await setup({ canCorrect: false, result: frozen });
-		await chooseAndDate('The baby was born alive', '8', '14', '2026');
-		await page.getByRole('button', { name: 'Record this outcome' }).click();
+		await recordLiveBirth();
 
 		await expect
 			.element(page.getByRole('heading', { name: 'This work already has a recorded outcome' }))
@@ -403,7 +489,7 @@ describe('BirthOutcomeSection', () => {
 	it('reopens the question with no stale refusal against the date boxes', async () => {
 		await setup({ outcome: 'unknown' });
 		await openCorrection();
-		await page.getByLabelText('The baby was born alive').click();
+		await page.getByLabelText('A baby was born alive').click();
 		await page.getByRole('button', { name: 'Save the correction' }).click();
 		await expect
 			.element(page.getByText('Enter the date the pregnancy ended').first())
@@ -411,7 +497,7 @@ describe('BirthOutcomeSection', () => {
 
 		await page.getByRole('button', { name: 'Cancel' }).click();
 		await openCorrection();
-		await page.getByLabelText('The baby was born alive').click();
+		await page.getByLabelText('A baby was born alive').click();
 
 		await expect
 			.element(page.getByText('Enter the date the pregnancy ended'))
@@ -472,7 +558,7 @@ describe('BirthOutcomeSection', () => {
 		await rerender({ outcome: undefined, endedOn: undefined });
 
 		await expect.element(page.getByText('What happened to the pregnancy?')).toBeVisible();
-		await expect.element(page.getByLabelText('The baby was born alive')).toHaveFocus();
+		await expect.element(page.getByLabelText('A baby was born alive')).toHaveFocus();
 		await expect.element(page.getByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
 	});
 

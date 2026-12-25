@@ -525,6 +525,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		const { changed } = await renderVisits({ upcoming: [coming], items: [] });
 
 		await testPage.getByRole('button', { name: 'Change' }).click();
+		await expect.element(testPage.getByText('Leave it empty if it started at 1:00pm, as planned.')).toBeVisible();
 		await testPage.getByLabelText('Started at').fill('2027-03-15T10:30');
 		await testPage.getByLabelText('Hours').fill('10');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();

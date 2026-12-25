@@ -20,6 +20,11 @@ describe('pregnancyLine', () => {
 		expect(line).toBe('Born Jan 20, 3 weeks postpartum');
 	});
 
+	it('says that one of twins was not born alive', () => {
+		const line = pregnancyLine({ birthOutcome: 'live_birth', pregnancyEndedOn: '2027-01-20', babies: 2, babiesBornAlive: 1 }, zone, now);
+		expect(line).toMatch(/^Born .*, 1 of 2 babies born alive$/);
+	});
+
 	it('gives only the day a loss happened: no due date, no time since birth', () => {
 		const line = pregnancyLine({ dueDate: '2027-03-01', birthOutcome: 'loss', pregnancyEndedOn: '2027-01-20' }, zone, now);
 		expect(line).toBe('Pregnancy ended Jan 20');

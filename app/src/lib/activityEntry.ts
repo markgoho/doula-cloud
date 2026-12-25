@@ -602,7 +602,11 @@ function changeValue(action: string, values: Record<string, unknown>, zone: stri
 	}
 	if (action === 'birth_outcome_recorded') {
 		const ended = text(values.pregnancyEndedOnAfter);
-		return ended ? { fact: formatCalendarDayThisYear(ended, zone) } : undefined;
+		if (!ended) return undefined;
+		const { babiesAfter: babies, babiesBornAliveAfter: bornAlive } = values;
+		const alive = typeof bornAlive === 'number' ? `${bornAlive} of ${babies} babies born alive` : undefined;
+		const count = alive ?? (typeof babies === 'number' ? `${babies} babies` : undefined);
+		return { fact: [formatCalendarDayThisYear(ended, zone), count].filter(Boolean).join(', ') };
 	}
 	for (const key of ['roles', 'employmentType'] as const) {
 		const change = values[key] as { from?: unknown; to?: unknown } | undefined;
