@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import { actorWords } from '#lib/actorWords.js';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import { historyEntries } from '#lib/historyEntries.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { FIELD_CHOICES, loadSealedReads, readWords, sourceIcon, type SealedRead } from '#lib/sealedReads.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -9,7 +10,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
-	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
+	import ActivityDays from '#lib/components/molecules/ActivityDays.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 
 	interface Properties {
@@ -60,14 +61,17 @@
 		{:else if reads.entries.length === 0}
 			<EmptyState message="No reads recorded." />
 		{:else}
-			<ActivityLog
+			<ActivityDays
 				timeZone={zone}
-				lines={reads.entries.map((read) => ({
-					at: read.at,
-					icon: sourceIcon(read),
-					text: readWords(read),
-					who: actorWords(read.readerName, read.readerStaffId, staffId)
-				}))}
+				entries={historyEntries(
+					reads.entries.map((read) => ({
+						at: read.at,
+						icon: sourceIcon(read),
+						title: readWords(read),
+						who: actorWords(read.readerName, read.readerStaffId, staffId)
+					})),
+					zone
+				)}
 				more={{
 					hasMore: reads.hasMore,
 					isLoading: reads.isLoadingMore,

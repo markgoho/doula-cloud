@@ -27,7 +27,7 @@
 	} from '#lib/activityEntry.js';
 	import type { ActivityEntry } from '#lib/activityLedger.js';
 	import type { ActivityGroup } from '#lib/bff.generated.js';
-	import { formatActivityDay } from '#lib/dates.js';
+	import { byActivityDay } from '#lib/dates.js';
 	import { practiceTimeZone, practiceZoneNote } from '#lib/practiceZone.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { hasOtherStaff, isOwnerOrAdmin } from '#lib/roles.js';
@@ -134,18 +134,7 @@
 		return entry?.subjectName ?? 'One Client';
 	});
 
-	const days = $derived.by(() => {
-		const grouped: { day: string; entries: ActivityEntry[] }[] = [];
-		const entries = shown?.items ?? [];
-		for (const entry of entries) {
-			const spoken = formatActivityDay(entry.createdAt, zone);
-			const day = `${spoken.charAt(0).toUpperCase()}${spoken.slice(1)}`;
-			const last = grouped.at(-1);
-			if (last?.day === day) last.entries.push(entry);
-			else grouped.push({ day, entries: [entry] });
-		}
-		return grouped;
-	});
+	const days = $derived(byActivityDay(shown?.items ?? [], ({ createdAt }) => createdAt, zone));
 
 	const zoneNote = $derived(practiceZoneNote((shown?.items.length ?? 0) > 0));
 	const isNarrowed = $derived(Boolean(narrowing.kind || narrowing.person || narrowing.client));
@@ -194,7 +183,7 @@
 					<section>
 						<Heading level={2} variant="card" text={group.day} />
 						<ActivityEntries
-							entries={group.entries.map((entry) =>
+							entries={group.items.map((entry) =>
 								entryView(entry, {
 									here: { practiceId },
 									zone,

@@ -38,6 +38,7 @@
 	import { rememberPortalPictures } from '#lib/personPictures.svelte.js';
 	import { loadPortalVisitsPage, portalZoneNote, type PortalVisit } from '#lib/portalVisits.js';
 	import { engagementLabel } from '#lib/clientRegister.js';
+	import { historyEntries } from '#lib/historyEntries.js';
 	import { loadPortalHours, type PortalHours } from '#lib/hours.js';
 	import { careTitle } from '#lib/sharedCare.js';
 	import { dayIn, readerTimeZone } from '#lib/zonedTime.js';
@@ -79,7 +80,7 @@
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
+	import ActivityDays from '#lib/components/molecules/ActivityDays.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import HourCards from '#lib/components/molecules/HourCards.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
@@ -611,14 +612,17 @@
 					{#if activity.items.length === 0}
 						<EmptyState message="No history yet." />
 					{:else}
-						<ActivityLog
+						<ActivityDays
 							timeZone={zone}
-							lines={activity.items.map((row) => ({
-								at: row.createdAt,
-								icon: activityIcon(row.action),
-								text: clientActivityText(row),
-								who: row.actorName
-							}))}
+							entries={historyEntries(
+								activity.items.map((row) => ({
+									at: row.createdAt,
+									icon: activityIcon(row.action),
+									title: clientActivityText(row),
+									who: row.actorName
+								})),
+								zone
+							)}
 							more={{
 								hasMore: activity.hasMore,
 								isLoading: activity.isLoadingMore,

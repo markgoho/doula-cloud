@@ -2,7 +2,7 @@ import { dayParts } from '#lib/dayParts.js';
 import { defined } from '#lib/defined.js';
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import type { RecordFact } from '#lib/components/molecules/RecordFacts.types.js';
-import type { ActivityLogList } from '#lib/components/molecules/ActivityLog.types.js';
+import type { ActivityList } from '#lib/activityEntry.js';
 import type {
 	ClientDetail,
 	EngagementRequestSummary,
@@ -307,7 +307,7 @@ const UNTOUCHED_EVENTS: ReadonlySet<string> = new Set([
 	'written_recommendation_recorded'
 ]);
 
-export function activityFactLists(entry: RecordActivityEntry): ActivityLogList[] | undefined {
+export function activityFactLists(entry: RecordActivityEntry): ActivityList[] | undefined {
 	if (entry.unreadable || entry.request || UNTOUCHED_EVENTS.has(entry.event)) return undefined;
 	const questions = touchedQuestions(entry);
 	const lists = [

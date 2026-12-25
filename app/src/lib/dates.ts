@@ -155,6 +155,21 @@ export function formatActivityDay(value: string, timeZone: string, now: Date = n
 }
 
 /**
+Runs of what happened on one day in `timeZone`, in the order given, each under the day as a heading says it.
+*/
+export function byActivityDay<T>(items: readonly T[], atOf: (item: T) => string, timeZone: string): { day: string; items: T[] }[] {
+	const runs: { day: string; items: T[] }[] = [];
+	for (const item of items) {
+		const spoken = formatActivityDay(atOf(item), timeZone);
+		const day = `${spoken.charAt(0).toUpperCase()}${spoken.slice(1)}`;
+		const last = runs.at(-1);
+		if (last?.day === day) last.items.push(item);
+		else runs.push({ day, items: [item] });
+	}
+	return runs;
+}
+
+/**
  * When something was saved, as people say it: "2:14pm" today, "yesterday,
  * 2:14pm" and "Jul 31, 2:14pm" before that.
  */

@@ -341,6 +341,15 @@ export interface ActivityEntryView {
 	meta: string;
 	isSmall: boolean;
 	isAlarm: boolean;
+	/**
+	Every item the title counted and did not name, each list closed under the entry.
+	*/
+	lists?: readonly ActivityList[];
+}
+
+export interface ActivityList {
+	summary: string;
+	items: readonly string[];
 }
 
 /**
