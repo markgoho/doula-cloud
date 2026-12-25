@@ -161,7 +161,7 @@ export default {
 			words: [
 				"A Care Plan is notes on how you'll support a Client. The Client doesn't see it.",
 				{ readers: ['work-alone', 'run-a-team'], text: 'Here you choose the questions on every new one. Press **Add a question** to add one, or press a question to change it.' },
-				{ readers: ['on-a-team', 'contractor'], text: "Here you can read the questions on every new one. To fill one in, go to [the Client's page](a-clients-page#practice-questions)." }
+				{ readers: ['on-a-team', 'contractor'], text: "Here you can read the questions on every new one. To fill one in, go to [the Client's care](a-clients-care#care-plan)." }
 			],
 			pictures: [
 				{ name: 'care-plan-on-a-team', readers: ['on-a-team'], alt: "Care Plan, set by Lantern Street Doulas. Clients don't see it. The first questions are Earlier births and how they went, and Health and this pregnancy." },

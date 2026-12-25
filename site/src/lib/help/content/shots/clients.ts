@@ -12,10 +12,10 @@ export default {
 			signIn: { practice: 'solo-practice' },
 			path: 'clients',
 			markers: [
-				{ part: 'find-a-client', at: CURRENT },
-				{ part: 'the-cards', at: { role: 'heading', name: 'On call now' } },
-				{ part: 'add-a-client', at: ADD_A_CLIENT },
-				{ part: 'download-the-list', at: { role: 'button', name: 'Download CSV' }, nudge: { x: 164 } }
+				{ part: 'find-a-client', at: CURRENT, nudge: { x: -70 } },
+				{ part: 'the-cards', at: { role: 'heading', name: 'On call now' }, nudge: { x: -40 } },
+				{ part: 'add-a-client', at: ADD_A_CLIENT, nudge: { x: 224 } },
+				{ part: 'download-the-list', at: { role: 'button', name: 'Download CSV' }, nudge: { x: 212, y: 48 } }
 			]
 		},
 		{
@@ -24,10 +24,10 @@ export default {
 			path: 'clients',
 			height: 1000,
 			markers: [
-				{ part: 'find-a-client', at: CURRENT },
-				{ part: 'the-cards', at: { role: 'heading', name: 'On call now' } },
-				{ part: 'add-a-client', at: ADD_A_CLIENT },
-				{ part: 'download-the-list', at: { role: 'button', name: 'Download CSV' }, nudge: { x: 164 } }
+				{ part: 'find-a-client', at: CURRENT, nudge: { x: -70 } },
+				{ part: 'the-cards', at: { role: 'heading', name: 'On call now' }, nudge: { x: -40 } },
+				{ part: 'add-a-client', at: ADD_A_CLIENT, nudge: { x: 224 } },
+				{ part: 'download-the-list', at: { role: 'button', name: 'Download CSV' }, nudge: { x: 212, y: 48 } }
 			]
 		},
 		{
@@ -36,9 +36,9 @@ export default {
 			path: 'clients?mine=true',
 			height: 965,
 			markers: [
-				{ part: 'find-a-client', at: CURRENT },
-				{ part: 'the-cards', at: { role: 'heading', name: 'On call now' } },
-				{ part: 'add-a-client', at: ADD_A_CLIENT }
+				{ part: 'find-a-client', at: CURRENT, nudge: { x: -70 } },
+				{ part: 'the-cards', at: { role: 'heading', name: 'On call now' }, nudge: { x: -40 } },
+				{ part: 'add-a-client', at: ADD_A_CLIENT, nudge: { x: 224 } }
 			]
 		},
 		{
@@ -46,8 +46,8 @@ export default {
 			eachReader: ['contractor'],
 			path: 'clients',
 			markers: [
-				{ part: 'find-a-client', at: CURRENT },
-				{ part: 'the-cards', at: { role: 'heading', name: 'On call now' } }
+				{ part: 'find-a-client', at: CURRENT, nudge: { x: -70 } },
+				{ part: 'the-cards', at: { role: 'heading', name: 'On call now' }, nudge: { x: -40 } }
 			]
 		},
 		{

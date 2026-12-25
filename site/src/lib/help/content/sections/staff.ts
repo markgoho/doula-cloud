@@ -93,6 +93,10 @@ export default {
 					answer: 'The link in the email works for 7 days. To send a new one, invite the same address again.'
 				},
 				{
+					question: 'Did you check the wrong role?',
+					answer: 'Find it on the Staff page under **Pending invitations**, and press **Change**. The link you sent still works.'
+				},
+				{
 					question: 'Was it the wrong address?',
 					answer: [
 						{
@@ -119,7 +123,7 @@ export default {
 			words: [
 				"A **Doula** works with Clients. An **Admin** looks after everyone's Clients, Contracts, Invoices and Staff.",
 				'An **Owner** can do all of that. Only an Owner can turn on card payments, download all the records, or delete the Practice.',
-				{ readers: ['run-a-team'], text: 'Only an Owner can invite another Owner, or change or remove one. An Admin can do it for everyone else.' },
+				{ readers: ['run-a-team'], text: "Only an Owner can invite another Owner, change an Owner's roles, or remove one. An Admin can do it for everyone else." },
 				'An **Employee** sees every Client. A **Contractor** sees only the work that person said yes to. A Contractor who is also an Owner or an Admin sees it all.'
 			]
 		},

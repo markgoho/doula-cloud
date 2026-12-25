@@ -92,7 +92,7 @@ export default {
 				{
 					readers: ['run-a-team'],
 					question: 'Did a Doula ask to come off a birth?',
-					answer: 'It says who, and why if there is a reason. Press **Add a Doula** to find someone else, then **Remove**. Or press **Keep on**.'
+					answer: 'It says who, and why if there is a reason. Press **Add a Doula** to find someone else, then **Remove**. Or, to keep an employee on, press **Keep on**.'
 				},
 				{
 					readers: ['on-a-team', 'contractor'],
@@ -102,7 +102,7 @@ export default {
 				{
 					readers: ['on-a-team', 'contractor'],
 					question: "Can't cover a birth tonight after all?",
-					answer: "Press the row, then **I can't do this one**. The Practice hears right away."
+					answer: "Press the row, then **I can't do this one**. The Practice hears right away, but you stay on until an Owner or an Admin answers. [If you can't do this one](a-clients-care#cant-do-this-one) has more."
 				},
 				{
 					readers: ['work-alone', 'run-a-team'],

@@ -2,8 +2,8 @@ import type { Marker, ShotList, Step } from '../../shots.js';
 
 const open = (row: string): readonly Step[] => [{ press: { role: 'link', name: row, isPartial: true, within: { role: 'region', name: 'Needs you' } } }];
 
-// Halfway between the menu and the list, so that on a phone the number leaves the heading readable.
-const heading = (part: string, name: string): Marker => ({ part, at: { role: 'heading', name }, nudge: { x: -36 } });
+// To the right of the heading, so that on a phone the number leaves the heading and the menu readable. Notifications starts further in, with a long line close under it.
+const heading = (part: string, name: string): Marker => ({ part, at: { role: 'heading', name }, nudge: name === 'Notifications' ? { x: 291, y: -38 } : { x: 311 } });
 
 export default {
 	page: 'overview',
