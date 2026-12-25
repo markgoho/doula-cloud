@@ -22,7 +22,6 @@ import {
 	rolesLabel,
 	membershipSummary,
 	rolesInWords,
-	membershipLabel,
 	employmentTypeLabel,
 	type RoleSession
 } from './roles';
@@ -290,16 +289,6 @@ describe('rolesInWords', () => {
 		[[], '']
 	])('writes %s as "%s"', (roles, expected) => {
 		expect(rolesInWords(roles)).toBe(expected);
-	});
-});
-
-describe('membershipLabel (#2266)', () => {
-	it.each([
-		[['doula'], 'contractor', 'Doula, as a contractor'],
-		[['doula'], 'employee', 'Doula, as an employee'],
-		[['owner', 'admin', 'doula'], 'employee', 'Owner, Admin and Doula, as an employee']
-	])('writes %s and %s as "%s"', (roles, employmentType, expected) => {
-		expect(membershipLabel(roles, employmentType)).toBe(expected);
 	});
 });
 

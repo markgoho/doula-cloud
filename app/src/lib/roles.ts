@@ -97,8 +97,9 @@ export function employmentTypeLabel(employmentType: string): string {
 
 /**
  * What a person is at a Practice, for the line under a name or an invited
- * address on the Staff roster: the roles as a phrase, and `contractor` only
- * where it is true.
+ * address on the Staff roster, and under a Practice's name in the switcher
+ * and the chooser (#2266, #3586): the roles as a phrase, and `contractor`
+ * only where it is true.
  */
 export function membershipSummary(roles: readonly string[], employmentType: string): string {
 	const what = rolesInWords(roles) || 'No roles yet';
@@ -112,16 +113,6 @@ export function rolesInWords(roles: readonly string[]): string {
 	const labels = roles.map((role) => roleLabel(role));
 	const last = labels.pop() ?? '';
 	return labels.length > 0 ? `${labels.join(', ')} and ${last}` : last;
-}
-
-/**
- * What a person is at one Practice, for the line under its name in the
- * Practice switcher and picker (#2266): `Doula, as a contractor`. The
- * type is set apart with "as" so it is not read as one more role.
- */
-export function membershipLabel(roles: readonly string[], employmentType: string): string {
-	const type = employmentTypeLabel(employmentType).toLowerCase();
-	return `${rolesInWords(roles)}, as ${/^[aeiou]/.test(type) ? 'an' : 'a'} ${type}`;
 }
 
 /**

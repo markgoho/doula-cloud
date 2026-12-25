@@ -79,7 +79,7 @@ describe('emulatorURL', () => {
 describe('enrollSetupRefusal', () => {
 	it('names the unverified email when Identity Platform refuses a secret to it', () => {
 		expect(enrollSetupRefusal({ code: 'auth/unverified-email' })).toEqual({
-			message: 'Your sign-in email address is not verified, so an authenticator app cannot be set up yet. Ask whoever added your login to mark it verified, then reload this page'
+			message: 'Your sign-in email address is not verified, so an authenticator app cannot be set up yet. Ask whoever added your account to mark it verified, then reload this page'
 		});
 	});
 

@@ -26,9 +26,9 @@ const (
 const factorTOTP = "totp"
 
 const (
-	msgNotAnOperatorSignIn = "Sign in with an operator login."
+	msgNotAnOperatorSignIn = "Sign in with an operator account."
 	msgSecondFactorNeeded  = "Set up an authenticator app to sign in."
-	msgNotOnTheList        = "This login is not on the list of operators."
+	msgNotOnTheList        = "This account is not on the list of operators."
 	msgSessionEnded        = "Your session has ended. Sign in again."
 )
 

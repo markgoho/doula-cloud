@@ -3771,6 +3771,7 @@ export interface StaffauthSessionResponse {
 	firstName: string;
 	lastName: string;
 	email: string;
+	emailChangedAt?: string;
 	workState: string;
 	workStateReportedAt: string;
 	npi: string;

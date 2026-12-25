@@ -87,6 +87,7 @@ None, and that is the test. Tasha arrives from outside with no account and no fi
 | 5.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule) | `manual` |
 | 5.B-cold | Walk the stage in a fresh browser profile, with nothing explained first | **Cold**: yes (Paradox of the Active User) | `manual` |
 | 5.B-320px | Sweep the stage's screens from 320px up | **320px**: yes (ADR-0024) | `automated (route-continuum.svelte.spec.ts)` |
+| 5.O-offline | With the Engagement of 5.3 open, set the browser to `Offline` and open the app at its address. Read the Client; write a Message or a Visit's notes; then try to add a second Client; then set it back to `No throttling` | The app opens to its own screens, on the Clients list, under "No signal" and the time the page was saved, and her Client opens from it. What she writes on the Engagement says "Not sent yet". The second Client is refused with "We couldn't reach the service. Check your connection and try again.", and the name she typed is still in the form. With the signal back, what was written is sent once | `manual` |
 
 ### Stage 6 — Judge the exit
 
@@ -120,7 +121,7 @@ None, and that is the test. Tasha arrives from outside with no account and no fi
 | Mark | Steps |
 | --- | --- |
 | `automated` | 11 (6 of them [budget steps](README.md#budget-steps)) |
-| `manual` | 34 (23 of them [budget steps](README.md#budget-steps)) |
+| `manual` | 35 (23 of them [budget steps](README.md#budget-steps), and one the [Offline step](README.md#the-offline-step)) |
 | `missing-feature` | 11 steps over 3 gaps ([TB-G1](https://github.com/markgoho/doula-cloud/issues/284), [TB-G2](https://github.com/markgoho/doula-cloud/issues/868), [TB-G6](https://github.com/markgoho/doula-cloud/issues/289); 7 of them [budget steps](README.md#budget-steps)) |
 
 Five gaps are closed: TB-G2's in-product half and TB-G3 (unexplained credits) are both observed at 2.1-a; TB-G4 (the admin-menu first screen) at 4.1-a; TB-G7 (the unsignposted roster model) at 3.3-a; and TB-G5 (export and account deletion) at 6.1. All four steps now show the state that closed the gap rather than the gap itself. TB-G1 backs two steps.
@@ -132,6 +133,10 @@ Five gaps are closed: TB-G2's in-product half and TB-G3 (unexplained credits) ar
 Her plan is the least automatable of the six, and for a reason worth keeping: two of her seven stages happen before the product exists, and a Playwright spec cannot run against a marketing site that has not been written.
 
 ## Run log
+
+### 2026-12-25 — Offline step added and walked ([#1937](https://github.com/markgoho/doula-cloud/issues/1937))
+
+5.O-offline is the plan's one step with no signal ([The Offline step](README.md#the-offline-step)). Walked by script in Chromium on the local stack, with a Practice made for it and the browser's own offline switch: **5.O-offline passed**. The app opened on the Clients list, and the Client opened from it. A Message read "1 not sent yet". The second Client was refused in the connection's words, with the name still in the form. With the signal back the service held the Message once. No other step was walked.
 
 ### 2026-12-19 — walked again after the visual overhaul ([#3747](https://github.com/markgoho/doula-cloud/issues/3747))
 

@@ -114,7 +114,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 		and version of your browser.
 	</p>
 	<p>
-		You are one person with one login, even if you work at more than one practice. Each practice sees
+		You are one person with one account, even if you work at more than one practice. Each practice sees
 		your name, your email address and the work you do for it. It does not see the other practices you
 		work at, or what you do there.
 	</p>
@@ -135,10 +135,10 @@ site/src/lib/legalTexts.ts, all in one commit.
 		at most one an hour for each practice.
 	</p>
 	<p>
-		You can delete your login yourself. It is deleted at once, and your place at every practice ends. Your name, your email address and your NPI (the national number of a person who bills for care) go with it, and so do your phone number and your picture. The work you did stays in each practice's records, under “a former colleague” in place of your name. If you are the last Owner of a practice, another person must become an Owner, or the practice must be deleted, before you can delete your login.
+		You can delete your account yourself. It is deleted at once, and your place at every practice ends. Your name, your email address and your NPI (the national number of a person who bills for care) go with it, and so do your phone number and your picture. The work you did stays in each practice's records, under “a former colleague” in place of your name. If you are the last Owner of a practice, another person must become an Owner, or the practice must be deleted, before you can delete your account.
 	</p>
 	<p>
-		These records keep your real name after your login is deleted:
+		These records keep your real name after your account is deleted:
 	</p>
 	<ul class="prose-list">
 		<li>
@@ -161,8 +161,8 @@ site/src/lib/legalTexts.ts, all in one commit.
 		When your place at a practice ends for any reason, the practice still has a list of the payers you were enrolled with there, with the dates and where each enrollment stood. It needs the list to send or correct claims for care you already gave. The list does not hold the ID a payer gave you.
 	</p>
 	<p>
-		The Feedback you sent us stays when your login is deleted, and when a practice you work at is
-		deleted. Once your login is deleted, your Feedback no longer names you. It is deleted 24 months after you
+		The Feedback you sent us stays when your account is deleted, and when a practice you work at is
+		deleted. Once your account is deleted, your Feedback no longer names you. It is deleted 24 months after you
 		sent it.
 	</p>
 </PageSection>
@@ -241,13 +241,13 @@ site/src/lib/legalTexts.ts, all in one commit.
 		A client of a practice can invite you to follow their care in the practice's portal. The client gives us your name and your email address, and we email you an invite. The email does not say who sent it.
 	</p>
 	<p>
-		You sign in with a link we email to you, never with the client's login. You can read the client's visits, due date and birth plan, the names of their doulas, and the practice's number for urgent calls. If the client says so, you can also read their messages with the practice and write your own, under your name. You never see a contract, an invoice or a payment.
+		You sign in with a link we email to you, never with the client's account. You can read the client's visits, due date and birth plan, the names of their doulas, and the practice's number for urgent calls. If the client says so, you can also read their messages with the practice and write your own, under your name. You never see a contract, an invoice or a payment.
 	</p>
 	<p>
 		The practice can see your name, whether you have joined, and whether you can read messages. It cannot see your email address.
 	</p>
 	<p>
-		The client can remove you at any time. Your access ends at once, and we delete your email address. Your name stays in the practice's record of who had access, and on any message you wrote, until the practice erases the client's record. If nothing else in {PRODUCT_NAME} uses your login, we delete that too.
+		The client can remove you at any time. Your access ends at once, and we delete your email address. Your name stays in the practice's record of who had access, and on any message you wrote, until the practice erases the client's record. If nothing else in {PRODUCT_NAME} uses your account, we delete that too.
 	</p>
 	<p>
 		<strong>To be removed, ask the client.</strong> If that is not possible, write to us at
@@ -391,7 +391,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 			<strong>The payer</strong> receives the same details, from Stedi or in the mail from the practice.
 		</li>
 		<li>
-			<strong>The national NPI registry</strong>, which the federal government runs, receives an NPI and nothing else. We look up a person's NPI when that person saves it, and a practice's NPI before the practice enrolls with a payer. We keep the registry's answer. When a person's login is deleted, we take the NPI and the name off the answer we keep for that person. The answer we keep for a practice that bills under that name stays.
+			<strong>The national NPI registry</strong>, which the federal government runs, receives an NPI and nothing else. We look up a person's NPI when that person saves it, and a practice's NPI before the practice enrolls with a payer. We keep the registry's answer. When a person's account is deleted, we take the NPI and the name off the answer we keep for that person. The answer we keep for a practice that bills under that name stays.
 		</li>
 		<li>
 			<strong>Your browser's push service</strong> — Google, Apple or Mozilla, depending on your
@@ -500,10 +500,10 @@ site/src/lib/legalTexts.ts, all in one commit.
 			The rest of a deleted practice's records stay with us: its visits, plans, messages and files, contracts, invoices and payments. Nobody at the practice can open them.
 		</li>
 		<li>
-			A login is deleted at once when the person it belongs to deletes it. The section “If you work at a practice” says which records keep the person's name.
+			An account is deleted at once when the person it belongs to deletes it. The section “If you work at a practice” says which records keep the person's name.
 		</li>
 		<li>
-			A picture is deleted at once when you remove it or delete your login. The storage that holds it
+			A picture is deleted at once when you remove it or delete your account. The storage that holds it
 			keeps a deleted file for up to 7 days, and it is then gone.
 		</li>
 		<li>
@@ -527,9 +527,9 @@ site/src/lib/legalTexts.ts, all in one commit.
 		</li>
 	</ul>
 	<p>
-		These records also stay after a practice or a login is deleted: the practice's own name and details,
+		These records also stay after a practice or an account is deleted: the practice's own name and details,
 		with the label of the link it was started from, the Credits it bought and spent, the record of
-		what was done and by whom, with each client's details made unreadable and a deleted login shown as “a former colleague”, and the record of when an
+		what was done and by whom, with each client's details made unreadable and a person who deleted their account shown as “a former colleague”, and the record of when an
 		Owner agreed to the Terms of Service and to this policy. We keep them for our accounts and
 		taxes, to count where practices come from, and because the record of an agreement is needed most
 		after the person who agreed has gone.

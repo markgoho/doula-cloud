@@ -113,7 +113,7 @@ describe('the Settings list', () => {
 		await expect.element(rowFor('Activity')).toBeVisible();
 		await expect.element(rowFor('Care Plan')).toBeVisible();
 		await expect.element(rowFor('Contract')).toBeVisible();
-		for (const ownerOnly of ['Two-factor authentication', 'Download your data', 'Delete this Practice']) {
+		for (const ownerOnly of ['Two-factor authentication for all Staff', 'Download your data', 'Delete this Practice']) {
 			expect(rowFor(ownerOnly).query()).toBeNull();
 		}
 	});

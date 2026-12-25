@@ -48,6 +48,11 @@
 		no room to open (#3567).
 		*/
 		inline?: boolean;
+		/**
+		False on a page that is no more than the person's own choice (#3586):
+		the rows are then text alone, on the line the page's heading starts on.
+		*/
+		hasAvatar?: boolean;
 	}
 
 	let {
@@ -61,7 +66,8 @@
 		named = false,
 		direction = 'down',
 		align = 'end',
-		inline = false
+		inline = false,
+		hasAvatar = true
 	}: Properties = $props();
 
 	// The panel shuts first, which hands focus back to the avatar, so the
@@ -76,14 +82,16 @@
 		return lastName ? `${firstName} ${lastName}` : firstName;
 	}
 
-	// Where an address too wide for the panel may wrap: after the @ and
+	// Where an address too wide for the panel may wrap: before the @, and
 	// before each dot of the domain, never mid-label (#2226).
 	function emailParts(address: string): string[] {
-		const at = address.lastIndexOf('@');
-		const labels = address.slice(at + 1).split('.');
-		return [address.slice(0, at + 1), labels.slice(0, 1).join(''), ...labels.slice(1).map((label) => `.${label}`)];
+		return address.split(/(?=@[^@]*$)|(?<=@.*)(?=\.)/);
 	}
 </script>
+
+{#snippet address(value: string)}
+	{#each emailParts(value) as part, index (index)}{#if index > 0}<wbr />{/if}{part}{/each}
+{/snippet}
 
 {#snippet face()}
 	<Avatar {pictureOf} />
@@ -102,10 +110,11 @@
 {:else if inline}
 	<div class="rows">
 		<div class="who">
-			<Avatar size="sm" {pictureOf} />
+			{#if hasAvatar}<Avatar size="sm" {pictureOf} />{/if}
 			<div class="who-text">
-				<span class="who-name">{fullName()}</span>
-				{#if email}<span class="email">{email}</span>{/if}
+				<!-- A Client is named by an address where that is all there is. -->
+				<span class="who-name">{@render address(fullName())}</span>
+				{#if email}<span class="email">{@render address(email)}</span>{/if}
 			</div>
 		</div>
 		{#if accountHref}
@@ -121,9 +130,7 @@
 		<div class="identity">
 			<p class="name">{fullName()}</p>
 			{#if email}
-				<p class="email">
-					{#each emailParts(email) as part, index (index)}{#if index > 0}<wbr />{/if}{part}{/each}
-				</p>
+				<p class="email">{@render address(email)}</p>
 			{/if}
 		</div>
 		<!--
