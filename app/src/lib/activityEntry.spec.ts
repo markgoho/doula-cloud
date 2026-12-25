@@ -44,7 +44,7 @@ describe('activityKindsOf', () => {
 	it('keeps the kinds an address names that are offered, in the order they are drawn', () => {
 		expect(activityKindsOf('money,care,weather')).toEqual(['care', 'money']);
 		expect(activityKindsOf('money,care', [{ kind: 'money' }])).toEqual(['money']);
-		expect(activityKindsOf(null)).toEqual([]);
+		expect(activityKindsOf(new URLSearchParams().get('kind'))).toEqual([]);
 	});
 });
 

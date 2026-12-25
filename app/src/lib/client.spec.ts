@@ -66,7 +66,7 @@ const editFields: ClientEditFields = {
 
 describe('clientsCareOf', () => {
 	it.each([
-		[null, ''],
+		[new URLSearchParams().get('care'), ''],
 		['past', 'past'],
 		['nowork', 'nowork'],
 		['nowork,past', 'past,nowork'],
