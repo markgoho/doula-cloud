@@ -389,11 +389,13 @@
 			background-color: var(--color-surface-bright);
 		}
 
-		.which + main {
+		/* No heavier than `main` alone, so the wide shell, which draws neither
+		   of these, sets its own. */
+		:where(.which) + main {
 			--page-top: var(--space-2);
 		}
 
-		.find-top + main {
+		:where(.find-top) + main {
 			--page-top: var(--space-3);
 		}
 
