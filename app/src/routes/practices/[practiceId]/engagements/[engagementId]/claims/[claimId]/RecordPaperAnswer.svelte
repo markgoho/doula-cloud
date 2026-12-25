@@ -6,6 +6,7 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import { FormSubmission, orThrownErrors, type FormError } from '#lib/formSubmission.svelte.js';
 	import { dollarsToCents } from '#lib/money.js';
@@ -98,8 +99,8 @@
 			onChange={(value) => (answer = value)}
 			error={submission.errorFor(fieldIds.answer)}
 		/>
-		<div>
+		<FormActions>
 			<Button label="Record the paper answer" type="submit" variant="secondary" loading={submission.isSubmitting} />
-		</div>
+		</FormActions>
 	</StackedForm>
 </Details>

@@ -39,6 +39,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import PasswordField from './PasswordField.svelte';
+	import FormActions from './FormActions.svelte';
 	import StackedForm from './StackedForm.svelte';
 	import TotpCodeField from './TotpCodeField.svelte';
 
@@ -215,27 +216,14 @@
 	{/if}
 {/snippet}
 
-{#snippet cancelButton()}
-	{#if onCancel}
-		<Button
-			type="button"
-			variant="secondary"
-			label="Cancel"
-			disabled={submission.isSubmitting}
-			onClick={handleCancel}
-		/>
-	{/if}
-{/snippet}
-
 <!-- typed-work:ignore: a password or a code, which are never kept. -->
 <!-- `novalidate` lives on StackedForm: the page refuses the submit, not the browser (#467). -->
 <StackedForm onSubmit={handleSubmit}>
 	{@render fields()}
-	<Button
-		type="submit"
-		variant={confirmVariant}
-		label={buttonLabel}
-		loading={submission.isSubmitting}
-	/>
-	{@render cancelButton()}
+	<FormActions>
+		<Button type="submit" variant={confirmVariant} label={buttonLabel} loading={submission.isSubmitting} />
+		{#if onCancel}
+			<Button label="Cancel" variant="secondary" disabled={submission.isSubmitting} onClick={handleCancel} />
+		{/if}
+	</FormActions>
 </StackedForm>

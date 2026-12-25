@@ -37,6 +37,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -95,7 +96,9 @@
 				/>
 			{/snippet}
 		</LabeledField>
-		<Button type="submit" label="Sign in" onClick={noop} />
+		<FormActions>
+			<Button type="submit" label="Sign in" onClick={noop} />
+		</FormActions>
 	</StackedForm>
 
 	<Link href="/style-guide/entry-page" label="Forgot your password?" />

@@ -12,6 +12,7 @@
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import PlanInstanceView from '#lib/components/molecules/PlanInstanceView.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import PlanInstanceForm from '#lib/components/organisms/PlanInstanceForm.svelte';
 	import type { Properties } from './BirthPlanPane.types.js';
@@ -89,10 +90,10 @@
 					{idPrefix}
 					beneath={savedNow}
 				/>
-				<cluster-l space="var(--space-3)">
+				<FormActions>
 					<Button label="Save Birth Plan" type="submit" loading={section.isBusy} />
 					<Button label="Cancel" variant="secondary" onClick={section.cancelForm} />
-				</cluster-l>
+				</FormActions>
 			</StackedForm>
 		</div>
 	{:else}

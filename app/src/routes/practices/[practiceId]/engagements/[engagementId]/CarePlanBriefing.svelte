@@ -14,6 +14,7 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import SwapEntry from '#lib/components/molecules/SwapEntry.svelte';
 	import ClientFieldAnswers, { clientFieldTargetId } from '#lib/components/organisms/ClientFieldAnswers.svelte';
 	import { RefusalError } from '#lib/formErrors.js';
@@ -220,10 +221,10 @@
 								{#if refused.forbidden}
 									<Notice variant="error" message={refused.forbidden} isFocusedOnAppear />
 								{/if}
-								<cluster-l space="var(--space-2)">
+								<FormActions>
 									<Button label="Save" type="submit" size="sm" loading={isBusy} />
 									<Button label="Cancel" variant="secondary" size="sm" onClick={() => cancel(field)} />
-								</cluster-l>
+								</FormActions>
 							</form>
 						{/snippet}
 					</SwapEntry>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
@@ -23,6 +24,7 @@
 			The gap between the two fields, and between the last field and the button, is what this
 			component exists for. Without it every child sits flush against the one above.
 		</p>
+		<!-- jscpd:ignore-start -- a sign-in form, the plainest one to show, as the entry page's demo is -->
 		<StackedForm onSubmit={(event) => event.preventDefault()}>
 			<LabeledField id={emailId} label="Email address">
 				{#snippet children({ id, describedBy, invalid })}
@@ -52,7 +54,10 @@
 					/>
 				{/snippet}
 			</LabeledField>
-			<Button type="submit" label="Sign in" onClick={noop} />
+			<FormActions>
+				<Button type="submit" label="Sign in" onClick={noop} />
+			</FormActions>
 		</StackedForm>
+		<!-- jscpd:ignore-end -->
 	</section>
 </stack-l>

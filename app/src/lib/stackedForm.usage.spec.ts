@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { parse, type AST } from 'svelte/compiler';
 import { describe, expect, it } from 'vitest';
 import { globFiles } from './globFiles';
 import { defined } from '#testing/defined.js';
@@ -152,4 +153,79 @@ describe('a form outside the entry screens is StackedForm, or says why it is not
 			expect(unmarkedForms(read(file))).toEqual([]);
 		});
 	}
+});
+
+/*
+ * A form's acts sit in `FormActions` (#3055), so the submit and its Cancel
+ * are one row on every form and no form draws that row by hand. Refused
+ * inside a `StackedForm`: a Button that is the form's own child, which the
+ * stack gives a row to itself, and a submit Button anywhere outside
+ * `FormActions`. A Button that belongs to a field, in that field's own
+ * wrapper, is left alone. `form-actions:ignore: <reason>` in the comment just
+ * above the Button is the override.
+ */
+const ACTS_IGNORE_MARKER = /form-actions:ignore:\s*\S/;
+
+type Node = AST.Fragment['nodes'][number];
+
+function isFragment(value: unknown): value is AST.Fragment {
+	return typeof value === 'object' && value !== null && 'type' in value && value.type === 'Fragment';
+}
+
+function fragmentsOf(node: Node): AST.Fragment[] {
+	return Object.values<unknown>({ ...node }).filter((value) => isFragment(value));
+}
+
+function isSubmit(node: AST.Component): boolean {
+	return node.attributes.some(
+		(attribute) =>
+			attribute.type === 'Attribute' &&
+			attribute.name === 'type' &&
+			Array.isArray(attribute.value) &&
+			attribute.value.some((part) => part.type === 'Text' && part.data === 'submit')
+	);
+}
+
+function looseActs(source: string): number[] {
+	const loose: number[] = [];
+
+	function walk(fragment: AST.Fragment, place: 'outside' | 'child' | 'deeper') {
+		let isExcused = false;
+		for (const node of fragment.nodes) {
+			if (node.type === 'Comment') isExcused = ACTS_IGNORE_MARKER.test(node.data);
+			if (node.type === 'Comment' || (node.type === 'Text' && node.data.trim() === '')) continue;
+			if (!isExcused && node.type === 'Component' && node.name === 'Button' && (place === 'child' || (place === 'deeper' && isSubmit(node)))) {
+				loose.push(source.slice(0, node.start).split('\n').length);
+			}
+			isExcused = false;
+			if (node.type === 'Component' && node.name === 'FormActions') continue;
+			const isBlock = node.type.endsWith('Block');
+			const within = place === 'outside' || isBlock ? place : 'deeper';
+			const isStackedForm = node.type === 'Component' && node.name === 'StackedForm';
+			for (const inner of fragmentsOf(node)) walk(inner, isStackedForm ? 'child' : within);
+		}
+	}
+
+	walk(parse(source, { modern: true }).fragment, 'outside');
+	return loose;
+}
+
+describe('a StackedForm keeps its acts in FormActions', () => {
+	it.each([
+		['a Button straight in the form', '<StackedForm><Button label="Save" /></StackedForm>', [1]],
+		['one behind a condition', '<StackedForm>{#if a}<Button label="Save" />{/if}</StackedForm>', [1]],
+		['a submit in a row drawn by hand', '<StackedForm>\n<cluster-l><Button type="submit" label="Save" /></cluster-l></StackedForm>', [2]],
+		['acts in FormActions', '<StackedForm><FormActions><Button type="submit" label="Save" /></FormActions></StackedForm>', []],
+		["a field's own Button", '<StackedForm><div><Button label="Choose a Doula" /></div></StackedForm>', []],
+		['a Button with a reason', '<StackedForm><!-- form-actions:ignore: a reason -->\n<Button label="Save" /></StackedForm>', []],
+		['a Button outside the form', '<Button type="submit" label="Save" />', []]
+	])('judges %s', (_, source, lines) => {
+		expect(looseActs(source)).toEqual(lines);
+	});
+
+	const files = globFiles('src/**/*.svelte', { cwd: appRoot }).filter((file) => read(file).includes('<StackedForm'));
+
+	it.each(files)('%s', (file) => {
+		expect(looseActs(read(file))).toEqual([]);
+	});
 });
