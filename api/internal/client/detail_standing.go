@@ -70,11 +70,15 @@ func newEngagementContract(state string, sent, signed sql.NullTime, byErasure bo
 // RecordEngagement is one Engagement on the detail read, with its standing.
 type RecordEngagement struct {
 	EngagementSummary
-	DueDate          *string             `json:"dueDate,omitempty"`
-	BirthOutcome     *string             `json:"birthOutcome,omitempty"`
-	PregnancyEndedOn *string             `json:"pregnancyEndedOn,omitempty"`
-	Doulas           []EngagementDoula   `json:"doulas"`
-	Contract         *EngagementContract `json:"contract,omitempty"`
+	DueDate          *string `json:"dueDate,omitempty"`
+	BirthOutcome     *string `json:"birthOutcome,omitempty"`
+	PregnancyEndedOn *string `json:"pregnancyEndedOn,omitempty"`
+	// Babies and BabiesBornAlive are engagement.BabyCounts (#4255), named
+	// here because package engagement reads this one.
+	Babies          *int                `json:"babies,omitempty"`
+	BabiesBornAlive *int                `json:"babiesBornAlive,omitempty"`
+	Doulas          []EngagementDoula   `json:"doulas"`
+	Contract        *EngagementContract `json:"contract,omitempty"`
 	// NextVisitAt is the soonest Visit to come, as the Clients card reads it.
 	NextVisitAt *time.Time `json:"nextVisitAt,omitempty"`
 	// NewMessages is the Overview's "new": the Client's Messages since the
@@ -97,6 +101,7 @@ type OwedTotal struct {
 
 const standingQuery = `
 	SELECT e.id, to_char(e.due_date, 'YYYY-MM-DD'), e.birth_outcome::text, to_char(e.pregnancy_ended_on, 'YYYY-MM-DD'),
+	       NULLIF(e.babies, 1), e.babies_born_alive,
 	       ` + CareDoulasExpr + `,
 	       ct.status::text, ct.sent_at, ct.signed_at, ct.voided_by_erasure,
 	       CASE WHEN e.status = 'completed' THEN (
@@ -145,7 +150,7 @@ func RecordEngagements(ctx context.Context, tx *sql.Tx, practiceID, clientID str
 		var dueDate, outcome, endedOn, doulas, state sql.NullString
 		var sent, signed, doulasLeft, nextVisit sql.NullTime
 		var byErasure sql.NullBool
-		if err := rows.Scan(&id, &dueDate, &outcome, &endedOn, &doulas, &state, &sent, &signed, &byErasure, &doulasLeft, &nextVisit, &e.NewMessages); err != nil {
+		if err := rows.Scan(&id, &dueDate, &outcome, &endedOn, &e.Babies, &e.BabiesBornAlive, &doulas, &state, &sent, &signed, &byErasure, &doulasLeft, &nextVisit, &e.NewMessages); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, nil, fmt.Errorf("client: scan engagement standing: %w", err)
 		}

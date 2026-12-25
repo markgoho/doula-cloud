@@ -285,13 +285,14 @@ var amountChange = []string{"amountCentsBefore", "amountCentsAfter"}
 // action is added here in the same change that writes it, or Record
 // refuses it.
 var catalog = map[string]Kind{
-	string(ActionEngagementCreated):            care(everyone, TargetEngagement).with(DetailCare, "kind"),
-	string(ActionEngagementCompleted):          care(everyone, TargetEngagement),
-	string(ActionEngagementReopened):           care(staffOnly, TargetEngagement),
-	string(ActionCarePhaseChanged):             care(everyone, TargetEngagement).orVisit().with(DetailChange, "statusBefore", "statusAfter", DiffKeyCausedBy, DiffKeyVisitScheduledAt),
-	string(ActionKindChanged):                  care(staffOnly, TargetEngagement).with(DetailChange, "kindBefore", "kindAfter"),
-	string(ActionDueDateChanged):               care(staffOnly, TargetEngagement).with(DetailChange, "dueDateBefore", "dueDateAfter", "overridden"),
-	string(ActionBirthOutcomeRecorded):         care(staffOnly, TargetEngagement).with(DetailChange, "birthOutcomeBefore", "birthOutcomeAfter", "pregnancyEndedOnBefore", "pregnancyEndedOnAfter"),
+	string(ActionEngagementCreated):   care(everyone, TargetEngagement).with(DetailCare, "kind"),
+	string(ActionEngagementCompleted): care(everyone, TargetEngagement),
+	string(ActionEngagementReopened):  care(staffOnly, TargetEngagement),
+	string(ActionCarePhaseChanged):    care(everyone, TargetEngagement).orVisit().with(DetailChange, "statusBefore", "statusAfter", DiffKeyCausedBy, DiffKeyVisitScheduledAt),
+	string(ActionKindChanged):         care(staffOnly, TargetEngagement).with(DetailChange, "kindBefore", "kindAfter"),
+	string(ActionDueDateChanged):      care(staffOnly, TargetEngagement).with(DetailChange, "dueDateBefore", "dueDateAfter", "overridden"),
+	string(ActionBirthOutcomeRecorded): care(staffOnly, TargetEngagement).with(DetailChange, "birthOutcomeBefore", "birthOutcomeAfter", "pregnancyEndedOnBefore", "pregnancyEndedOnAfter",
+		"babiesBefore", "babiesAfter", "babiesBornAliveBefore", "babiesBornAliveAfter"),
 	string(ActionVisitLogged):                  care(everyone, TargetVisit).with(DetailDoula, DiffKeyVisitScheduledAt, DiffKeyVisitScheduledEndAt, DiffKeyOverlapAllowed, DiffKeyVisitsAddedTogether).naming("assignedStaffId"),
 	string(ActionVisitReassigned):              care(staffOnly, TargetVisit).with(DetailDoula, DiffKeyOverlapAllowed).naming(DiffKeyAssignedStaffIDBefore, DiffKeyAssignedStaffIDAfter),
 	string(ActionVisitRequested):               care(everyone, TargetEngagement),

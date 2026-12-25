@@ -323,6 +323,11 @@ describe('entryValue', () => {
 	it('reads the day a pregnancy ended', () => {
 		expect(value({ kind: 'change', values: { pregnancyEndedOnAfter: '2026-12-10' } }, 'birth_outcome_recorded')).toEqual({ fact: 'Dec 10' });
 		expect(value({ kind: 'change', values: {} }, 'birth_outcome_recorded')).toBeUndefined();
+		const twins = { pregnancyEndedOnAfter: '2026-12-10', babiesAfter: 2 };
+		expect(value({ kind: 'change', values: twins }, 'birth_outcome_recorded')).toEqual({ fact: 'Dec 10, 2 babies' });
+		expect(value({ kind: 'change', values: { ...twins, babiesBornAliveAfter: 1 } }, 'birth_outcome_recorded')).toEqual({
+			fact: 'Dec 10, 1 of 2 babies born alive'
+		});
 	});
 
 	it('reads who pays, with its day or how the check came out', () => {

@@ -211,21 +211,22 @@ func refuseUnlessBirthPlanOffered(ctx context.Context, w http.ResponseWriter, tx
 	return false
 }
 
-// fetchBirthPlanInputs reads the two facts engagement.OffersBirthPlan
+// fetchBirthPlanInputs reads the facts engagement.OffersBirthPlan
 // asks an Engagement for -- clientauth.Middleware has already confirmed
 // the caller's Client owns this Engagement, so this is a plain lookup
-// rather than a second ownership check. Neither fact leaves this
+// rather than a second ownership check. No fact leaves this
 // package: they are read to answer the derived question and discarded,
 // so the birth outcome never reaches a Client-facing response.
 func fetchBirthPlanInputs(ctx context.Context, tx *sql.Tx, engagementID string) (engagement.BirthPlanInputs, error) {
 	var kind string
 	var birthOutcome *string
+	var bornAlive *int
 	err := tx.QueryRowContext(ctx,
-		`SELECT kind::text, birth_outcome::text FROM engagements WHERE id = $1`,
-		engagementID).Scan(&kind, &birthOutcome)
+		`SELECT kind::text, birth_outcome::text, babies_born_alive FROM engagements WHERE id = $1`,
+		engagementID).Scan(&kind, &birthOutcome, &bornAlive)
 	// coverage:ignore reason: clientauth.Middleware already confirmed the row exists; a query failure here is a DB-level fault, not exercised by unit tests
 	if err != nil {
 		return engagement.BirthPlanInputs{}, fmt.Errorf("plans: fetch birth plan inputs: %w", err)
 	}
-	return engagement.BirthPlanInputs{Kind: engagement.Kind(kind), BirthOutcome: birthOutcome}, nil
+	return engagement.BirthPlanInputs{Kind: engagement.Kind(kind), BirthOutcome: birthOutcome, BabiesBornAlive: bornAlive}, nil
 }

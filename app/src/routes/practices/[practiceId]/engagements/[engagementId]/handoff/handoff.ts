@@ -9,21 +9,24 @@ import { formatGapTimes } from '#lib/coverageGap.js';
 import { formatCalendarDayNear, formatPlannedVisit, formatPostpartum } from '#lib/dates.js';
 import { onCallDayOf, type OnCallClock } from '#lib/onCallClock.js';
 import { coveringWords, personWords, tonightLine } from '#lib/onCall.js';
+import { someBornAlive } from '#lib/engagementDetail.js';
 import { listWords } from '#lib/onCallDays.js';
 import { dueLine } from '#lib/overview.js';
 import { answerWords, type Field, type Instance } from '#lib/planInstance.js';
 
-type Pregnancy = Pick<EngagementDetail, 'dueDate' | 'birthOutcome' | 'pregnancyEndedOn'>;
+type Pregnancy = Pick<EngagementDetail, 'dueDate' | 'birthOutcome' | 'pregnancyEndedOn' | 'babies' | 'babiesBornAlive'>;
 
 /**
-The due date, or the time since a live birth. A pregnancy that ended any other way has neither.
+The due date, or the time since a live birth and whether every baby was born alive. A pregnancy that ended any other way has neither.
 */
 export function pregnancyLine(engagement: Pregnancy, timeZone: string, now: Date): string | undefined {
 	const { dueDate, birthOutcome, pregnancyEndedOn } = engagement;
 	if (!birthOutcome) return dueLine(dueDate, timeZone, now);
 	if (!pregnancyEndedOn) return undefined;
 	const day = formatCalendarDayNear(pregnancyEndedOn, timeZone, now);
-	if (birthOutcome === 'live_birth') return `Born ${day}, ${formatPostpartum(pregnancyEndedOn, timeZone, now)}`;
+	if (birthOutcome === 'live_birth') {
+		return [`Born ${day}`, formatPostpartum(pregnancyEndedOn, timeZone, now), someBornAlive(engagement)].filter(Boolean).join(', ');
+	}
 	return birthOutcome === 'loss' ? `Pregnancy ended ${day}` : undefined;
 }
 

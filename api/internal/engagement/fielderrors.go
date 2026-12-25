@@ -45,4 +45,16 @@ const (
 	// the one refusal here whose fix is to remove something rather than
 	// supply it.
 	MsgEndedOnUnwanted = "Remove the date, or say what happened to the pregnancy"
+	// MsgBabiesOutOfRange is the babies field on the birth outcome form
+	// (#4255), matching its own check.
+	MsgBabiesOutOfRange = "Enter how many babies there were, from 1 to 9"
+	// MsgBabiesUnwanted answers a count sent with an outcome nobody learned.
+	MsgBabiesUnwanted = "Remove how many babies there were, or say what happened to the pregnancy"
+	// MsgBornAliveNeeded is the babiesBornAlive field on a live birth of more
+	// than one baby.
+	MsgBornAliveNeeded = "Enter how many babies were born alive"
+	// MsgBornAliveOutOfRange answers one outside the number of babies.
+	MsgBornAliveOutOfRange = "Enter how many babies were born alive, from 1 to the number of babies"
+	// MsgBornAliveUnwanted answers that count with any other outcome.
+	MsgBornAliveUnwanted = "Remove how many babies were born alive, or say that a baby was"
 )
