@@ -298,7 +298,7 @@ func VoidHandler() apierr.Endpoint[View] {
 		if !ok || !agreementHolds(ctx, w, c) {
 			return
 		}
-		if view.FrequencyCode == FrequencyVoid {
+		if view.FrequencyCode == FrequencyVoid && !view.ClaimStatus.CanVoid {
 			writeView(w, r, c)
 			return
 		}
