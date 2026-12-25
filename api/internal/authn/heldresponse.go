@@ -14,6 +14,10 @@ type HeldResponse struct {
 	header http.Header
 	status int
 	body   bytes.Buffer
+	// sent is the writer the response was released to, and rest what the
+	// handler asked to write after that.
+	sent http.ResponseWriter
+	rest func()
 }
 
 // Hold starts a HeldResponse over w. The handler sees w's headers as they are
@@ -28,8 +32,12 @@ func (h *HeldResponse) Header() http.Header { return h.header }
 // WriteHeader holds the status.
 func (h *HeldResponse) WriteHeader(status int) { h.status = status }
 
-// Write holds the body.
+// Write holds the body, until Release. What AfterRelease's function writes
+// goes straight to the caller.
 func (h *HeldResponse) Write(b []byte) (int, error) {
+	if h.sent != nil {
+		return h.sent.Write(b) //nolint:wrapcheck // implements http.ResponseWriter
+	}
 	return h.body.Write(b) //nolint:wrapcheck // implements http.ResponseWriter; bytes.Buffer never fails
 }
 
@@ -48,4 +56,30 @@ func (h *HeldResponse) Release(w http.ResponseWriter) {
 	maps.Copy(dst, h.header)
 	w.WriteHeader(h.status)
 	_, _ = w.Write(h.body.Bytes())
+	if h.rest == nil {
+		return
+	}
+	h.sent = w
+	h.body = bytes.Buffer{}
+	h.rest()
+}
+
+// AfterRelease runs rest once the response held over w has been sent, so a
+// body too large to hold in memory can follow it. By then the transaction has
+// committed: rest may write to w, and may not use the transaction. A response
+// that is never released never runs it. Over a writer that holds nothing, rest
+// runs at once.
+func AfterRelease(w http.ResponseWriter, rest func()) {
+	for inner := w; ; {
+		if held, ok := inner.(*HeldResponse); ok {
+			held.rest = rest
+			return
+		}
+		wrapper, ok := inner.(interface{ Unwrap() http.ResponseWriter })
+		if !ok {
+			rest()
+			return
+		}
+		inner = wrapper.Unwrap()
+	}
 }

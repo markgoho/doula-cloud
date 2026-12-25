@@ -128,3 +128,24 @@ func TestResponsesOf_IsEmptyForAHandlerThatDeclaresNothing_AndNoBodyForOneThatSa
 		t.Errorf("code = %d", rec.Code)
 	}
 }
+
+func TestReply_UnwrapsToTheWriterUnderneath(t *testing.T) {
+	var innermost http.ResponseWriter
+	rec := httptest.NewRecorder()
+	h := apierr.Respond(func(w apierr.Reply[thing], _ *http.Request) {
+		innermost = w
+		for {
+			wrapper, ok := innermost.(interface{ Unwrap() http.ResponseWriter })
+			if !ok {
+				return
+			}
+			innermost = wrapper.Unwrap()
+		}
+	}).Also(reflect.TypeFor[other]())
+
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil))
+
+	if innermost != http.ResponseWriter(rec) {
+		t.Fatalf("unwrapped to %T, want the server's own writer", innermost)
+	}
+}

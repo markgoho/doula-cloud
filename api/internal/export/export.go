@@ -2,29 +2,22 @@ package export
 
 import (
 	"archive/zip"
-	"context"
 	"database/sql"
 	"doula-cloud/api/internal/practicetimezone"
 	"encoding/json/v2"
-	"errors"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/csvsafe"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/staffauth"
 )
-
-// pictureDirectory is where a Member's picture sits in the archive, one
-// JPEG per Member named by staff id, which staff.csv's picture_file column
-// names.
-const pictureDirectory = "staff-pictures/"
 
 // exportScope is the plaintext diff the one Activity row this act writes
 // carries -- what the export covered, mirroring erasureScope's own
@@ -40,7 +33,8 @@ type exportScope struct {
 //
 // staffauth.Middleware holds the whole archive until its transaction has
 // committed, so the Owner never receives a file whose Activity row did not
-// land (#3456).
+// land (#3456). The stored files are the exception: they are too large to
+// hold, so they follow the commit (#4649).
 //
 // The Activity row is written first, in the same transaction as every
 // read that follows. A DB failure partway through (any entity's own
@@ -135,20 +129,31 @@ func Handler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 				return
 			}
 		}
-		if err := writePictures(r, tx, zw, practiceID, store); err != nil {
-			// coverage:ignore reason: DB query, object store or response streaming failure, not exercised by unit tests
-			log.Printf("export: pictures: %v", pgerr.Loggable(err))
-			return
-		}
 		if err := writeClaimFiles(r, tx, zw, practiceID); err != nil {
 			// coverage:ignore reason: DB query or response streaming failure, not exercised by unit tests
 			log.Printf("export: claim files: %v", pgerr.Loggable(err))
 			return
 		}
-		if err := zw.Close(); err != nil {
-			// coverage:ignore reason: response streaming failure, not exercised by unit tests
-			log.Printf("export: close: %v", err)
+		files, err := storedFiles(r.Context(), tx, practiceID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			log.Printf("export: stored files: %v", pgerr.Loggable(err))
+			return
 		}
+		ctx := r.Context()
+		authn.AfterRelease(w, func() {
+			err := writeStoredFiles(ctx, zw, store, files)
+			if err == nil {
+				err = zw.Close()
+			}
+			if err != nil {
+				// The Owner already has the start of the archive. Cutting the
+				// connection makes the browser report a failed download, where
+				// returning would hand over a broken file as a finished one.
+				log.Printf("export: stored files: %v", err)
+				panic(http.ErrAbortHandler)
+			}
+		})
 	}))
 }
 
@@ -233,71 +238,4 @@ func writeRows(zw *zip.Writer, e entity, records [][]string) error {
 		return fmt.Errorf("flush csv: %w", err)
 	}
 	return nil
-}
-
-// writePictures adds each Member's picture to the archive as the file
-// staff.csv's picture_file names. A person's picture is theirs and follows
-// them to every Practice, and a Practice that exports its Staff list gets
-// what it draws beside each name.
-func writePictures(r *http.Request, tx *sql.Tx, zw *zip.Writer, practiceID string, store objectstore.ObjectStore) error {
-	pictures, err := memberPictures(r.Context(), tx, practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return err
-	}
-
-	for _, p := range pictures {
-		obj, err := store.Get(r.Context(), staffauth.PictureObjectPath(p.staffID, p.version))
-		if errors.Is(err, objectstore.ErrNotFound) {
-			continue
-		}
-		if err != nil {
-			// coverage:ignore reason: object store failure, not exercised by unit tests
-			return fmt.Errorf("get %s: %w", p.staffID, err)
-		}
-		fw, err := zw.Create(pictureDirectory + p.staffID + ".jpg")
-		if err != nil {
-			_ = obj.Close()
-			// coverage:ignore reason: response streaming failure, not exercised by unit tests
-			return fmt.Errorf("create picture: %w", err)
-		}
-		_, copyErr := io.Copy(fw, obj)
-		_ = obj.Close()
-		if copyErr != nil {
-			// coverage:ignore reason: response streaming failure, not exercised by unit tests
-			return fmt.Errorf("copy picture: %w", copyErr)
-		}
-	}
-	return nil
-}
-
-const memberPicturesQuery = `SELECT s.id::text, s.picture_version::text
-	  FROM practice_memberships pm
-	  JOIN staff s ON s.id = pm.staff_id
-	 WHERE pm.practice_id = $1 AND s.picture_version IS NOT NULL
-	 ORDER BY pm.created_at`
-
-type memberPicture struct{ staffID, version string }
-
-func memberPictures(ctx context.Context, tx *sql.Tx, practiceID string) ([]memberPicture, error) {
-	rows, err := tx.QueryContext(ctx, memberPicturesQuery, practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, fmt.Errorf("query: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-	var pictures []memberPicture
-	for rows.Next() {
-		var p memberPicture
-		if err := rows.Scan(&p.staffID, &p.version); err != nil {
-			// coverage:ignore reason: DB scan failure, not exercised by unit tests
-			return nil, fmt.Errorf("scan: %w", err)
-		}
-		pictures = append(pictures, p)
-	}
-	// coverage:ignore reason: DB read failure, not exercised by unit tests
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("rows: %w", err)
-	}
-	return pictures, nil
 }
