@@ -26,6 +26,7 @@
 import { apiFetch } from '#lib/api.js';
 import { hasAnyClient, loadClientCount, loadDoulaCounts, type DoulaCounts } from '#lib/client.js';
 import { hasDoulaChoice, isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, opensOnMine, type LabeledValue } from '#lib/roles.js';
+import { loadClientDrafts, type ClientDraft } from '#lib/clientDrafts.js';
 import { loadDoulaRoster } from '#lib/staff.js';
 import { CLIENTS_READ } from '#lib/clientsRead.js';
 import type { PageLoad } from './$types';
@@ -49,6 +50,8 @@ export interface ClientsListGate {
 	doulas: Promise<LabeledValue[]>;
 	// Every Doula on the roster, the ones who hold no Client included, so a shared link names her.
 	everyDoula: Promise<LabeledValue[]>;
+	// The reader's own Add a Client forms not saved yet (#1715); none for a contractor Doula, who adds nobody.
+	drafts?: Promise<ClientDraft[]>;
 	// Whether the list opens on "Mine" for her, which decides what an empty result offers.
 	opensOnMine: boolean;
 }
@@ -103,6 +106,15 @@ async function hasAnyClientRecord(practiceId: string, fetcher: typeof globalThis
 	}
 }
 
+// A failed read leaves them out, as the filter's does: the list does not wait on it.
+async function loadDrafts(practiceId: string, fetcher: typeof globalThis.fetch): Promise<ClientDraft[]> {
+	try {
+		return await loadClientDrafts((path, init) => apiFetch(path, init, fetcher), practiceId);
+	} catch {
+		return [];
+	}
+}
+
 async function hasAttachedClient(practiceId: string, fetcher: typeof globalThis.fetch): Promise<boolean> {
 	try {
 		const { records } = await loadClientCount((path, init) => apiFetch(path, init, fetcher), practiceId);
@@ -129,6 +141,7 @@ export const load: PageLoad = async ({ params, parent, fetch, depends }): Promis
 		hasDoulaChoice: hasDoulaChoice(session),
 		hasMine: wantsMine ? hasMineFrom(counts) : Promise.resolve(false),
 		hasAnyClient: isContractor ? hasAttachedClient(params.practiceId, fetch) : hasAnyClientRecord(params.practiceId, fetch),
+		drafts: isContractor ? Promise.resolve([]) : loadDrafts(params.practiceId, fetch),
 		doulas: holdingClients(roster, counts),
 		everyDoula: roster
 	};

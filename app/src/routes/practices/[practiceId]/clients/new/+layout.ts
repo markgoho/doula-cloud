@@ -11,10 +11,25 @@
  * resolved (#835) through `parent()`, the same as `clients/+page.ts`
  * and `clients/search/+page.ts`.
  */
+import { apiFetch } from '#lib/api.js';
+import { DRAFT_QUERY, loadClientDrafts, type ClientDraft } from '#lib/clientDrafts.js';
 import { isAmbientContractor } from '#lib/roles.js';
 import type { LayoutLoad } from './$types';
 
-export const load: LayoutLoad = async ({ parent }): Promise<{ isContractor: boolean }> => {
+export interface IntakeGate {
+	isContractor: boolean;
+	/**
+	 * The unfinished form the address names (#1715), from "Continue" on the
+	 * Clients list. Undefined for a new form, and for one saved or discarded since.
+	 */
+	draft?: ClientDraft | undefined;
+}
+
+export const load: LayoutLoad = async ({ parent, params, url, fetch }): Promise<IntakeGate> => {
 	const { session } = await parent();
-	return { isContractor: isAmbientContractor(session) };
+	const isContractor = isAmbientContractor(session);
+	const draftId = url.searchParams.get(DRAFT_QUERY);
+	if (isContractor || draftId === null) return { isContractor };
+	const drafts = await loadClientDrafts((path, init) => apiFetch(path, init, fetch), params.practiceId);
+	return { isContractor, draft: drafts.find(({ id }) => id === draftId) };
 };
