@@ -13,7 +13,8 @@
  * The list is a glob. A page whose address has no parameter renders with no
  * data and is swept as it is, inside the site's layout. A page with a
  * parameter needs an entry in `SCREENS`, because only a fixture can say what
- * its `load` hands it, and a page with neither fails the first test. A
+ * its `load` hands it, and a page with neither fails the first test. `/ask`
+ * has an entry too, since its `load` hands it every word it shows. A
  * screen that cannot pass yet goes in `KNOWN_BROKEN` with its ticket.
  *
  * A page's own words are fixed, so what can be hostile is data: a
@@ -44,6 +45,8 @@ import {
 	type Mounted
 } from '../../../app/src/lib/continuum.js';
 import '../../../app/src/lib/styles/app.css';
+import askMarkdown from '../../../docs/copy/ask-page.md?raw';
+import { parseAskCopy } from '#lib/askCopy.js';
 import { PRIVACY, TERMS } from '#lib/legal.js';
 import { versionsWithText } from '#lib/legalTexts.js';
 import {
@@ -190,7 +193,11 @@ function stateScreens(isCalculator: boolean): Screen[] {
 	return [...shipped, screen('long words and bills', longState, true), screen('long words, no bills', longState, false)];
 }
 
+// The one page with a plain address that draws nothing without its data.
+const READS_ITS_COPY = 'ask';
+
 const SCREENS: Readonly<Record<string, Screen[]>> = {
+	[READS_ITS_COPY]: [{ name: '', data: { copy: parseAskCopy(askMarkdown) } }],
 	'p/[slug]': [{ name: 'long words', data: { page: practice } }],
 	'p/[slug]/request': requestScreens,
 	'p/[slug]/request/sent': requestScreens,
@@ -266,8 +273,8 @@ afterEach(() => {
 });
 
 describe('the continuum check, over the site', () => {
-	it('has a screen for every page with a parameter in its address, and for no other', () => {
-		expect(routes.filter((route) => route.includes('['))).toEqual(
+	it('has a screen for every page that needs data to draw, and for no other', () => {
+		expect(routes.filter((route) => route.includes('[') || route === READS_ITS_COPY)).toEqual(
 			Object.keys(SCREENS).toSorted((a, b) => a.localeCompare(b))
 		);
 		expect(Object.entries(SCREENS).filter(([, screens]) => screens.length === 0)).toEqual([]);

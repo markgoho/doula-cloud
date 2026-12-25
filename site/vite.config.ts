@@ -81,8 +81,9 @@ export default defineConfig({
 			// the sibling tree they live in. A build reads it
 			// through Vite's module graph and needs no permission. The
 			// version history of the Terms and the Privacy Policy is the
-			// BFF's file (src/lib/legal.ts).
-			allow: ['../app/src/lib', '../api/internal/legal'].map((tree) => fileURLToPath(new URL(tree, import.meta.url)))
+			// BFF's file (src/lib/legal.ts), and /ask's words are read from
+			// its copy document.
+			allow: ['../app/src/lib', '../api/internal/legal', '../docs/copy'].map((tree) => fileURLToPath(new URL(tree, import.meta.url)))
 		}
 	},
 	test: {
