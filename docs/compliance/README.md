@@ -21,7 +21,7 @@ Each is repeated in the document it belongs to.
 3. **Breach notice to a Practice is 30 calendar days**, as the Terms of 2027-01-01 promise (#3485); 10 calendar days is the internal target. See the [breach procedure](breach-procedure.md).
 4. **No backup security official.** ADR-0049 makes the founder the only person; the away notice applies. Recorded in the [security policies](security-policies.md), P1.
 5. **TOTP for every Staff member of a Practice that has sent an eligibility check or claim**, enforced on the server as a block with no Owner override. See P6 and R-6.
-6. **Attachments recovery:** the existing 7-day soft-delete policy on `doula-cloud-attachments` (matching the backup window); a test restore is owed (#3718). See P10.
+6. **Attachments recovery:** the existing 7-day soft-delete policy on `doula-cloud-attachments` (matching the backup window); tested on 2026-12-25 (#3718). See P10.
 7. **Stripe signs no BAA.** ADR-0076 keeps PHI out of Stripe; the vendor check records the boundary and the clause in the Practice BAA.
 8. **GitHub.** The Feedback issue outbox and CI touch GitHub; no BAA is claimed, and the content rule keeps it outside the chain.
 

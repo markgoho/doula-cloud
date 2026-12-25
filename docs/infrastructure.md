@@ -74,7 +74,7 @@ Each of these is a resource in the configuration, and a difference between the c
 
 The restore drill and the storage cost of the transaction logs are recorded on #2363 once they are measured.
 
-`doula-cloud-attachments` keeps a deleted or overwritten object in soft delete for 7 days (`soft_delete_policy`, 604,800 seconds, `terraform/storage.tf`), the same window as the database backups. A restore within that window is `gcloud storage restore`. `doula-cloud-site-data` has no soft delete or versioning. A test restore is owed (#3718).
+`doula-cloud-attachments` keeps a deleted or overwritten object in soft delete for 7 days (`soft_delete_policy`, 604,800 seconds, `terraform/storage.tf`), the same window as the database backups. A restore within that window is `gcloud storage restore`. `doula-cloud-site-data` has no soft delete or versioning. A test restore on 2026-12-25 took 2.2 seconds and gave back the same bytes (#3718).
 
 ### Files after a database restore
 
