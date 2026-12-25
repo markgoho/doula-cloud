@@ -112,8 +112,8 @@ func TestDiscard_EndsTheSuggestionAndSaysWho(t *testing.T) {
 	terms := e.one(suggestion.ContractTerms).ID
 
 	reqtest.ExpectStatus(t, http.MethodDelete, e.PracticeURL("/suggestions/invoices/"+terms), http.StatusBadRequest, e.SignedIn)
-	reqtest.ExpectStatus(t, http.MethodDelete, e.PracticeURL("/suggestions/contract_terms/"+terms), http.StatusForbidden, dee)
-	reqtest.ExpectStatus(t, http.MethodDelete, e.PracticeURL("/suggestions/contract_terms/"+terms), http.StatusNoContent, e.SignedIn)
+	reqtest.ExpectStatus(t, http.MethodDelete, e.PracticeURL("/suggestions/contract_terms/"+terms), http.StatusForbidden, e.As(e.Colleague(fixture.Doula())))
+	reqtest.ExpectStatus(t, http.MethodDelete, e.PracticeURL("/suggestions/contract_terms/"+terms), http.StatusNoContent, dee)
 	reqtest.ExpectStatus(t, http.MethodDelete, e.PracticeURL("/suggestions/contract_terms/"+terms), http.StatusConflict, e.SignedIn)
 	reqtest.ExpectStatus(t, http.MethodDelete, e.PracticeURL("/suggestions/birth_plan/"+e.one(suggestion.BirthPlan).ID), http.StatusNoContent, dee)
 

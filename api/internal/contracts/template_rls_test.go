@@ -16,19 +16,16 @@ func TestRLS_EachTemplateRefusesTheRolesItsMountRefuses(t *testing.T) {
 		name   string
 		insert string
 		update string
-		admin  bool
 	}{
 		{
 			"contract_templates",
 			`INSERT INTO contract_templates (practice_id, prose) VALUES ($1, 'Terms')`,
 			`UPDATE contract_templates SET prose = 'Changed' WHERE practice_id = $1`,
-			false,
 		},
 		{
 			"plan_templates",
 			`INSERT INTO plan_templates (practice_id, plan_type, fields) VALUES ($1, 'care_plan', '[]')`,
 			`UPDATE plan_templates SET fields = '[]' WHERE practice_id = $1`,
-			true,
 		},
 	}
 	roles := []fixture.RoleCase{fixture.OwnerCase, fixture.AdminCase, fixture.EmployeeDoulaCase, fixture.ContractorDoulaCase, fixture.NoRoleCase}
@@ -39,7 +36,7 @@ func TestRLS_EachTemplateRefusesTheRolesItsMountRefuses(t *testing.T) {
 				db := testdb.New(t)
 				practice := fixture.Practice(t, db)
 				staff := fixture.Staff(t, db, practice, role.Opts...)
-				allowed := role.Name == fixture.OwnerCase.Name || table.admin && role.Name == fixture.AdminCase.Name
+				allowed := role.Name == fixture.OwnerCase.Name || role.Name == fixture.AdminCase.Name
 				who := []testdb.SessionVar{testdb.Practice(practice.ID), testdb.Staff(staff.ID)}
 
 				tx := db.BeginAs(t, who...)

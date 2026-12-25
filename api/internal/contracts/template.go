@@ -54,13 +54,10 @@ func GetTemplateHandler() apierr.Endpoint[TemplateResponse] {
 	})
 }
 
-// PutTemplateHandler lets a Practice Owner replace its Contract Template's
-// prose. Owner-only is enforced at the mount (contracts.Mount,
-// staffauth.OwnerOnly), not here -- #970 moved this handler's own
-// reader.Has("owner") check to that declaration, so a forgotten
-// declaration fails the binary at startup rather than silently admitting
-// every Staff member. Must be mounted through
-// idempotency.Router.ExemptGated.
+// PutTemplateHandler lets an Owner or an Admin replace the Practice's
+// Contract Template prose. The role is checked at the mount
+// (contracts.Mount, staffauth.OwnerAndAdmin), not here. Must be mounted
+// through idempotency.Router.ExemptGated.
 func PutTemplateHandler() apierr.Endpoint[TemplateResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[TemplateResponse], r *http.Request, c staffauth.Call) {
 		var req TemplateRequest

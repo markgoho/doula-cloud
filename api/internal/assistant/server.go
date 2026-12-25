@@ -139,10 +139,8 @@ func addTools(server *mcp.Server, a asker) {
 	lookup(server, "link_to_page", "Link to a page", "The address of a page in the app, for anything a person does there.",
 		a.link)
 
-	if staffauth.HoldsAny(a.Reader, suggestion.MayChange(suggestion.ContractTerms)) {
-		suggest(server, "suggest_contract_terms", "Suggest Contract terms", "Leaves new wording for the Contract terms in Settings, for a person to read and save. It replaces a suggestion that is still waiting there.",
-			a.suggestTerms)
-	}
+	suggest(server, "suggest_contract_terms", "Suggest Contract terms", "Leaves new wording for the Contract terms in Settings, for a person to read and save. It replaces a suggestion that is still waiting there.",
+		a.suggestTerms)
 	suggest(server, "suggest_plan_questions", "Suggest a plan's questions", "Leaves a new list of questions for the Care Plan or the Birth Plan in Settings, for a person to read and save. It replaces a suggestion that is still waiting there.",
 		a.suggestQuestions)
 }

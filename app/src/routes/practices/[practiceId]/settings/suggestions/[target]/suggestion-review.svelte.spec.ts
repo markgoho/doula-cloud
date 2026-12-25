@@ -4,8 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import { captureLanding } from '#lib/testOutcome.js';
-import { toApiResponder, toPageState, type RouteFixture } from '../../../../../routeFixture.js';
-import { asDoula, fixture, nothing, questions, questionsSuggestion, termsAsAdmin, termsSuggestion } from './page.fixture.js';
+import { practiceSession, toApiResponder, toPageState, type RouteFixture } from '../../../../../routeFixture.js';
+import { asDoula, fixture, nothing, questions, questionsSuggestion, termsSuggestion } from './page.fixture.js';
+import { withAssistants } from '../../assistants/page.fixture.js';
 import Page from './+page.svelte';
 import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -46,8 +47,8 @@ describe('reading a Suggestion', () => {
 		await expect.element(testPage.getByText(/^From Claude, connected by Anne-Marie Ochieng-Whitfield/)).toBeVisible();
 	});
 
-	it('saves the terms as an Owner, and goes back saying so', async () => {
-		const { sent } = await setup();
+	it.each(['owner', 'admin'])('saves the terms as an %s, and goes back saying so', async (role) => {
+		const { sent } = await setup({ subject: { pageData: practiceSession([role], withAssistants) } });
 		const landing = captureLanding(goto);
 
 		await testPage.getByRole('button', { name: 'Save', exact: true }).click();
@@ -94,13 +95,6 @@ describe('reading a Suggestion', () => {
 
 		await expect.element(testPage.getByText(GONE)).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
-	});
-
-	it('lets an Admin read suggested terms, and neither save nor discard them', async () => {
-		await setup({ subject: termsAsAdmin });
-
-		await expect.element(testPage.getByText('Only an Owner can save or discard this.')).toBeVisible();
-		expect(testPage.getByRole('button').elements()).toHaveLength(0);
 	});
 
 	it('says when nothing is waiting, and gives a Doula nothing to read', async () => {

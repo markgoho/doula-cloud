@@ -23,7 +23,7 @@
 	} from '#lib/assistants.js';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import { LOADED_PAGE, PageRead } from '#lib/pageRead.svelte.js';
-	import { isOwner, isOwnerOrAdmin } from '#lib/roles.js';
+	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -58,14 +58,12 @@
 	const read = $derived(cannotAsk === undefined ? allowedRead.frame('Loading this page') : LOADED_PAGE);
 	const refusal = $derived(cannotAsk ?? (allowedRead.value === false ? ASSISTANTS_OFF : undefined));
 
-	const can = $derived([
+	const can = [
 		"See your Practice's name and what's left to set up",
 		'Read your Contract terms, Care Plan questions and Birth Plan questions',
 		'See totals, like how many Invoices are unpaid and what they add up to',
-		isOwner(session)
-			? 'Suggest wording for your Contract terms and plan questions, for you to read and save'
-			: 'Suggest wording for your plan questions, for you to read and save'
-	]);
+		'Suggest wording for your Contract terms and plan questions, for you to read and save'
+	];
 	const cannot = ["See a Client's record", 'Send, pay, save or delete anything', 'Give anyone access'];
 
 	const submission = new FormSubmission();

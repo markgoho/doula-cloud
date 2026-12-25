@@ -2,7 +2,7 @@
  * #865: the screen says what the terms are for and the fact that makes
  * editing them safe.
  *
- * The first fact is asserted for both callers on purpose. A non-Owner
+ * The first fact is asserted for both callers on purpose. A Doula
  * reads this screen and cannot save from it, but "editing here cannot
  * reach a Contract already written" is orientation, not a write control,
  * and a screen that explains itself only to the person who may change it
@@ -14,7 +14,7 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { practiceSession, toApiResponder, toPageState, type RouteVariant } from '../../../../routeFixture.js';
-import { fixture, noClientYet, nonOwner, starting } from './page.fixture.js';
+import { asDoula, fixture, noClientYet, starting } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
@@ -59,7 +59,7 @@ describe('contract-template settings screen: it introduces itself (#865)', () =>
 	});
 
 	it('introduces itself to a caller who cannot change the terms', async () => {
-		await setup({ as: nonOwner });
+		await setup({ as: asDoula });
 
 		await expect.element(intro(READER_PURPOSE)).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { name: 'About the Contract' })).toBeVisible();
@@ -120,7 +120,7 @@ describe('contract-template settings screen: what a save says (#2194)', () => {
 
 	it('draws no link for a caller who cannot change the terms', async () => {
 		await setup({
-			as: { ...nonOwner, pageData: { session: { ...practiceSession(['admin']).session, hasClients: false } } }
+			as: { ...asDoula, pageData: { session: { ...practiceSession(['doula']).session, hasClients: false } } }
 		});
 
 		await expect.element(intro(READER_PURPOSE)).toBeVisible();
@@ -129,14 +129,17 @@ describe('contract-template settings screen: what a save says (#2194)', () => {
 });
 
 /*
- * #2244, #4591: only an Owner may change the terms, and everyone else reads
+ * #2244, #4605: an Owner or an Admin may change the terms, and a Doula reads
  * them as laid out, each detail by its name. No screen here shows a token.
  */
 const noToken = () => expect(document.body.textContent).not.toContain('{{');
 
 describe('contract-template settings screen: who gets the editor (#2244)', () => {
-	it('gives an Owner the sections to change, and Save', async () => {
-		await setup();
+	it.each([
+		['an Owner', fixture],
+		['an Admin', { ...fixture, pageData: practiceSession(['admin']) }]
+	])('gives %s the sections to change, and Save', async (_who, as) => {
+		await setup({ as });
 
 		await expect.element(testPage.getByRole('button', { name: /^Dates of care/ })).toBeVisible();
 		await expect.element(saveButton()).toBeVisible();
@@ -144,11 +147,8 @@ describe('contract-template settings screen: who gets the editor (#2244)', () =>
 		noToken();
 	});
 
-	it.each([
-		['an Admin', nonOwner],
-		['a Doula', { ...nonOwner, pageData: practiceSession(['doula']) }]
-	])('gives %s the terms to read, with no field and no Save', async (_who, as) => {
-		await setup({ as });
+	it('gives a Doula the terms to read, with no field and no Save', async () => {
+		await setup({ as: asDoula });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Dates of care' })).toBeVisible();
 		await expect.element(testPage.getByText('Work start date through Work end date')).toBeVisible();
@@ -159,7 +159,7 @@ describe('contract-template settings screen: who gets the editor (#2244)', () =>
 	});
 
 	it('gives a reader the starting terms, and no question', async () => {
-		await setup({ as: { ...starting, ...nonOwner } });
+		await setup({ as: { ...starting, ...asDoula } });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Dates of care' })).toBeVisible();
 	});

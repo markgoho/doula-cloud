@@ -24,17 +24,15 @@ import (
 // Admin, an employed Doula, or a contractor on a granted attachment), so
 // the mount adds no role restriction beyond the AttachingWrite reach
 // test attaching=true already applies. Void, the void-request decline,
-// and the Template's own write are narrower -- OwnerAndAdmin and
-// OwnerOnly.
+// and the Template's own write are narrower -- OwnerAndAdmin.
 func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store objectstore.ObjectStore, pusher push.Pusher, voidInvoices InvoiceVoider) {
 	g.Get("/api/practices/{practiceId}/contract-template", staffauth.AnyStaff, GetTemplateHandler())
-	// Owner-only (not Admin): #970 moved this rule from an in-handler
-	// check (reader.Has("owner")) to this declaration without widening
-	// it -- PutTemplateHandler itself no longer checks the caller's role
-	// at all.
+	// Owner and Admin (#4605). PutTemplateHandler does not check the
+	// caller's role itself; the contract_templates row policies hold the
+	// same rule.
 	ir.ExemptGated("PUT /api/practices/{practiceId}/contract-template",
 		"upsert (ON CONFLICT ... DO UPDATE); replaces the template wholesale, so re-sending the same body is a no-op, or a 409 when it takes a suggestion the first send took",
-		false, staffauth.OwnerOnly, PutTemplateHandler())
+		false, staffauth.OwnerAndAdmin, PutTemplateHandler())
 	// The Practice-wide Contracts list (#2749): every Contract the reader can open, by
 	// view. AnyStaff, with the contractor's attachment narrowing, and the
 	// withholding of her amount and Signed PDF, enforced inside the

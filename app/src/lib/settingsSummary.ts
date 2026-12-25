@@ -82,8 +82,8 @@ export const MAY_CHANGE: Readonly<Record<SettingKey, (session: Session) => boole
 	planTemplates: isOwnerOrAdmin,
 	carePlan: isOwnerOrAdmin,
 	birthPlan: isOwnerOrAdmin,
-	// contracts/mount.go: OwnerOnly.
-	contractTemplate: isOwner,
+	// contracts/mount.go: OwnerAndAdmin.
+	contractTemplate: isOwnerOrAdmin,
 	// oncall/mount.go: OwnerAndAdmin.
 	onCall: isOwnerOrAdmin,
 	// urgentcall/mount.go: OwnerAndAdmin, read and write.

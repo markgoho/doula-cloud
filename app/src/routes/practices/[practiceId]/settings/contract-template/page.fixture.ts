@@ -6,13 +6,9 @@
  * still included as one line since a Practice could paste a referral
  * link into its own contract terms.
  *
- * #970 moved the Owner-only write rule from an in-handler check to the
- * mount, and the screen started reading `isOwner` to match -- a Save
- * button a non-Owner could never complete would be a control the API
- * refuses but the screen still offers. That makes this a #913 case: the
- * base fixture is an Owner (the Save button renders), and the variant
- * below is everyone else (who set them, and the terms as text with no
- * field, #2244).
+ * Two subjects (#913): the base fixture is an Owner, whose screen is an
+ * Admin's too (#4605), and the variant below is a Doula, who reads who set
+ * the terms and the terms as text with no field (#2244).
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ContractTemplate } from '#lib/contractTemplate.js';
@@ -32,9 +28,9 @@ const template: ContractTemplate = {
 	isStarting: false
 };
 
-export const nonOwner: RouteVariant = {
-	name: 'The Contract Template editor, as a non-Owner',
-	pageData: practiceSession(['admin'])
+export const asDoula: RouteVariant = {
+	name: 'The Contract Template editor, as a Doula',
+	pageData: practiceSession(['doula'])
 };
 
 /*
@@ -65,5 +61,5 @@ export const fixture: RouteFixture = {
 	respond: () => jsonResponse(template),
 	pageData: practiceSession(['owner']),
 	readyText: 'Contract',
-	variants: [nonOwner, noClientYet, starting]
+	variants: [asDoula, noClientYet, starting]
 };
