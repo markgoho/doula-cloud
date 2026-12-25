@@ -100,7 +100,7 @@ func TestCreditLineItems_MixedPracticeSplitsAcrossTwoTaxCodes(t *testing.T) {
 	if *taxable.UnitAmount != 8572 {
 		t.Fatalf("taxable amount = %d, want 8572", *taxable.UnitAmount)
 	}
-	if *taxable.TaxBehavior != "exclusive" {
+	if *taxable.TaxBehavior != taxExclusive {
 		t.Fatalf("taxable tax behavior = %q, want exclusive", *taxable.TaxBehavior)
 	}
 	if *taxable.Currency != testCurrency {
@@ -120,7 +120,7 @@ func TestCreditLineItems_MixedPracticeSplitsAcrossTwoTaxCodes(t *testing.T) {
 	if *remainder.UnitAmount != 1428 {
 		t.Fatalf("remainder amount = %d, want 1428", *remainder.UnitAmount)
 	}
-	if *remainder.TaxBehavior != "exclusive" {
+	if *remainder.TaxBehavior != taxExclusive {
 		t.Fatalf("remainder tax behavior = %q, want exclusive", *remainder.TaxBehavior)
 	}
 	if *taxable.UnitAmount+*remainder.UnitAmount != 10000 {
@@ -155,7 +155,7 @@ func TestCreditLineItems_PracticeWithNoNewYorkStaffPaysInFullAndIsTaxedOnNothing
 	if *line.UnitAmount != 500 || *items[0].Quantity != 4 {
 		t.Fatalf("line = %d x %d, want 4 Credits at 500", *items[0].Quantity, *line.UnitAmount)
 	}
-	if *line.TaxBehavior != "exclusive" {
+	if *line.TaxBehavior != taxExclusive {
 		t.Fatalf("tax behavior = %q, want exclusive", *line.TaxBehavior)
 	}
 	terraform, err := os.ReadFile("../../../terraform/stripe/main.tf")

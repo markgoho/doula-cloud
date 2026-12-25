@@ -24,10 +24,15 @@ const remainderProductName = "Credits for staff outside New York"
 // own words in Stripe (terraform/stripe/main.tf), restated for the line of a
 // Practice with no New York Staff. That line cannot name the Product, which
 // would bring its tax code with it.
+//
+//nolint:gosec // a product's name and description, not a credential
 const (
 	creditProductName        = "DoulaCloud Credit"
 	creditProductDescription = "Each covers one birth, or postpartum care on its own."
 )
+
+// taxExclusive adds the tax to a line's price instead of taking it out of it.
+const taxExclusive = "exclusive"
 
 // creditPricing is what CreateCheckoutSession needs to know about the
 // credit Price to build a Session's line items: the active Price on the
@@ -93,7 +98,7 @@ func creditLineItems(cfg creditPricing, req CheckoutSessionRequest) []*stripe.Ch
 			Quantity: new(int64(req.Quantity)),
 			PriceData: &stripe.CheckoutSessionCreateLineItemPriceDataParams{
 				Currency:    stripe.String(cfg.currency),
-				TaxBehavior: stripe.String("exclusive"),
+				TaxBehavior: stripe.String(taxExclusive),
 				UnitAmount:  new(cfg.unitAmountCents),
 				ProductData: &stripe.CheckoutSessionCreateLineItemPriceDataProductDataParams{
 					Name:        stripe.String(creditProductName),
@@ -112,7 +117,7 @@ func creditLineItems(cfg creditPricing, req CheckoutSessionRequest) []*stripe.Ch
 		PriceData: &stripe.CheckoutSessionCreateLineItemPriceDataParams{
 			Currency:    stripe.String(cfg.currency),
 			Product:     stripe.String(cfg.productID),
-			TaxBehavior: stripe.String("exclusive"),
+			TaxBehavior: stripe.String(taxExclusive),
 			UnitAmount:  new(split.NewYorkCents),
 		},
 	}}
@@ -121,7 +126,7 @@ func creditLineItems(cfg creditPricing, req CheckoutSessionRequest) []*stripe.Ch
 			Quantity: new(int64(1)),
 			PriceData: &stripe.CheckoutSessionCreateLineItemPriceDataParams{
 				Currency:    stripe.String(cfg.currency),
-				TaxBehavior: stripe.String("exclusive"),
+				TaxBehavior: stripe.String(taxExclusive),
 				UnitAmount:  new(split.RemainderCents),
 				ProductData: &stripe.CheckoutSessionCreateLineItemPriceDataProductDataParams{
 					Name:    stripe.String(remainderProductName),
