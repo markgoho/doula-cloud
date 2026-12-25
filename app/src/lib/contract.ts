@@ -307,7 +307,7 @@ export async function remindContract(
  * after the time (#2978). A sent one needs none. */
 export function reminderDeliveryWords(delivery: ReminderDelivery): string {
 	if (delivery === 'queued') return 'on its way';
-	return delivery === 'not_delivered' ? 'did not arrive' : '';
+	return delivery === 'not_delivered' ? "didn't arrive" : '';
 }
 
 /** What held today's mail, which the day Remind returns (canRemindOn)
@@ -325,7 +325,7 @@ export const REMIND_WITHHELD_WORDS: Record<Exclude<RemindWithheld, keyof typeof 
 	not_invited: {
 		label: 'Invite',
 		toEngagement: true,
-		sentence: 'The Client has not set up Client sign-in yet, so a reminder has nowhere to go. Invite the Client to sign in first.'
+		sentence: "The Client hasn't set up Client sign-in yet, so a reminder has nowhere to go. Invite the Client to sign in first."
 	},
 	invite_lost: {
 		label: 'Re-invite',
@@ -335,7 +335,7 @@ export const REMIND_WITHHELD_WORDS: Record<Exclude<RemindWithheld, keyof typeof 
 	no_access: {
 		label: 'No access',
 		toEngagement: true,
-		sentence: 'The Client cannot sign in, so a reminder has nowhere to go. Client sign-in on the Engagement says why.'
+		sentence: "The Client can't sign in, so a reminder has nowhere to go. Client sign-in on the Engagement says why."
 	},
 	merged: { label: 'Joined', sentence: 'This Client record was joined with another, so there is nobody to remind here.' }
 };

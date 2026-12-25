@@ -19,7 +19,7 @@
 			id="totp-code-error"
 			value={invalidValue}
 			onInput={(next) => (invalidValue = next)}
-			error="The code is not correct. Enter the 6-digit code from your authenticator app."
+			error="The code isn't correct. Enter the 6-digit code from your authenticator app."
 		/>
 	</section>
 </stack-l>

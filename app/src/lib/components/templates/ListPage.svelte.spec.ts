@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'svelte';
 import { createRawSnippet, mount, unmount } from 'svelte';
+import { expectPageFrame } from '#testing/pageFrame.js';
 import Link from '#lib/components/atoms/Link.svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
@@ -122,10 +123,7 @@ describe('ListPage.svelte', () => {
 	it('caps the page at no width, unlike a form, and renders no chrome', async () => {
 		const { container } = await setup();
 
-		expect(container.querySelector('center-l')).toHaveAttribute('max', 'none');
-		expect(container.querySelector('center-l')).toHaveAttribute('gutters', 'var(--page-gutter)');
-		expect(container.querySelector('nav')).toBeNull();
-		expect(container.querySelector('header')).toBeNull();
+		expectPageFrame(container, 'none');
 	});
 
 	it('renders the title and a skeleton while loading, instead of the content (#480)', async () => {

@@ -229,11 +229,11 @@ describe('createInvoice', () => {
 	// function is always thrown like any other non-2xx response.
 	it('throws with the response body text when Clients cannot pay this Practice', async () => {
 		const fetcher = vi.fn().mockResolvedValue(
-			jsonResponse('Clients cannot pay this Practice by card yet. A Practice Owner has to connect Stripe.', 409)
+			jsonResponse("Clients can't pay this Practice by card yet. A Practice Owner has to connect Stripe.", 409)
 		);
 
 		await expect(createInvoice(fetcher, 'practice-1', 'eng-1')).rejects.toThrow(
-			'Clients cannot pay this Practice by card yet. A Practice Owner has to connect Stripe.'
+			"Clients can't pay this Practice by card yet. A Practice Owner has to connect Stripe."
 		);
 	});
 
@@ -250,7 +250,7 @@ describe('createInvoice', () => {
 			jsonResponse(
 				{
 					code: 'FAILED_PRECONDITION',
-					message: 'This Practice has not chosen how it bills Clients yet.',
+					message: "This Practice hasn't chosen how it bills Clients yet.",
 					details: { billingMode: 'Select how this Practice bills Clients' }
 				},
 				422
@@ -347,7 +347,7 @@ describe('cardPaymentsWait and cardPaymentsRefusal', () => {
 
 	it('asks the Owner to connect Stripe in Settings', () => {
 		expect(cardPaymentsWait(owner)).toEqual({
-			message: 'Clients cannot pay you by card yet. To take card payments, connect Stripe.',
+			message: "Clients can't pay you by card yet. To take card payments, connect Stripe.",
 			linkLabel: 'Connect Stripe in Settings'
 		});
 		expect(cardPaymentsRefusal(owner)).toBe('Connect Stripe in Settings before Clients can pay by card');
@@ -355,7 +355,7 @@ describe('cardPaymentsWait and cardPaymentsRefusal', () => {
 
 	it('tells an Admin who connects it, and sends her to Settings', () => {
 		expect(cardPaymentsWait(admin)).toEqual({
-			message: 'Clients cannot pay this Practice by card yet. A Practice Owner has to connect Stripe.',
+			message: "Clients can't pay this Practice by card yet. A Practice Owner has to connect Stripe.",
 			linkLabel: 'Go to Settings'
 		});
 		expect(cardPaymentsRefusal(admin)).toBe(
@@ -365,7 +365,7 @@ describe('cardPaymentsWait and cardPaymentsRefusal', () => {
 
 	it('tells anyone else who connects it, with nowhere to go', () => {
 		expect(cardPaymentsWait(doula)).toEqual({
-			message: 'Clients cannot pay this Practice by card yet. A Practice Owner has to connect Stripe.'
+			message: "Clients can't pay this Practice by card yet. A Practice Owner has to connect Stripe."
 		});
 		expect(cardPaymentsRefusal(doula)).toBe('A Practice Owner has to connect Stripe before Clients can pay by card');
 	});
@@ -466,12 +466,12 @@ describe('recordPayment', () => {
 
 	it('throws with the response body text when the Invoice is not open', async () => {
 		const fetcher = vi.fn().mockResolvedValue(
-			jsonResponse('This Invoice is not open, so nothing can be recorded or changed against it.', 409)
+			jsonResponse("This Invoice isn't open, so nothing can be recorded or changed against it.", 409)
 		);
 
 		await expect(
 			recordPayment(fetcher, 'practice-1', 'inv-1', { method: 'cash', paidOn: '2026-01-01' })
-		).rejects.toThrow('This Invoice is not open, so nothing can be recorded or changed against it.');
+		).rejects.toThrow("This Invoice isn't open, so nothing can be recorded or changed against it.");
 	});
 
 	// #1038: InvoiceSection reads a field refusal off RefusalError.details,
@@ -573,10 +573,10 @@ describe('reversePayment', () => {
 	it('throws with the response body text when the Invoice is not paid', async () => {
 		const fetcher = vi
 			.fn()
-			.mockResolvedValue(jsonResponse('This Invoice is not paid, so there is nothing to reverse.', 409));
+			.mockResolvedValue(jsonResponse("This Invoice isn't paid, so there is nothing to reverse.", 409));
 
 		await expect(reversePayment(fetcher, 'practice-1', 'inv-1', 'pay-1', 'reason')).rejects.toThrow(
-			'This Invoice is not paid, so there is nothing to reverse.'
+			"This Invoice isn't paid, so there is nothing to reverse."
 		);
 	});
 
@@ -589,7 +589,7 @@ describe('reversePayment', () => {
 			jsonResponse(
 				{
 					code: 'INVALID_ARGUMENT',
-					message: 'reason cannot be blank',
+					message: "reason can't be blank",
 					details: { reason: 'Enter a reason for reversing this payment' }
 				},
 				400
@@ -622,10 +622,10 @@ describe('voidInvoice', () => {
 	it('throws with the response body text on a refusal', async () => {
 		const fetcher = vi
 			.fn()
-			.mockResolvedValue(jsonResponse('A payment on this Invoice is on its way, so you cannot void or write it off.', 409));
+			.mockResolvedValue(jsonResponse("A payment on this Invoice is on its way, so you can't void or write it off.", 409));
 
 		await expect(voidInvoice(fetcher, 'practice-1', 'inv-1')).rejects.toThrow(
-			'A payment on this Invoice is on its way, so you cannot void or write it off.'
+			"A payment on this Invoice is on its way, so you can't void or write it off."
 		);
 	});
 });

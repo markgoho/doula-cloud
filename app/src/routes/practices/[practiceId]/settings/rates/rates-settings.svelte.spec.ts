@@ -82,12 +82,13 @@ describe('Rates settings screen (#2030)', () => {
 	it('asks a Practice that only does births for one rate, with nothing about hourly rates (#4282)', async () => {
 		await setup();
 
-		await expect.element(testPage.getByLabelText('Birth rate')).toHaveValue(2500);
+		await expect.element(testPage.getByLabelText('Birth rate')).toHaveValue('2500.00');
 		await expect.element(field('Birth rate, in dollars')).toBeVisible();
 		expect(testPage.getByText('In dollars').elements()).toHaveLength(0);
 		await expect.element(ways('One price')).not.toBeChecked();
 		await expect.element(ways('By the hour')).not.toBeChecked();
-		expect(testPage.getByRole('spinbutton').elements()).toHaveLength(2);
+		expect(testPage.getByRole('textbox').elements()).toHaveLength(1);
+		expect(testPage.getByRole('spinbutton').elements()).toHaveLength(1);
 		expect(testPage.getByText(/daytime|overnight/i).elements()).toHaveLength(0);
 	});
 
@@ -101,7 +102,7 @@ describe('Rates settings screen (#2030)', () => {
 			.element(testPage.getByRole('status').filter({ hasText: 'Rates saved' }))
 			.toBeVisible();
 		expect(testPage.getByText(/\$1,800/).elements()).toHaveLength(0);
-		await expect.element(field('Birth rate, in dollars')).toHaveValue(1800);
+		await expect.element(field('Birth rate, in dollars')).toHaveValue('1800.00');
 		expect(puts).toEqual([{ kind: 'birth', amountCents: 180_000 }]);
 	});
 
@@ -174,7 +175,7 @@ describe('postpartum hours on the rate card (#4282)', () => {
 		await field('Postpartum price, in dollars').fill('1800');
 		await field('Hourly rate, in dollars').fill('45');
 		await field(`${OVERNIGHT}, in dollars`).fill('55');
-		await expect.element(field('Daytime rate, per hour, in dollars')).toHaveValue(45);
+		await expect.element(field('Daytime rate, per hour, in dollars')).toHaveValue('45');
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		await expect
@@ -188,7 +189,7 @@ describe('postpartum hours on the rate card (#4282)', () => {
 		const { removals, hourPuts } = await setup({ card: everyWay });
 
 		await expect.element(field(INCLUDED)).toHaveValue(12);
-		await expect.element(field(`${OVERNIGHT}, in dollars`)).toHaveValue(55);
+		await expect.element(field(`${OVERNIGHT}, in dollars`)).toHaveValue('55.00');
 		await ways('One price').click();
 		await ways('By the hour').click();
 		await testPage.getByRole('button', { name: 'Save' }).click();
@@ -241,7 +242,7 @@ function wayBack() {
 }
 
 async function expectNoWayBack({ reads }: { reads: number }) {
-	await expect.element(testPage.getByLabelText('Birth rate')).toHaveValue(2500);
+	await expect.element(testPage.getByLabelText('Birth rate')).toHaveValue('2500.00');
 	expect(testPage.getByRole('link').elements()).toHaveLength(0);
 	expect(apiFetchWithSession.mock.calls.filter(([path]) => String(path).includes('/engagements/'))).toHaveLength(reads);
 }
@@ -292,7 +293,7 @@ describe('Rates settings screen, as a contractor (#4389)', () => {
 
 		await render(Page, {});
 
-		await expect.element(testPage.getByText('does not show them to contractors')).toBeVisible();
+		await expect.element(testPage.getByText("doesn't show them to contractors")).toBeVisible();
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 });

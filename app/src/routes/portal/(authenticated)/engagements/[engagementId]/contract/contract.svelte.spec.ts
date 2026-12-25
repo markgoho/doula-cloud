@@ -54,7 +54,7 @@ describe('Client-portal Contract status (#212, NH-G5)', () => {
 		await setup();
 
 		await expect
-			.element(page.getByText('Riverside Doula Collective can see that you have opened this contract.'))
+			.element(page.getByText("Riverside Doula Collective can see that you've opened this contract."))
 			.toBeVisible();
 	});
 
@@ -93,7 +93,7 @@ describe('Client-portal Contract status (#212, NH-G5)', () => {
 		await setup(() => jsonResponse({ ...contract, status: 'signed' }));
 
 		await expect.element(page.getByText('Signed')).toBeVisible();
-		expect(page.getByText(/can see that you have opened/).elements()).toHaveLength(0);
+		expect(page.getByText(/can see that you've opened/).elements()).toHaveLength(0);
 	});
 
 	it('shows the register label and a Client-worded terminal notice for a voided Contract', async () => {
@@ -261,7 +261,7 @@ describe('Client-portal Contract names the screen in every state (#1574)', () =>
 	});
 
 	it('when it cannot be read', async () => {
-		await setup(() => new Response('the Contract could not be read', { status: 500 }));
+		await setup(() => new Response("the Contract couldn't be read", { status: 500 }));
 
 		await expect.element(page.getByText(SERVICE_PROBLEM)).toBeVisible();
 		await namesTheScreen();
@@ -271,7 +271,7 @@ describe('Client-portal Contract names the screen in every state (#1574)', () =>
 		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
 		await setup(() => Promise.reject('nope'));
 
-		await expect.element(page.getByText('Failed to load contract')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load the contract.")).toBeVisible();
 	});
 
 	it('when none has been sent yet', async () => {

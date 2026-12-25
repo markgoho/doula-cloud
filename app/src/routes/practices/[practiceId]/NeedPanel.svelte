@@ -85,7 +85,7 @@
 			remindedContracts = [...remindedContracts, contractId];
 			onReminded(contractId);
 		} catch (error_) {
-			remindError = error_ instanceof Error ? error_.message : 'We could not send the reminder.';
+			remindError = error_ instanceof Error ? error_.message : "We couldn't send the reminder. Try again.";
 		} finally {
 			isReminding = false;
 		}

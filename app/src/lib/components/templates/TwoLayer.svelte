@@ -27,6 +27,7 @@
 	 * two scrolls and the stack are one decision (ADR-0018's bar of two
 	 * consumers, met three times over). A page holds none of it.
 	 */
+	import { orReload } from '#lib/readWords.js';
 	import type { Snippet } from 'svelte';
 	import BackLink from '#lib/components/molecules/BackLink.svelte';
 	import PageHeader from '#lib/components/molecules/PageHeader.svelte';
@@ -167,7 +168,7 @@
 				</div>
 			{/if}
 		{:else if read.status === 'failed'}
-			<div class="list"><Notice variant="error" message={read.message} /></div>
+			<div class="list"><Notice variant="error" message={orReload(read.message)} /></div>
 		{:else}
 			<div class="list" role="status" aria-busy="true" aria-label={read.label}>
 				<stack-l space="var(--space-group)">

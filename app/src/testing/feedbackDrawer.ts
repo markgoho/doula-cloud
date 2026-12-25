@@ -5,7 +5,7 @@ import { RefusalError } from '#lib/formErrors.js';
 
 export async function sendNotWorkingFeedback(openDrawer: () => Promise<void>) {
 	await openDrawer();
-	await page.getByLabelText('Something is not working').click();
+	await page.getByLabelText("Something isn't working").click();
 	await page.getByRole('button', { name: 'Send feedback' }).click();
 }
 

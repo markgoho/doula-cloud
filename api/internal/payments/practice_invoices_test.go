@@ -1,7 +1,9 @@
 package payments_test
 
 import (
+	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -343,7 +345,8 @@ func (e *env) walkPracticeInvoices(narrowing string) []payments.PracticeInvoiceV
 // narrowings are ordered by payment due, earliest first (#2746) -- on the
 // overdue list, the longest overdue first -- and that the cursor resumes
 // exactly across a page boundary that falls inside a run of Invoices due
-// at the same instant: every open Invoice once, none twice.
+// at the same instant: every open Invoice once, none twice, and those by
+// reference (#4661).
 func TestGetPracticeInvoicesHandler_NarrowedListsAreByPaymentDue(t *testing.T) {
 	e := newEnv(t)
 	_, contractID := e.contractWithStatus("draft")
@@ -353,29 +356,15 @@ func TestGetPracticeInvoicesHandler_NarrowedListsAreByPaymentDue(t *testing.T) {
 	want := []string{seedInvoiceDue(t, e.DB, e.Practice.ID, contractID, "in_due_early", invoiceStatusOpen, 1000, now.Add(-50*24*time.Hour), early)}
 	// The earliest due was raised first, so newest first would put it last.
 	for i := range 32 {
-		want = append(want, seedInvoiceDue(t, e.DB, e.Practice.ID, contractID, "in_due_tied_"+strconv.Itoa(i), invoiceStatusOpen, 1000,
+		want = append(want, seedInvoiceDue(t, e.DB, e.Practice.ID, contractID, fmt.Sprintf("in_due_tied_%02d", i), invoiceStatusOpen, 1000,
 			now.Add(-time.Duration(i)*time.Minute), tied))
 	}
 	seedInvoiceDue(t, e.DB, e.Practice.ID, contractID, "in_due_paid", invoiceStatusPaid, 1000, now, early)
 
 	for _, narrowing := range []string{"unpaid=true", "overdue=true"} {
 		t.Run(narrowing, func(t *testing.T) {
-			rows := e.walkPracticeInvoices(narrowing)
-			if len(rows) != len(want) {
-				t.Fatalf("rows = %d, want %d", len(rows), len(want))
-			}
-			if rows[0].ID != want[0] {
-				t.Fatalf("rows[0] = %q, want %q (due first)", rows[0].ID, want[0])
-			}
-			seen := map[string]bool{}
-			for i, row := range rows {
-				if seen[row.ID] {
-					t.Fatalf("row %q appears twice", row.ID)
-				}
-				seen[row.ID] = true
-				if i > 1 && row.ID < rows[i-1].ID {
-					t.Fatalf("rows %d and %d out of id order within one payment due", i-1, i)
-				}
+			if got := rowIDs(e.walkPracticeInvoices(narrowing)); !slices.Equal(got, want) {
+				t.Fatalf("rows = %v, want the earliest due, then the tied ones by reference: %v", got, want)
 			}
 		})
 	}

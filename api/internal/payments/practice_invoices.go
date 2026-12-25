@@ -541,8 +541,8 @@ func listPracticeInvoicesQuery(practiceID string, q invoiceListQuery, days bookD
 	query += q.filterClause(days, bind)
 	sort := q.sort.bindZone(days.zone.String(), bind)
 	if q.after != nil {
-		key, id := bind(q.after.key), bind(q.after.id)
-		query += ` AND ` + sort.after(key, id)
+		key, reference, id := bind(q.after.key), bind(q.after.reference), bind(q.after.id)
+		query += ` AND ` + sort.after(key, reference, id)
 	}
 	query += ` ORDER BY ` + sort.orderBy()
 	if limit > 0 {
@@ -597,7 +597,9 @@ func (n invoiceNarrowing) name() string {
 // (00056_invoices_practice_listing_index.sql), so its page is an index
 // scan of at most invoicePageSize+1 rows rather than a sort of the
 // Practice's whole book; payment due on the open Invoices has its own
-// (00177). Sent oldest walks the first index backwards. The other orders
+// (00177). Sent oldest walks the first index backwards. Neither index
+// holds the reference that breaks a tie, so Postgres reads them in key order
+// and sorts within the rows that share a key, a handful at a time. The other orders
 // -- payment due over the whole book, and amount -- sort the Practice's
 // rows: no index backs them, and a 14-doula agency's book is thousands of
 // rows, which Postgres sorts in milliseconds. The day paid is the same: it

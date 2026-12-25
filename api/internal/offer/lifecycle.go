@@ -110,11 +110,11 @@ type Transition struct {
 
 // TransitionOffer sends an Offer: an INSERT, whose guard is create's
 // hasOpenOffer read and 00030's two partial unique indexes.
-var TransitionOffer = Transition{Act: "offer this work", To: StateOffered}
+var TransitionOffer = Transition{Act: "offer this care", To: StateOffered}
 
 // TransitionAvailable is a yes to an Offer whose work goes to the Doula the
 // family picks. It decides nothing, so it names no decider.
-var TransitionAvailable = Transition{Act: "say you are available", Requires: []State{StateOffered}, To: StateAvailable}
+var TransitionAvailable = Transition{Act: "say you're available", Requires: []State{StateOffered}, To: StateAvailable}
 
 // TransitionBook is an Owner or an Admin booking a Doula who said yes. It
 // mints the granted Attachment, as an acceptance does.
@@ -176,7 +176,7 @@ func (t Transition) Check(current State) (ok bool, refusal string) {
 }
 
 func (t Transition) refusal(current State) string {
-	return fmt.Sprintf("%s, so you cannot %s.", stateClause(current), t.Act)
+	return fmt.Sprintf("%s, so you can't %s.", stateClause(current), t.Act)
 }
 
 func stateClause(current State) string {
@@ -192,7 +192,7 @@ func stateClause(current State) string {
 	case StateWithdrawn:
 		return "This Offer has been withdrawn"
 	case StateSuperseded:
-		return "This work has gone to someone else"
+		return "This has gone to someone else"
 	case StateExpired:
 		return "This Offer has expired"
 	}

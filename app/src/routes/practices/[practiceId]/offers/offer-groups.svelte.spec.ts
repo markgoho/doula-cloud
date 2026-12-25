@@ -127,7 +127,7 @@ describe('the groups of her Offers', () => {
 		await expect.element(rows.getByText('Taken by someone else')).toBeVisible();
 		await expect.element(rows.getByText('Sent May 5, 2026')).toBeVisible();
 		await expect.element(rows.getByText('Closed May 5, 2026')).toBeVisible();
-		await expect.element(rows.getByText('No fee for this work')).toBeVisible();
+		await expect.element(rows.getByText('No fee')).toBeVisible();
 		await expect.element(rows.getByText('Declined')).not.toBeInTheDocument();
 
 		await rows.getByRole('button', { name: 'Show all' }).click();
@@ -147,7 +147,7 @@ describe('the groups of her Offers', () => {
 		await expect.element(region('Your work').getByText('Due Feb 2027')).toBeVisible();
 
 		await region('Closed').getByRole('button', { name: 'Load more' }).click();
-		await expect.element(testPage.getByText('We could not load more Offers.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load more Offers.")).toBeVisible();
 	});
 
 	it('loads more Offers to answer', async () => {

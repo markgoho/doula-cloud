@@ -84,7 +84,7 @@
 	import { dayIn } from '#lib/zonedTime.js';
 	import { tick } from 'svelte';
 	import { formatCalendarDay, formatCalendarDayNear } from '#lib/dates.js';
-	import { centsToDollars, dollarsToCents } from '#lib/rates.js';
+	import { centsToDollars, dollarsToCents } from '#lib/money.js';
 	import RecordPaymentForm from '#lib/components/organisms/RecordPaymentForm.svelte';
 	import RefundPaymentForm from '#lib/components/organisms/RefundPaymentForm.svelte';
 	import ReversePaymentForm from '#lib/components/organisms/ReversePaymentForm.svelte';
@@ -98,6 +98,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import { wayTo } from '#lib/components/atoms/Notice.types.js';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import MoneyInput from '#lib/components/atoms/MoneyInput.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -520,7 +521,7 @@
 			}
 			return;
 		}
-		createError = { message: refusalWords(error_, 'We could not create the Invoice.') };
+		createError = { message: refusalWords(error_, "We couldn't create the Invoice. Try again.") };
 	}
 
 	// #2200: what an Owner, an Admin and anyone else can do about it.
@@ -788,7 +789,7 @@
 					: `${settled.reference} is written off. The ${amount} stays billed.`
 			);
 		} catch (error_) {
-			settleError = refusalWords(error_, current.kind === 'void' ? 'We could not void this Invoice.' : 'We could not write off this Invoice.');
+			settleError = refusalWords(error_, current.kind === 'void' ? "We couldn't void this Invoice. Try again." : "We couldn't write off this Invoice. Try again.");
 		}
 	}
 </script>
@@ -874,7 +875,7 @@
 				{:else}
 					<InPlaceConfirm
 						heading="Write off {invoice.reference}?"
-						consequence="{whoFirst} no longer owes this, and you stop asking for it. The {amount} stays billed: use this when you will not collect it."
+						consequence="{whoFirst} no longer owes this, and you stop asking for it. The {amount} stays billed: use this when you won't collect it."
 						confirmLabel="Write off {amount}"
 						onConfirm={() => confirmSettling(settling!)}
 						onCancel={cancelSettling}
@@ -1038,15 +1039,11 @@
 			width={10}
 		>
 			{#snippet children({ id, describedBy, invalid, width })}
-				<TextInput
+				<MoneyInput
 					{id}
 					{describedBy}
 					{invalid}
 					{width}
-					prefix="$"
-					type="number"
-					step={0.01}
-					inputmode="decimal"
 					value={amountDollars}
 					onInput={(value) => (typedAmount = value)}
 				/>

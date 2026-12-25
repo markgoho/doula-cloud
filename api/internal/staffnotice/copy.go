@@ -230,7 +230,7 @@ func visitRequestedText(link string) string {
 // or reason; the Offers section, one sign-in away, names them.
 const (
 	familyPickedSubject   = "A client picked a doula on DoulaCloud"
-	familyPickLostSubject = "The doula a client picked is not available on DoulaCloud"
+	familyPickLostSubject = "The doula a client picked isn't available on DoulaCloud"
 )
 
 func familyPickedText(link string) string {

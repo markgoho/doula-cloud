@@ -28,3 +28,34 @@ export function formatMoney(unitAmountCents: number, currency: string): string {
 	const fractionDigits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
 	return formatter.format(unitAmountCents / 10 ** fractionDigits);
 }
+
+const TYPED_DOLLARS = /^\$?\s*(?=\.?\d)((?:\d{1,3}(?:,\d{3})+|\d*)(?:\.\d*)?)$/;
+
+/**
+Dollars typed into a `MoneyInput` as whole cents, from zero up, or undefined
+where they are not an amount. It takes what a person types or pastes: a "$",
+commas between thousands, no cents. Rounded, because 19.99 * 100 is
+1998.9999...; the BFF has the last word on every amount.
+*/
+export function dollarsToCentsOrZero(dollars: string): number | undefined {
+	const typed = TYPED_DOLLARS.exec(dollars.trim())?.[1];
+	if (typed === undefined) return undefined;
+	const cents = Math.round(Number(typed.replaceAll(',', '')) * 100);
+	return Number.isSafeInteger(cents) ? cents : undefined;
+}
+
+/**
+`dollarsToCentsOrZero` where nothing is not an answer.
+*/
+export function dollarsToCents(dollars: string): number | undefined {
+	const cents = dollarsToCentsOrZero(dollars);
+	return cents === 0 ? undefined : cents;
+}
+
+/** Renders amountCents as a plain "12.00"-shaped string for a form
+ * field's own value -- not formatMoney's locale-aware "$12.00", since a
+ * form field re-parses what it displays and a currency symbol would have
+ * to be stripped back out first. */
+export function centsToDollars(amountCents: number): string {
+	return (amountCents / 100).toFixed(2);
+}

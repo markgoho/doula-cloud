@@ -68,7 +68,7 @@ describe('VisitsSection reads', () => {
 
 		expect(section.error).toBe(SERVICE_PROBLEM);
 		expect(section.isOutOfDate).toBe(false);
-		expect(section.line).toMatchObject({ words: 'Could not be read', tone: 'error' });
+		expect(section.line).toMatchObject({ words: "Couldn't be read", tone: 'error' });
 	});
 
 	// jscpd:ignore-start -- every section spec states its own out-of-date case over its own reads
@@ -138,7 +138,7 @@ describe('VisitsSection reads', () => {
 		});
 
 		await section.earlier.loadMore();
-		expect(section.earlier.loadMoreError).toBe('We could not load more Visits.');
+		expect(section.earlier.loadMoreError).toBe("We couldn't load more Visits.");
 		expect(ids(section.before)).toEqual(['earlier']);
 
 		isDown = false;

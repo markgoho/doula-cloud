@@ -112,6 +112,7 @@ describe('an empty list', () => {
 	it('leads to Contracts where none is signed', async () => {
 		await setupEmpty(signed(0), ['doula']);
 
+		await expect.element(testPage.getByText('No Invoices yet. You can make one once a Client signs a Contract.')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Contracts' })).toHaveAttribute('href', `/practices/${practiceId}/contracts`);
 	});
 
@@ -322,7 +323,7 @@ describe('more of a group', () => {
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
-		await expect.element(testPage.getByText('We could not load more Invoices.')).toBeVisible();
+		await expect.element(testPage.getByText("More Invoices didn't load. Try again.")).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: /Odalys Reyes/ })).toBeVisible();
 	});
 });
@@ -333,7 +334,7 @@ describe('a read that failed', () => {
 		const onRetry = vi.fn(async () => {});
 		await render(Page, { data: undefined, hasReadFailed: true, onRetry });
 
-		await expect.element(testPage.getByText('Your Invoices did not load.')).toBeVisible();
+		await expect.element(testPage.getByText("Your Invoices didn't load.")).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 		expect(onRetry).toHaveBeenCalledOnce();
 	});

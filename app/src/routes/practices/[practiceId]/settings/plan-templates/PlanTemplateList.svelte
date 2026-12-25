@@ -58,7 +58,7 @@
 
 	$effect(() => {
 		const wanted = planType;
-		untrack(() => void template.load(readFields(wanted), 'Failed to load plan template'));
+		untrack(() => void template.load(readFields(wanted), "We couldn't load the plan template."));
 	});
 
 	afterNavigate(({ to }) => {
@@ -70,7 +70,7 @@
 		const said = takeOutcome(to.url);
 		if (said === undefined) return;
 		outcome = said;
-		void template.refresh(readFields(), 'Failed to load plan template');
+		void template.refresh(readFields(), "We couldn't load the plan template.");
 	});
 
 	function changeHref(question: ListedQuestion): string {

@@ -245,17 +245,8 @@ export async function sendOffer(
 	details: OfferDetails
 ): Promise<void> {
 	const facts = offerFacts(target, details);
-	if (!facts) throw new Error('This birth has no due date, so an Offer cannot be made for it.');
+	if (!facts) throw new Error("This birth has no due date, so an Offer can't be made for it.");
 	await createOffer(fetcher, target.practiceId, target.engagementId, { ...to, ...facts, getsWork: 'first_yes' });
-}
-
-/**
-A fee typed in dollars, as cents, or nothing where it is blank, not a number or not above zero.
-*/
-export function feeCentsOf(typed: string): number | undefined {
-	if (typed.trim() === '') return undefined;
-	const dollars = Number(typed);
-	return Number.isFinite(dollars) && dollars > 0 ? Math.round(dollars * 100) : undefined;
 }
 
 /**

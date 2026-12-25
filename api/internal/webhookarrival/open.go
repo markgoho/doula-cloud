@@ -52,7 +52,7 @@ func OpenStripe[E any](
 	if mode := hook.Modes.For(origin.Testing); !mode.Matches(livemode) {
 		log.Printf("%s: refusing event %s: livemode %v, keys are in %s mode", label, id, livemode, mode)
 		Mark(r.Context(), LivemodeRefused)
-		apierr.WriteError(w, "Event mode does not match the Stripe keys", http.StatusBadRequest)
+		apierr.WriteError(w, "Event mode doesn't match the Stripe keys", http.StatusBadRequest)
 		return event, origin, false
 	}
 	return event, origin, true

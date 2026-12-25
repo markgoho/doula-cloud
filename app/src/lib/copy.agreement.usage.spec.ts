@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { globFiles } from './globFiles';
 import { QUOTED, quotedStringsInSource, regionLines } from './quotedCopy';
+import { refusedForms } from '../copy/rules';
 import { defined } from '#testing/defined.js';
 
 /*
@@ -33,30 +34,9 @@ import { defined } from '#testing/defined.js';
  * `voice:ignore` and the reason on the same line.
  */
 
-const REFUSED: readonly { pattern: RegExp; say: string }[] = [
-	{ pattern: /\bNo Doula yet\b/, say: 'No Doula' },
-	{ pattern: /\bNobody yet\b/, say: 'No Doula, or Nobody on call for days with nobody' },
-	{ pattern: /\bNobody on call now\b/, say: 'Nobody on call' },
-	{ pattern: /\bPut on call\b/, say: 'Add' },
-	{ pattern: /\bPut (?:a Doula|yourself|me) on\b/, say: 'Add a Doula, Add yourself, Add me' },
-	{ pattern: /\bTake (?:off|\S+ off)\b/, say: 'Remove' },
-	{ pattern: /\b(?:Add|Change|Save) the due date\b/, say: 'Add due date, Change due date, Save due date' },
-	{ pattern: /\bReopen \(correction\)/, say: 'Reopen care' },
-	{ pattern: /\ba time a Doula cannot be reached\b/i, say: 'time away' },
-	{ pattern: /\bRecord a payment\b/, say: 'Record payment' },
-	{ pattern: /\bSend the Offer\b/, say: 'Send Offer' },
-	{ pattern: /\bGive (?:a|an|the|your|this) \b/, say: 'Add' },
-	{ pattern: /\bTime off call\b/i, say: 'Time away' },
-	{ pattern: /\bPut on this work\b/, say: 'Doula added' },
-	{ pattern: /\bSign-in email\b/i, say: 'Sign-in address, or Email you sign in with on the portal' },
-	{ pattern: /\bDoula taken off\b/, say: 'Doula removed' },
-	{ pattern: /\bBirth plan, not written yet\b/i, say: 'No birth plan yet' },
-	{ pattern: /\bhas been created for (?:your care|this work)\b/, say: 'No birth plan yet' },
-	{ pattern: /\bThere are no (?:invoices|Payments) for this care\b/, say: 'No invoices yet, No payments yet' },
-	{ pattern: /\bAccept your portal invite\b/, say: 'Accept your invite' },
-	{ pattern: /\b(?:Save|Add) Visit\b/, say: 'Add a Visit, as the opener says' },
-	{ pattern: /\bYou.ve been (?:put on|taken off)\b/, say: "You've been added to, removed from" }
-];
+// Medicaid claims screens sit behind a Flag and contract wording is legal text, so neither has had this pass; the rest is no copy.
+const NOT_REWRITTEN = /claim|billing-setup|enrollment|sign-?contract|style-guide|readFailureSpec|assistants\/connect/i;
+
 const MARKER_WITH_REASON = /voice:ignore\W*\w/;
 
 const appRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -78,7 +58,7 @@ function isMarked(source: string, line: number): boolean {
 }
 
 function refusedIn(file: string, line: number, text: string): Offense[] {
-	return REFUSED.filter(({ pattern }) => pattern.test(text)).map(({ say }) => ({ file, line, text, say }));
+	return refusedForms(text, !NOT_REWRITTEN.test(file)).map((say) => ({ file, line, text, say }));
 }
 
 // jscpd:ignore-start -- the same markup-and-script-string reader every copy.*.usage.spec.ts carries, over a different list of words

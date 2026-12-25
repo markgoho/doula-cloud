@@ -2,6 +2,7 @@ import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { expectPageFrame } from '#testing/pageFrame.js';
 import { componentOf } from '#testing/componentOf.js';
 import RecordDetail from './RecordDetail.svelte';
 import type { Properties } from './RecordDetail.types.js';
@@ -120,10 +121,7 @@ describe('RecordDetail.svelte', () => {
 	it('owns the page frame and renders no chrome', async () => {
 		const { container } = await setup();
 
-		expect(container.querySelector('center-l')).toHaveAttribute('max', 'none');
-		expect(container.querySelector('center-l')).toHaveAttribute('gutters', 'var(--page-gutter)');
-		expect(container.querySelector('nav')).toBeNull();
-		expect(container.querySelector('header')).toBeNull();
+		expectPageFrame(container, 'none');
 	});
 
 	it('gives every section an anchor id derived from its heading', async () => {
@@ -136,14 +134,14 @@ describe('RecordDetail.svelte', () => {
 
 	it('draws the back link, the title and a skeleton while loading, instead of the record (#480, #2248)', async () => {
 		const { container } = await setup({
-			read: { status: 'loading', label: 'Loading the work' },
+			read: { status: 'loading', label: 'Loading the care' },
 			backHref: '/clients',
 			backLabel: 'Clients'
 		});
 
 		expect(container.querySelector('center-l')).toHaveAttribute('max', 'none');
 		await expect
-			.element(page.getByRole('status', { name: 'Loading the work' }))
+			.element(page.getByRole('status', { name: 'Loading the care' }))
 			.toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Clients' })).toBeVisible();
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeVisible();
@@ -194,7 +192,7 @@ describe('RecordDetail.svelte', () => {
 	// Case 2 of the querySelector exception, as above.
 	it('holds the line of links a summary has under its card while loading (#2258)', async () => {
 		const { container } = await setup({
-			read: { status: 'loading', label: 'Loading the work' },
+			read: { status: 'loading', label: 'Loading the care' },
 			summaryRows: [{ label: 'Care', value: 'Birth' }],
 			summaryLinks: ['View Client']
 		});
@@ -267,7 +265,7 @@ describe('RecordDetail.svelte', () => {
 		const { container } = await setup({
 			title: '',
 			pendingUnderTitle: "Given's Client record",
-			read: { status: 'loading', label: 'Loading the work' },
+			read: { status: 'loading', label: 'Loading the care' },
 			...(hasActions && { loadingActions: longMove })
 		});
 
@@ -276,15 +274,15 @@ describe('RecordDetail.svelte', () => {
 	});
 
 	it('keeps the Back link above the Notice when the whole read fails (#2754)', async () => {
-		await setup({ backHref: '/clients', backLabel: 'Clients', read: { status: 'failed', message: 'We could not load this Client' } });
+		await setup({ backHref: '/clients', backLabel: 'Clients', read: { status: 'failed', message: "We couldn't load this Client." } });
 
 		await expect.element(page.getByRole('link', { name: 'Clients' })).toHaveAttribute('href', '/clients');
-		await expect.element(page.getByText('We could not load this Client')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load this Client.")).toBeVisible();
 	});
 
 	it('offers Try again on a failed read when it is given a way to read again (#2754)', async () => {
 		const onRetry = vi.fn();
-		await setup({ read: { status: 'failed', message: 'We could not load this Client' }, onRetry });
+		await setup({ read: { status: 'failed', message: "We couldn't load this Client." }, onRetry });
 
 		await page.getByRole('button', { name: 'Try again' }).click();
 
@@ -292,13 +290,13 @@ describe('RecordDetail.svelte', () => {
 	});
 
 	it('draws no Try again on a failed read that is not given one', async () => {
-		await setup({ read: { status: 'failed', message: 'We could not load this Client' } });
+		await setup({ read: { status: 'failed', message: "We couldn't load this Client." } });
 
 		expect(page.getByRole('button').all()).toHaveLength(0);
 	});
 
 	it('draws no Back link on a failed read for a record that has none', async () => {
-		await setup({ read: { status: 'failed', message: 'We could not load this Client' } });
+		await setup({ read: { status: 'failed', message: "We couldn't load this Client." } });
 
 		expect(page.getByRole('link').all()).toHaveLength(0);
 	});
@@ -329,7 +327,7 @@ describe('RecordDetail.svelte', () => {
 	it('holds the acts a landed cell draws as rows of their own, beside the value, or after the track words (#2755)', async () => {
 		const { container } = await setup({
 			title: '',
-			read: { status: 'loading', label: 'Loading the work' },
+			read: { status: 'loading', label: 'Loading the care' },
 			pendingFacts: [
 				{ label: 'Care', words: 'Active', act: 'End care' },
 				{ label: 'Pregnancy', before: ['37 weeks', 'On call since Dec 11'], words: 'Due Jan 1, 2027', act: 'Change', hasTrack: true },
@@ -373,13 +371,13 @@ describe('RecordDetail.svelte', () => {
 		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function noop() {});
 		history.replaceState(history.state, '', '#invoices');
 		try {
-			const { rerender } = await setup({ read: { status: 'loading', label: 'Loading the work' } });
+			const { rerender } = await setup({ read: { status: 'loading', label: 'Loading the care' } });
 			expect(scrolled).not.toHaveBeenCalled();
 
 			await rerender({ read: undefined });
 			await expect.poll(() => scrolled.mock.contexts.map((element) => (element as HTMLElement).id)).toEqual(['invoices']);
 
-			await rerender({ read: { status: 'loading', label: 'Loading the work' } });
+			await rerender({ read: { status: 'loading', label: 'Loading the care' } });
 			await rerender({ read: undefined });
 			expect(scrolled).toHaveBeenCalledTimes(1);
 		} finally {
@@ -777,7 +775,7 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 
 	it('holds the list while loading with bars, one line each', async () => {
 		const { container } = await listSetup({
-			read: { status: 'loading', label: 'Loading the work' },
+			read: { status: 'loading', label: 'Loading the care' },
 			sectionList: list({ pendingLines: 5 })
 		});
 
@@ -786,7 +784,7 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 	});
 
 	it('holds no line for a loading frame without a count', async () => {
-		const { container } = await listSetup({ read: { status: 'loading', label: 'Loading the work' } });
+		const { container } = await listSetup({ read: { status: 'loading', label: 'Loading the care' } });
 
 		expect(container.querySelectorAll(':scope nav li')).toHaveLength(0);
 	});

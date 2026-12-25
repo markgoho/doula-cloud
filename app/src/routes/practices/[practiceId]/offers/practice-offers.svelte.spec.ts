@@ -134,7 +134,7 @@ describe('the Offers a Practice is waiting on', () => {
 		await expect.element(row('Bo Li')).toBeVisible();
 
 		await region('No answer').getByRole('button', { name: 'Load more' }).click();
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('We could not load more Offers.');
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent("We couldn't load more Offers.");
 	});
 
 	it('says a failed read on its own', async () => {

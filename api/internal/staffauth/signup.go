@@ -54,7 +54,7 @@ const MsgYouBelongToAPractice = "You already belong to a Practice."
 // Platform verified, not about email_verified -- at signup the address is
 // unconfirmed by construction, and #613's mail is what proves control of
 // it later.
-const MsgNoAddressToCreateAPractice = "your account has no verified email address, so it cannot create a Practice"
+const MsgNoAddressToCreateAPractice = "your account has no verified email address, so it can't create a Practice"
 
 // MsgTimezoneRequired is what a caller who omitted a timezone, or sent
 // one the IANA database does not name, reads in APIError.Message. It

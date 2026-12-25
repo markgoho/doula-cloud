@@ -25,7 +25,7 @@
 	const requests = new PaginatedList<ConsultationRequestItem>({
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) => loadConsultationRequests(apiFetchWithSession, page.params.practiceId!, cursor),
-		failureMessage: 'We could not load more consultation requests.'
+		failureMessage: "We couldn't load more consultation requests."
 	});
 	const firstPage = new PageRead();
 	const outcome = takeOutcome(page.url);
@@ -46,7 +46,7 @@
 	function loadFirstPage() {
 		return firstPage.load(async () => {
 			requests.reset(await loadConsultationRequests(apiFetchWithSession, page.params.practiceId!));
-		}, 'Failed to load consultation requests');
+		}, "We couldn't load the consultation requests.");
 	}
 	// jscpd:ignore-end
 </script>

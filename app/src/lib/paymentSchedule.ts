@@ -15,7 +15,7 @@ import {
 	type BillingMode,
 	type InvoiceDueChoice
 } from './invoice.js';
-import { dollarsToCents } from './rates.js';
+import { dollarsToCents } from './money.js';
 import { forgetTyped, keepTyped, typed } from './typedForms.js';
 
 const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/payment-schedule' as const;

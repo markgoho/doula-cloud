@@ -177,7 +177,7 @@ describe('ContractSection reads', () => {
 
 		expect(section.isUnread).toBe(true);
 		expect(section.error).toBe(SERVICE_PROBLEM);
-		expect(wordsOf(section.line)).toMatch(/could not be read/i);
+		expect(wordsOf(section.line)).toMatch(/couldn't be read/i);
 
 		isDown = false;
 		await section.load();

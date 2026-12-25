@@ -68,8 +68,8 @@
 	}
 
 	function read(): void {
-		void preview.load(() => loadMergePreview(apiFetchWithSession, practiceId, clientId, otherId), 'We could not load what joining would do.');
-		void other.load(() => loadClientRecordOrFollow(apiFetchWithSession, practiceId, otherId, survivorHref), 'We could not load the other record.');
+		void preview.load(() => loadMergePreview(apiFetchWithSession, practiceId, clientId, otherId), "We couldn't load what joining would do.");
+		void other.load(() => loadClientRecordOrFollow(apiFetchWithSession, practiceId, otherId, survivorHref), "We couldn't load the other record.");
 	}
 
 	onMount(read);
@@ -155,13 +155,13 @@
 		backHref={recordHref(clientId, '#details')}
 		caption={detailsQuestions.caption}
 		question={{ as: 'legend', text: `Is this the same person as ${open ? fullName(open) : 'this record'}?` }}
-		hint={`Nothing has been saved yet. Here is what joining the two records would do.${shouldWarn ? ' This cannot be undone.' : ''}`}
+		hint={`Nothing has been saved yet. Here is what joining the two records would do.${shouldWarn ? " This can't be undone." : ''}`}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	>
 		{#snippet content()}
 			{#if preview.state.status === 'failed' || other.state.status === 'failed'}
 				<stack-l space="var(--space-4)">
-					<Notice variant="error" message="We could not load what joining would do." />
+					<Notice variant="error" message="We couldn't load what joining would do." />
 					<cluster-l space="var(--space-3)" align="center">
 						<Button label="Try again" variant="secondary" onClick={read} />
 					</cluster-l>
@@ -176,7 +176,7 @@
 					{#if preview.value.waitingInviteRevoked}
 						<Notice
 							variant="info"
-							message="An invitation to sign in that has not been accepted is withdrawn. Send a new one after joining."
+							message="An invitation to sign in that hasn't been accepted is withdrawn. Send a new one after joining."
 						/>
 					{/if}
 					{#if answer !== KEEP}

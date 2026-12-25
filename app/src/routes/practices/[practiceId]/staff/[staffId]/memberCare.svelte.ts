@@ -13,7 +13,7 @@ import { PaginatedList, type CursorPage, type DeferredPaginatedList } from '#lib
 import { isAmbientContractor, isDoula } from '#lib/roles.js';
 import type { StaffSummary } from '#lib/staff.js';
 
-export const CLIENTS_FAILED = 'We could not load the Clients.';
+export const CLIENTS_FAILED = "The Clients didn't load.";
 
 export interface MemberCareReader {
 	fetcher: Fetcher;

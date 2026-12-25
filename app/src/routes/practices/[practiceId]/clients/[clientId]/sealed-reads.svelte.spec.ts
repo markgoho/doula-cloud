@@ -59,9 +59,9 @@ describe('Who read private details', () => {
 
 	it('says a failure and tries again', async () => {
 		let isDown = true;
-		const { open } = await setup(() => (isDown ? new Response('We could not answer', { status: 500 }) : jsonResponse(sealedReadsPage)));
+		const { open } = await setup(() => (isDown ? new Response("We couldn't answer", { status: 500 }) : jsonResponse(sealedReadsPage)));
 		await open();
-		await expect.element(testPage.getByText('We could not load who read these details.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load who read these details.")).toBeVisible();
 
 		isDown = false;
 		await testPage.getByRole('button', { name: 'Try again' }).click();

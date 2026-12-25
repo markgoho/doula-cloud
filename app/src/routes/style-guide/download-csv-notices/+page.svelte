@@ -12,6 +12,6 @@
 
 	<section>
 		<h2>Refused</h2>
-		<DownloadCsvNotices refusal="Your Contracts did not download. Nothing you saved is lost." downloaded="" />
+		<DownloadCsvNotices refusal="Your Contracts didn't download. Nothing you saved is lost." downloaded="" />
 	</section>
 </stack-l>

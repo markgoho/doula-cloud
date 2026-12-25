@@ -22,7 +22,7 @@
 
 - A practice writes its contract once, and each client signs it online. <!-- source: api/internal/contracts/template.go, api/internal/contracts/sign.go -->
 - A practice can email a client a reminder about an unsigned contract, once a day at most. <!-- source: api/internal/contracts/remind.go -->
-- A practice writes the birth plan, and the client downloads it as a PDF. <!-- source: api/internal/plans/instance.go, api/internal/plans/pdf.go -->
+- A practice writes the birth plan. The client can read it and download it as a PDF, but can't change it. A client can send the practice a message asking for a change. <!-- source: api/internal/plans/instance.go, api/internal/plans/pdf.go, api/internal/plans/mount.go, api/internal/message/create.go -->
 - A practice can choose the questions on its birth plans. <!-- source: api/internal/plans/template.go -->
 - A practice schedules visits and keeps notes on each one. <!-- source: api/internal/visit/schedule.go, api/internal/visit/notes.go -->
 - A client can ask for a visit, and the practice adds it to the schedule. <!-- source: api/internal/visitrequest/portal.go, api/internal/visitrequest/answer.go -->
@@ -58,7 +58,7 @@
 - With no signal, you can still read the records of the clients you're caring for. Your phone or computer keeps an encrypted copy. <!-- source: app/src/lib/deviceCopy.ts, app/src/lib/deviceStore.ts -->
 - Every connection to DoulaCloud is encrypted, and Google Cloud encrypts the data it stores. <!-- source: site/src/lib/legalTexts/PrivacyPolicy20270101.svelte -->
 - Each person at a practice can turn on a second step for signing in, a code from an authenticator app. <!-- source: app/src/lib/mfaChallenge.ts, site/src/lib/legalTexts/PrivacyPolicy20270101.svelte -->
-- If HIPAA covers a practice, the Terms of Service include a business associate agreement (BAA). <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte -->
+- If HIPAA covers a practice, DoulaCloud signs a business associate agreement (BAA) with it. The agreement is in the Terms of Service dated January 1, 2027, which every practice that signs up agrees to. <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte -->
 
 ## What it does not do today, and what it does instead
 
@@ -89,7 +89,7 @@
 - One Credit costs $20 and covers one birth, however many babies, with the visits before and after it. <!-- source: site/src/lib/legal.ts, api/internal/billing/creditprice.go -->
 - Sales tax is added where it applies. <!-- source: api/internal/billing/purchase.go -->
 - Postpartum care sold on its own uses one Credit. A past client's next baby uses another. <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte, api/internal/engagement/kind.go -->
-- Adding a client uses no Credit. Starting work on a birth uses one, and so does starting postpartum care sold on its own. <!-- source: api/internal/client/create.go, api/internal/engagementrequest/approve.go, api/internal/billing/billing.go -->
+- Adding a client uses no Credit. Adding care for a birth uses one, and so does adding postpartum care sold on its own. The Credit is used the day the care is added, which can be months before the birth. <!-- source: api/internal/client/create.go, api/internal/engagementrequest/approve.go, api/internal/billing/billing.go -->
 - A new practice gets three free Credits, once. You don't need a card until you buy a Credit. <!-- source: api/internal/staffauth/signup.go, site/src/lib/legalTexts/TermsOfService20270101.svelte -->
 - There's no monthly fee. A practice that takes on nobody in a month pays nothing that month. <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte -->
 - Adding a doula to a practice doesn't change the price. <!-- source: api/internal/billing/billing.go -->

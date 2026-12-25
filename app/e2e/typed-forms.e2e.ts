@@ -33,6 +33,34 @@ test('A half-typed Client survives a reload and not a sign-out', async ({ page, 
 	await expect(givenName).toHaveValue('');
 });
 
+// #1715: the service keeps the form for the person who typed it.
+test('A half-typed Client survives a closed tab, on another device', async ({ page, request, browser }) => {
+	const owner = await seedFoundingOwner(request);
+	await signInThroughTheForm(page, owner);
+	await page.goto(`/practices/${owner.practiceId}/clients/new/name`);
+	await page.getByLabel('Given name').fill('Quillfeather');
+	await page.getByLabel('Phone number (optional)').fill('585');
+	await expect(page.getByText('Draft kept on your Clients list')).toBeVisible();
+	await page.close();
+
+	const phone = await browser.newContext({ viewport: { width: 320, height: 640 } });
+	const there = await phone.newPage();
+	await signInThroughTheForm(there, owner);
+	await there.goto(`/practices/${owner.practiceId}/clients`);
+	await expect(there.getByRole('heading', { name: 'Not saved yet' })).toBeVisible();
+	await there.getByRole('link', { name: 'Quillfeather' }).click();
+	await expect(there.getByLabel('Given name')).toHaveValue('Quillfeather');
+	await expect(there.getByLabel('Phone number (optional)')).toHaveValue('585');
+
+	await there.getByLabel('Phone number (optional)').fill('585 555 0142');
+	await there.getByRole('button', { name: 'Save and continue' }).click();
+	await expect(there).toHaveURL(/engagement-requests\/new$/);
+	await there.goto(`/practices/${owner.practiceId}/clients?care=nowork`);
+	await expect(there.getByRole('link', { name: 'Quillfeather' })).toHaveCount(1);
+	await expect(there.getByRole('heading', { name: 'Not saved yet' })).toBeHidden();
+	await phone.close();
+});
+
 // #1936, and the cases #4520 left to it: the page is loaded again in each, so
 // what was typed in memory is gone, and only the same person gets it back.
 test('A half-typed Visit note survives a reload, and a session that ends by itself', async ({ page, request, context }) => {

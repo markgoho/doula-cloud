@@ -126,7 +126,7 @@ describe('the pending-Request inbox', () => {
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('We could not load more pending requests.');
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent("We couldn't load more pending requests.");
 	});
 });
 

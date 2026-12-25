@@ -191,7 +191,7 @@ func PostInstanceHandler() apierr.Endpoint[InstanceResponse] {
 			c.EngagementID, planType, fieldsJSON, clock.Now(r.Context()),
 		); err != nil {
 			if pgerr.IsUniqueViolation(err) {
-				apierr.WriteError(w, "a plan instance already exists for this work and plan type", http.StatusConflict)
+				apierr.WriteError(w, "a plan instance already exists for this care and plan type", http.StatusConflict)
 				return
 			}
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -546,7 +546,7 @@ func validateAnswers(fields []Field, answers Answers) string {
 
 		switch f.Type { //nolint:exhaustive // the two text types share the default
 		case fieldTypeSectionHeader:
-			return "field " + id + " of type section_header cannot have an answer"
+			return "field " + id + " of type section_header can't have an answer"
 		case fieldTypeCheckbox:
 			if _, ok := val.(bool); !ok {
 				return "field " + id + " requires a boolean answer"

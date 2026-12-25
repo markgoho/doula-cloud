@@ -138,7 +138,7 @@ describe('the Settings list', () => {
 			Promise.resolve(path.endsWith('/rates') ? jsonResponse({ message: 'internal error' }, 500) : respond(path))
 		);
 
-		await expect.element(testPage.getByText('Could not load')).toBeVisible();
+		await expect.element(testPage.getByText("Couldn't load")).toBeVisible();
 		await expect.element(testPage.getByText('128 Credits')).toBeVisible();
 	});
 

@@ -49,9 +49,9 @@
 	<section>
 		<h2>Sizes</h2>
 		<cluster-l space="var(--space-4)" align="center">
-			<Button label="Approve and start the work" size="sm" onClick={noop} />
-			<Button label="Approve and start the work" size="md" onClick={noop} />
-			<Button label="Approve and start the work" size="lg" onClick={noop} />
+			<Button label="Approve" size="sm" onClick={noop} />
+			<Button label="Approve" size="md" onClick={noop} />
+			<Button label="Approve" size="lg" onClick={noop} />
 		</cluster-l>
 	</section>
 
@@ -116,7 +116,7 @@
 			the drag surface to see it land.
 		</p>
 		{#if isOpenerReturned}
-			<div><Button label="Offer this work" variant="secondary" onClick={noop} focusOnAppearing /></div>
+			<div><Button label="Offer to a Doula" variant="secondary" onClick={noop} focusOnAppearing /></div>
 		{/if}
 	</section>
 </stack-l>

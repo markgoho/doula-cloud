@@ -114,6 +114,49 @@ DROP TABLE IF EXISTS sim.test_clock_customers;
 DROP TABLE IF EXISTS sim.test_clocks;
 `
 
+const repeatIDsSQL = `
+CREATE SEQUENCE sim.ids;
+CREATE FUNCTION sim.gen_random_uuid() RETURNS uuid
+    LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog
+    AS $$ SELECT overlay(overlay(md5('sim' || nextval('sim.ids')) PLACING '4' FROM 13) PLACING '8' FROM 17)::uuid $$;
+`
+
+// RepeatIDs makes the ids the database gives rows the same on every run of
+// the same statements: an unqualified gen_random_uuid() resolves to a sim
+// one, as now() does, that counts instead of drawing at random. It runs
+// after Install and, like it, before any migration, because a column's
+// DEFAULT binds to its function at CREATE TABLE. The BFF's own ids are
+// stackswitch.IDs's.
+//
+// SECURITY DEFINER, so the runtime role needs no grant on the sequence.
+//
+// Safe to call again on a database that has it: the count goes on.
+func RepeatIDs(ctx context.Context, db *sql.DB) error {
+	var installed bool
+	err := db.QueryRowContext(ctx, "SELECT to_regprocedure('sim.gen_random_uuid()') IS NOT NULL").Scan(&installed)
+	// coverage:ignore reason: to_regprocedure answers NULL rather than failing, so only a broken connection errors, not exercised by unit tests
+	if err != nil {
+		// coverage:ignore reason: only a broken connection errors, not exercised by unit tests
+		return fmt.Errorf("simclock: check for repeatable ids: %w", err)
+	}
+	if installed {
+		return nil
+	}
+	migrated, err := hasMigrations(ctx, db)
+	// coverage:ignore reason: hasMigrations only errors on a broken connection, not exercised by unit tests
+	if err != nil {
+		// coverage:ignore reason: hasMigrations only errors on a broken connection, not exercised by unit tests
+		return err
+	}
+	if migrated {
+		return ErrAlreadyMigrated
+	}
+	if _, err := db.ExecContext(ctx, repeatIDsSQL); err != nil {
+		return fmt.Errorf("simclock: repeat ids: %w", err)
+	}
+	return nil
+}
+
 // Advance moves the offset row forward by delta, so every now() the
 // database reads is that much later. Nothing outside the database needs
 // to move with it: no Stripe object is on a clock.

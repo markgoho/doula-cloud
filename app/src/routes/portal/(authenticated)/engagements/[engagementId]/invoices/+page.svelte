@@ -18,6 +18,7 @@
 	 * state is the card's tint and its words: orange where she has something
 	 * to pay, green once paid, mulberry while a payment is on its way.
 	 */
+	import { orReload } from '#lib/readWords.js';
 	import { onMount, untrack } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
@@ -90,14 +91,14 @@
 			totalToPayCents = next.totalToPayCents;
 			return next;
 		},
-		failureMessage: 'We could not load more invoices.'
+		failureMessage: "We couldn't load more invoices."
 	});
 
 	async function readReceipts(engagementId: string): Promise<FirstRead['receipts']> {
 		try {
 			return await loadClientSuperbills(apiFetchWithSession, engagementId);
 		} catch (error) {
-			return { error: error instanceof Error ? error.message : 'Failed to load your receipts' };
+			return { error: error instanceof Error ? error.message : "We couldn't load your receipts." };
 		}
 	}
 
@@ -109,7 +110,7 @@
 				readReceipts(engagementId)
 			]);
 			return { first, receipts: receiptsRead };
-		}, 'Failed to load invoices')
+		}, "We couldn't load the invoices.")
 	);
 
 	let receipts = $state<ClientSuperbill[]>([]);
@@ -242,7 +243,7 @@
 				<Heading level={2} text={RECEIPT_HEADING} />
 				{#if !areReceiptsOutOfDate}<Text text={RECEIPT_LINE} />{/if}
 				{#if receiptsError}
-					<Notice variant="error" message={receiptsError} />
+					<Notice variant="error" message={orReload(receiptsError)} />
 				{:else if areReceiptsOutOfDate}
 					<Notice variant="info" message={RECEIPT_OUT_OF_DATE_LINE} />
 				{:else}

@@ -174,7 +174,7 @@ describe("a Staff member's page", () => {
 	it('says when the roster no longer holds the person', async () => {
 		await setup({ answer: (path) => (isRosterRead(path) ? jsonResponse({ ...roster, members: [contractor] }) : undefined) });
 
-		await expect.element(testPage.getByText('That Staff member is not on this practice roster.')).toBeVisible();
+		await expect.element(testPage.getByText("That Staff member isn't on this practice roster.")).toBeVisible();
 		// Never just "— DoulaCloud", which is what a move here announced (#2246).
 		expect(document.title).toBe('Staff member — DoulaCloud');
 	});
@@ -286,19 +286,19 @@ describe("a Staff member's histories", () => {
 
 	it("says when a history could not be read, without taking the page's other content away", async () => {
 		await setup({
-			answer: (path) => (path.includes('/work-state-history') ? refusal('Failed to load work state history', 500) : undefined)
+			answer: (path) => (path.includes('/work-state-history') ? refusal("We couldn't load the work state history.", 500) : undefined)
 		});
 
-		await expect.element(testPage.getByText('We could not load the work state history.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load the work state history.")).toBeVisible();
 		await expect.element(testPage.getByText('Joined as Owner, Admin, Doula (Employee)').first()).toBeVisible();
 	});
 
 	it('says when the Membership history could not be read', async () => {
 		await setup({
-			answer: (path) => (path.includes('/membership-history') ? refusal('Failed to load membership history', 500) : undefined)
+			answer: (path) => (path.includes('/membership-history') ? refusal("We couldn't load the membership history.", 500) : undefined)
 		});
 
-		await expect.element(testPage.getByText('We could not load the membership history.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load the membership history.")).toBeVisible();
 	});
 
 	it('says when nothing is recorded', async () => {
@@ -423,7 +423,7 @@ describe('the Access section on her own record', () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByText('You are the only Owner, so you cannot remove yourself. To close this Practice, delete it in Settings.'))
+			.element(testPage.getByText("You're the only Owner, so you can't remove yourself. To close this Practice, delete it in Settings."))
 			.toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Delete this Practice' }))
@@ -532,7 +532,7 @@ describe('the Clients section', () => {
 		let isDown = true;
 		await setup({ variant: asBusyDoula, answer: (path) => (isDown && path.includes('/clients?doula=') ? refusal('no', 500) : undefined) });
 
-		await expect.element(testPage.getByText('We could not load the Clients.')).toBeVisible();
+		await expect.element(testPage.getByText("The Clients didn't load.")).toBeVisible();
 		isDown = false;
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 
@@ -569,7 +569,7 @@ describe('adding a Doula to a Client from the page', () => {
 		await expect.element(drawer.getByRole('button', { name: 'Add to this Client' })).toHaveFocus();
 		await drawer.getByRole('button', { name: 'Add to this Client' }).click();
 
-		await expect.element(testPage.getByRole('status').filter({ hasText: `${busyDoula.name} is on this work.` })).toHaveFocus();
+		await expect.element(testPage.getByRole('status').filter({ hasText: `${busyDoula.name} is one of ${freeClient.name}'s Doulas.` })).toHaveFocus();
 		await expect.element(testPage.getByRole('link', { name: freeClient.name })).toBeVisible();
 		expect(requests('/attachments/')).toEqual([
 			[`/api/practices/practice-1/engagements/${freeEngagementId}/attachments/${busyDoula.staffId}`, expect.objectContaining({ method: 'PUT' })]
@@ -589,7 +589,7 @@ describe('adding a Doula to a Client from the page', () => {
 		await testPage.getByRole('dialog').getByRole('button', { name: freeClient.name }).click();
 		await testPage.getByRole('button', { name: 'Add to this Client' }).click();
 
-		await expect.element(testPage.getByText('You are on this work.')).toBeVisible();
+		await expect.element(testPage.getByText(`You're one of ${freeClient.name}'s Doulas.`)).toBeVisible();
 	});
 
 	it('offers one Add to a Client, in the empty list itself', async () => {
@@ -622,14 +622,14 @@ describe('adding a Doula to a Client from the page', () => {
 	it('keeps the refusal in the Drawer, and lets another Client be chosen', async () => {
 		await setup({
 			variant: asBusyDoula,
-			answer: (path, init) => (isAttach(path, init) ? refusal('This work has completed, so nobody can be put on it.') : picking(freeClient)(path, init))
+			answer: (path, init) => (isAttach(path, init) ? refusal('This care has ended, so nobody can be added to it.') : picking(freeClient)(path, init))
 		});
 
 		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
 		const drawer = testPage.getByRole('dialog');
 		await drawer.getByRole('button', { name: freeClient.name }).click();
 		await drawer.getByRole('button', { name: 'Add to this Client' }).click();
-		await expect.element(drawer.getByText('This work has completed, so nobody can be put on it.')).toBeVisible();
+		await expect.element(drawer.getByText('This care has ended, so nobody can be added to it.')).toBeVisible();
 
 		await drawer.getByRole('button', { name: 'Change whose care' }).click();
 		await expect.element(drawer.getByRole('button', { name: freeClient.name })).toHaveFocus();
@@ -723,7 +723,7 @@ describe('adding a Doula to a Client from the page', () => {
 
 		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
 		const drawer = testPage.getByRole('dialog');
-		await expect.element(drawer.getByText('We could not load the Clients.')).toBeVisible();
+		await expect.element(drawer.getByText("The Clients didn't load.")).toBeVisible();
 		isDown = false;
 		await drawer.getByRole('button', { name: 'Try again' }).click();
 

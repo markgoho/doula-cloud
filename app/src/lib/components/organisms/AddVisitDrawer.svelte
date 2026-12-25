@@ -119,8 +119,8 @@
 	const askedTime = $derived(request && request.timesOfDay.length > 0 ? `${sentenceCase(orList(request.timesOfDay))} asked for` : undefined);
 	let isRequestMovedOn = $state(false);
 
-	const CARE_FAILED = 'Your Clients did not load.';
-	const WHO_FAILED = 'Who can go did not load.';
+	const CARE_FAILED = "Your Clients didn't load.";
+	const WHO_FAILED = "Who can go didn't load.";
 	const SEARCH_SETTLE_MS = 250;
 	const ids = { day: 'add-visit-day', time: 'add-visit-time', end: 'add-visit-end', staff: 'add-visit-staff' };
 	const careKey = $derived(`schedule-care ${practiceId}`);

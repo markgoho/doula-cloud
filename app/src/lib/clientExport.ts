@@ -63,7 +63,7 @@ export function clientsExportedDetail(diff: Record<string, unknown>): string | u
 	const parts = [
 		needs === true && 'who need you',
 		care === 'past' && 'past care',
-		care === 'nowork' && 'with no work yet',
+		care === 'nowork' && 'with no care yet',
 		owes === true && 'who owe money',
 		noContract === true && 'with no Contract',
 		mine === true && "the downloader's own",

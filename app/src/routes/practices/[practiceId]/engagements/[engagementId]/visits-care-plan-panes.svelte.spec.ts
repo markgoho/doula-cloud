@@ -43,7 +43,7 @@ const earlier = visit('earlier', { scheduledAt: '2026-11-02T15:00:00Z', notes: '
 const earliestNoNotes = visit('earliest', { scheduledAt: '2026-10-02T15:00:00Z' });
 
 const failure = createRawSnippet((what: () => string) => ({
-	render: () => `<p>We could not load ${what()}.</p>`
+	render: () => `<p>We couldn't load ${what()}.</p>`
 }));
 
 async function renderVisits(
@@ -284,7 +284,7 @@ describe('Visits: what the read did not bring', () => {
 
 		await testPage.getByRole('button', { name: 'Show earlier Visits' }).click();
 
-		await expect.element(testPage.getByText('We could not load more Visits.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load more Visits.")).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 		await expect.element(testPage.getByText('Walked through the plan.')).toBeVisible();
 	});
@@ -775,7 +775,7 @@ describe('Care Plan: a refused save keeps what was typed and names the field (it
 	});
 
 	it("uses the screen's own message when the save only says it was refused", async () => {
-		await renderCarePlan(() => Promise.resolve(false), 'We could not save the answer.');
+		await renderCarePlan(() => Promise.resolve(false), "We couldn't save the answer. Try again.");
 
 		await testPage.getByRole('button', { name: 'Change: Music' }).click();
 		await userEvent.keyboard('{Escape}');
@@ -783,7 +783,7 @@ describe('Care Plan: a refused save keeps what was typed and names the field (it
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'We could not save the answer.' }))
+			.element(testPage.getByRole('link', { name: "We couldn't save the answer. Try again." }))
 			.toHaveAttribute('href', expect.stringMatching(/-music$/));
 	});
 });

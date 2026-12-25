@@ -4,7 +4,6 @@
 	import {
 		coverGap,
 		coverWords,
-		feeCentsOf,
 		gapDoulas,
 		loadAvailableDoulas,
 		sendOffer,
@@ -12,6 +11,7 @@
 		type HoleTarget
 	} from '#lib/availableDoulas.js';
 	import type { Fetcher } from '#lib/fetcher.js';
+	import { dollarsToCents } from '#lib/money.js';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import { loadEngagementOnCall } from '#lib/onCall.js';
 	import { spanWords } from '#lib/onCallBar.js';
@@ -22,6 +22,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import MoneyInput from '#lib/components/atoms/MoneyInput.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
@@ -135,7 +136,7 @@
 
 	async function submitOffer(event: SubmitEvent) {
 		event.preventDefault();
-		const feeCents = feeCentsOf(fee);
+		const feeCents = dollarsToCents(fee);
 		if (feeCents === undefined) {
 			feeError = fee.trim() === '' ? 'Enter a fee' : 'Enter a fee greater than zero';
 			return;
@@ -171,14 +172,11 @@
 			<StackedForm onSubmit={submitOffer} onCancel={cancelOffer} keeps="offer-days:{offering.staffId}">
 				<LabeledField label="Fee for the days" error={feeError} width={10}>
 					{#snippet children({ id, describedBy, invalid, width })}
-						<TextInput
+						<MoneyInput
 							{id}
 							{describedBy}
 							{invalid}
 							{width}
-							prefix="$"
-							type="number"
-							step={0.01}
 							value={fee}
 							onInput={(value) => (fee = value)}
 						/>
@@ -205,7 +203,7 @@
 			{#if reading.state === 'reading'}
 				<Skeleton variant="row" lines={4} label="Loading who is available" />
 			{:else if reading.state === 'failed'}
-				<Notice message={unreadWords('Who is available did not load.')} variant="error" />
+				<Notice message={unreadWords("Who is available didn't load.")} variant="error" />
 			{:else if reading.doulas.length === 0}
 				<Text text="No Doula is available for these days." tone="muted" />
 			{:else}

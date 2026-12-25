@@ -431,10 +431,10 @@ func TestRevokeInvitationHandler_NotFound(t *testing.T) {
 	}{
 		{"already revoked", "twice@example.com",
 			settleRevoked,
-			"This invitation has been revoked, so you cannot revoke it."},
+			"This invitation has been revoked, so you can't revoke it."},
 		{"already accepted", "joined@example.com",
 			settleAccepted,
-			"This invitation has been accepted, so you cannot revoke it."},
+			"This invitation has been accepted, so you can't revoke it."},
 	}
 	for _, c := range conflicts {
 		t.Run(c.name, func(t *testing.T) {
@@ -693,12 +693,12 @@ func TestUpdateInvitationHandler_Refuses(t *testing.T) {
 	}{
 		{"already accepted", asAdminContractor, time.Hour,
 			settleAccepted,
-			http.StatusConflict, "This invitation has been accepted, so you cannot change it."},
+			http.StatusConflict, "This invitation has been accepted, so you can't change it."},
 		{"revoked", asAdminContractor, time.Hour,
 			settleRevoked,
-			http.StatusConflict, "This invitation has been revoked, so you cannot change it."},
+			http.StatusConflict, "This invitation has been revoked, so you can't change it."},
 		{"expired", asAdminContractor, -time.Hour, "",
-			http.StatusConflict, "This invitation has expired, so you cannot change it."},
+			http.StatusConflict, "This invitation has expired, so you can't change it."},
 		{"an empty role set", staffauth.UpdateMembershipRequest{EmploymentType: employeeType}, time.Hour, "", http.StatusBadRequest, ""},
 		{"an unknown role", staffauth.UpdateMembershipRequest{Roles: []string{"janitor"}, EmploymentType: employeeType}, time.Hour, "", http.StatusBadRequest, ""},
 		{"an unknown employment type", staffauth.UpdateMembershipRequest{Roles: []string{doulaRole}, EmploymentType: "seasonal"}, time.Hour, "", http.StatusBadRequest, ""},

@@ -54,7 +54,7 @@
 	} = $props();
 
 	const LOAD_FAILED = 'Your payer payments did not load.';
-	const LOAD_MORE_FAILED = 'We could not load more deposits.';
+	const LOAD_MORE_FAILED = "We couldn't load more deposits.";
 
 	// #3477: the days the address names, counted by the day a payer paid.
 	// Read from the search as a string: a summary link changes only the address's fragment, and must not reseed what was typed.

@@ -68,7 +68,7 @@
 		<ActivityLog
 			lines={lines.slice(0, 2)}
 			timeZone="America/New_York"
-			more={{ hasMore: true, isLoading: false, error: 'Failed to load more activity', onLoadMore: () => {} }}
+			more={{ hasMore: true, isLoading: false, error: "We couldn't load more activity.", onLoadMore: () => {} }}
 		/>
 	</stack-l>
 

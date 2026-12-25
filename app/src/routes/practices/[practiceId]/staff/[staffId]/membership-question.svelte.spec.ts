@@ -164,7 +164,7 @@ describe('the roles question', () => {
 	it('says when the person is not on the roster', async () => {
 		await setup({ fixture: rolesFixture, rosterResponse: jsonResponse({ ...roster, members: [] }) });
 
-		await expect.element(testPage.getByText('That Staff member is not on this practice roster.')).toBeVisible();
+		await expect.element(testPage.getByText("That Staff member isn't on this practice roster.")).toBeVisible();
 	});
 });
 

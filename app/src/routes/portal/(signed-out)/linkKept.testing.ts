@@ -20,6 +20,14 @@ export async function continueWith(Page: Component, url: string, answer: () => P
 }
 
 /**
+Draws Page from a link that lost part of its address, and reads what it says.
+*/
+export async function expectLinkNotComplete(Page: Component): Promise<void> {
+	await render(Page, {});
+	await expect.element(testPage.getByRole('alert')).toHaveTextContent("This link isn't complete.");
+}
+
+/**
 The cases both Continue pages share: when the tab drops the link's token and
 when it keeps it (#4169). `spent` is the body that answers a spent link.
 */

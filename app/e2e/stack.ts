@@ -1,7 +1,7 @@
 import { parseJson, readJson } from '#lib/readJson.js';
 import { defined } from '../src/testing/defined';
 import { execFileSync, spawn } from 'node:child_process';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { closeSync, existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, constants, loadavg } from 'node:os';
 import path from 'node:path';
@@ -13,6 +13,7 @@ import type { APIRequestContext } from '@playwright/test';
 // scope, so neither is read before the whole graph has finished loading.
 import { readMailbox } from './outboxMail';
 import { requireClockProject } from './clockProject';
+import { isRepeatingIds, randomUUID } from './repeatableIds';
 import {
 	E2E_API_HOST,
 	E2E_API_PORT,
@@ -233,6 +234,10 @@ const NOTIFICATION_WORKER_SECRET = 'e2e-worker-secret';
 // with; clearinghouse.ts signs with it.
 export const CLEARINGHOUSE_WEBHOOK_SECRET = 'whsec_ZTJlLWNsZWFyaW5naG91c2Utc2VjcmV0';
 
+// The signing secret the BFF verifies Stripe's account events with, and
+// stripeAccount.ts signs with. A developer's own, for `stripe listen`, wins.
+export const ACCOUNT_WEBHOOK_SECRET = process.env.STRIPE_ACCOUNT_WEBHOOK_SECRET || 'whsec_e2e_account';
+
 export const MAILBOX_URL =`http://${MAILBOX_HOST}:${MAILBOX_PORT}`;
 export const MAILBOX_DOMAIN = MAILGUN_SIM_DOMAIN;
 export const WORKER_SECRET = NOTIFICATION_WORKER_SECRET;
@@ -448,7 +453,7 @@ async function seedGCSBucket(watch: StepWatch) {
 			return false;
 		}
 		if (response.ok || response.status === 409) return true;
-		throw new Error(`could not create the ${GCS_BUCKET} bucket: ${response.status} ${await response.text()}`);
+		throw new Error(`couldn't create the ${GCS_BUCKET} bucket: ${response.status} ${await response.text()}`);
 	});
 }
 
@@ -474,6 +479,9 @@ async function prepareDatabase(step: StackStep, seededOperatorUid: string) {
 		goBuild(watch, `${DATABASE_TOOLS_PATH}/`, './cmd/migrate', './cmd/simclock')
 	);
 	await step('installing simulated time', (watch) => mustRun(watch, [simclock, 'install', 'app'], options));
+	if (isRepeatingIds()) {
+		await step('making the ids repeatable', (watch) => mustRun(watch, [simclock, 'repeat-ids'], options));
+	}
 	await step('applying the migrations', (watch) =>
 		mustRun(watch, [path.join(DATABASE_TOOLS_PATH, 'migrate')], options)
 	);
@@ -508,7 +516,26 @@ async function prepareDatabase(step: StackStep, seededOperatorUid: string) {
 const PSQL = ['exec', '-T', 'db', 'psql', '-U', 'app', '-d', 'app', '-v', 'ON_ERROR_STOP=1'] as const;
 
 function execSQL(sql: string) {
-	psqlSync(['-c', sql], 'inherit');
+	psqlSync(['-c', stampOfNextWrite() + sql], 'inherit');
+}
+
+/**
+ * SQL that moves the stack's clock, the database's and the BFF's, to one
+ * instant. Unlike a jump, it can go back.
+ */
+export function clockAtSQL(instant: Date): string {
+	return `UPDATE sim.offset_row SET delta = timestamptz '${instant.toISOString()}' - pg_catalog.now();`;
+}
+
+let stampOfNextWrite: () => string = () => '';
+
+/**
+ * Has every statement this file writes happen at the instant `next` gives,
+ * so a seed run twice gives its rows the same times. Undefined stops it.
+ */
+export function stampWrites(next: (() => Date) | undefined): void {
+	// eslint-disable-next-line unicorn-js/no-top-level-assignment-in-function -- the one clock every statement here shares
+	stampOfNextWrite = next === undefined ? () => '' : () => clockAtSQL(next());
 }
 
 function psqlSync(arguments_: readonly string[], stdio: 'inherit' | 'pipe'): string {
@@ -947,6 +974,18 @@ export function backdateClaims(engagementId: string, day: string): void {
 		 UPDATE claim_lines SET service_date = ${on} WHERE version_id IN (SELECT id FROM claim_versions WHERE claim_id IN (${claims}));
 		 COMMIT`
 	);
+}
+
+/**
+ * Gives a Practice a made-up Stripe account, which POST
+ * .../payments/connect can only do by asking Stripe. The BFF reads an id
+ * that starts this way as connected (stackswitch.ConnectedAccounts).
+ * Returns the id.
+ */
+export function seedStripeAccount(practiceId: string): string {
+	const accountId = `acct_e2e_${practiceId.replaceAll('-', '')}`;
+	execSQL(`UPDATE practices SET stripe_connect_account_id = ${sqlLiteral(accountId)} WHERE id = ${sqlLiteral(practiceId)}`);
+	return accountId;
 }
 
 /**
@@ -2285,6 +2324,10 @@ function startAPI(watch: StepWatch, appOrigin: string, extraEnvironment: Record<
 			// the same gate as the switches above.
 			E2E_CLEARINGHOUSE_SEAM: '1',
 			STEDI_WEBHOOK_SECRET: CLEARINGHOUSE_WEBHOOK_SECRET,
+			// #4663: an account stripeAccount.ts made up reads as connected with
+			// no call to Stripe, behind the same gate.
+			E2E_CONNECTED_ACCOUNTS: '1',
+			STRIPE_ACCOUNT_WEBHOOK_SECRET: ACCOUNT_WEBHOOK_SECRET,
 			PORT: String(E2E_API_PORT),
 			...extraEnvironment
 		}

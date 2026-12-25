@@ -261,7 +261,7 @@ describe('the on-call rule screen', () => {
 			jsonResponse(
 				{
 					code: 'INVALID_ARGUMENT',
-					message: 'The on-call rule could not be saved.',
+					message: "We couldn't save the on-call rule.",
 					details: { graceDays: 'Enter a number of days from 0 to 42.' }
 				},
 				400

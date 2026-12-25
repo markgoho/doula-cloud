@@ -173,7 +173,7 @@ var badPeriods = []struct {
 	{"a day that does not exist", "2026-02-30", dayOct25, "Use a date like 2026-10-31 for paidFrom."},
 	{"a From with no To", dayOct25, "", "Send both paidFrom and paidTo, or neither."},
 	{"a To with no From", "", dayOct25, "Send both paidFrom and paidTo, or neither."},
-	{"a To before the From", "2026-10-26", dayOct25, "Use a paidTo that is not before paidFrom."},
+	{"a To before the From", "2026-10-26", dayOct25, "Use a paidTo that isn't before paidFrom."},
 }
 
 // TestPracticeInvoices_RefusesAMalformedPeriod proves a day that is not a

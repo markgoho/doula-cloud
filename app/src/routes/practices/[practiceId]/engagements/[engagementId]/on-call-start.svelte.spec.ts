@@ -45,7 +45,7 @@ async function open(onCall: EngagementOnCall = byPractice) {
 			now: new Date('2026-10-01T15:00:00Z'),
 			changed
 		}),
-		loadFailure: createRawSnippet(() => ({ render: () => '<p>Could not load.</p>' }))
+		loadFailure: createRawSnippet(() => ({ render: () => "<p>Couldn't load.</p>" }))
 	});
 	await button('Change start').click();
 	await expect.element(drawer()).toBeVisible();
@@ -146,7 +146,7 @@ describe('when on call starts for one birth', () => {
 		await open();
 		await pick('The day a Doula took the birth');
 
-		await expect.element(daysShown()).toHaveTextContent('We could not show the new days.');
+		await expect.element(daysShown()).toHaveTextContent("We couldn't show the new days.");
 	});
 
 	it('drops the answer to a choice already left', async () => {
@@ -168,7 +168,7 @@ describe('when on call starts for one birth', () => {
 		const words = 'Enter a week from 20 to 42.';
 		answer(
 			() => jsonResponse({}),
-			() => jsonResponse({ code: 'INVALID_ARGUMENT', message: 'The on-call rule could not be saved.', details: { startWeek: words } }, 400)
+			() => jsonResponse({ code: 'INVALID_ARGUMENT', message: "We couldn't save the on-call rule.", details: { startWeek: words } }, 400)
 		);
 		await open();
 		await pick('A week of pregnancy');

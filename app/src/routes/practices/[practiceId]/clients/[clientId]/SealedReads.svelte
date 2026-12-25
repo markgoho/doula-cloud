@@ -22,7 +22,7 @@
 
 	let { practiceId, clientId, zone, staffId, open = false }: Properties = $props();
 
-	const FAILED = 'We could not load who read these details.';
+	const FAILED = "We couldn't load who read these details.";
 
 	function listOf(field: string) {
 		return PaginatedList.deferred<SealedRead>({

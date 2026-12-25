@@ -29,11 +29,11 @@ const (
 	MsgNoLines      = "Add at least one line before issuing this Superbill."
 	MsgFutureDate   = "A line is dated in the future."
 	MsgNoUnits      = "A line needs at least one unit."
-	MsgNoAttachment = "A line names a Doula who is not attached to this Engagement."
+	MsgNoAttachment = "A line names a Doula who isn't attached to this Engagement."
 
 	MsgUnnameableDoula = "Choose a doula who can be named on this line, or remove the doula."
 	MsgOverAmountPaid  = "The charges on this Client's Superbills would come to more than the Client has paid."
-	MsgVisitStillPaid  = "The payer has not accepted the withdrawal of a Claim for this Visit."
+	MsgVisitStillPaid  = "The payer hasn't accepted the withdrawal of a Claim for this Visit."
 	MsgNotIssuable     = "Only a draft can be issued."
 )
 
@@ -101,7 +101,7 @@ func refuseLines(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, c staff
 			refuse(w, MsgNoUnits, lineKey(i, "units"), "Enter at least one unit")
 			return true, nil
 		case l.serviceDate > today:
-			refuse(w, MsgFutureDate, lineKey(i, "serviceDate"), "The date of service cannot be in the future")
+			refuse(w, MsgFutureDate, lineKey(i, "serviceDate"), "The date of service can't be in the future")
 			return true, nil
 		}
 		if l.staffID == nil {

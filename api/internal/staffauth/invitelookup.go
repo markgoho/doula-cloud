@@ -46,7 +46,7 @@ func LookupInvitationHandler(accounts authn.AccountManager, db *sql.DB) apierr.E
 		}
 		req.InviteToken = strings.TrimSpace(req.InviteToken)
 		if req.InviteToken == "" {
-			apierr.WriteError(w, "The invite link is not complete", http.StatusBadRequest)
+			apierr.WriteError(w, "The invite link isn't complete", http.StatusBadRequest)
 			return
 		}
 
@@ -73,7 +73,7 @@ func LookupInvitationHandler(accounts authn.AccountManager, db *sql.DB) apierr.E
 
 // msgLookupUnusable answers a token that opens no Invitation, an accepted
 // one, or a withdrawn one, alike.
-const msgLookupUnusable = "This invitation was not found, was already accepted, or was revoked"
+const msgLookupUnusable = "This invitation wasn't found, was already accepted, or was revoked"
 
 func lookupInvitation(ctx context.Context, db *sql.DB, token string) (LookupInvitationResponse, int, apierr.Code, string) {
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})

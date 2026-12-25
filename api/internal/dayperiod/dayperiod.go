@@ -50,7 +50,7 @@ func Parse(w http.ResponseWriter, by Named, from, to string) (Period, bool) {
 		return refuse(fmt.Sprintf("Use a date like 2026-10-31 for %sTo.", by))
 	}
 	if last.Before(first) {
-		return refuse(fmt.Sprintf("Use a %[1]sTo that is not before %[1]sFrom.", by))
+		return refuse(fmt.Sprintf("Use a %[1]sTo that isn't before %[1]sFrom.", by))
 	}
 	return Period{From: from, To: to, from: first, to: last}, true
 }

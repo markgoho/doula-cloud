@@ -96,12 +96,12 @@ describe('Share your care, before anybody is invited', () => {
 	});
 
 	it('puts a refused address on its own field and keeps what was typed', async () => {
-		await setup({ write: jsonResponse({ code: 'INVALID_ARGUMENT', message: 'Check the form', details: { email: 'Enter an email address that is not your own' } }, 400) });
+		await setup({ write: jsonResponse({ code: 'INVALID_ARGUMENT', message: 'Check the form', details: { email: "Enter an email address that isn't your own" } }, 400) });
 		await fillInvite();
 
 		await page.getByRole('button', { name: 'Send invite' }).click();
 
-		await expect.element(page.getByRole('link', { name: 'Enter an email address that is not your own' })).toHaveAttribute('href', '#share-email');
+		await expect.element(page.getByRole('link', { name: "Enter an email address that isn't your own" })).toHaveAttribute('href', '#share-email');
 		await expect.element(page.getByLabelText('Email address')).toHaveValue('alex@example.test');
 		await expect.element(page.getByLabelText('Email address')).toHaveAttribute('aria-invalid', 'true');
 	});
@@ -130,7 +130,7 @@ describe('Share your care, with an invite out', () => {
 		await setup({ reads: [{ ...invited, state: 'expired', undelivered: true }], write: jsonResponse({ person: invited }) });
 
 		await expect.element(page.getByText('Invite expired')).toBeVisible();
-		await expect.element(page.getByText('The invite email did not arrive')).toBeVisible();
+		await expect.element(page.getByText("The invite email didn't arrive")).toBeVisible();
 		await page.getByRole('button', { name: 'Send a new invite' }).click();
 
 		await expect.element(page.getByLabelText('Name')).toHaveFocus();
@@ -186,7 +186,7 @@ describe('Share your care, with someone in', () => {
 
 		await messagesSwitch().click();
 
-		await expect.element(page.getByText(/We could not reach the service/)).toBeVisible();
+		await expect.element(page.getByText(/We couldn't reach the service/)).toBeVisible();
 		await expect.element(messagesSwitch()).toBeChecked();
 	});
 
@@ -215,7 +215,7 @@ describe('Share your care, with someone in', () => {
 
 		await page.getByRole('button', { name: 'Remove Alex' }).click();
 
-		await expect.element(page.getByText(/We could not reach the service/)).toBeVisible();
+		await expect.element(page.getByText(/We couldn't reach the service/)).toBeVisible();
 		await expect.element(page.getByText('Alex Rivera')).toBeVisible();
 	});
 });

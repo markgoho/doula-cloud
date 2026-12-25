@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { globFiles } from './globFiles';
 import { copyCandidates, NOT_COPY } from './quotedCopy';
+import { hasDoubleHyphen } from '../copy/rules';
 
 /*
  * #2023: two hyphens are not a dash on a screen. Every other line a person
@@ -36,12 +37,6 @@ const MARKER = 'voice:ignore';
 // A marker only counts with a reason after it.
 const MARKER_WITH_REASON = new RegExp(String.raw`${MARKER}\W*\w`);
 
-// Two hyphens with a space (or the line's edge) either side: a dash typed
-// as hyphens, including one that opens or closes a wrapped line of prose.
-// `--token` (a CSS custom property) and `a--b` (a BEM modifier) touch a
-// word on one side, so neither is a dash.
-const DOUBLE_HYPHEN = /(?:^|\s)--(?:\s|$)/;
-
 const appRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 const GLOBS = ['src/{lib/components,routes}/**/*.svelte', 'src/{lib,routes}/**/*.ts'];
@@ -55,7 +50,7 @@ interface Offense {
 function findOffensesInSource(file: string, source: string): Offense[] {
 	const raw = source.split('\n');
 	return copyCandidates(file, source)
-		.filter(({ line, text }) => DOUBLE_HYPHEN.test(text) && !MARKER_WITH_REASON.test(raw[line - 1] ?? ''))
+		.filter(({ line, text }) => hasDoubleHyphen(text) && !MARKER_WITH_REASON.test(raw[line - 1] ?? ''))
 		.map(({ line, text }) => ({ file, line, text }));
 }
 

@@ -86,6 +86,8 @@ var roleFreeWriteRoutes = map[string]string{
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/cant-do":                                    "the Doula on the work (cantdo.AskHandler): an attachment and identity rule, not a role seat",
 	"DELETE /api/practices/{practiceId}/engagements/{engagementId}/cant-do":                                  "the asker alone (UPDATE ... WHERE staff_id = caller): an identity rule, not a role one",
 
+	"PUT /api/practices/{practiceId}/client-drafts/{draftId}":                   "the writer's own unsaved Add a Client form (#1715): the client_drafts_own policy admits only their own rows, and a contractor Doula is refused in-handler as the create below refuses them",
+	"DELETE /api/practices/{practiceId}/client-drafts/{draftId}":                "deletes only the writer's own unsaved form (#1715), which the client_drafts_own policy holds",
 	"POST /api/practices/{practiceId}/clients":                                  "any Staff member but a contractor Doula, refused in-handler through staffauth.Reader (client.Mount): a contractor narrowing, not one of ADR-0008's role seats",
 	"POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests":   "any Staff member but a contractor Doula (engagementrequest.Mount), and enforced independently by engagement_requests_insert's own RLS policy: a contractor narrowing, not a role seat",
 	"POST /api/practices/{practiceId}/engagement-requests/{requestId}/withdraw": "the requester alone (UPDATE ... WHERE requested_by = $1): an identity rule, not a role one",

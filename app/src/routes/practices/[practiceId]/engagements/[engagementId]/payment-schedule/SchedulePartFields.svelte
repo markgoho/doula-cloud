@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import MoneyInput from '#lib/components/atoms/MoneyInput.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
@@ -53,15 +54,11 @@
 		</div>
 		<LabeledField id={amountId} label="Amount (USD)" error={errorFor(amountId)} width={10}>
 			{#snippet children({ id, describedBy, invalid, width })}
-				<TextInput
+				<MoneyInput
 					{id}
 					{describedBy}
 					{invalid}
 					{width}
-					prefix="$"
-					type="number"
-					step={0.01}
-					inputmode="decimal"
 					value={part.amount}
 					onInput={(value) => (part.amount = value)}
 					required

@@ -150,7 +150,7 @@ describe('an answer that came on paper (#4234)', () => {
 		const form = await open(summary);
 		await form.getByLabelText('Date on the remittance').fill('2027-06-25');
 		await form.getByRole('radio', { name: 'Paid' }).click();
-		await form.getByRole('spinbutton', { name: 'Amount paid, in dollars' }).fill('50');
+		await form.getByRole('textbox', { name: 'Amount paid, in dollars' }).fill('50');
 		await form.getByLabelText('TCN (optional)').fill('2717-500012345-6-70');
 		await form.getByRole('button', { name: 'Record the paper answer' }).click();
 
@@ -173,7 +173,7 @@ describe('an answer that came on paper (#4234)', () => {
 		await expect.element(form.getByLabelText('TCN (optional)')).toHaveAccessibleDescription(
 			"The payer's claim number, 16 digits. Needed to correct or withdraw the Claim."
 		);
-		await form.getByRole('spinbutton', { name: 'Amount paid, in dollars' }).fill('50');
+		await form.getByRole('textbox', { name: 'Amount paid, in dollars' }).fill('50');
 		await form.getByRole('button', { name: 'Record the paper answer' }).click();
 
 		await expect.element(page.getByText(/enter its TCN from the remittance/)).toBeVisible();

@@ -52,6 +52,7 @@ import {
 	localIdOf,
 	portalSessionFor,
 	readOk,
+	SEED_DOMAIN,
 	send,
 	signInWithPassword,
 	signUpPractice,
@@ -60,6 +61,9 @@ import {
 	type NamedEngagement,
 	type Session
 } from './seedThroughBff';
+
+// The picture command names the Practice something no real group is called.
+const PRACTICE_NAME = process.env.SEED_PRACTICE_NAME ?? TYPICAL_PRACTICE_NAME;
 
 // The seed for describeWorld: the simulation's own, so the demo's tail is
 // the same book a rehearsal run provisions.
@@ -258,7 +262,7 @@ async function signUpOwner(
 ): Promise<{ practiceId: string; owner: Session; ownerStaffId: string }> {
 	const { practiceId, staffId, owner } = await signUpPractice(request, {
 		email: addressOf(OWNER),
-		practiceName: TYPICAL_PRACTICE_NAME,
+		practiceName: PRACTICE_NAME,
 		...nameParts(OWNER),
 		workState: OWNER.workState
 	});
@@ -1511,7 +1515,7 @@ const ROSALIND_CHANGE_KINDS: readonly ((index: number, round: number) => Partial
 	(index) => ({ phone: `(585) 555-0${300 + index}` }),
 	(_, round) => ({ preferredName: ROSALIND_NAMES[round % ROSALIND_NAMES.length] }),
 	(_, round) => ({ addressLine2: `Apt ${round + 2}` }),
-	(_, round) => ({ email: `rosalind.quigley${round}@sim.doula.cloud` }),
+	(_, round) => ({ email: `rosalind.quigley${round}@${SEED_DOMAIN}` }),
 	(_, round) => ({ addressPostalCode: ROSALIND_POSTAL_CODES[round] })
 ];
 
@@ -1933,16 +1937,17 @@ export interface EraseOwner {
 async function seedEraseOwner(request: APIRequestContext): Promise<EraseOwner> {
 	const email = demoAddress(ERASE_OWNER.givenName, ERASE_OWNER.familyName);
 	const founded = await signUpPractice(request, { email, ...ERASE_OWNER, workState: 'NY' });
-	const [first] = await Promise.all(
-		ERASE_CLIENTS.map((client) =>
-			send(request, 'POST /api/practices/{practiceId}/clients', { practiceId: founded.practiceId }, founded.owner, {
-				...NO_FACTS,
-				...client,
-				email: demoAddress(client.givenName, client.familyName),
-				override: false
-			})
-		)
-	);
+	const clientIds: string[] = [];
+	// One at a time, so ids are handed out in the same order on every run.
+	for (const client of ERASE_CLIENTS) {
+		const { id } = await send(request, 'POST /api/practices/{practiceId}/clients', { practiceId: founded.practiceId }, founded.owner, {
+			...NO_FACTS,
+			...client,
+			email: demoAddress(client.givenName, client.familyName),
+			override: false
+		});
+		clientIds.push(id);
+	}
 	const enrolled = await signInEnrolled(request, founded.idToken, localIdOf(founded.idToken));
 	const practiceUrl = `${DEV_SERVER_ORIGIN}/practices/${founded.practiceId}`;
 	return {
@@ -1950,7 +1955,7 @@ async function seedEraseOwner(request: APIRequestContext): Promise<EraseOwner> {
 		email,
 		practiceName: ERASE_OWNER.practiceName,
 		practiceUrl,
-		clientUrl: `${practiceUrl}/clients/${defined(first).id}`,
+		clientUrl: `${practiceUrl}/clients/${defined(clientIds[0])}`,
 		cookieValue: enrolled.Cookie.replace('__session=', '')
 	};
 }
@@ -1978,10 +1983,10 @@ export interface DemoPractice {
 async function findDemoPractice(request: APIRequestContext): Promise<DemoPractice | undefined> {
 	const idToken = await signInWithPassword(request, addressOf(OWNER));
 	if (idToken === undefined) {
-		const stale = countPracticesNamed(TYPICAL_PRACTICE_NAME);
+		const stale = countPracticesNamed(PRACTICE_NAME);
 		if (stale > 0) {
 			throw new Error(
-				`demo seed: the database holds ${TYPICAL_PRACTICE_NAME}, but the Auth emulator has no account for ${addressOf(OWNER)}. The stack was stopped without its teardown. Stop dev:full and start it again: it starts from a clean stack.`
+				`demo seed: the database holds ${PRACTICE_NAME}, but the Auth emulator has no account for ${addressOf(OWNER)}. The stack was stopped without its teardown. Stop dev:full and start it again: it starts from a clean stack.`
 			);
 		}
 		return undefined;
@@ -1993,13 +1998,13 @@ async function findDemoPractice(request: APIRequestContext): Promise<DemoPractic
 		{},
 		owner
 	);
-	const practice = memberships.find((membership) => membership.practiceName === TYPICAL_PRACTICE_NAME);
+	const practice = memberships.find((membership) => membership.practiceName === PRACTICE_NAME);
 	const { members } = practice
 		? await send(request, 'GET /api/practices/{practiceId}/staff', { practiceId: practice.practiceId }, owner)
 		: { members: [] };
 	if (!practice || members.length !== TYPICAL_STAFF.length) {
 		throw new Error(
-			`demo seed: ${addressOf(OWNER)} exists, but ${TYPICAL_PRACTICE_NAME} is not whole (${members.length} of ${TYPICAL_STAFF.length} Staff). An earlier seed stopped part way; stop dev:full and start it again for a clean stack.`
+			`demo seed: ${addressOf(OWNER)} exists, but ${PRACTICE_NAME} is not whole (${members.length} of ${TYPICAL_STAFF.length} Staff). An earlier seed stopped part way; stop dev:full and start it again for a clean stack.`
 		);
 	}
 	return { practiceId: practice.practiceId, seeded: false };
@@ -2014,24 +2019,27 @@ async function findDemoPractice(request: APIRequestContext): Promise<DemoPractic
  * cannot sign, so it is written as the database owner.
  */
 function seedConsultationRequests(practiceId: string): void {
+	// A public picture shows no test address and no markup, so the picture command's domain takes both out.
+	const publicDomain = process.env.SEED_ADDRESS_DOMAIN;
+	const domain = publicDomain ?? 'example.com';
 	const requests = [
 		{
 			name: 'Harriet Okafor-Lindqvist',
-			email: 'harriet.okafor.lindqvist@example.com',
+			email: `harriet.okafor.lindqvist@${domain}`,
 			phone: '585-555-0182',
 			message:
 				"Hi! We're expecting our second in late April. Our first birth was long and I felt unheard, so this time we want someone with us from early labor.\n\nWe live in Brighton and both work days. Could we talk some evening next week?\n\nThank you,\nHarriet",
 			daysAgo: 1
 		},
-		{ name: 'Wren Castellano', email: 'wren.c@example.com', phone: '+44 20 7946 0958', message: 'Postpartum?' },
+		{ name: 'Wren Castellano', email: `wren.c@${domain}`, phone: '+44 20 7946 0958', message: 'Postpartum?' },
 		{
 			name: 'Sol Ibáñez',
-			email: 'sol.ibanez@example.com',
-			message: 'Saw you at https://example.com/<b>fair</b> 🌱 — are you taking March births? <script>hi</script>',
+			email: `sol.ibanez@${domain}`,
+			message: publicDomain ? 'Saw you at the fair. Are you taking March births?' : 'Saw you at https://example.com/<b>fair</b> 🌱 — are you taking March births? <script>hi</script>',
 			daysAgo: 3
 		},
-		{ name: 'Dorothea Featherstonehaugh-Whitlock', email: 'dorothea.featherstonehaugh.whitlock.family@example.com', daysAgo: 6 },
-		{ name: 'Mae Pruett', email: 'mae.pruett@example.com', phone: '(585) 555-0127', message: 'Due in May, first baby. Do you work with families on Medicaid?', daysAgo: 80 }
+		{ name: 'Dorothea Featherstonehaugh-Whitlock', email: `dorothea.featherstonehaugh.whitlock.family@${domain}`, daysAgo: 6 },
+		{ name: 'Mae Pruett', email: `mae.pruett@${domain}`, phone: '(585) 555-0127', message: 'Due in May, first baby. Do you work with families on Medicaid?', daysAgo: 80 }
 	];
 	for (const fields of requests) seedConsultationRequest(practiceId, fields);
 }
@@ -2137,11 +2145,11 @@ export function demoSummary(practice: DemoPractice, links: PortalLinks): string 
 	const width = Math.max(...DEMO_ACCOUNTS.map((account) => account.role.length));
 	return [
 		'',
-		`${TYPICAL_PRACTICE_NAME}, the local demo Practice (${practice.seeded ? 'seeded now' : 'already seeded, nothing changed'})`,
+		`${PRACTICE_NAME}, the local demo Practice (${practice.seeded ? 'seeded now' : 'already seeded, nothing changed'})`,
 		'',
 		`  Staff sign in at ${DEV_SERVER_ORIGIN}/login, password ${DEMO_PASSWORD}`,
 		...DEMO_ACCOUNTS.map((account) => `    ${account.role.padEnd(width)}  ${account.email}  (${account.name})`),
-		'    Every other Rooted Staff member signs in the same way, at given.family@sim.doula.cloud.',
+		`    Every other Rooted Staff member signs in the same way, at given.family@${SEED_DOMAIN}.`,
 		`  The Practice: ${practiceUrl}`,
 		'',
 		...eraseOwnerLines(practice.eraseOwner),

@@ -34,6 +34,9 @@ async function setup(invoice: Invoice, onConfirm = vi.fn<(input: RefundPaymentIn
 	return { onConfirm, onCancel };
 }
 
+const toCard = () => page.getByRole('radio', { name: 'To the card that paid' });
+const anotherWay = () => page.getByRole('radio', { name: 'Back another way' });
+
 describe('RefundPaymentForm hint', () => {
 	it('says what a refund means under the heading when given a hint', async () => {
 		await render(RefundPaymentForm, {
@@ -181,6 +184,56 @@ describe('RefundPaymentForm', () => {
 		});
 	});
 
+	describe('a card Payment whose card refused a Refund', () => {
+		const refused: Invoice = { ...byCard, refundableByHandCents: 20_000 };
+
+		it('asks where the money goes, with nothing chosen, and refuses Continue without an answer', async () => {
+			await setup(refused);
+
+			await expect.element(toCard()).not.toBeChecked();
+			await expect.element(anotherWay()).not.toBeChecked();
+			await amountField().fill('10');
+			await continueButton().click();
+
+			await expect.element(summaryLink('Select where the money goes')).toHaveAttribute('href', '#refund-payment-route-card');
+			expect(confirmButton().all()).toHaveLength(0);
+		});
+
+		it('sends it to the card again, up to all that is left', async () => {
+			const { onConfirm } = await setup(refused);
+
+			await toCard().click();
+			await expect.element(page.getByText('Up to $500.00 is left to refund on this payment.')).toBeVisible();
+			expect(checkOption().all()).toHaveLength(0);
+			await amountField().fill('500');
+			await continueButton().click();
+			await expect.element(page.getByText('Stripe, to the card that paid')).toBeVisible();
+			await confirmButton().click();
+
+			expect(onConfirm).toHaveBeenCalledWith({ amountCents: 50_000 });
+		});
+
+		it('records it as returned another way, up to what the card refused', async () => {
+			const { onConfirm } = await setup(refused);
+
+			await anotherWay().click();
+			await amountField().fill('200.01');
+			await checkOption().click();
+			await continueButton().click();
+			await expect.element(page.getByText('Amount to refund must be $200.00 or less').first()).toBeVisible();
+
+			await amountField().fill('200');
+			await continueButton().click();
+			expect(page.getByText(stripeRefundFeeWarning).all()).toHaveLength(0);
+			await page.getByRole('button', { name: 'Change' }).click();
+			await expect.element(anotherWay()).toHaveFocus();
+			await continueButton().click();
+			await confirmButton().click();
+
+			expect(onConfirm).toHaveBeenCalledWith({ amountCents: 20_000, method: 'check', note: undefined });
+		});
+	});
+
 	describe('a refusal from the BFF', () => {
 		it('reads a field-level refusal back onto the form', async () => {
 			await confirmRefused(
@@ -228,7 +281,7 @@ describe('RefundPaymentForm', () => {
 			await confirmRefused(byHand, new RefusalError('refused', { amountCents: 'Amount is more than is left' }, 400));
 
 			await expect.element(continueButton()).toBeVisible();
-			await expect.element(amountField()).toHaveValue(10);
+			await expect.element(amountField()).toHaveValue('10');
 			await expect.element(checkOption()).toBeChecked();
 			await expect.poll(() => document.activeElement?.textContent).toContain('There is a problem');
 		});
@@ -238,7 +291,7 @@ describe('RefundPaymentForm', () => {
 
 			await expect.element(page.getByRole('alert')).toHaveTextContent('Only an Owner or Admin can refund a payment.');
 			await expect.element(page.getByRole('alert')).toHaveFocus();
-			await expect.element(amountField()).toHaveValue(10);
+			await expect.element(amountField()).toHaveValue('10');
 			await expect.element(checkOption()).toBeChecked();
 			await expect.element(continueButton()).toBeVisible();
 		});

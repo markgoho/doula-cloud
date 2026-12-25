@@ -33,7 +33,7 @@
 	// first read is said on its own, never over groups that would read as
 	// "nothing offered".
 	const inbox = new PageRead<(() => void)[]>();
-	const LOAD_FAILURE = 'Failed to load offers';
+	const LOAD_FAILURE = "We couldn't load the Offers.";
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	// An Owner or Admin reads what the Practice is waiting on (#4360), and
@@ -47,7 +47,7 @@
 	const readUnanswered = (cursor?: string) => loadUnansweredWork(apiFetchWithSession, page.params.practiceId!, cursor);
 
 	function list<T>(loadPage: (cursor?: string) => Promise<CursorPage<T>>) {
-		return new PaginatedList<T>({ first: { items: [], hasMore: false }, loadPage, failureMessage: 'We could not load more Offers.' });
+		return new PaginatedList<T>({ first: { items: [], hasMore: false }, loadPage, failureMessage: "We couldn't load more Offers." });
 	}
 
 	const toAnswer = list<Offer>((cursor) => readGroup('to-answer', cursor));

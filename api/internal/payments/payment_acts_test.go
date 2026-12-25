@@ -92,7 +92,7 @@ func TestPaymentAct_Check(t *testing.T) {
 		{payments.ActRefundPayment, partlyRefunded, true, ""},
 		{payments.ActRefundPayment, fullyRefunded, false, payments.MsgRefundExceedsPayment},
 		{payments.ActRefundPayment, reversed, false, payments.MsgReversedPaymentCannotBeRefunded},
-		{payments.ActRecordPayment, live, false, "record a payment cannot start from a Payment that is live"},
+		{payments.ActRecordPayment, live, false, "record a payment can't start from a Payment that is live"},
 	}
 	for _, tc := range cases {
 		ok, refusal := tc.act.Check(tc.standing)

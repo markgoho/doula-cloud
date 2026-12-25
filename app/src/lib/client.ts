@@ -245,7 +245,7 @@ export const NO_CARE_YET = 'anyone not yet in care';
  * Stands where a Doula's name would, when the address names one the Practice
  * does not hold.
  */
-export const UNKNOWN_DOULA = 'That Doula is not in this Practice.';
+export const UNKNOWN_DOULA = "That Doula isn't in this Practice.";
 
 /** One Client ADR-0017's match query turned up against a create or an
  * edit's values -- her record, the instant it was added, and her
@@ -314,15 +314,15 @@ export async function createClient(
 	practiceId: string,
 	fields: ClientCreateFields,
 	shouldOverride: boolean,
-	consultationRequestId?: string
+	from: { consultationRequestId?: string | undefined; draftId?: string | undefined } = {}
 ): Promise<CreateClientResult> {
 	const response = await fetcher(
 		...routeRequest(CREATE, { practiceId }, {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({
 				...fields,
-				override: shouldOverride,
-				...(consultationRequestId && { consultationRequestId })
+				...from,
+				override: shouldOverride
 			})
 		})
 	);

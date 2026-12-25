@@ -24,7 +24,7 @@ func TestParse(t *testing.T) {
 		"one day only":    {from: firstOfOctober, refusal: "Send both paidFrom and paidTo, or neither."},
 		"bad from":        {from: "10/01/2026", to: "2026-10-02", refusal: "Use a date like 2026-10-31 for paidFrom."},
 		"bad to":          {from: firstOfOctober, to: "soon", refusal: "Use a date like 2026-10-31 for paidTo."},
-		"to before from":  {from: "2026-10-02", to: firstOfOctober, refusal: "Use a paidTo that is not before paidFrom."},
+		"to before from":  {from: "2026-10-02", to: firstOfOctober, refusal: "Use a paidTo that isn't before paidFrom."},
 		"a single day":    {from: firstOfOctober, to: firstOfOctober, set: true},
 		"a longer period": {from: firstOfOctober, to: "2026-10-31", set: true},
 	} {

@@ -67,7 +67,7 @@ describe('the Contract pane before there is a Contract', () => {
 		const load = vi.fn(async () => {});
 		await setup({ section: { contract: undefined, isUnread: true, load } });
 
-		await button('Could not load the Contract').click();
+		await button("Couldn't load the Contract").click();
 
 		expect(load).toHaveBeenCalled();
 		expect(create().elements()).toHaveLength(0);
@@ -85,7 +85,7 @@ describe('the Contract pane before there is a Contract', () => {
 	it('links an Owner or Admin to the rate that is missing (#1885)', async () => {
 		await setup({ section: { contract: undefined, isRateMissing: true, canCreate: false } });
 
-		await expect.element(page.getByText('Your Practice has no birth rate yet, so you cannot make a Contract.')).toBeVisible();
+		await expect.element(page.getByText("Your Practice has no birth rate yet, so you can't make a Contract.")).toBeVisible();
 		await expect.element(rateLink()).toHaveAttribute('href', '/practices/practice-1/settings/rates?engagement=engagement-1');
 		expect(create().elements()).toHaveLength(0);
 	});
@@ -105,7 +105,7 @@ describe('the Contract pane before there is a Contract', () => {
 		const loadRates = vi.fn(async () => {});
 		await setup({ section: { contract, isRatesUnread: true, canCreate: false, loadRates } });
 
-		await button('Could not load the rates').click();
+		await button("Couldn't load the rates").click();
 
 		expect(loadRates).toHaveBeenCalled();
 		expect(create().elements()).toHaveLength(0);
@@ -264,7 +264,7 @@ describe('the Contract pane on a Draft', () => {
 
 		await expect.element(page.getByLabelText('Hours')).toHaveValue(24);
 		await expect.element(page.getByText('$1,080.00')).toBeVisible();
-		expect(page.getByRole('textbox').elements()).toHaveLength(0);
+		await expect.element(page.getByRole('textbox')).toHaveAccessibleName('Hourly rate, in dollars');
 	});
 
 	it('shows why a send was refused beside the Contract', async () => {
@@ -445,7 +445,7 @@ describe('the Contract pane once voided', () => {
 	it('withholds it with the reason where the kind has no rate (#2260)', async () => {
 		await setup({ section: { contract: voided, isRateMissing: true, canCreate: false } });
 
-		await expect.element(page.getByText('Your Practice has no birth rate yet, so you cannot make a Contract.')).toBeVisible();
+		await expect.element(page.getByText("Your Practice has no birth rate yet, so you can't make a Contract.")).toBeVisible();
 		expect(create().elements()).toHaveLength(0);
 	});
 

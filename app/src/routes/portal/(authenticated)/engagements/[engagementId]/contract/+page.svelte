@@ -64,7 +64,7 @@
 	onMount(() =>
 		contractRead.load(
 			() => loadClientContract(apiFetchWithSession, page.params.engagementId!),
-			'Failed to load contract'
+			"We couldn't load the contract."
 		)
 	);
 
@@ -112,7 +112,7 @@
 		void pdf.start(
 			() => downloadClientSignedContractPdf(apiFetchWithSession, page.params.engagementId!),
 			'signed-contract.pdf',
-			'Failed to download signed contract'
+			"We couldn't download the signed contract. Try again."
 		);
 	}
 </script>

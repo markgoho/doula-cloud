@@ -39,22 +39,22 @@ const msgMergeFieldValueRequired = "enter a value for this field"
 // nothing could move out of 'sent'. Named as the reason directly, per
 // the ticket's "a reason a person can act on" -- the Engagement page's
 // own "Send portal invite" action is the way out.
-const msgNoPortalInvite = "this client has not been invited to the portal yet"
+const msgNoPortalInvite = "this client hasn't been invited to the portal yet"
 
 // msgPortalInviteRefused refuses a send while the Client's accept was
 // refused (#2522): she signs in through another record, so nothing sent
 // from this one reaches her. It names no other record.
-const msgPortalInviteRefused = "This Client signs in through another record, so cannot sign a Contract sent from this one. Combine the two records: save this Client's details, and you will be asked whether the other record is the same person."
+const msgPortalInviteRefused = "This Client signs in through another record, so can't sign a Contract sent from this one. Combine the two records: save this Client's details, and you'll be asked whether the other record is the same person."
 
 // The refusals for an invitation that exists but cannot bring her to
 // the Contract: each says what happened to the invite and what to do,
 // in the order a person would say it (docs/api-design.md section 7
 // rule 4, #1884).
 const (
-	msgPortalInviteExpired      = "This Client's portal invite has expired, so you cannot send this Contract yet. Send a new portal invite first."
-	msgPortalInviteWithdrawn    = "This Client's portal invite was withdrawn, so you cannot send this Contract yet. Send a new portal invite first."
-	msgPortalInviteNotDelivered = "This Client's portal invite did not arrive, so you cannot send this Contract yet. Send a new portal invite first."
-	msgPortalAccessRemoved      = "This Client no longer has portal access, so you cannot send this Contract."
+	msgPortalInviteExpired      = "This Client's portal invite has expired, so you can't send this Contract yet. Send a new portal invite first."
+	msgPortalInviteWithdrawn    = "This Client's portal invite was withdrawn, so you can't send this Contract yet. Send a new portal invite first."
+	msgPortalInviteNotDelivered = "This Client's portal invite didn't arrive, so you can't send this Contract yet. Send a new portal invite first."
+	msgPortalAccessRemoved      = "This Client no longer has portal access, so you can't send this Contract."
 )
 
 // sendPushPayload is the content-free payload delivered to the Client's

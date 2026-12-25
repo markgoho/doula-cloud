@@ -307,7 +307,7 @@ describe('the Practice landing page', () => {
 	});
 
 	it.each([
-		['with no work yet', { roles: ['doula'], overrides: quiet }, 'Nothing needs you.'],
+		['with no care yet', { roles: ['doula'], overrides: quiet }, 'Nothing needs you.'],
 		['with no Client', { clients: [], overrides: firstRun }, 'Adding a Client'],
 		['with no Client and a Consultation Request', { clients: [], overrides: { clients: jsonResponse({ records: 0 }) } }, 'Needs you']
 	])('offers no notifications on an Overview %s', async (_, options, shown) => {
@@ -354,15 +354,15 @@ describe('the Practice landing page', () => {
 	});
 
 	it('says a read failed instead of hiding it', async () => {
-		await setup({ overrides: { 'awaiting-reply': refusal('Who is waiting could not be read.') } });
+		await setup({ overrides: { 'awaiting-reply': refusal("Who is waiting couldn't be read.") } });
 
-		await expect.element(testPage.getByText('Some of what needs you could not load.')).toBeVisible();
+		await expect.element(testPage.getByText("Some of what needs you couldn't load.")).toBeVisible();
 	});
 
 	it('says the roster read failed', async () => {
 		await setup({ overrides: { 'on-call': refusal('No roster.') } });
 
-		await expect.element(testPage.getByText('Some of what needs you could not load.')).toBeVisible();
+		await expect.element(testPage.getByText("Some of what needs you couldn't load.")).toBeVisible();
 	});
 
 	it('shows the first eight rows and the rest behind a button', async () => {
@@ -709,13 +709,13 @@ describe('the Practice landing page', () => {
 			await expect.element(testPage.getByRole('heading', { name: 'Your requests' })).toBeVisible();
 			await expect.element(testPage.getByRole('link', { name: 'Pending Client Waiting' })).toBeVisible();
 			await expect.element(testPage.getByRole('link', { name: /^Approved Client Approved Dec 2/ })).toBeVisible();
-			await expect.element(testPage.getByRole('link', { name: /^Refused Client Refused Dec 9/ })).toBeVisible();
+			await expect.element(testPage.getByRole('link', { name: /^Refused Client Declined Dec 9/ })).toBeVisible();
 		});
 
 		it('says her Requests could not be read', async () => {
-			await setup({ roles: ['doula'], overrides: { 'my-engagement-requests': refusal('Your requests could not be read.') } });
+			await setup({ roles: ['doula'], overrides: { 'my-engagement-requests': refusal("Your requests couldn't be read.") } });
 
-			await expect.element(testPage.getByText('Your requests could not be read.')).toBeVisible();
+			await expect.element(testPage.getByText("Your requests couldn't be read.")).toBeVisible();
 		});
 	});
 
@@ -1079,7 +1079,7 @@ describe('the Practice landing page', () => {
 		it("says when the family's picks could not load", async () => {
 			await setup({ overrides: { 'family-picks-waiting': refusal('nope') } });
 
-			await expect.element(testPage.getByText('Some of what needs you could not load.')).toBeVisible();
+			await expect.element(testPage.getByText("Some of what needs you couldn't load.")).toBeVisible();
 		});
 
 		it('names the days she is away with no backup', async () => {
@@ -1272,13 +1272,20 @@ describe('the Practice landing page', () => {
 
 	describe('for an Owner with no Client yet', () => {
 		it('leads with the first act and facts, not paragraphs', async () => {
-			await setup({ clients: [], overrides: { ...firstRun, billing: jsonResponse({ balance: 3, ledger: { items: [], hasMore: false } }) } });
+			await setup({ clients: [], overrides: { ...firstRun, billing: jsonResponse({ balance: 3, ledger: { items: [{ origin: 'signup_bonus', quantity: 3, createdAt: '2026-10-01T00:00:00Z' }], hasMore: false } }) } });
 
 			await expect
 				.element(testPage.getByRole('link', { name: 'Add your first Client' }))
 				.toBeVisible();
 			await expect.element(testPage.getByText('1 birth, or postpartum care on its own')).toBeVisible();
+			await expect.element(testPage.getByText('Free, birth or postpartum')).toBeVisible();
+		});
+
+		it('counts the Credits once the balance is not the first three', async () => {
+			await setup({ clients: [], overrides: { ...firstRun, billing: jsonResponse({ balance: 7, ledger: { items: [], hasMore: false } }) } });
+
 			await expect.element(testPage.getByText('You have')).toBeVisible();
+			await expect.element(testPage.getByText('7 Credits')).toBeVisible();
 		});
 
 		it('leaves the balance out when it cannot be read', async () => {
@@ -1371,7 +1378,7 @@ describe('the Overview opened again', () => {
 
 		await vi.waitFor(() => expect(heldReadState.isOutOfDate).toBe(true));
 		await expect.element(row('Priya Natarajan', '2 new messages')).toBeVisible();
-		expect(testPage.getByText(/Could not load/).elements()).toHaveLength(0);
+		expect(testPage.getByText(/Couldn't load/).elements()).toHaveLength(0);
 	});
 
 	it('draws the shape of the Overview on a first visit: the day, the sections, the panel', async () => {

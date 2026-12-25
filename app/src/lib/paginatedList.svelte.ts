@@ -57,7 +57,7 @@ export interface PaginatedListOptions<Item> {
 	loadPage: PageLoader<Item>;
 	/**
 	 * What to show when a page is refused, whatever the refusal said:
-	 * "We could not load more Clients." A request that never reached the
+	 * "More Clients didn't load. Try again." A request that never reached the
 	 * service says ADR-0059's sentence instead.
 	 */
 	failureMessage: string;

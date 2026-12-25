@@ -51,7 +51,7 @@
 		loadingActions={message}
 		sections={[]}
 		recordPage={{ picked, panels: [], backLabel: '', pendingPanels: hasDoulaChoice(data.session) ? 3 : 2, pendingHome: ['Messages', 'On call', 'Activity'] }}
-		read={{ status: 'loading', label: 'Loading the work' }}
+		read={{ status: 'loading', label: 'Loading the care' }}
 	/>
 {/if}
 

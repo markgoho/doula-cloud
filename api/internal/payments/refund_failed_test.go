@@ -140,3 +140,45 @@ func TestInvoiceStamps_ARefundThatFailed(t *testing.T) {
 	fromDashboard("re_again")
 	requireStamps(t, "made again", e.invoiceRow(f.engagementID, f.invoiceID).InvoiceStamps, []string{stampRefund, stampRefund}, "")
 }
+
+// #4703: a closed card refuses every Refund, so what it refused is returned
+// some other way, and Stripe is not asked again.
+func TestRefundFailed_WhatTheCardRefusedIsReturnedAnotherWay(t *testing.T) {
+	e := newEnv(t, connected())
+	f := e.cardPayment("pi_closed_card")
+	byCheck := func(cents int64) payments.RefundPaymentRequest {
+		return payments.RefundPaymentRequest{AmountCents: cents, Method: payments.PaymentMethodCheck}
+	}
+	e.refund(f.invoiceID, f.paymentID, payments.RefundPaymentRequest{AmountCents: 6000})
+	if row := e.invoiceRow(f.engagementID, f.invoiceID); row.RefundableByHandCents != 0 {
+		t.Fatalf("by hand before a failure = %d, want 0", row.RefundableByHandCents)
+	}
+	deliver(t, f, refundEvent(t, stripeEventTypeRefundFailed, "evt_closed", f.accountID, payments.FakeRefundID(e.Stripe.CreateRefundCalls[0].IdempotencyKey), f.pi, statusFailed, 6000))
+	if row := e.invoiceRow(f.engagementID, f.invoiceID); row.RefundableByHandCents != 6000 || row.RefundableCents != 15000 {
+		t.Fatalf("Invoice = %+v, want 6000 by hand of 15000", row)
+	}
+
+	e.refuseRefund(f.invoiceID, f.paymentID, byCheck(6001), http.StatusConflict, payments.MsgRefundExceedsFailed)
+	e.expect(http.MethodPost, refundPath(f.invoiceID, f.paymentID), http.StatusBadRequest, reqtest.JSON(payments.RefundPaymentRequest{AmountCents: 10, Method: "barter"}))
+
+	view := e.refund(f.invoiceID, f.paymentID, byCheck(4000))
+	if view.Method != payments.PaymentMethodCheck || len(e.Stripe.CreateRefundCalls) != 1 {
+		t.Fatalf("refund = %+v after %d Stripe calls, want a check and the one call before", view, len(e.Stripe.CreateRefundCalls))
+	}
+	row := e.invoiceRow(f.engagementID, f.invoiceID)
+	if row.RefundedCents != 4000 || row.RefundableCents != 11000 || row.RefundableByHandCents != 2000 {
+		t.Fatalf("Invoice = %+v, want 4000 back, 11000 left, 2000 of it by hand", row)
+	}
+	got := testdb.Scalar[string](t, e.DB.Admin,
+		`SELECT concat_ws(' ', actor_kind, diff->>'method', diff->>'amountCents') FROM activity WHERE action = $1 AND diff->>'refundId' = $2`,
+		string(activity.ActionPaymentRefunded), view.ID)
+	if got != "staff check -4000" {
+		t.Fatalf("activity = %q, want who, how and how much", got)
+	}
+
+	// The rest goes to a card again, and what is left by hand never exceeds what is left at all.
+	e.refund(f.invoiceID, f.paymentID, payments.RefundPaymentRequest{AmountCents: 10000})
+	if row := e.invoiceRow(f.engagementID, f.invoiceID); row.RefundableCents != 1000 || row.RefundableByHandCents != 1000 {
+		t.Fatalf("Invoice = %+v, want 1000 left, by hand or to the card", row)
+	}
+}

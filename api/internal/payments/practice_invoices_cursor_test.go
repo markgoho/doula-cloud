@@ -85,11 +85,11 @@ func (e *env) sortKeyOf(view, order, invoiceID string) string {
 	return strconv.FormatInt(testdb.Scalar[int64](e.T, e.DB.Admin, `SELECT amount_cents FROM invoices WHERE id = $1`, invoiceID), 10)
 }
 
-// TestGetPracticeInvoicesHandler_ACursorHoldsOneSortKeyAndTheGETRefusesIt
+// TestGetPracticeInvoicesHandler_ACursorHoldsTheSortKeyAndReferenceAndTheGETRefusesIt
 // decodes the cursor of every view in every order, on the whole book and with
-// a Doula chosen (#4122): the view and order, the last row's one sort key and
-// its id. The GET refuses each of them.
-func TestGetPracticeInvoicesHandler_ACursorHoldsOneSortKeyAndTheGETRefusesIt(t *testing.T) {
+// a Doula chosen (#4122): the view and order, the last row's one sort key,
+// its reference and its id. The GET refuses each of them.
+func TestGetPracticeInvoicesHandler_ACursorHoldsTheSortKeyAndReferenceAndTheGETRefusesIt(t *testing.T) {
 	e := newEnv(t)
 	priya := e.Colleague(fixture.Doula(), fixture.StaffName(priyaName))
 	_, hers := e.contractWithStatus(invoiceStatusDraft, fixture.WithDoula(priya), fixture.DueDate("2027-01-04"))
@@ -124,9 +124,9 @@ func TestGetPracticeInvoicesHandler_ACursorHoldsOneSortKeyAndTheGETRefusesIt(t *
 					if len(page.Items) != fullPage {
 						t.Fatalf("rows = %d, want a full page", len(page.Items))
 					}
-					last := page.Items[fullPage-1].ID
+					last := page.Items[fullPage-1]
 					pagecursortest.RequireKeyed(t, page.NextCursor, pagecursor.Keyed{
-						Order: view + ":" + order, Keys: []string{e.sortKeyOf(view, order, last)}, ID: last,
+						Order: view + ":" + order, Keys: []string{e.sortKeyOf(view, order, last.ID), last.Reference}, ID: last.ID,
 					})
 
 					refused := reqtest.Expect[apierr.APIError](t, http.MethodGet,

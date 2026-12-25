@@ -15,7 +15,7 @@ function listOf(
 	first: CursorPage<string>,
 	loadPage: (cursor: string) => Promise<CursorPage<string>>
 ): PaginatedList<string> {
-	return new PaginatedList({ first, loadPage, failureMessage: 'We could not load more.' });
+	return new PaginatedList({ first, loadPage, failureMessage: "We couldn't load more." });
 }
 
 describe('PaginatedList', () => {
@@ -112,7 +112,7 @@ describe('PaginatedList', () => {
 
 		await list.loadMore();
 
-		expect(list.loadMoreError).toBe('We could not load more.');
+		expect(list.loadMoreError).toBe("We couldn't load more.");
 		expect(list.items).toEqual(['a']);
 		expect(list.isLoadingMore).toBe(false);
 	});
@@ -124,7 +124,7 @@ describe('PaginatedList', () => {
 
 		await list.loadMore();
 
-		expect(list.loadMoreError).toBe('We could not reach the service. Check your connection and try again.');
+		expect(list.loadMoreError).toBe("We couldn't reach the service. Check your connection and try again.");
 		expect(list.items).toEqual(['a']);
 	});
 
@@ -136,7 +136,7 @@ describe('PaginatedList', () => {
 		const list = listOf(page(['a'], 'cursor-1'), loadPage);
 
 		await list.loadMore();
-		expect(list.loadMoreError).toBe('We could not load more.');
+		expect(list.loadMoreError).toBe("We couldn't load more.");
 
 		await list.loadMore();
 		expect(list.loadMoreError).toBe('');
@@ -347,7 +347,7 @@ describe('PaginatedList', () => {
 				const loadPage = vi.fn().mockRejectedValue(new Error('The practice was not found'));
 				const list = listOf(page([], 'cursor-1'), loadPage);
 
-				await vi.waitFor(() => expect(list.loadMoreError).toBe('We could not load more.'));
+				await vi.waitFor(() => expect(list.loadMoreError).toBe("We couldn't load more."));
 			});
 
 			it('drops a failure that arrives after the list moved on', async () => {
@@ -417,7 +417,7 @@ describe('PaginatedList', () => {
 function deferredOf(
 	loadPage: (cursor: string) => Promise<CursorPage<string>>
 ): DeferredPaginatedList<string> {
-	return PaginatedList.deferred<string>({ loadPage, failureMessage: 'We could not load more.' });
+	return PaginatedList.deferred<string>({ loadPage, failureMessage: "We couldn't load more." });
 }
 
 describe('PaginatedList.deferred', () => {
@@ -486,7 +486,7 @@ describe('PaginatedList.deferred', () => {
 		await list.ask();
 
 		expect(list.entries).toBeUndefined();
-		expect(list.loadMoreError).toBe('We could not load more.');
+		expect(list.loadMoreError).toBe("We couldn't load more.");
 		expect(list.isLoadingMore).toBe(false);
 	});
 
@@ -546,6 +546,6 @@ describe('PaginatedList.deferred', () => {
 
 		expect(loadPage).toHaveBeenCalledTimes(2);
 		expect(list.entries).toEqual(['a']);
-		expect(list.loadMoreError).toBe('We could not load more.');
+		expect(list.loadMoreError).toBe("We couldn't load more.");
 	});
 });

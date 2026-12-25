@@ -124,7 +124,7 @@
 	onMount(async () => {
 		const isLoaded = await site.load(
 			() => loadWebsite(apiFetchWithSession, page.params.practiceId!),
-			'Failed to load your website settings'
+			"We couldn't load your website settings."
 		);
 		if (!isLoaded) return;
 		const loaded = site.value!;
@@ -280,7 +280,7 @@
 				goTo(isAboutFacts ? factsStep : 'answers');
 				return;
 			}
-			submitError = error_ instanceof Error ? error_.message : 'Failed to save your website';
+			submitError = error_ instanceof Error ? error_.message : "We couldn't save your website. Try again.";
 		} finally {
 			isSubmitting = false;
 		}
@@ -313,7 +313,7 @@
 	   never as a success, because the build can fail and report nothing. */
 	function pageValue(saved: PracticeWebsite): string {
 		if (saved.pageState === 'live') return saved.pageUrl;
-		if (saved.pageState === 'failed') return 'We could not load your page';
+		if (saved.pageState === 'failed') return "We couldn't load your page.";
 		return "Being published. This usually takes a few minutes. We'll show it as live here once we've loaded it.";
 	}
 
@@ -490,7 +490,7 @@
 	<!-- The page's contact is always an Owner (scripts/sync-practice-pages.ts). -->
 	<Text
 		text={isPracticeOwner
-			? 'Your page will also show how to reach you and a privacy statement. Those come from what you have already told us, so there is nothing more to write.'
+			? "Your page will also show how to reach you and a privacy statement. Those come from what you've already told us, so there is nothing more to write."
 			: "Your page will also show a Practice Owner's name and email address, and a privacy statement. There is nothing more to write."}
 	/>
 {/snippet}
@@ -509,7 +509,7 @@
 	{#if current?.mode !== 'undeclared' && current?.pageState === 'failed'}
 		<Notice
 			variant="error"
-			message={`We could not load your page: ${current.pageCheckDetail}. Change an answer below and publish it again. If it keeps failing, tell us. Stripe will not let you take payments while your page shows nothing.`}
+			message={`We couldn't load your page: ${current.pageCheckDetail}. Change an answer below and publish it again. If it keeps failing, tell us. Stripe won't let you take payments while your page shows nothing.`}
 		/>
 	{/if}
 {/snippet}

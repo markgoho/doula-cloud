@@ -149,7 +149,7 @@ func PutHandler() apierr.Endpoint[Response] {
 		}
 		if refusal := after.normalize(); len(refusal) > 0 {
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"The number for urgent calls could not be saved", refusal)
+				"We couldn't save the number for urgent calls", refusal)
 			return
 		}
 		before, err := read(r.Context(), c.Tx, c.PracticeID)

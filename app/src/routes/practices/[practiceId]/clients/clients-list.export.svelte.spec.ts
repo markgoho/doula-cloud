@@ -143,8 +143,8 @@ describe('the Download CSV button (#2891)', () => {
 
 	it.each([
 		[429, 'Try again in 10 minutes.'],
-		[403, 'Your role cannot download Clients.'],
-		[500, 'Your Clients did not download. Nothing you saved is lost.']
+		[403, "Your role can't download Clients."],
+		[500, "Your Clients didn't download. Nothing you saved is lost."]
 	])('answers a %i in place, saves nothing and leaves the button for another try', async (status, words) => {
 		await setup();
 

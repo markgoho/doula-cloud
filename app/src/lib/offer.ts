@@ -40,7 +40,7 @@ One piece of work with every Offer of it not yet answered.
 export type WaitingWork = OfferWaitingWork;
 
 /**
-The answer to "Who gets this work?", which every live Offer of one Engagement carries alike.
+The answer to "How is the Doula chosen?", which every live Offer of one Engagement carries alike.
 */
 export type GetsWork = OfferGetsWork;
 
@@ -158,6 +158,7 @@ const ENGAGEMENT_OFFERS = 'GET /api/practices/{practiceId}/engagements/{engageme
 const INBOX = 'GET /api/practices/{practiceId}/offers' as const;
 const WAITING = 'GET /api/practices/{practiceId}/offers-waiting' as const;
 const NO_DOULA = 'GET /api/practices/{practiceId}/no-doula-yet' as const;
+const NO_DOULA_PAGE = 'POST /api/practices/{practiceId}/no-doula-yet/list' as const;
 const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/offers' as const;
 const ACCEPT = 'POST /api/practices/{practiceId}/offers/{offerId}/accept' as const;
 const DECLINE = 'POST /api/practices/{practiceId}/offers/{offerId}/decline' as const;
@@ -229,10 +230,14 @@ export async function loadWaitingOffers(fetcher: Fetcher, practiceId: string, cu
 }
 
 /**
-One page of the work whose Offers all closed with nobody on it: "No Doula", kept to work somebody was asked about.
+One page of the work whose Offers all closed with nobody on it: "No Doula", kept to work somebody was asked about. A later page is a POST, since the cursor holds a Client's name.
 */
 export async function loadUnansweredWork(fetcher: Fetcher, practiceId: string, cursor = ''): Promise<CursorPage<NoDoulaItem>> {
-	const query = new URLSearchParams(cursor ? { offered: 'true', cursor } : { offered: 'true' });
+	if (cursor) {
+		const response = await fetcher(...routeRequest(NO_DOULA_PAGE, { practiceId }, asJson({ offered: true, cursor })));
+		return readOrThrow(NO_DOULA_PAGE, response);
+	}
+	const query = new URLSearchParams({ offered: 'true' });
 	return readOrThrow(NO_DOULA, await fetcher(routePath(NO_DOULA, { practiceId }, query)));
 }
 
@@ -436,7 +441,7 @@ export async function declinePreAccountOffer(
  * only absent case to handle. */
 export function formatFee(amountCents: number | undefined): string {
 	if (amountCents === undefined) {
-		return 'No fee for this work';
+		return 'No fee';
 	}
 	return formatMoney(amountCents, 'USD');
 }
@@ -477,7 +482,7 @@ export function decideDescription(offer: ClientFields & { offeredAt: string }, t
  * of the persona consults on #2269.
  */
 export function engagementLinkLabel(offer: { dueMonth?: string }): string {
-	return offer.dueMonth ? `Open the birth due ${formatCalendarMonth(offer.dueMonth)}` : 'Open this work';
+	return offer.dueMonth ? `Open the birth due ${formatCalendarMonth(offer.dueMonth)}` : 'Open this care';
 }
 
 /**
@@ -503,7 +508,7 @@ export function isLive(offer: { state: OfferState }): boolean {
 The rows that say who gets the work, and by when the family decides.
 */
 export function getsWorkRows(offer: { getsWork: GetsWork; familyDecidesBy?: string }): { label: string; value: string }[] {
-	const rows = [{ label: 'Who gets this work', value: getsWorkLabels[offer.getsWork] }];
+	const rows = [{ label: 'How the Doula is chosen', value: getsWorkLabels[offer.getsWork] }];
 	if (offer.familyDecidesBy) rows.push({ label: 'Family decides by', value: formatCalendarDay(offer.familyDecidesBy) });
 	return rows;
 }

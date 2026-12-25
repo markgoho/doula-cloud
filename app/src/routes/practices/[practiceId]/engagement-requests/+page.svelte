@@ -40,14 +40,14 @@
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) =>
 			loadPendingRequests(apiFetchWithSession, page.params.practiceId!, cursor),
-		failureMessage: 'We could not load more pending requests.'
+		failureMessage: "We couldn't load more pending requests."
 	});
 	// The first page's read; the pages after it are `requests`' own.
 	const firstPage = new PageRead();
 
 	const columns: DataTableColumns<PendingRequestItem> = [
 		{ label: 'Client', accessor: (request: PendingRequestItem) => request.clientName },
-		{ label: 'Kind of work', accessor: (request: PendingRequestItem) => kindLabel(request.kind) },
+		{ label: 'Kind of care', accessor: (request: PendingRequestItem) => kindLabel(request.kind) },
 		{
 			label: 'Due date',
 			// "Not given" rather than an empty cell: a postpartum ask has no
@@ -75,7 +75,7 @@
 	function loadFirstPage() {
 		return firstPage.load(async () => {
 			requests.reset(await loadPendingRequests(apiFetchWithSession, page.params.practiceId!));
-		}, 'Failed to load pending requests');
+		}, "We couldn't load the pending requests.");
 	}
 </script>
 

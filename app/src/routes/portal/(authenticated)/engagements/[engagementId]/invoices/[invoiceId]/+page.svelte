@@ -80,7 +80,7 @@
 		const isLoaded = await invoiceRead.load(
 			() =>
 				loadClientInvoice(apiFetchWithSession, page.params.engagementId!, page.params.invoiceId!),
-			'Failed to load invoice'
+			"We couldn't load the invoice."
 		);
 		if (!isLoaded) return;
 		const loaded = invoiceRead.value!;
@@ -90,7 +90,7 @@
 			try {
 				payment = await loadClientPayment(apiFetchWithSession, page.params.engagementId!, page.params.invoiceId!);
 			} catch (error_) {
-				paymentError = error_ instanceof Error ? error_.message : 'We could not start this payment. Try again.';
+				paymentError = error_ instanceof Error ? error_.message : "We couldn't start this payment. Try again.";
 				await rereadAfterRefusal();
 			}
 		}

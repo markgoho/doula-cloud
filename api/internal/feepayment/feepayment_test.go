@@ -280,7 +280,7 @@ func TestRecord_RefusesWhatTheFormRefuses(t *testing.T) {
 		"no method":       {map[string]string{keyPaidOn: paidOn}, "method", "Select how the payment was made"},
 		"other, no note":  {map[string]string{keyMethod: "other", keyPaidOn: paidOn}, "note", `Enter a note for "Other"`},
 		"not a date":      {map[string]string{keyMethod: methodCash, keyPaidOn: "soon"}, keyPaidOn, "Enter the date paid as a real date, like 2027-04-23"},
-		"in the future":   {map[string]string{keyMethod: methodCash, keyPaidOn: tomorrow}, keyPaidOn, "The date cannot be in the future"},
+		"in the future":   {map[string]string{keyMethod: methodCash, keyPaidOn: tomorrow}, keyPaidOn, "The date can't be in the future"},
 		"malformed paths": {nil, "", ""},
 	}
 	for name, tc := range cases {

@@ -97,12 +97,12 @@
 				}))
 			};
 		},
-		failureMessage: 'We could not load the work state history.'
+		failureMessage: "We couldn't load the work state history."
 	});
 
 	const membershipHistory = PaginatedList.deferred<MembershipChange>({
 		loadPage: (cursor) => loadMembershipHistory(apiFetchWithSession, route.practiceId, route.staffId, cursor),
-		failureMessage: 'We could not load the membership history.'
+		failureMessage: "We couldn't load the membership history."
 	});
 
 	const zoneNote = $derived(
@@ -160,7 +160,7 @@
 				isOnlyOwner = loaded.isOnlyOwner;
 				return loaded.member;
 			},
-			'Failed to load this Staff member'
+			"We couldn't load this Staff member."
 		);
 		await readRecovery();
 	});
@@ -270,7 +270,7 @@
 			await endSessions(apiFetchWithSession, route.practiceId, route.staffId);
 			isSessionsEnded = true;
 		} catch (error_) {
-			endSessionsError = error_ instanceof Error ? error_.message : 'Failed to end sessions';
+			endSessionsError = error_ instanceof Error ? error_.message : "We couldn't end the sessions. Try again.";
 			throw error_;
 		}
 	}
@@ -288,7 +288,7 @@
 			await removeMember(apiFetchWithSession, route.practiceId, route.staffId);
 		} catch (error_) {
 			removeErrorLinks = openOfferLinks(route.practiceId, error_);
-			removeError = error_ instanceof Error ? error_.message : 'Failed to remove this Staff member';
+			removeError = error_ instanceof Error ? error_.message : "We couldn't remove this Staff member. Try again.";
 			throw error_;
 		}
 		await gotoWithOutcome(
@@ -397,7 +397,7 @@
 			{/if}
 		</div>
 		{#if route.isOwnRecord && isOnlyOwner}
-			<Text text="You are the only Owner, so you cannot remove yourself. To close this Practice, delete it in Settings." tone="variant" />
+			<Text text="You're the only Owner, so you can't remove yourself. To close this Practice, delete it in Settings." tone="variant" />
 		{/if}
 		{#if isSessionsEnded}
 			<Notice variant="status" message="Sessions ended." />

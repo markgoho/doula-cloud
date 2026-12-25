@@ -18,6 +18,10 @@
 
 	let { children } = $props();
 
+	// Before the page is drawn, never in onMount: a child's mount runs first, and
+	// a page that measures itself there would read the frame's default width (#4661).
+	registerLayoutPrimitives();
+
 	beforeNavigate((navigation) => {
 		const href = skewReloadHref(updated.current, navigation);
 		if (href) location.assign(href);
@@ -29,7 +33,6 @@
 	});
 
 	onMount(() => {
-		registerLayoutPrimitives();
 		reloadRestoredPage(globalThis);
 		void forgetEndedCopy();
 		if (!dev) void startServiceWorker(navigator, () => void updated.check());

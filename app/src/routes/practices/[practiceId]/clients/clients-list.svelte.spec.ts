@@ -389,7 +389,7 @@ describe('the pills', () => {
 	// #2737: a name typed and not yet searched goes with whatever is pressed next.
 	it.each([
 		['Needs you', () => pill('Needs you').click()],
-		['No work yet', () => pill('No work yet').click()],
+		['No care yet', () => pill('No care yet').click()],
 		['Past', () => pill('Past').click()],
 		['Owes money', () => toggle('Owes money', false).click()],
 		['No Contract', () => toggle('No Contract', false).click()],
@@ -483,7 +483,7 @@ describe('the Doula pill', () => {
 		pageState.url.searchParams.set('doula', 'not-a-doula');
 		await setup(jsonResponse('no', 400), { doulas });
 
-		await expect.element(testPage.getByText('That Doula is not in this Practice')).toBeVisible();
+		await expect.element(testPage.getByText("That Doula isn't in this Practice")).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Show current Clients' })).toHaveAttribute('href', base);
 	});
 });
@@ -693,14 +693,14 @@ describe('the narrowing filters', () => {
 		await expect.element(pill('Current')).toBeVisible();
 		await expect.element(toggle('Owes money', false)).not.toBeInTheDocument();
 		await expect.element(toggle('No Contract', false)).not.toBeInTheDocument();
-		await expect.element(pill('No work yet')).not.toBeInTheDocument();
+		await expect.element(pill('No care yet')).not.toBeInTheDocument();
 	});
 
 	it('draw only what could match in the chosen list', async () => {
 		pageState.url.searchParams.set('care', 'nowork');
 		await setup(undefined, { doulas });
 
-		await expect.element(pill('No work yet')).toHaveAttribute('aria-current', 'page');
+		await expect.element(pill('No care yet')).toHaveAttribute('aria-current', 'page');
 		await expect.element(toggle('Owes money', false)).not.toBeInTheDocument();
 		await expect.element(toggle('No Contract', false)).not.toBeInTheDocument();
 		await expect.element(doulaSelect()).not.toBeInTheDocument();
@@ -731,10 +731,10 @@ describe('the narrowing filters', () => {
 		await setup(undefined, { isDoula: true });
 
 		await expect.element(pill('Past')).toHaveAttribute('href', `${base}?care=past&owes=true`);
-		await expect.element(pill('No work yet')).toHaveAttribute('href', `${base}?care=nowork`);
+		await expect.element(pill('No care yet')).toHaveAttribute('href', `${base}?care=nowork`);
 	});
 
-	it('ask the BFF for Clients with no work yet', async () => {
+	it('ask the BFF for Clients with no care yet', async () => {
 		pageState.url.searchParams.set('care', 'nowork');
 		await setup();
 
@@ -902,18 +902,18 @@ describe('the count line', () => {
 describe('an empty page', () => {
 	const none = jsonResponse({ items: [], hasMore: false });
 
-	it('says nobody is in care yet and offers the Clients with no work yet', async () => {
+	it('says nobody is in care yet and offers the Clients with no care yet', async () => {
 		await setup(none);
 
 		await expect.element(testPage.getByText('No Client is in care')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Show Clients with no work yet' })).toHaveAttribute('href', `${base}?care=nowork`);
+		await expect.element(testPage.getByRole('link', { name: 'Show Clients with no care yet' })).toHaveAttribute('href', `${base}?care=nowork`);
 	});
 
 	it('says there are no Clients at a Practice that holds none', async () => {
 		await setup(none, { hasAnyClient: false });
 
 		await expect.element(testPage.getByText('No Clients yet')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Show Clients with no work yet' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Show Clients with no care yet' })).not.toBeInTheDocument();
 	});
 
 	it('says nothing needs her', async () => {
@@ -987,7 +987,7 @@ describe('an empty page', () => {
 	it.each([
 		{ filter: 'Past', key: 'care', value: 'past', message: 'No past Clients' },
 		{ filter: 'Needs you', key: 'needs', value: 'true', message: 'Nothing needs you' },
-		{ filter: 'No work yet', key: 'care', value: 'nowork', message: 'Every Client has work' }
+		{ filter: 'No care yet', key: 'care', value: 'nowork', message: 'Every Client has care' }
 	])('says what an empty $filter is empty of to a contractor Doula who has Clients (#3757)', async ({ key, value, message }) => {
 		pageState.url.searchParams.set(key, value);
 		await setup(none, { isContractor: true });
@@ -1038,13 +1038,13 @@ describe('a read that fails', () => {
 	it('says in plain words that the Clients did not load, and keeps the server\'s text off the screen', async () => {
 		await setup(textResponse('Server rejected the Clients list request'));
 
-		await expect.element(testPage.getByText('Your Clients did not load.', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText("Your Clients didn't load.", { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Server rejected the Clients list request')).not.toBeInTheDocument();
 	});
 
 	it('loads the list again, and the roster behind the Doula pill, from "Try again"', async () => {
 		await setup(textResponse('no'));
-		await expect.element(testPage.getByText(/Your Clients did not load/)).toBeVisible();
+		await expect.element(testPage.getByText(/Your Clients didn't load/)).toBeVisible();
 		invalidate.mockClear();
 
 		apiFetchWithSession.mockImplementation(toApiResponder(fixture));
@@ -1076,7 +1076,7 @@ describe('Clients opened again', () => {
 		await setup(jsonResponse({ title: 'Unavailable' }, 503));
 
 		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
-		expect(testPage.getByText('Your Clients did not load.').elements()).toHaveLength(0);
+		expect(testPage.getByText("Your Clients didn't load.").elements()).toHaveLength(0);
 	});
 
 	it('drops the cards when the read behind them is refused', async () => {
@@ -1139,7 +1139,7 @@ describe('Load more', () => {
 		await setup(undefined, { responder: (_path, init) => Promise.resolve(cursorOf(init) ? textResponse('the practice is gone') : jsonResponse(pages[0])) });
 		await loadMore().click();
 
-		await expect.element(testPage.getByText('We could not load more Clients.')).toBeVisible();
+		await expect.element(testPage.getByText("More Clients didn't load. Try again.")).toBeVisible();
 		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		await expect.element(testPage.getByText('the practice is gone')).not.toBeInTheDocument();
 	});
@@ -1191,7 +1191,7 @@ describe('Load more', () => {
 		await pill('Past').click();
 		late.resolve(textResponse('gone'));
 
-		await expect.element(testPage.getByText(/could not load more Clients/)).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(/More Clients didn't load/)).not.toBeInTheDocument();
 	});
 
 	it('does not start the first page again when only the history entry\'s state is rewritten', async () => {

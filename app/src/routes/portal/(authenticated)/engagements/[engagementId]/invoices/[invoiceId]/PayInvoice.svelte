@@ -80,13 +80,13 @@
 	onMount(async () => {
 		try {
 			stripe = (await loadStripe(payment.publishableKey, { stripeAccount: payment.stripeAccountId })) ?? undefined;
-			if (!stripe) throw new Error('Stripe could not be loaded');
+			if (!stripe) throw new Error("Stripe couldn't be loaded");
 			elements = stripe.elements({ clientSecret: payment.clientSecret });
 			const element = elements.create('payment', { wallets: { link: 'never' } });
 			element.on('ready', () => (isReady = true));
 			element.mount(mountNode);
 		} catch {
-			error = 'We could not load the payment form. Try again.';
+			error = "We couldn't load the payment form. Reload the page to try again.";
 			return;
 		}
 		if (returnedClientSecret) {

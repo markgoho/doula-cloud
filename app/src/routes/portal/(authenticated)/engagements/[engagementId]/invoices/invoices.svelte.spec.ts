@@ -155,7 +155,7 @@ describe('Client-portal Invoices (#1564)', () => {
 		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
 		await setupInvoices(() => Promise.reject('nope'));
 
-		await expect.element(page.getByText('Failed to load invoices')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load the invoices.")).toBeVisible();
 	});
 
 	it('offers each issued receipt for insurance under what she has paid, with the approved line', async () => {
@@ -224,7 +224,7 @@ describe('Client-portal Invoices (#1564)', () => {
 		);
 		await render(Page);
 
-		await expect.element(page.getByText('Failed to load your receipts')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load your receipts.")).toBeVisible();
 	});
 
 	it('loads the next page on request', async () => {
