@@ -4,13 +4,13 @@ request's build: it says so and is noindexed.
 -->
 <script lang="ts">
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
-	import { PRODUCT_NAME } from '#lib/product.js';
+	import { formatPageTitle } from '#lib/product.js';
 
 	let { title }: { title: string } = $props();
 </script>
 
 <svelte:head>
-	<title>{`${title} | ${PRODUCT_NAME}`}</title>
+	<title>{formatPageTitle(title)}</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 

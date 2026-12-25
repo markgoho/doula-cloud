@@ -26,7 +26,7 @@ describe('SearchPageIndex (#3082)', () => {
 	it('takes its own title and canonical path (#3070)', async () => {
 		await render(SearchPageIndex, { pages, title: 'Another index', path: '/tools' });
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Another index' })).toBeVisible();
-		expect(document.title).toBe('Another index | DoulaCloud');
+		expect(document.title).toBe('Another index — DoulaCloud');
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://doula.cloud/tools');
 	});
 

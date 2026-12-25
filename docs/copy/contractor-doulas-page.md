@@ -36,7 +36,7 @@
 
 | Where | Words |
 |---|---|
-| `<title>` | Working with contractor doulas \| DoulaCloud |
+| `<title>` | Working with contractor doulas — DoulaCloud |
 | Meta description | How an agency offers births to contractor doulas in DoulaCloud, what a contractor can and can't see, and how you record paying one. DoulaCloud doesn't pay your doulas and opens in January 2027. |
 | Last updated line | Printed by the frame from the page's date |
 

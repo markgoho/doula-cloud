@@ -4,7 +4,7 @@
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
-	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
+	import { formatPageTitle, PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
 	import { plainPageStructuredData, structuredDataTag } from '#lib/structuredData.js';
 
 	const terms = versionInForce(TERMS, new Date());
@@ -17,7 +17,7 @@
 </script>
 
 <svelte:head>
-	<title>{title}</title>
+	<title>{formatPageTitle(title)}</title>
 	<link rel="canonical" href="{SITE_ORIGIN}/pricing" />
 	<meta name="description" content={description} />
 	<meta property="og:type" content="website" />

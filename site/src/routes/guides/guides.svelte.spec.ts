@@ -23,7 +23,7 @@ describe('/guides (#3255)', () => {
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			'https://doula.cloud/guides'
 		);
-		expect(document.title).toBe('Guides for doulas | DoulaCloud');
+		expect(document.title).toBe('Guides for doulas — DoulaCloud');
 		await expectTheSiteFooter();
 	});
 });

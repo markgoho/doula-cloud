@@ -62,11 +62,11 @@ The $140 is released on February 1, and only if a Practice created from the firs
 | Day | What | Source tag |
 |---|---|---|
 | By Dec 31 | Signup records its source. The new Privacy Policy version is published. The accounts are on `mark@doula.cloud`. Ad accounts are open. One test Practice, marked for testing, is created from a tagged link while signup is still closed | |
-| Fri, Jan 1 | The site switches to Start, the founder opens signup in ops, the broadcast goes out, and the price video is posted | `waitlist` |
+| Fri, Jan 1 | The site switches to Start, the founder opens signup in ops, and the price video is posted | |
 | Sat, Jan 2 | The Western New York group, the promo threads at Doula Office Hours and r/doulas, and the email to bebo mia | one per group |
 | By Sun, Jan 3 | First Rochester visit | `rochester` |
-| Mon, Jan 4 | Association emails. Google ads start at $7 a day | one per organization; `google` |
-| Fri, Jan 8 | The founder's one follow-up note to the waitlist. The Facebook and Instagram test starts, $10 a day for 6 days | `waitlist`; `meta` |
+| Mon, Jan 4 | The broadcast goes out. Association emails. Google ads start at $7 a day | `waitlist`; one per organization; `google` |
+| Fri, Jan 8 | The Facebook and Instagram test starts, $10 a day for 6 days | `meta` |
 | By Sun, Jan 10 | Second Rochester visit | `rochester` |
 | Fri, Jan 15 | Google has spent about $75. Stop if most searches are not for doula business software | |
 | Mon, Feb 1 | Read January's counts. Release the $140 or not. Decide February | |
@@ -81,10 +81,11 @@ Two counts by source: Practices created, and Practices that started work with a 
 
 | Where | `utm_source` | `utm_medium` |
 |---|---|---|
-| The broadcast and the follow-up note | `waitlist` | `email` |
+| The broadcast | `waitlist` | `email` |
 | Google Search | `google` | `cpc` |
 | Facebook and Instagram ad | `meta` | `cpc` |
 | A profile link | `instagram`, `tiktok`, `facebook`, `youtube` | `profile` |
+| A post on the Facebook Page, or on the founder's own profile | `facebook`, `mark-facebook` | `post` |
 | A group | `wny-doulas`, `doula-office-hours`, `reddit-doulas`, `bebo-mia`, `the-doula-group`, `business-of-being-a-doula` | `group` |
 | An association | the state, as in `missouri` | `association` |
 | Rochester, in person | `rochester` | `in-person` |
@@ -93,7 +94,9 @@ Two counts by source: Practices created, and Practices that started work with a 
 
 Every line below is a draft until the founder has read it aloud ([copy review](../agents/copy-review.md)).
 
-### The broadcast
+### The broadcast, Monday, January 4
+
+It goes out on Monday and not on New Year's Day, so that a weekend of real signups comes before the one email the waitlist gets (the founder, 2026-12-25, [#1004](https://github.com/markgoho/doula-cloud/issues/1004)). It waits for the site's switch to Start and for signup to be open. It is sent from Buttondown's composer, from the address decided on [#361](https://github.com/markgoho/doula-cloud/issues/361).
 
 Subject: **DoulaCloud is open**
 
@@ -107,6 +110,8 @@ Subject: **DoulaCloud is open**
 >
 > Mark
 
+It is the only email the waitlist gets. The form promises "one when we open. Nothing else", and the Privacy Policy names "the one email when DoulaCloud opens", so no follow-up note is sent.
+
 Nobody gets an invitation by name. The founding grant it carried is withdrawn ([ADR-0067](../adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)). The people the founder already knows in Rochester are asked in person.
 
 ### A group post, and the ad
@@ -114,6 +119,36 @@ Nobody gets an invitation by name. The founding grant it carried is withdrawn ([
 > I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.
 
 The ad adds: "Adding another doula doesn't change what you pay."
+
+### The founder's Facebook profile, Friday, January 1
+
+> DoulaCloud opened today. I built it in Rochester, New York.
+>
+> DoulaCloud is software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.
+>
+> If you know a doula, would you pass this on? `https://doula.cloud/?utm_source=mark-facebook&utm_medium=post&utm_campaign=launch`
+
+### The first three videos
+
+Each is posted on Instagram, TikTok, the Facebook Page and YouTube on the same day. The words are the same on all four, and the last line changes:
+
+- **Instagram and TikTok:** "The link is in my profile." A link in a caption cannot be pressed there.
+- **Facebook Page:** `https://doula.cloud/?utm_source=facebook&utm_medium=post&utm_campaign=launch`
+- **YouTube:** "doula.cloud". A link under a Short cannot be pressed, so the channel's own link carries the tag.
+
+**Friday, January 1: the launch video.** YouTube title: "Software for running a doula practice"
+
+> I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.
+>
+> DoulaCloud opened today.
+
+**Monday, January 4: "New nurse".** YouTube title: "A birth plan you can hand to the nurse"
+
+> The nurse changes in the middle of a birth. You write the birth plan with your client in DoulaCloud, print it, and hand it to whoever comes on next.
+
+**Wednesday, January 6: "The due date moved".** YouTube title: "Change the due date and your on-call days move too"
+
+> The due date moved again. In DoulaCloud you change the date once, and your on-call days for that birth move with it.
 
 ### To a state association
 

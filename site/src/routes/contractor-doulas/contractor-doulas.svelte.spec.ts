@@ -16,7 +16,7 @@ describe('/contractor-doulas (#3090)', () => {
 	it('is indexable at its own address, with one h1 and the site footer', async () => {
 		await render(PageInLayout, { page: Page });
 		await expect.element(testPage.getByRole('heading', { level: 1, name: definition.title })).toBeVisible();
-		expect(document.title).toBe(`${definition.title} | DoulaCloud`);
+		expect(document.title).toBe(`${definition.title} — DoulaCloud`);
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			'https://doula.cloud/contractor-doulas'

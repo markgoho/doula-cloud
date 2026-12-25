@@ -19,7 +19,7 @@ describe('/on-the-list', () => {
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			'https://doula.cloud/on-the-list'
 		);
-		expect(document.title).toBe("You're on the list | DoulaCloud");
+		expect(document.title).toBe("You're on the list — DoulaCloud");
 	});
 
 	it('says she is on the list, and that the welcome email is on its way', async () => {

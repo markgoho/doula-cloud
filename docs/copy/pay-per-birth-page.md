@@ -18,7 +18,7 @@ Drawn as `/pricing` is, with the same receipt (`PriceBill`) beside the opening l
 
 | Where | Words |
 |---|---|
-| `<title>` | Doula software you pay for by the birth \| DoulaCloud |
+| `<title>` | Doula software you pay for by the birth — DoulaCloud |
 | Meta description | DoulaCloud is software for running a doula practice, and it opens in January 2027. $20 for each birth you take on. Your first three are free. |
 | Last line | Last updated, then the date the page changed (the search page frame's own) |
 

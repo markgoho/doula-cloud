@@ -7,13 +7,13 @@ out of sitemap.xml. Copy: docs/copy/request-page.md.
 -->
 <script lang="ts">
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
-	import { PRODUCT_NAME } from '#lib/product.js';
+	import { formatPageTitle } from '#lib/product.js';
 
 	const title = "This page isn't taking requests";
 </script>
 
 <svelte:head>
-	<title>{title} | {PRODUCT_NAME}</title>
+	<title>{formatPageTitle(title)}</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 

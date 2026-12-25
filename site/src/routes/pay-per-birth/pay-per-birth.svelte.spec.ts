@@ -19,7 +19,7 @@ describe('/pay-per-birth (#3088)', () => {
 
 	it('is indexable, with its own canonical and a description that prints the price', async () => {
 		await render(Page);
-		expect(document.title).toBe(`${definition.title} | DoulaCloud`);
+		expect(document.title).toBe(`${definition.title} — DoulaCloud`);
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			'https://doula.cloud/pay-per-birth'
