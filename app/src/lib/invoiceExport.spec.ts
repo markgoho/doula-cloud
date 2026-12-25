@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from './formErrors.js';
 import { describe, expect, it, vi } from 'vitest';
 import { downloadedWords, invoicesExportedDetail, requestInvoicesExport } from './invoiceExport.js';
 
@@ -57,11 +58,11 @@ describe('requestInvoicesExport', () => {
 		await expect(requestInvoicesExport(fetcher, 'practice-1', scope)).resolves.toEqual({ refusal });
 	});
 
-	it('says an absent connection the same way a failed read is', async () => {
+	it('says the service was not reached with no connection', async () => {
 		const fetcher = vi.fn(async () => {
 			throw new TypeError('offline');
 		});
-		await expect(requestInvoicesExport(fetcher, 'practice-1', scope)).resolves.toEqual({ refusal: 'Your Invoices did not download. Nothing you saved is lost.' });
+		await expect(requestInvoicesExport(fetcher, 'practice-1', scope)).resolves.toEqual({ refusal: CONNECTION_PROBLEM });
 	});
 });
 

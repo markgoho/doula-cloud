@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -117,7 +118,7 @@ describe('the token the tab keeps for a reload (#4169)', () => {
 		keepLink(url);
 		await setup({ token: 'token-1', respond: () => Promise.reject(new TypeError('offline')) });
 
-		await expect.element(testPage.getByText('There is a problem with the service. Try again in a few minutes.')).toBeVisible();
+		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
 		expect(isLinkKept(url)).toBe(true);
 	});
 });

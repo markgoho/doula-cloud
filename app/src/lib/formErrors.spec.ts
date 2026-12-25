@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
 	authRefusal,
 	emailFormatError,
+	connectionOr,
+	CONNECTION_PROBLEM,
 	errorsFromCause,
+	failedAs,
 	isMultiFactorAuthRequired,
 	isUnusableLink,
 	isUnverifiedEmail,
@@ -313,7 +316,7 @@ describe('refusalMessage', () => {
 /*
  * `apiErrorMessage` (apiErrorMessage.ts) is `parseRefusal` projected to
  * one string, the same as `refusalMessage` above -- except it calls
- * `parseRefusal(response, { opaque5xx: false })`, so a 5xx's own message
+ * `parseRefusal(response, { opaque5xx: false })`, so the sentence written for a 502
  * still comes through rather than collapsing to `SERVICE_PROBLEM`. That
  * keeps its fifty-six call sites' existing behavior unchanged across
  * #840 -- `parseRefusal` is still the one reader of the envelope, this
@@ -340,15 +343,43 @@ describe('apiErrorMessage', () => {
 		);
 	});
 
-	// Unlike `refusalMessage`, a 5xx's own message still comes through --
+	// Unlike `refusalMessage`, a sentence written for a 502 or a 503 still comes through --
 	// `clearEmailSuppression`'s doc comment is why: a failed Mailgun call's
 	// 502 carries a clause ("nothing was changed") worth keeping.
-	it('shows a 5xx’s own message rather than collapsing it to SERVICE_PROBLEM', async () => {
+	it('shows a 502’s own sentence rather than collapsing it to SERVICE_PROBLEM', async () => {
 		expect(
 			await apiErrorMessage(
 				jsonResponse({ message: 'could not reach the email provider; nothing was changed' }, 502)
 			)
 		).toBe('could not reach the email provider; nothing was changed');
+	});
+
+	it.each([
+		['the BFF’s own 500', jsonResponse({ code: 'INTERNAL_ERROR', message: 'internal error' }, 500)],
+		['a 500 in plain text', jsonResponse('boom', 500)],
+		['a proxy’s page', jsonResponse('<html>Bad gateway</html>', 502)],
+		['an empty 503', jsonResponse('', 503)]
+	])('never shows the text of %s (#1935)', async (_, response) => {
+		const refused = await refusalError(response.clone());
+
+		expect(await apiErrorMessage(response)).toBe(SERVICE_PROBLEM);
+		expect(errorsFromCause(refused)).toEqual([{ message: SERVICE_PROBLEM }]);
+	});
+
+	it.each([
+		['1200', 'Too many tries in a short time. Try again in 20 minutes.'],
+		['43', 'Too many tries in a short time. Try again in 1 minute.'],
+		[undefined, 'Too many tries in a short time. Try again later.']
+	])('says how long a rate limit lasts, from a Retry-After of %s (#1935)', async (retryAfter, words) => {
+		const limited = () =>
+			jsonResponse(
+				{ code: 'RATE_LIMITED', message: 'too many requests -- try again in 43 seconds' },
+				429,
+				retryAfter === undefined ? {} : { 'Retry-After': retryAfter }
+			);
+
+		expect(await apiErrorMessage(limited())).toBe(words);
+		expect(await refusalErrors(limited())).toEqual([{ message: words }]);
 	});
 
 	it('falls back to the raw text on an empty body, rather than SERVICE_PROBLEM', async () => {
@@ -598,6 +629,26 @@ describe('refusalError and errorsFromCause', () => {
 
 	it('reads something thrown that is not an Error as the service problem', () => {
 		expect(errorsFromCause('a bare string')).toEqual([{ message: SERVICE_PROBLEM }]);
+	});
+});
+
+describe('a request that never reached the service (#1935)', () => {
+	it.each([
+		['fetch’s own failure', new TypeError('Failed to fetch')],
+		['Identity Platform’s', { code: 'auth/network-request-failed' }]
+	])('says so for %s, on a form, a list and a screen that words its own failures', (_, cause) => {
+		expect(errorsFromCause(cause)).toEqual([{ message: CONNECTION_PROBLEM }]);
+		expect(connectionOr(cause, 'We could not save it.')).toBe(CONNECTION_PROBLEM);
+		expect(failedAs(cause, 'We could not load more.')).toBeInstanceOf(TypeError);
+		expect(failedAs(cause, 'We could not load more.').message).toBe(CONNECTION_PROBLEM);
+		expect(authRefusal(cause, FIELDS)).toEqual({ message: CONNECTION_PROBLEM });
+	});
+
+	it('keeps the screen’s own words for every other failure', () => {
+		const cause = new RefusalError('internal error', undefined, 500);
+
+		expect(connectionOr(cause, 'We could not save it.')).toBe('We could not save it.');
+		expect(failedAs(cause, 'We could not load more.')).toEqual(new Error('We could not load more.'));
 	});
 });
 

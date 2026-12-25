@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from './formErrors.js';
 import { describe, expect, it, vi } from 'vitest';
 import { CARD_PAYMENTS_NOT_SET_UP, loadClientPayment } from './clientPayment.js';
 
@@ -30,6 +31,6 @@ describe('loadClientPayment', () => {
 	it('throws the raw body when the refusal is not the JSON shape', async () => {
 		const fetcher = vi.fn().mockResolvedValue(new Response('We could not start this payment. Try again.', { status: 502 }));
 
-		await expect(loadClientPayment(fetcher, 'e1', 'i1')).rejects.toThrow('We could not start this payment. Try again.');
+		await expect(loadClientPayment(fetcher, 'e1', 'i1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });

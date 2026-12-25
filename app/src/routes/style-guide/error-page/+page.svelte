@@ -51,6 +51,11 @@
 			wayOutLabel: 'Go to the Highland Midwifery Practice overview'
 		},
 		{
+			kind: 'unreachable',
+			heading: 'The service could not be reached (no response)',
+			wayOutLabel: 'Go to the Highland Midwifery Practice overview'
+		},
+		{
 			kind: 'problem',
 			heading: 'There is a problem (500)',
 			wayOutLabel: 'Go to the Highland Midwifery Practice overview'

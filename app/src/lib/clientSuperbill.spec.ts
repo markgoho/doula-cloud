@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from './formErrors.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	clientSuperbillFilename,
@@ -25,7 +26,7 @@ describe('the Client portal Receipts for insurance', () => {
 	it('throws the server words when the read fails', async () => {
 		const fetcher = vi.fn().mockResolvedValue(new Response('nope', { status: 500 }));
 
-		await expect(loadClientSuperbills(fetcher, 'e1')).rejects.toThrow('nope');
+		await expect(loadClientSuperbills(fetcher, 'e1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 
 	it('fetches one PDF and names the file for its reference', async () => {

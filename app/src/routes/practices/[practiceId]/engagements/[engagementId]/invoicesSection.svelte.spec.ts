@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import { invoicesScreen, openInvoice } from '#testing/invoicesSection.js';
@@ -115,7 +116,7 @@ describe('InvoicesSection reads', () => {
 
 		await section.load();
 
-		expect(section.error).toBe('down');
+		expect(section.error).toBe(SERVICE_PROBLEM);
 		expect(section.isReady).toBe(false);
 		expect(section.line).toMatchObject({ words: 'Could not be read' });
 	});
@@ -127,8 +128,8 @@ describe('InvoicesSection reads', () => {
 
 		await section.load();
 
-		expect(section.billingModeError).toBe('down');
-		expect(section.paymentTermsError).toBe('down');
+		expect(section.billingModeError).toBe(SERVICE_PROBLEM);
+		expect(section.paymentTermsError).toBe(SERVICE_PROBLEM);
 		expect(section.isReady).toBe(false);
 	});
 
@@ -207,7 +208,7 @@ describe('InvoicesSection reads', () => {
 
 		await section.load();
 
-		expect(section.error).toBe('down');
+		expect(section.error).toBe(SERVICE_PROBLEM);
 		expect(section.contractorStateLine).toBeUndefined();
 		expect(section.line).toMatchObject({ words: 'Could not be read' });
 	});
@@ -424,7 +425,7 @@ describe('InvoicesSection acts on an Invoice', () => {
 		await expect(act(section)).resolves.toBeUndefined();
 
 		expect(section.isOutOfDate).toBe(false);
-		expect(section.error).toBe('down');
+		expect(section.error).toBe(SERVICE_PROBLEM);
 		expect(apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
 	});
 

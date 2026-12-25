@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { connectionOr } from '#lib/formErrors.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import type { ClientDetail, EngagementRequestSummary } from '#lib/clientDetail.js';
@@ -58,8 +59,8 @@
 			await withdrawRequest(apiFetchWithSession, practiceId, request.requestId);
 			withdrawn = { ...withdrawn, [request.requestId]: { kind: kindLabel(request.kind), index: waiting.findIndex((candidate) => candidate.requestId === request.requestId) } };
 			onWithdrawn();
-		} catch {
-			failed = { ...failed, [request.requestId]: `We could not withdraw the ${kindLabel(request.kind).toLowerCase()} request. Try again.` };
+		} catch (error) {
+			failed = { ...failed, [request.requestId]: connectionOr(error, `We could not withdraw the ${kindLabel(request.kind).toLowerCase()} request. Try again.`) };
 		} finally {
 			busyId = '';
 		}

@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import { contractScreen, draftOf } from '#testing/contractSection.js';
@@ -175,7 +176,7 @@ describe('ContractSection reads', () => {
 		await section.load();
 
 		expect(section.isUnread).toBe(true);
-		expect(section.error).toBe('contract is down');
+		expect(section.error).toBe(SERVICE_PROBLEM);
 		expect(wordsOf(section.line)).toMatch(/could not be read/i);
 
 		isDown = false;

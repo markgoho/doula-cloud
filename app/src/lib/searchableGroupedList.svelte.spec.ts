@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from './formErrors.js';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CursorPage } from './paginatedList.svelte.js';
@@ -139,7 +140,7 @@ describe('SearchableGroupedList', () => {
 
 		readPage.mockRejectedValueOnce(new TypeError('offline'));
 		await list.lists.open.loadMore();
-		expect(list.lists.open.loadMoreError).toBe('More things did not load.');
+		expect(list.lists.open.loadMoreError).toBe(CONNECTION_PROBLEM);
 
 		await list.lists.open.loadMore();
 		expect(readPage).toHaveBeenLastCalledWith('open', 'anne', 'cursor-1');

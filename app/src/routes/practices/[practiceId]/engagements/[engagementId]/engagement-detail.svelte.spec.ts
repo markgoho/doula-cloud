@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -2519,7 +2520,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster(jsonResponse('the roster is unavailable', 500), ['owner']);
 
 		await expect.element(testPage.getByRole('alert').first()).toBeVisible();
-		await expect.element(testPage.getByText('the roster is unavailable')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 		expect(visitPicker().elements()).toHaveLength(0);
 	});
 

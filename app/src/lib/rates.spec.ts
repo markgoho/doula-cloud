@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from './formErrors.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	centsToDollars,
@@ -29,10 +30,10 @@ describe('loadRates', () => {
 		expect(result).toEqual(rates);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('internal error', 500));
 
-		await expect(loadRates(fetcher, 'practice-1')).rejects.toThrow('internal error');
+		await expect(loadRates(fetcher, 'practice-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 
@@ -51,7 +52,7 @@ describe('saveRate', () => {
 		expect(result).toEqual(saved);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('only a Practice Owner or Admin can do that', 403));
 
 		await expect(saveRate(fetcher, 'practice-1', 'birth', 15_000)).rejects.toThrow(
@@ -71,7 +72,7 @@ describe('removeRate', () => {
 		expect(result).toEqual(removed);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('only a Practice Owner or Admin can do that', 403));
 
 		await expect(removeRate(fetcher, 'practice-1', 'postpartum')).rejects.toThrow(

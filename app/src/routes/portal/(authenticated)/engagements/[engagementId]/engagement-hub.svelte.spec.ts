@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -716,7 +717,7 @@ describe('Pick your doula (#4289)', () => {
 
 	it.each([
 		['the refusal', 'This doula is not available.', 'This doula is not available.'],
-		["the read's own failure", undefined, 'The service is down']
+		["the read's own failure", undefined, SERVICE_PROBLEM]
 	])('says %s when the care cannot be read again', async (_name, refusal, words) => {
 		mockPick(Response.json({ message: 'The service is down' }, { status: 500 }), refusal);
 		await render(Hub);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { unreadWords } from '#lib/signalState.svelte.js';
 	import { untrack } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { coverGap, gapDoulas, holeTarget, loadAvailableDoulas, type AvailableDoula } from '#lib/availableDoulas.js';
@@ -106,7 +107,7 @@
 			<div class="flush"><Button label="More Doulas" variant="text" onClick={() => offer()} /></div>
 		{/if}
 	{:else if reading.state === 'failed'}
-		<Notice variant="error" message="Who is available did not load." />
+		<Notice variant="error" message={unreadWords('Who is available did not load.')} />
 		<div><Button label="Try again" variant="secondary" onClick={read} /></div>
 	{:else}
 		<Text text="No Doula is available for these days." tone="muted" />

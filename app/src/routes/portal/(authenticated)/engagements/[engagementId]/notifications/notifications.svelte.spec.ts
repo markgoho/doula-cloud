@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -267,7 +268,7 @@ describe('the Client portal Notifications settings screen', () => {
 
 		await expect
 			.element(page.getByRole('alert'))
-			.toHaveTextContent('There is a problem with the service. Try again in a few minutes.');
+			.toHaveTextContent(CONNECTION_PROBLEM);
 		expect(page.getByRole('status', { name: 'Loading your notification settings' }).query()).toBeNull();
 	});
 });

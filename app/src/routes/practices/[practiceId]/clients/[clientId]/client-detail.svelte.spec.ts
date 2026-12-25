@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
@@ -885,7 +886,7 @@ describe('Latest (#3624)', () => {
 		forgetHeldReads();
 		await setup({ moments: 'no', momentsStatus: 500 });
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Latest' })).toBeVisible();
-		await expect.element(testPage.getByText('no', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 });
 

@@ -1,10 +1,9 @@
 import { defined } from '#testing/defined.js';
 import { describe, expect, it } from 'vitest';
-import { RefusalError } from '#lib/formErrors.js';
+import { CONNECTION_PROBLEM, RefusalError } from '#lib/formErrors.js';
 import { refusedSave } from './refusedSave.js';
 
 const phoneFallback = 'We could not save the phone number. Try again.';
-const phoneOffline = 'We could not save the phone number. Check your connection, then press Save again.';
 
 describe('refusedSave', () => {
 	it('keeps a sentence the BFF wrote for a person, on the field', () => {
@@ -25,16 +24,16 @@ describe('refusedSave', () => {
 
 	it('talks about the connection only when the request never got a response', () => {
 		expect(refusedSave('phone', 'intake-phone')(new TypeError('Failed to fetch'))).toEqual([
-			{ message: phoneOffline, targetId: 'intake-phone' }
+			{ message: CONNECTION_PROBLEM }
 		]);
 	});
 
 	it('names the question it was saving', () => {
-		const entry = defined((refusedSave('date-of-birth')(new TypeError('Failed to fetch')) as { message: string; targetId?: string }[])[0]);
+		const entry = defined((refusedSave('date-of-birth')(new Error('x')) as { message: string; targetId?: string }[])[0]);
 
-		expect(entry.message).toBe('We could not save the date of birth. Check your connection, then press Save again.');
+		expect(entry.message).toBe('We could not save the date of birth. Try again.');
 		expect(entry.targetId).toBeUndefined();
-		expect((refusedSave('sections/2')(new TypeError('x')) as { message: string }[])[0]?.message).toContain('the answers');
+		expect((refusedSave('sections/2')(new Error('x')) as { message: string }[])[0]?.message).toContain('the answers');
 	});
 
 	it('passes an array of refusals through', () => {

@@ -5,6 +5,7 @@
  * Practice actually holds, say what changing it does to work already
  * recorded, and send the choice.
  */
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { defined } from '#testing/defined.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
@@ -148,7 +149,7 @@ describe('the Timezone screen', () => {
 	it('reports a read that failed rather than showing an empty control with no explanation', async () => {
 		await setup(jsonResponse('internal error', 500));
 
-		await expect.element(testPage.getByText('internal error')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 
 	// A failed read is not "no zone": the form, with its empty select and
@@ -156,7 +157,7 @@ describe('the Timezone screen', () => {
 	it('draws a failed read as the page failing, with no control and no Save', async () => {
 		await setup(jsonResponse('internal error', 500));
 
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('internal error');
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent(SERVICE_PROBLEM);
 		expect(control().query()).toBeNull();
 		expect(testPage.getByRole('button', { name: 'Save' }).query()).toBeNull();
 	});

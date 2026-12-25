@@ -14,6 +14,7 @@
  * address or password is not correct" drifting into four wordings is
  * the defect this pattern is for.
  */
+import type { ApierrCode } from './bff.generated.js';
 import type { NonEmpty } from './nonEmpty.js';
 import { PASSWORD_TOO_SHORT } from './passwordRule.js';
 
@@ -49,9 +50,9 @@ export function isFormErrors(value: unknown): value is FormError[] {
 
 /*
  * What the reader is told when the failure is ours and there is nothing
- * she can do about it -- a 5xx, a dropped connection, a response we
- * could not read. It names no field, so it carries no `targetId`: there
- * is no control on the page to send her to.
+ * she can do about it -- a 5xx, or a response we could not read. It names
+ * no field, so it carries no `targetId`: there is no control on the page
+ * to send her to.
  */
 export const SERVICE_PROBLEM = 'There is a problem with the service. Try again in a few minutes.';
 
@@ -62,6 +63,37 @@ export const SERVICE_PROBLEM = 'There is a problem with the service. Try again i
  * back, so it names the step that works.
  */
 export const CONNECTION_PROBLEM = 'We could not reach the service. Check your connection and try again.';
+
+/**
+Whether a request never reached the service: `fetch` fails with a `TypeError`,
+and Identity Platform's SDK with a code of its own.
+*/
+export function isLostConnection(cause: unknown): boolean {
+	return authErrorCode(cause) === LOST_CONNECTION_CODE;
+}
+
+/**
+What a screen says of a failure it words itself: `CONNECTION_PROBLEM` where
+the request never reached the service, `words` for every other.
+*/
+export function connectionOr(cause: unknown, words: string): string {
+	return isLostConnection(cause) ? CONNECTION_PROBLEM : words;
+}
+
+/**
+As `connectionOr`, as the error a list's loader throws.
+*/
+export function failedAs(cause: unknown, words: string): Error {
+	return isLostConnection(cause) ? new TypeError(CONNECTION_PROBLEM, { cause }) : new Error(words, { cause });
+}
+
+/**
+When to try again after a rate limit, from its `Retry-After` in seconds.
+*/
+export function tryAgainIn(retryAfter: string | null): string {
+	const minutes = Math.ceil(Number(retryAfter) / 60);
+	return minutes > 0 ? `Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.` : 'Try again later.';
+}
 
 /*
  * The two things worth reading out of a refused response: a message for
@@ -76,6 +108,12 @@ export const CONNECTION_PROBLEM = 'We could not reach the service. Check your co
  * projection rather than re-reading the body itself -- that file stays
  * `$app`-free either way, since this one is too (its only import is a
  * type from `ErrorSummary.svelte`).
+ *
+ * No reader gets the text of a 500, of a 5xx that is not the BFF's JSON, or
+ * of an empty one: nobody wrote those for a person ("internal error", a
+ * proxy's HTML), so they read as `SERVICE_PROBLEM` (#1935). A rate limit's
+ * own text counts seconds for a program, so it is said here in words, with
+ * how long to wait.
  *
  * `opaque5xx` (default true) is the "5xx split" the module comment
  * above promises: a 5xx or an empty body reads as `undefined` --
@@ -120,6 +158,19 @@ export async function parseRefusal(
 	const text = await response.text();
 	if (opaque5xx && text.trim() === '') return undefined;
 
+	const parsed = parseBody(text);
+	if (response.status === 429 && parsed.code === RATE_LIMITED) {
+		return { ...parsed, message: `Too many tries in a short time. ${tryAgainIn(response.headers.get('Retry-After'))}` };
+	}
+	if (response.status === 500 || (response.status > 500 && parsed.message === undefined)) {
+		return { ...parsed, message: SERVICE_PROBLEM };
+	}
+	return parsed;
+}
+
+const RATE_LIMITED: ApierrCode = 'RATE_LIMITED';
+
+function parseBody(text: string): ParsedRefusal {
 	try {
 		const parsed: unknown = JSON.parse(text);
 		if (parsed !== null && typeof parsed === 'object') {
@@ -287,8 +338,8 @@ export class RefusalError extends Error {
  * Reads a refused response into the `RefusalError` a lib module throws.
  *
  * `opaque5xx: false`, matching `apiErrorMessage` -- the function this
- * replaces at those call sites -- so a 5xx still reports its own sentence
- * where it has one rather than collapsing to `SERVICE_PROBLEM`. A 5xx
+ * replaces at those call sites -- so a 502 or a 503 still reports the
+ * sentence written for it rather than collapsing to `SERVICE_PROBLEM`. A 5xx
  * carries no `details`, so nothing is targeted off one either way.
  */
 export async function refusalError(response: Response): Promise<RefusalError> {
@@ -312,6 +363,7 @@ export function errorsFromCause(
 	if (cause instanceof RefusalError) {
 		return targetedErrors(cause.message, cause.details, fieldIds);
 	}
+	if (isLostConnection(cause)) return [{ message: CONNECTION_PROBLEM }];
 	// An `Error` with no message of its own says nothing a reader can
 	// act on, so it reads as ours -- the same guard `orThrownMessage`
 	// makes, kept identical so the two do not disagree.
@@ -326,7 +378,6 @@ export function errorsFromCause(
  */
 export function namedRefusals(cause: unknown, entryFor: (key: string, detail: string, message: string) => FormError): FormError[] {
 	if (isFormErrors(cause)) return cause;
-	if (cause instanceof TypeError) return [{ message: CONNECTION_PROBLEM }];
 	if (!(cause instanceof RefusalError) || !cause.details) return errorsFromCause(cause);
 	return Object.entries(cause.details).map(([key, detail]) => entryFor(key, detail, cause.message));
 }
@@ -446,7 +497,7 @@ export function authRefusal(
 		case 'auth/too-many-requests': {
 			return { message: 'Too many attempts from this device. Wait a few minutes and try again.' };
 		}
-		case 'auth/network-request-failed': {
+		case LOST_CONNECTION_CODE: {
 			return { message: CONNECTION_PROBLEM };
 		}
 		default: {
@@ -475,7 +526,7 @@ export function passwordReauthRefusal(cause: unknown, passwordId: string): FormE
 		case 'auth/too-many-requests': {
 			return { message: 'Too many attempts from this device. Wait a few minutes and try again.' };
 		}
-		case 'auth/network-request-failed': {
+		case LOST_CONNECTION_CODE: {
 			return { message: CONNECTION_PROBLEM };
 		}
 		case 'auth/unverified-email': {
@@ -522,7 +573,7 @@ export function totpCodeRefusal(cause: unknown, codeId: string): FormError {
 		case 'auth/too-many-requests': {
 			return { message: 'Too many attempts from this device. Wait a few minutes and try again.' };
 		}
-		case 'auth/network-request-failed': {
+		case LOST_CONNECTION_CODE: {
 			return { message: CONNECTION_PROBLEM };
 		}
 		default: {
@@ -564,7 +615,10 @@ export function isMultiFactorAuthRequired(cause: unknown): boolean {
 	return authErrorCode(cause) === 'auth/multi-factor-auth-required';
 }
 
+const LOST_CONNECTION_CODE = 'auth/network-request-failed';
+
 function authErrorCode(cause: unknown): string {
+	if (cause instanceof TypeError) return LOST_CONNECTION_CODE;
 	if (cause !== null && typeof cause === 'object' && 'code' in cause && typeof cause.code === 'string') {
 		return cause.code;
 	}

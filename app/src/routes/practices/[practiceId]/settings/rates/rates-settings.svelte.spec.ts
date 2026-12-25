@@ -4,6 +4,7 @@
  * from the server. #2080: an emptied box
  * over a stored rate removes it.
  */
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -145,8 +146,8 @@ describe('Rates settings screen (#2030)', () => {
 	it('says the rates could not be loaded, with no form to fill', async () => {
 		await setup({ isLoadRefused: true });
 
-		await expect.element(testPage.getByText('could not load rates')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
+		expect(testPage.getByRole('button', { name: 'Save' }).query()).toBeNull();
 	});
 });
 

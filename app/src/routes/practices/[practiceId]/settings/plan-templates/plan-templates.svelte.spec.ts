@@ -4,6 +4,7 @@
  * heading, and no Save of its own -- what a question's save did is said
  * here when it lands (#2194, #1710).
  */
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -103,7 +104,7 @@ describe('plan-templates settings screen: the list (#2193)', () => {
 		};
 		await setup({ subject: refusing });
 
-		await expect.element(testPage.getByText('The Plan Template could not be read.')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 		expect(changeLinks().query()).toBeNull();
 	});
 });

@@ -82,8 +82,6 @@
 
 	const submission = new FormSubmission();
 	let failure = $state('');
-	let isOnline = $state(navigator.onLine);
-	const shownFailure = $derived(!isOnline && failure === CONNECTION_PROBLEM ? '' : failure);
 
 	const dateOfBirthRefusal = $derived(dateGroupRefusal(submission.errors, dateOfBirthId));
 	let hasSearched = $state(false);
@@ -208,17 +206,11 @@
 	}
 </script>
 
-<svelte:window ononline={() => (isOnline = true)} onoffline={() => (isOnline = false)} />
-
 {#snippet errorSummary()}
 	<ErrorSummary errors={submission.errors} />
 {/snippet}
 
 {#snippet content()}
-	{#if !isOnline}
-		<Notice variant="error" message={CONNECTION_PROBLEM} />
-	{/if}
-
 	<StackedForm onSubmit={handleSearch}>
 		<LabeledField id={nameId} label="Name" error={submission.errorFor(nameId)}>
 			{#snippet children({ id, describedBy, invalid })}
@@ -276,8 +268,8 @@
 		</cluster-l>
 	</StackedForm>
 
-	{#if shownFailure}
-		<Notice variant="error" message={shownFailure} />
+	{#if failure}
+		<Notice variant="error" message={failure} />
 	{/if}
 
 	{#if hasSearched}

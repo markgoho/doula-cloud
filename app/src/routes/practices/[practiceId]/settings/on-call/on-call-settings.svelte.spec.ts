@@ -9,6 +9,7 @@
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import Page from './+page.svelte';
@@ -303,7 +304,7 @@ describe('the on-call rule screen', () => {
 		await setup(jsonResponse('internal error', 500));
 
 		await expect
-			.element(testPage.getByRole('alert').filter({ hasText: 'internal error' }))
+			.element(testPage.getByRole('alert').filter({ hasText: SERVICE_PROBLEM }))
 			.toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Save' }).query()).toBeNull();
 		expect(week().query()).toBeNull();

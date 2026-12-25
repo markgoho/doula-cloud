@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from './formErrors.js';
 import { describe, expect, it, vi } from 'vitest';
 import { loadPracticeTimezone, savePracticeTimezone } from './practiceTimezone.js';
 import { jsonResponse } from './testResponse.js';
@@ -17,7 +18,7 @@ describe('loadPracticeTimezone', () => {
 	it('throws with the response body message on a non-ok response', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('internal error', 500));
 
-		await expect(loadPracticeTimezone(fetcher, 'practice-1')).rejects.toThrow('internal error');
+		await expect(loadPracticeTimezone(fetcher, 'practice-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 

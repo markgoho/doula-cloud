@@ -8,6 +8,7 @@
  * and a screen that explains itself only to the person who may change it
  * leaves everyone else guessing.
  */
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -229,7 +230,7 @@ describe('contract-template settings screen: the terms as sections (#4591)', () 
 
 		await saveButton().click();
 
-		await expect.element(testPage.getByText('It broke')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 		expect(testPage.getByText(SAVED).query()).toBeNull();
 	});
 

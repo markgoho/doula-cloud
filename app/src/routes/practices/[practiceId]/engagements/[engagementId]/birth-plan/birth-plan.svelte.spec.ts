@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -78,7 +79,7 @@ describe('The Practice-side Birth Plan (#280)', () => {
 				}) as Response
 		);
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('plan read failed');
+		await expect.element(page.getByRole('alert')).toHaveTextContent(SERVICE_PROBLEM);
 	});
 });
 
@@ -116,7 +117,7 @@ describe('the page frame (#1576)', () => {
 	it('frames a failed load', async () => {
 		await setup(() => ({ status: 500, ok: false, text: () => Promise.resolve('plan read failed') }) as Response);
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('plan read failed');
+		await expect.element(page.getByRole('alert')).toHaveTextContent(SERVICE_PROBLEM);
 		await expectOneFramedHeading(clientBirthPlan);
 	});
 
@@ -177,6 +178,6 @@ describe('the Birth Plan PDF download (#306), on its own Practice-side page', ()
 
 		await expect
 			.element(page.getByRole('alert'))
-			.toHaveTextContent('no plan instance found for this engagement and plan type');
+			.toHaveTextContent(SERVICE_PROBLEM);
 	});
 });

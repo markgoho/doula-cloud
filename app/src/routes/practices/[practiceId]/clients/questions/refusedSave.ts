@@ -1,4 +1,4 @@
-import { isFormErrors, RefusalError } from '#lib/formErrors.js';
+import { CONNECTION_PROBLEM, isFormErrors, RefusalError } from '#lib/formErrors.js';
 import { isOffline } from '#lib/readWords.js';
 import type { RefusalMapper } from '#lib/formSubmission.svelte.js';
 
@@ -23,16 +23,14 @@ export function refusedSave(slug: string, fieldId?: string): RefusalMapper {
 	const noun = NOUNS[slug] ?? 'answers';
 	return (refusal) => {
 		if (isFormErrors(refusal)) return refusal;
-		const fallback = isOffline(refusal)
-			? `We could not save the ${noun}. Check your connection, then press Save again.`
-			: `We could not save the ${noun}. Try again.`;
+		if (isOffline(refusal)) return [{ message: CONNECTION_PROBLEM }];
 		const message =
 			refusal instanceof RefusalError &&
 			refusal.status !== undefined &&
 			refusal.status < 500 &&
 			!isRawBody(refusal.message)
 				? refusal.message
-				: fallback;
+				: `We could not save the ${noun}. Try again.`;
 		return [{ message, targetId: fieldId }];
 	};
 }

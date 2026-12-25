@@ -12,7 +12,7 @@
 		type HandoffNote
 	} from '#lib/handoffNotes.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
-	import { readAgainWithSignal } from '#lib/signalState.svelte.js';
+	import { unreadWords, readAgainWithSignal } from '#lib/signalState.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -146,7 +146,7 @@
 	{#if read === 'loading'}
 		<Skeleton label="Loading the handoff notes" />
 	{:else if read === 'failed'}
-		<Notice variant="error" message={UNREAD} />
+		<Notice variant="error" message={unreadWords(UNREAD)} />
 		<div><Button label="Try again" variant="secondary" onClick={load} /></div>
 	{:else if latest}
 		{@render written(latest)}

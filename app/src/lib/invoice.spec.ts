@@ -28,7 +28,7 @@ import {
 	voidInvoice,
 	writeOffInvoice
 } from './invoice.js';
-import { RefusalError } from './formErrors.js';
+import { SERVICE_PROBLEM, RefusalError } from './formErrors.js';
 import { jsonResponse } from './testResponse.js';
 import { defined } from '#testing/defined.js';
 import { sentRequests } from '#testing/sentRequests.js';
@@ -74,10 +74,10 @@ describe('loadInvoices', () => {
 		await expect(loadInvoices(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('engagement not found');
 	});
 
-	it('throws with the response body text on any other non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('server error', 500));
 
-		await expect(loadInvoices(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('server error');
+		await expect(loadInvoices(fetcher, 'practice-1', 'eng-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 
@@ -100,7 +100,7 @@ describe('loadContractorInvoices (#2094)', () => {
 		});
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('engagement not found', 404));
 
 		await expect(loadContractorInvoices(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('engagement not found');
@@ -228,7 +228,7 @@ describe('createInvoice', () => {
 		);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('engagement not found', 404));
 
 		await expect(createInvoice(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('engagement not found');
@@ -380,10 +380,10 @@ describe('loadBillingMode', () => {
 		expect(result).toBeUndefined();
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('internal error', 500));
 
-		await expect(loadBillingMode(fetcher, 'practice-1')).rejects.toThrow('internal error');
+		await expect(loadBillingMode(fetcher, 'practice-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 
@@ -398,10 +398,10 @@ describe('loadMedicaidBlock', () => {
 		expect(result).toEqual(block);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('internal error', 500));
 
-		await expect(loadMedicaidBlock(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('internal error');
+		await expect(loadMedicaidBlock(fetcher, 'practice-1', 'eng-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 
@@ -750,7 +750,7 @@ describe('loadPracticeInvoices', () => {
 		});
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('invalid cursor', 400));
 
 		await expect(loadPracticeInvoices(fetcher, 'practice-1', 'bad')).rejects.toThrow('invalid cursor');

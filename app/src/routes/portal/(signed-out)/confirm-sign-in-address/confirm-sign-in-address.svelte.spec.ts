@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { page } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -143,7 +144,7 @@ describe('the token the tab keeps for a reload (#4169)', () => {
 		// The BFF rolls the spend back here, so the link still works.
 		['kept when the address is taken', jsonResponse({ code: 'CONFLICT', message: 'taken' }, 409), 'taken', true],
 		['kept after a server failure', jsonResponse({ code: 'INTERNAL', message: 'boom' }, 500), /problem with the service/, true],
-		['kept after a lost connection', new TypeError('offline'), /problem with the service/, true]
+		['kept after a lost connection', new TypeError('offline'), CONNECTION_PROBLEM, true]
 	])('is %s', async (_, spend, text, isKept) => {
 		keepLink(fixture.url);
 		await setup({ spend });

@@ -25,6 +25,7 @@
  * cannot disagree.
  */
 
+import { connectionOr } from './formErrors.js';
 import {
 	canConnectStatusStillMove,
 	loadConnectStatus,
@@ -220,8 +221,8 @@ export class ConnectStatusCheck {
 		this.#manualTicket = ticket;
 		try {
 			this.#land(ticket, await this.#read());
-		} catch {
-			if (this.#isCurrent(ticket)) this.refreshError = CONNECT_STATUS_CHECK_FAILED_MESSAGE;
+		} catch (error) {
+			if (this.#isCurrent(ticket)) this.refreshError = connectionOr(error, CONNECT_STATUS_CHECK_FAILED_MESSAGE);
 		} finally {
 			if (ticket === this.#manualTicket) this.isRechecking = false;
 		}
