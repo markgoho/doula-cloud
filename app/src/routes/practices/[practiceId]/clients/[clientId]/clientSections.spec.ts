@@ -175,15 +175,15 @@ describe('a request card', () => {
 
 	it('keeps the Doula row on a refused request that named one', () => {
 		const refused = { ...named, state: 'refused', decidedByName: 'Anne-Marie Ochieng-Whitfield', reason: 'No one free' };
-		expect(labels(refused)).toEqual(['Due', 'Asked by', 'Doula asked for', 'Refused by', 'Reason']);
+		expect(labels(refused)).toEqual(['Due', 'Asked by', 'Doula asked for', 'Declined by', 'Reason']);
 	});
 
 	it('calls the reader "You" on a refusal she made, and names anyone else who made one', () => {
 		const refused = { ...named, state: 'refused', decidedBy: 'staff-7', decidedByName: 'Anne-Marie Ochieng-Whitfield' };
-		const refusedBy = (readerId: string) => requestRows(refused, zone, readerId).find((row) => row.label === 'Refused by')?.value;
+		const refusedBy = (readerId: string) => requestRows(refused, zone, readerId).find((row) => row.label === 'Declined by')?.value;
 		expect(refusedBy('staff-7')).toBe('You');
 		expect(refusedBy(otherReader)).toBe('Anne-Marie Ochieng-Whitfield');
-		expect(requestRows({ ...refused, decidedBy: undefined }, zone, otherReader).find((row) => row.label === 'Refused by')?.value).toBe(
+		expect(requestRows({ ...refused, decidedBy: undefined }, zone, otherReader).find((row) => row.label === 'Declined by')?.value).toBe(
 			'Anne-Marie Ochieng-Whitfield'
 		);
 	});
@@ -246,12 +246,12 @@ describe('activityWords', () => {
 	});
 
 	it.each([
-		['request_asked', undefined, 'Birth work asked for'],
-		['request_approved', undefined, 'Birth work approved'],
-		['request_refused', 'No room', 'Birth work refused: No room'],
-		['request_refused', undefined, 'Birth work refused'],
+		['request_asked', undefined, 'Birth care asked for'],
+		['request_approved', undefined, 'Birth care approved'],
+		['request_refused', 'No room', 'Birth care declined: No room'],
+		['request_refused', undefined, 'Birth care declined'],
 		['request_withdrawn', undefined, 'Birth request withdrawn'],
-		['work_started', undefined, 'Birth work started']
+		['work_started', undefined, 'Birth care added']
 	])('words %s', (event, reason, words) => {
 		const row = entry({ event, request: { requestId: 'r', kind: 'birth', state: 'x', reason } });
 		expect(activityWords(row)).toBe(words);
