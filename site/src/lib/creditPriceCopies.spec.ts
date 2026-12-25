@@ -49,24 +49,26 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 	{ path: 'docs/copy/doula-payment-schedule.md', sentences: [/A Credit is (\$[\d,.]+), and/g], whole: true },
 	{ path: 'docs/copy/doula-on-call-schedule.md', sentences: [/A Credit is (\$[\d,.]+), and/g], whole: true },
 	{ path: 'docs/copy/contractor-doulas-page.md', sentences: [/A Credit is (\$[\d,.]+), and/g], whole: true },
+	{ path: 'docs/copy/compare-spreadsheets.md', sentences: [/A Credit is (\$[\d,.]+), and/g], whole: true },
+	{ path: 'docs/copy/postpartum-doula-hours.md', sentences: [/on its own is (\$[\d,.]+), however/g], whole: true },
 	{
 		path: 'docs/copy/compare-honeybook.md',
-		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /arithmetic at (\$[\d,.]+) a Credit\./g],
+		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /At (\$[\d,.]+) each, six births/g],
 		whole: true
 	},
 	{
 		path: 'docs/copy/compare-dubsado.md',
-		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /arithmetic at (\$[\d,.]+) a Credit\./g],
+		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /At (\$[\d,.]+) each, six births/g],
 		whole: true
 	},
 	{
 		path: 'docs/copy/compare-doulado.md',
-		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /arithmetic at (\$[\d,.]+) a Credit\./g],
+		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /At (\$[\d,.]+) each, six births/g],
 		whole: true
 	},
 	{
 		path: 'docs/copy/pricing-page.md',
-		sentences: [/A Credit is (\$[\d,.]+)\./g, /A Credit is (\$[\d,.]+) whatever/g, /(\$[\d,.]+) for each birth you take on\./g, /another (\$[\d,]+)[,.]/g, /on its own is (\$[\d,]+) too/g],
+		sentences: [/# (\$[\d,.]+) a birth/g, /What (\$\d+) covers/g, /A Credit is (\$[\d,.]+)\./g, /(\$[\d,.]+) for each birth you take on\./g, /When it's another (\$\d+)/g],
 		whole: true
 	},
 	{

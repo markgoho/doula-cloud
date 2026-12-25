@@ -1,6 +1,6 @@
 import type { Comparison } from '../comparison.js';
 
-// What Dubsado's own public pages say, read on 2026-12-11 (#3085). Copy
+// What Dubsado's own public pages say, read on 2026-12-25 (#3085). Copy
 // and where each line came from: docs/copy/compare-dubsado.md.
 export const comparison: Comparison = {
 	tool: 'Dubsado',
@@ -45,11 +45,11 @@ export const comparison: Comparison = {
 		{ label: 'Dubsado Starter', yearly: 335, source: 'pricing' },
 		{ label: 'Dubsado Premier', yearly: 525, source: 'pricing' }
 	],
+	billing: 'Dubsado charges by the year, busy or not.',
 	better: [
-		"Dubsado has a scheduler on Premier and form templates. DoulaCloud has a request link for your website. A client can't pick a time or fill in an intake form.",
-		'Dubsado has a mobile app. DoulaCloud has no app in an app store and runs in the browser.'
+		'You want a client to book a time with you. Its scheduler is on the Premier plan.',
+		'You want forms a client fills in online. Starter has 1 active lead capture form, and Premier has no limit.',
+		'You want a mobile app. Both plans include one.'
 	],
-	fit: [
-		"Dubsado's pricing page says 3 additional users are free, then it is $25 a month for 4 to 10 users. In DoulaCloud, adding another doula to your practice doesn't change what you pay."
-	]
+	team: "Dubsado includes 3 additional users, then charges $25 a month for 4 to 10. On DoulaCloud, adding another doula to your practice doesn't change what you pay."
 };

@@ -16,31 +16,32 @@ async function setup() {
 describe('/pricing (#284)', () => {
 	it('puts the price first, under the heading, from the Terms in force', async () => {
 		await setup();
-		await expect.element(testPage.getByRole('heading', { level: 1, name: 'What DoulaCloud costs' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: `${price} a birth, and your first three are free` })).toBeVisible();
 		await expect
-			.element(testPage.getByText(`A Credit is ${price}. One Credit covers one birth, with the visits before and after it.`))
+			.element(testPage.getByText(`A Credit is ${price}. One Credit covers one birth, with the visits before and after it.`, { exact: false }))
 			.toBeVisible();
-		await expect.element(testPage.getByText('Sales tax is added where it applies.').first()).toBeVisible();
+		await expect.element(testPage.getByText('Sales tax is added where it applies.', { exact: false }).first()).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'What it does' })).toHaveAttribute('href', '/');
 	});
 
-	it('prints the cost of two clients as twice the price', async () => {
+	it('works out a year from the price', async () => {
 		await setup();
 		await expect
 			.element(
 				testPage.getByText(
-					`Say you take on two births in a month once your first three are used. That's two Credits, ${creditPriceForCopy(terms, 2)}.`
+					`Six births is ${creditPriceForCopy(terms, 6)}. Twelve is ${creditPriceForCopy(terms, 12)}. In your first year, take ${creditPriceForCopy(terms, 3)} off, because three are free.`
 				)
 			)
 			.toBeVisible();
 	});
 
-	it('says the price is the same whatever the doula charges, and what a card payment costs (#3945)', async () => {
+	it('says another doula and the fee do not change the price (#3766, #3945), and what a card payment costs', async () => {
 		await setup();
 		await expect
 			.element(
 				testPage.getByText(
-					`A Credit is ${price} whatever you charge your client. The price isn't a percentage of your fee.`
+					"Adding another doula to your practice doesn't change what you pay, and neither does what you charge.",
+					{ exact: false }
 				)
 			)
 			.toBeVisible();
@@ -49,31 +50,17 @@ describe('/pricing (#284)', () => {
 			.toBeVisible();
 	});
 
-	it('says another doula in the practice does not change the price (#3766)', async () => {
-		await setup();
-		await expect
-			.element(
-				testPage.getByText(
-					"The price is for each birth, so adding another doula to your practice doesn't change what you pay."
-				)
-			)
-			.toBeVisible();
-	});
-
 	it('has each section the copy document names, in order', async () => {
 		await setup();
 		const headings = testPage.getByRole('heading', { level: 2 }).elements().map((heading) => heading.textContent);
 		expect(headings).toEqual([
-			'When you use a Credit',
-			'A new practice gets three free Credits',
-			'Buying Credits',
-			'Adding doulas to your practice',
-			'Every feature is included',
-			'The price is flat',
+			`What ${price} covers`,
+			`When it's another ${price}`,
+			'Your first three births are free',
+			'What a year costs',
 			'What your clients pay goes to you',
 			'If the price goes up',
-			'Refunds',
-			'Where DoulaCloud is offered',
+			'If you change your mind',
 			'Join the waitlist'
 		]);
 	});
@@ -87,7 +74,7 @@ describe('/pricing (#284)', () => {
 		await expect.element(testPage.getByRole('link', { name: 'the support page' })).toHaveAttribute('href', '/support');
 		await expect
 			.element(testPage.getByRole('link', { name: 'Join the waitlist', exact: true }))
-			.toHaveAttribute('href', '/#waitlist');
+			.toHaveAttribute('href', '#waitlist');
 		await expect.element(testPage.getByRole('link', { name: 'hello@doula.cloud' })).toHaveAttribute(
 			'href',
 			'mailto:hello@doula.cloud'

@@ -111,6 +111,8 @@ In DoulaCloud, you open the birth on your phone and it's all there. If your back
 - [I need to know who covers me](doula-on-call-schedule.md)
 - [I'm tired of monthly fees](pay-per-birth-page.md)
 - [I send births to contractors](contractor-doulas-page.md)
+- [I sell postpartum care by the hour](postpartum-doula-hours.md)
+- [I run everything on a spreadsheet](compare-spreadsheets.md)
 
 ## What DoulaCloud does
 
