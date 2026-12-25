@@ -215,7 +215,10 @@ describe('New Invoice (#4728)', () => {
 		await expect.element(drawer.getByRole('link', { name: /Client Number0/ })).toBeVisible();
 	});
 
-	it('keeps the answer to the last thing typed', async () => {
+	it.each([
+		['answers', (slow: PromiseWithResolvers<Response>) => slow.resolve(jsonResponse(signed(4)))],
+		['fails', (slow: PromiseWithResolvers<Response>) => slow.reject(new TypeError('offline'))]
+	])('keeps the answer to the last thing typed when an earlier read %s late', async (_, settle) => {
 		apiFetchWithSession.mockImplementation(async () => jsonResponse(signed(8)));
 		await setup();
 		await press();
@@ -227,7 +230,8 @@ describe('New Invoice (#4728)', () => {
 		await search.fill('Number1');
 		await expect.element(drawer.getByText('2 results')).toBeInTheDocument();
 
-		slow.resolve(jsonResponse(signed(4)));
+		settle(slow);
+		await Promise.allSettled([slow.promise]);
 
 		await expect.element(drawer.getByText('2 results')).toBeInTheDocument();
 	});

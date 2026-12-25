@@ -45,10 +45,13 @@
 	async function read(name: string) {
 		const mine = ++readCount;
 		hasFailed = false;
-		const landed = await loadBillableContracts(apiFetchWithSession, practiceId, name).catch(() => undefined);
-		if (mine !== readCount) return;
-		if (landed) page = landed;
-		else hasFailed = true;
+		try {
+			const landed = await loadBillableContracts(apiFetchWithSession, practiceId, name);
+			if (mine !== readCount) return;
+			page = landed;
+		} catch {
+			if (mine === readCount) hasFailed = true;
+		}
 	}
 
 	function clear() {
