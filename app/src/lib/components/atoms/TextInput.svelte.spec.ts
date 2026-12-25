@@ -371,7 +371,7 @@ describe('TextInput.svelte', () => {
 			const form = document.createElement('form');
 			form.addEventListener('submit', (event) => event.preventDefault());
 			document.body.append(form);
-			render(TextInput, { target: form, props: { type: 'password', value: 'hunter2', onInput: vi.fn() } });
+			await render(TextInput, { target: form, props: { type: 'password', value: 'hunter2', onInput: vi.fn() } });
 
 			await page.getByRole('button', { name: 'Show password' }).click();
 			form.requestSubmit();
@@ -384,7 +384,7 @@ describe('TextInput.svelte', () => {
 			await setup({ type: 'password', value: 'hunter2' });
 
 			await page.getByRole('button', { name: 'Show password' }).click();
-			globalThis.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+			dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
 
 			await expect.element(page.getByRole('textbox')).toHaveAttribute('type', 'password');
 		});
