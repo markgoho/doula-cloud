@@ -9,6 +9,7 @@ import Page from './TestContractSetting.svelte';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
+// jscpd:ignore-start -- the module mocks every route spec installs, which vi.mock hoists only from the spec itself
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
@@ -22,6 +23,7 @@ vi.mock('$app/navigation', () => ({
 	invalidateAll: vi.fn(),
 	replaceState: vi.fn()
 }));
+// jscpd:ignore-end
 
 const template = {
 	prose: ['The opening.', '## Dates of care', 'The dates.', '## Your fee', 'The fee.'].join('\n\n'),
