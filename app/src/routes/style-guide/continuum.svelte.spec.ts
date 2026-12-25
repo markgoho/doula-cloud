@@ -33,6 +33,7 @@ import { atomPages, moleculePages, organismPages, templatePages } from './compon
 import {
 	afterQueuedToggles,
 	barMarkup,
+	findWrappedButtons,
 	frameHolding,
 	frameHoldingLoadingLedger,
 	ledgerMarkup,
@@ -441,6 +442,29 @@ describe('the sweep, over a row whose items shrink below their words (#1851)', (
 		const { run, frame, remove } = frameHolding(rowMarkup('auto'));
 		try {
 			expect(sweep(frame, run.clientWidth)).toMatchObject({ axis: 'inline', width: 320 });
+		} finally {
+			remove();
+		}
+	});
+});
+
+describe('the report of a subject wider than its frame', () => {
+	it('names the subject, the room it needed and the room it was given', () => {
+		expect(overflowReport('The table', { axis: 'inline', width: 320, needed: 412 })).toContain(
+			'The table needed 412px inside the 320px it was given.'
+		);
+	});
+});
+
+describe('the buttons whose words take a second line (#4362)', () => {
+	it('names a boxed button that wraps at 320px, and leaves one that fits', () => {
+		const words = 'Send this Contract to the Client and to everyone else who has to sign it';
+		const { frame, remove } = frameHolding(
+			`<button class="button primary"><span class="label">${words}</span></button>` +
+				'<button class="button primary"><span class="label">Send</span></button>'
+		);
+		try {
+			expect(findWrappedButtons(frame)).toEqual([words]);
 		} finally {
 			remove();
 		}

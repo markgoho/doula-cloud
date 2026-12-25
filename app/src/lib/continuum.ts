@@ -643,6 +643,7 @@ export async function ensureFontLoaded(): Promise<void> {
 	const isLoaded = [...document.fonts].some(
 		(face) => face.family === FONT_FAMILY && face.status === 'loaded'
 	);
+	/* istanbul ignore next -- the face is bundled with every spec, so only a broken build leaves it unloaded */
 	if (!isLoaded) {
 		throw new Error(
 			`"${FONT_FAMILY}" did not report a loaded face before a measurement. Measuring against the fallback face produces a confidently wrong number rather than an honest failure, so this stops instead.`
