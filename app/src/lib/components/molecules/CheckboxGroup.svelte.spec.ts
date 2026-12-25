@@ -158,14 +158,15 @@ describe('CheckboxGroup.svelte', () => {
 });
 
 describe('CheckboxGroup.svelte, separate boxes (#3670)', () => {
-	it('draws every answer as its own outlined box, with the chosen one tinted and ringed', async () => {
+	it('draws every answer as its own filled pill, with the chosen one on the page surface and ringed', async () => {
 		await page.viewport(1280, 800);
 		await setup({ value: ['admin'] });
 
 		const boxOf = (name: string) => getComputedStyle(page.getByRole('checkbox', { name }).element().closest('.box')!);
 		expect(boxOf('Admin').boxShadow).not.toBe('none');
 		expect(boxOf('Admin').backgroundColor).not.toBe(boxOf('Doula').backgroundColor);
-		expect(boxOf('Doula').boxShadow).not.toBe('none');
+		expect(boxOf('Doula').boxShadow).toBe('none');
+		expect(boxOf('Doula').backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
 	});
 
 	it('names a box by its words and not by its description, which describes it', async () => {

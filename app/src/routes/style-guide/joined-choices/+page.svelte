@@ -21,7 +21,7 @@
 	<p>
 		The one track a pick-one question is drawn in (#3670). Four kinds of control, told apart
 		with nothing chosen: does something is round and filled; pick one is one gray track divided into parts;
-		pick any is separate boxes, each with a check square; on or off at once is the switch.
+		pick any is separate gray pills, each with a check square; on or off at once is the switch.
 	</p>
 
 	<section>

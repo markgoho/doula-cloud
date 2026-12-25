@@ -119,16 +119,17 @@
 		}
 
 		/*
-		 * Each answer is its own outlined box with its check square always
-		 * drawn, so nothing moves when one is pressed: the chosen box takes
-		 * the tint and a 2px ring inside its edge, and the square is ticked.
+		 * Each answer is its own gray pill with its check square always
+		 * drawn, so nothing moves when one is pressed: the chosen one takes
+		 * the page's surface and a 2px ring inside its edge, as the chosen
+		 * part of a `JoinedChoices` track does, and the square is ticked.
 		 * The label fills the whole box, so the whole box is the target.
 		 */
 		.box {
 			display: flex;
-			border-radius: var(--radius-field);
-			background-color: var(--color-surface-bright);
-			box-shadow: inset 0 0 0 var(--border-thin) var(--color-outline);
+			border-radius: calc(var(--hit-target-min) / 2);
+			background-color: var(--color-surface-container-high);
+			color: var(--color-on-surface-variant);
 			font-weight: var(--font-weight-medium);
 		}
 
@@ -158,12 +159,13 @@
 		}
 
 		.box:hover {
-			background-color: var(--color-surface-container);
+			background-color: var(--color-surface-container-highest);
+			color: var(--color-on-surface);
 		}
 
 		.box:has(:global(:checked)) {
-			background-color: var(--color-primary-container);
-			color: var(--color-on-primary-container);
+			background-color: var(--color-surface-bright);
+			color: var(--color-on-surface);
 			box-shadow: inset 0 0 0 var(--border-active) var(--color-primary);
 		}
 
@@ -211,13 +213,8 @@
 
 		.description {
 			margin: 0;
-			color: var(--color-on-surface-muted);
 			font-size: var(--text-body-sm-size);
 			font-weight: var(--font-weight-normal);
-		}
-
-		.box:has(:global(:checked)) .description {
-			color: inherit;
 		}
 
 		@media (forced-colors: active) {

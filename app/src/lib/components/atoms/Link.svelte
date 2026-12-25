@@ -439,9 +439,10 @@
 		}
 
 		/*
-		 * One answer of a pick-any question: its own outlined box with a check
+		 * One answer of a pick-any question: its own gray pill with a check
 		 * square that is always drawn, so pressing it moves nothing. Chosen
-		 * takes the tint, a 2px ring inside the edge and a ticked square.
+		 * takes the page's surface and a 2px ring inside the edge, as the
+		 * chosen part of a `JoinedChoices` track does, and a ticked square.
 		 */
 		a.box {
 			gap: var(--space-3);
@@ -449,22 +450,22 @@
 			--link-inset-end: var(--space-3);
 			padding-block: var(--space-2);
 			padding-inline: var(--link-inset-start) var(--link-inset-end);
-			border-radius: var(--radius-field);
-			background-color: var(--color-surface-bright);
-			box-shadow: inset 0 0 0 var(--border-thin) var(--color-outline);
-			color: var(--color-on-surface);
+			border-radius: calc(var(--hit-target-min) / 2);
+			background-color: var(--color-surface-container-high);
+			color: var(--color-on-surface-variant);
 			font-size: var(--text-label-size);
 			font-weight: var(--font-weight-medium);
 			text-decoration: none;
 		}
 
 		a.box:hover {
-			background-color: var(--color-surface-container);
+			background-color: var(--color-surface-container-highest);
+			color: var(--color-on-surface);
 		}
 
 		a.box[aria-checked='true'] {
-			background-color: var(--color-primary-container);
-			color: var(--color-on-primary-container);
+			background-color: var(--color-surface-bright);
+			color: var(--color-on-surface);
 			box-shadow: inset 0 0 0 var(--border-active) var(--color-primary);
 		}
 
