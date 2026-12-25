@@ -35,8 +35,8 @@ func TestPracticeInvoices_TheClientsContactIsForAnOwnerOrAdmin(t *testing.T) {
 			e.Exec(`UPDATE clients SET phone = $2, email = $3 WHERE id = (SELECT client_id FROM engagements WHERE id = $1)`, engagementID, owingPhone, owingEmail)
 
 			for what, raw := range map[string][]byte{
-				"by address": reqtest.ReadBody(t, reqtest.Do(t, http.MethodGet, e.PracticeURL("/invoices"), e.SignedIn)),
-				"by body":    reqtest.ReadBody(t, reqtest.Do(t, http.MethodPost, e.PracticeURL("/invoices/list"), e.SignedIn, reqtest.JSON(payments.PracticeInvoicesListRequest{}))),
+				"by address": reqtest.ExpectBody(t, http.MethodGet, e.PracticeURL("/invoices"), http.StatusOK, e.SignedIn),
+				"by body":    reqtest.ExpectBody(t, http.MethodPost, e.PracticeURL("/invoices/list"), http.StatusOK, e.SignedIn, reqtest.JSON(payments.PracticeInvoicesListRequest{})),
 			} {
 				body := string(raw)
 				if hasPhone, hasEmail := strings.Contains(body, owingPhone), strings.Contains(body, owingEmail); hasPhone != c.sent || hasEmail != c.sent {
