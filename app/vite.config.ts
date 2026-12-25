@@ -135,15 +135,11 @@ export default defineConfig({
 						// arrived and still reported success. Motion is opt-in under
 						// `no-preference`, so every panel opens at rest.
 						//
-						// Shared memory in /dev/shm, not files in /tmp (#4118): on a
-						// busy disk those files stopped every page's frames for up to
-						// 20s. A container needs more than its default 64MB of it.
-						// Not on CI: the runner caps /dev/shm for each user, and this
-						// suite needs more than the cap (#2190). It uses TMPDIR there.
-						provider: playwright({
-							contextOptions: { reducedMotion: 'reduce' },
-							launchOptions: { ignoreDefaultArgs: process.env.CI ? [] : ['--disable-dev-shm-usage'] }
-						}),
+						// Playwright 1.63 or later (#4118): Chromium gives every
+						// module it loads 2 MB of shared memory, and until 153 it
+						// reserved all of it in files, 14 GB for this suite, which
+						// stopped every page's frames for up to 20s on a busy disk.
+						provider: playwright({ contextOptions: { reducedMotion: 'reduce' } }),
 						instances: [{ browser: 'chromium', headless: true }]
 					},
 					include: [
