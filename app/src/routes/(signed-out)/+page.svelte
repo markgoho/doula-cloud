@@ -56,7 +56,7 @@
 	import { PORTAL_DOOR_LINE } from '#lib/portalDoor.js';
 	import { resolve } from '$app/paths';
 	import { signOutTo } from '#lib/signOutTo.js';
-	import DoorLink from '#lib/components/atoms/DoorLink.svelte';
+	import BlockLink from '#lib/components/atoms/BlockLink.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import AvatarMenu from '#lib/components/molecules/AvatarMenu.svelte';
 	import PracticeChooser from '#lib/components/molecules/PracticeChooser.svelte';
@@ -131,7 +131,7 @@
 	<stack-l space="var(--space-6)">
 		<grid-l min="var(--door-min)" space="var(--space-4)">
 			{#each lastDoor === 'client' ? [clientDoor, staffDoor] : [staffDoor, clientDoor] as door (door.name)}
-				<DoorLink
+				<BlockLink
 					href={door.href}
 					label={door.label}
 					description={door.description}
@@ -196,7 +196,7 @@
 
 			A door each (#2027), as the Staff chooser above is: the
 			Engagement's label is the door's name and its status the line
-			under it, which `DoorLink` joins as the link's description, so
+			under it, which `BlockLink` joins as the link's description, so
 			the status is heard after the name and never as part of it.
 			Telling two Engagements at one Practice apart is the line's job
 			(#310, #3586): `engagementWhen` gives the due date she knows, or
@@ -205,7 +205,7 @@
 		<ul class="doors">
 			{#each data.engagements as engagement (engagement.engagementId)}
 				<li>
-					<DoorLink
+					<BlockLink
 						href={resolve('/portal/(authenticated)/engagements/[engagementId]', {
 							engagementId: engagement.engagementId
 						})}

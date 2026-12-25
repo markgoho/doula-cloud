@@ -2,7 +2,7 @@ import '#lib/styles/app.css';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import DoorLink from './DoorLink.svelte';
+import BlockLink from './BlockLink.svelte';
 
 interface SetupOptions {
 	variant?: 'primary' | 'secondary';
@@ -10,7 +10,7 @@ interface SetupOptions {
 
 async function setup({ variant }: SetupOptions = {}) {
 	const onClick = vi.fn((event: MouseEvent) => event.preventDefault());
-	await render(DoorLink, {
+	await render(BlockLink, {
 		href: '/login',
 		label: 'Staff sign in',
 		description: 'For doulas and practice owners.',
@@ -20,7 +20,7 @@ async function setup({ variant }: SetupOptions = {}) {
 	return { link: page.getByRole('link'), onClick };
 }
 
-describe('DoorLink', () => {
+describe('BlockLink', () => {
 	it.each(['primary', 'secondary'] as const)(
 		'is one %s link named for the door alone, with its line as the description',
 		async (variant) => {
