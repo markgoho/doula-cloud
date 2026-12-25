@@ -32,7 +32,7 @@
 	}
 
 	const read = new CheckRead<LegalVersionCheck>(signedOut);
-	const act = new CheckAct<LegalPublication>({ onsignedout: signedOut, stepUp: { email: () => operator.email, freshIdToken } });
+	const act = new CheckAct<LegalPublication>({ onsignedout: signedOut, stepUp: { operator: () => operator, freshIdToken } });
 	const errors = $derived(read.state.status === 'failed' ? read.errors : act.errors);
 
 	onMount(() => read.load(() => readLegalVersionCheck(document_, version)));
@@ -95,7 +95,7 @@
 						A publication cannot be undone.
 					{/if}
 				</p>
-				<StepUpFields email={operator.email} {errors} bind:password={act.password} bind:code={act.code} />
+				<StepUpFields {act} />
 				<Button label="Publish" type="submit" loading={act.isSending} />
 			</stack-l>
 		</form>

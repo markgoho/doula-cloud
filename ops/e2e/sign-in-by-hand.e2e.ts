@@ -12,7 +12,7 @@ test('The seeded operator signs in by hand with the code the emulator lists', as
 	await page.goto('/sign-in');
 	await page.getByLabel('Email address').fill(SEEDED_OPERATOR.email);
 	await page.getByLabel('Password').fill(SEEDED_OPERATOR.password);
-	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
 	await expect(page.getByRole('heading', { name: 'Enter the code from the Auth emulator' })).toBeVisible();
 	const list = page.getByRole('link', { name: 'Open its list of codes' });

@@ -44,6 +44,8 @@ const (
 	ActQuestionUnmarked        LogAction = "question_unmarked"
 	ActQuestionDeleted         LogAction = "question_deleted"
 	ActOutboxRowRequeued       LogAction = "outbox_row_requeued"
+	ActPasskeyAdded            LogAction = "passkey_added"
+	ActPasskeyRemoved          LogAction = "passkey_removed"
 )
 
 // SubjectKind is what an operator act's subject is.
@@ -56,7 +58,7 @@ const (
 	SubjectQuestion SubjectKind = "question"
 )
 
-// StepUpRefusalReason is why a step-up code was refused.
+// StepUpRefusalReason is why a step-up, by a code or a passkey, was refused.
 type StepUpRefusalReason string
 
 const (
@@ -65,6 +67,7 @@ const (
 	RefusedOtherOperator StepUpRefusalReason = "other_operator"
 	RefusedNoCode        StepUpRefusalReason = "no_authenticator_code"
 	RefusedStaleSignIn   StepUpRefusalReason = "stale_sign_in"
+	RefusedPasskey       StepUpRefusalReason = "passkey_not_verified"
 )
 
 // ContactList is the list whose Owners' contacts an operator read.
@@ -81,7 +84,11 @@ type ActDetails interface {
 	Action() LogAction
 }
 
-type SignInDetails struct{}
+// SignInDetails names the passkey signed in with, and is empty for a sign-in
+// with the password and an authenticator code.
+type SignInDetails struct {
+	Passkey string `json:"passkey,omitzero"`
+}
 
 type SignOutDetails struct{}
 
@@ -200,6 +207,7 @@ func ActVariants() []ActDetails {
 		ConnectorKeyMadeDetails{}, ConnectorKeyTurnedOffDetails{},
 		QuestionMarkedDetails{}, QuestionUnmarkedDetails{}, QuestionDeletedDetails{},
 		OutboxRowRequeuedDetails{},
+		PasskeyAddedDetails{}, PasskeyRemovedDetails{},
 	}
 }
 

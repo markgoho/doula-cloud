@@ -360,7 +360,7 @@ func TestSession_NamesTheSignedInOperator(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body)
 	}
-	if got := strings.TrimSpace(w.Body.String()); got != `{"name":"Mark Goho","email":"mark@doula.cloud"}` {
+	if got := strings.TrimSpace(w.Body.String()); got != `{"name":"Mark Goho","email":"mark@doula.cloud","hasPasskey":false}` {
 		t.Errorf("body = %s", got)
 	}
 }

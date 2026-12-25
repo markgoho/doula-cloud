@@ -9,6 +9,7 @@
 	import Link from '$ui/atoms/Link.svelte';
 	import { resolve } from '$app/paths';
 	import { CheckAct } from '../checkAct.svelte.ts';
+	import type { Operator } from '../session.ts';
 	import type { StepUpDependencies } from '../stepUp.ts';
 	import { monthName } from '../monthlyCredits.ts';
 	import { money } from '../money.ts';
@@ -28,13 +29,13 @@
 
 	let {
 		month,
-		email,
+		operator,
 		stepUp,
 		onsignedout,
 		fetcher = fetch
 	}: {
 		month: string | undefined;
-		email: string;
+		operator: Operator;
 		stepUp: StepUpDependencies;
 		onsignedout: () => void | Promise<void>;
 		fetcher?: typeof fetch;
@@ -51,7 +52,7 @@
 	const act = new CheckAct<EnteredCostLine>({
 		onsignedout: () => onsignedout(),
 		stepUp: {
-			email: () => email,
+			operator: () => operator,
 			freshIdToken: (...answers) => stepUp.freshIdToken(...answers),
 			get fetcher() {
 				return fetcher;
@@ -146,7 +147,7 @@
 					<Textarea {id} {describedBy} {invalid} value={note} onInput={(next) => (note = next)} />
 				{/snippet}
 			</LabeledField>
-			<StepUpFields {email} errors={act.errors} bind:password={act.password} bind:code={act.code} />
+			<StepUpFields {act} />
 			<Button label="Enter the line" type="submit" loading={act.isSending} />
 		</stack-l>
 	</form>

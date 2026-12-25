@@ -61,7 +61,7 @@
 	const refundAct = new CheckAct<RefundResult>({
 		onsignedout: signedOut,
 		locate: located,
-		stepUp: { email: () => operator.email, freshIdToken }
+		stepUp: { operator: () => operator, freshIdToken }
 	});
 	const errors = $derived(read.state.status === 'failed' ? read.errors : [...quoteAct.errors, ...refundAct.errors]);
 	const errorFor = (field: string) => errors.find((error) => error.targetId === field)?.message;
@@ -146,7 +146,7 @@
 		</SummaryList>
 		<form novalidate onsubmit={refund}>
 			<stack-l>
-				<StepUpFields email={operator.email} {errors} bind:password={refundAct.password} bind:code={refundAct.code} />
+				<StepUpFields act={refundAct} />
 				<p>Stripe moves the money at once. A refund cannot be undone.</p>
 				<Button label="Refund {money(quote.amountCents)}" type="submit" loading={refundAct.isSending} />
 			</stack-l>

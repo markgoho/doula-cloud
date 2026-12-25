@@ -21,32 +21,47 @@ const stepUpLimit = 5 * time.Minute
 
 const (
 	msgStepUpRefused  = "Enter your password and the code your authenticator app shows now."
-	msgStepUpRequired = "Enter the code your authenticator app shows now to do this."
+	msgStepUpRequired = "Confirm it is you to do this."
 )
 
 // A code Identity Platform refused leaves the browser with no token, so it arrives as none and is recorded as a refusal.
 func stepUp(d Deps) apierr.Endpoint[apierr.NoBody] {
 	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
 		op := signedIn(r)
-		now := clock.Now(r.Context())
 		if reason := stepUpRefusalReason(r, d, op); reason != "" {
-			if _, err := recordAct(r.Context(), d.DB, op, nil, opsapi.StepUpRefusedDetails{Reason: reason}, nil, now); err != nil {
-				// coverage:ignore reason: DB failure, not exercised by unit tests
-				writeInternal(w)
-				return
-			}
-			apierr.Write(w, http.StatusUnauthorized, apierr.CodeUnauthorized, msgStepUpRefused, nil)
+			refuseStepUp(w, r, d.DB, op, reason, msgStepUpRefused)
 			return
 		}
-		if _, err := d.DB.ExecContext(r.Context(),
-			`UPDATE operator_sessions SET step_up_at = $2 WHERE token_hash = $1`,
-			tokenHash(op.token), now); err != nil {
+		if err := stampStepUp(r.Context(), d.DB, op, clock.Now(r.Context())); err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+}
+
+// A refusal is recorded before it is answered: it is the one sign of a try by someone else.
+func refuseStepUp(w http.ResponseWriter, r *http.Request, db *sql.DB, op operator, reason opsapi.StepUpRefusalReason, message string) {
+	if _, err := recordAct(r.Context(), db, op, nil, opsapi.StepUpRefusedDetails{Reason: reason}, nil, clock.Now(r.Context())); err != nil {
+		// coverage:ignore reason: DB failure, not exercised by unit tests
+		writeInternal(w)
+		return
+	}
+	apierr.Write(w, http.StatusUnauthorized, apierr.CodeUnauthorized, message, nil)
+}
+
+type execer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+func stampStepUp(ctx context.Context, q execer, op operator, now time.Time) error {
+	if _, err := q.ExecContext(ctx,
+		`UPDATE operator_sessions SET step_up_at = $2 WHERE token_hash = $1`, tokenHash(op.token), now); err != nil {
+		// coverage:ignore reason: DB failure, not exercised by unit tests
+		return fmt.Errorf("stamp step-up: %w", err)
+	}
+	return nil
 }
 
 func stepUpRefusalReason(r *http.Request, d Deps, op operator) opsapi.StepUpRefusalReason {

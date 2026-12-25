@@ -16,4 +16,4 @@
 
 <svelte:head><title>Enter a cost line – DoulaCloud operations</title></svelte:head>
 
-<CostLineForm {month} email={operator.email} stepUp={{ freshIdToken }} onsignedout={signedOut} />
+<CostLineForm {month} {operator} stepUp={{ freshIdToken }} onsignedout={signedOut} />
