@@ -62,7 +62,8 @@
 # variable the live service declares (cloud_run.tf) — that count, not the
 # number of secrets in the project, is what decides this list. Eleven until
 # #1183 took `NOTIFICATION_WORKER_SECRET` off the service, nine after that
-# until #1524 added `GITHUB_FEEDBACK_TOKEN`.
+# until #1524 added `GITHUB_FEEDBACK_TOKEN`. The Q&A's key (#4572) is the one
+# exception: its grant is here before any `secret_key_ref` names it.
 
 resource "google_secret_manager_secret" "github_dispatch_token" {
   annotations         = {}
@@ -189,6 +190,40 @@ resource "google_secret_manager_secret_iam_member" "openrouter_api_key_deploy_ac
   project   = "doula-cloud"
   role      = "roles/secretmanager.secretAccessor"
   secret_id = google_secret_manager_secret.openrouter_api_key.id
+}
+
+# The Q&A's own OpenRouter key, for `QA_OPENROUTER_API_KEY` on `doula-api`
+# (ADR-0085, #4572). A second key, so that its spending limit holds the Q&A
+# and nothing else; the one above is the bill summaries'. `doula-api` alone
+# reads it, so it has no deploy accessor. Nothing mounts it yet: a revision
+# that mounts a secret with no version fails to start, so the founder adds
+# the version first (#4582).
+resource "google_secret_manager_secret" "qa_openrouter_api_key" {
+  annotations         = {}
+  deletion_policy     = "DELETE"
+  deletion_protection = false
+  labels              = {}
+  project             = "doula-cloud"
+  secret_id           = "doula-cloud-qa-openrouter-api-key"
+  tags                = null
+  ttl                 = null
+  version_aliases     = {}
+  version_destroy_ttl = null
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "google_secret_manager_secret_iam_member" "qa_openrouter_api_key_runtime_accessor" {
+  member    = google_service_account.doula_api_runtime.member
+  project   = "doula-cloud"
+  role      = "roles/secretmanager.secretAccessor"
+  secret_id = google_secret_manager_secret.qa_openrouter_api_key.id
 }
 
 # Read by CI: `nyc-zips.yml` fetches it once a month to compare New York's NYC
