@@ -7,8 +7,10 @@ import (
 	"log"
 	"math"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -226,9 +228,9 @@ func PostPurchaseWebhookHandler(db *sql.DB, hook stripemode.Webhook, clients str
 		var lotID string
 		if err := tx.QueryRowContext(r.Context(),
 			`INSERT INTO credit_ledger
-			     (practice_id, origin, quantity, unit_price_cents, tax_cents, stripe_payment_intent_id, stripe_fee_cents)
-			 VALUES ($1, 'purchase', $2, $3, $4, $5, $6) RETURNING id`,
-			practiceID, quantity, unitPriceCents, taxCents, session.PaymentIntent.ID, feeCents,
+			     (practice_id, origin, quantity, unit_price_cents, tax_cents, stripe_payment_intent_id, stripe_fee_cents, billing_state)
+			 VALUES ($1, 'purchase', $2, $3, $4, $5, $6, $7) RETURNING id`,
+			practiceID, quantity, unitPriceCents, taxCents, session.PaymentIntent.ID, feeCents, billingState(session.CustomerDetails),
 		).Scan(&lotID); err != nil {
 			if pgerr.IsForeignKeyViolation(err) {
 				refusePayload(w, r, event, "metadata.practice_id: no such Practice", "no such practice")
@@ -246,6 +248,21 @@ func PostPurchaseWebhookHandler(db *sql.DB, hook stripemode.Webhook, clients str
 
 		dbtx.CommitWith(w, tx, http.StatusOK)
 	})
+}
+
+var stateCode = regexp.MustCompile(`^[A-Z]{2}$`)
+
+// billingState is the state the purchase was billed to, nil outside the
+// United States. A sale is counted toward a state's sales tax by it (#388).
+func billingState(details *stripe.CheckoutSessionCustomerDetails) *string {
+	if details == nil || details.Address == nil || details.Address.Country != "US" {
+		return nil
+	}
+	state := strings.ToUpper(strings.TrimSpace(details.Address.State))
+	if !stateCode.MatchString(state) {
+		return nil
+	}
+	return &state
 }
 
 // handleDisputeEvent applies a dispute of a platform charge. Stripe retries

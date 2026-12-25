@@ -219,7 +219,7 @@ var dataTables = []DataTable{
 	},
 	{
 		Name:       "credit_ledger",
-		Kept:       map[string][]string{billingRecord: {"refund_request_key", "stripe_payment_intent_id", "stripe_refund_id"}},
+		Kept:       map[string][]string{billingRecord: {"billing_state", "refund_request_key", "stripe_payment_intent_id", "stripe_refund_id"}},
 		Stays:      followsEngagement,
 		ExportFile: "credit_ledger.csv",
 		Omitted:    map[string][]string{"what Stripe charged DoulaCloud, which no Practice screen shows": {"stripe_fee_cents"}},
