@@ -183,6 +183,17 @@ describe('loadSettingsSummary', () => {
 		expect(await loadSettingValue(emptyTimezone, 'practice-1', { roles: ['admin'] }, 'name')).toBeUndefined();
 	});
 
+	it('says which AI assistants are connected and what waits, where they are on (#4636)', async () => {
+		const fetcher = (path: string) =>
+			Promise.resolve(jsonResponse(path.endsWith('/suggestions') ? { items: [{}] } : { allowed: true, address: '', items: [] }));
+
+		expect(await loadSettingValue(fetcher, 'practice-1', { roles: ['owner'] }, 'assistants')).toEqual({
+			text: 'None connected, 1 Suggestion waiting'
+		});
+		expect(shownSettings({ roles: ['admin'], flags: ['assistants'] })).toContain('assistants');
+		expect(shownSettings({ roles: ['owner'] })).not.toContain('assistants');
+	});
+
 	it('says Medicaid billing is off, reads nothing about Claims and shows no Claim charges (#4608)', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ message: 'no' }, 500));
 

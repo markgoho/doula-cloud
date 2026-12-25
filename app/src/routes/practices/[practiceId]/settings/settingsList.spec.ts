@@ -59,6 +59,20 @@ describe('settingGroups, by whether Medicaid billing is on (#4608)', () => {
 	});
 });
 
+describe('settingGroups, by whether AI assistants are on (#4636)', () => {
+	const security = (roles: string[], flags?: ['assistants']) =>
+		settingGroups('p', practiceSession(roles, { flags }).session)
+			.find((group) => group.heading === 'Security')
+			?.rows.map((row) => row.label);
+
+	it('has a row for an Owner and an Admin with them on, and none with them off', () => {
+		expect(security(['owner'], ['assistants'])).toContain('AI assistants');
+		expect(security(['admin'], ['assistants'])).toContain('AI assistants');
+		expect(security(['owner'])).not.toContain('AI assistants');
+		expect(security(['doula'], ['assistants'])).toBeUndefined();
+	});
+});
+
 describe('deleteRow', () => {
 	it('is the delete setting’s own address', () => {
 		expect(deleteRow('p')).toEqual({ key: 'delete', label: 'Delete this Practice', href: '/practices/p/settings/delete' });
@@ -83,6 +97,7 @@ describe('settingAt', () => {
 		expect(settingAt(at('/credits'))).toBe('credits');
 		expect(settingAt(at('/claim-charges'))).toBe('claimCharges');
 		expect(settingAt(at('/urgent-calls'))).toBe('urgentCalls');
+		expect(settingAt(at('/suggestions/care_plan'))).toBe('assistants');
 		expect(settingAt(at('/nothing'))).toBeUndefined();
 	});
 

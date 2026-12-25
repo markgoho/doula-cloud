@@ -393,13 +393,15 @@ site/src/lib/legalTexts.ts, all in one commit.
 			signup is open to everyone, Anthropic receives that person's email address.
 		</li>
 		<li>
-			<strong>An AI assistant that a practice connects</strong> receives nothing today, because
-			{PRODUCT_NAME} does not connect to one yet. When it does, it will work like this:
+			<strong>An AI assistant that a practice connects</strong> receives only what this
+			list says:
 			<ul>
 				<li>Only an Owner or an Admin of the practice can connect one, such as Claude, made by Anthropic, or ChatGPT, made by OpenAI. Until one of them does, no assistant is connected to the practice.</li>
 				<li>The company that makes the assistant receives what that person asks it to look up: the practice's name and settings, the wording of its contract and plans before a client's details are added, and totals, such as how much its clients owe altogether.</li>
 				<li>What we send never holds a client's name, contact details, messages or record, or an amount or a date that belongs to one client, unless the practice put it in its own wording.</li>
 				<li>What a person types to the assistant goes to that company as well, under that company's own terms.</li>
+				<li>It can suggest new wording for the practice's contract and plans. We hold the suggestion, and it changes nothing until a person at the practice saves it.</li>
+				<li>We keep which assistant is connected, who connected it, and when it was last used, until it is disconnected. The practice's own record of changes keeps who connected it, who disconnected it, and each time it suggested wording.</li>
 			</ul>
 		</li>
 	</ul>

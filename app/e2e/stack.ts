@@ -482,7 +482,7 @@ async function prepareDatabase(step: StackStep, seededOperatorUid: string) {
 		OPS_E2E_ROLE_SQL,
 		operatorRowSQL(seededOperatorUid, SEEDED_OPERATOR.name, SEEDED_OPERATOR.email),
 		OPEN_SIGNUP_GATE_SQL,
-		MEDICAID_BILLING_ON_SQL
+		FLAGS_ON_SQL
 	].join(';\n');
 	await step('adding the database logins and first rows', (watch) =>
 		mustRun(watch, [...COMPOSE, ...PSQL, '-c', firstRows], { env: COMPOSE_ENV })
@@ -559,8 +559,8 @@ const OPEN_SIGNUP_GATE_SQL = 'UPDATE signup_gate SET opened_at = now() WHERE ope
 // The Flag is off until the founder turns it on for a Practice (#4608,
 // docs/flags.md). Here it is on for every Practice, so the claims specs, the
 // demo Practice and local work on claims all run without a turn in ops.
-const MEDICAID_BILLING_ON_SQL =
-	"INSERT INTO flags (flag_key, on_for_everyone) VALUES ('medicaid-billing', true) ON CONFLICT (flag_key) DO NOTHING";
+const FLAGS_ON_SQL =
+	"INSERT INTO flags (flag_key, on_for_everyone) VALUES ('medicaid-billing', true), ('assistants', true) ON CONFLICT (flag_key) DO NOTHING";
 
 export function openSignupGate() {
 	execSQL(OPEN_SIGNUP_GATE_SQL);

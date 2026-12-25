@@ -20,7 +20,7 @@
 	import LinkRows, { type LinkRow } from '../molecules/LinkRows.svelte';
 	import type { Properties } from './PracticeQuestionList.types.js';
 
-	let { questions, emptyMessage, changeHref }: Properties = $props();
+	let { questions, emptyMessage, changeHref, hasOptions = false }: Properties = $props();
 
 	interface Group {
 		heading?: { label: string; href?: string };
@@ -28,6 +28,11 @@
 	}
 
 	const shownLabel = (question: ListedQuestion) => question.label || 'Untitled question';
+
+	function answerKind({ type, options = [] }: ListedQuestion): string {
+		const { name } = FIELD_TYPE_NAMES[type];
+		return hasOptions && options.length > 0 ? `${name}: ${options.join(', ')}` : name;
+	}
 
 	const groups: Group[] = $derived.by(() => {
 		const drawn: Group[] = [];
@@ -39,7 +44,7 @@
 			if (drawn.length === 0) drawn.push({ rows: [] });
 			drawn.at(-1)!.rows.push({
 				label: shownLabel(question),
-				value: FIELD_TYPE_NAMES[question.type].name,
+				value: answerKind(question),
 				href: changeHref?.(question)
 			});
 		}

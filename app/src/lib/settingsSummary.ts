@@ -15,6 +15,7 @@
  */
 import type { FlagKey } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
+import { assistantsValue, hasAssistants, loadAssistants, loadSuggestions } from './assistants.js';
 import { creditCount, loadBalance } from './billing.js';
 import { billingSetupValue, loadClaimsAgreement } from './billingSetup.js';
 import { claimChargesValue, loadClaimCharges } from './claimCharges.js';
@@ -57,6 +58,7 @@ export type SettingKey =
 	| 'credits'
 	| 'mfa'
 	| 'blockedAddresses'
+	| 'assistants'
 	| 'export'
 	| 'delete';
 
@@ -102,6 +104,8 @@ export const MAY_CHANGE: Readonly<Record<SettingKey, (session: Session) => boole
 	mfa: isOwner,
 	// mailsuppress/mount.go: OwnerAndAdmin.
 	blockedAddresses: isOwnerOrAdmin,
+	// assistant/assistant.go: OwnerAndAdmin; turning them off is OwnerOnly.
+	assistants: isOwnerOrAdmin,
 	// The export and erasure are Owner-only (#288, #871).
 	export: isOwner,
 	delete: isOwner
@@ -114,13 +118,15 @@ const EVERY_STAFF_READS: ReadonlySet<SettingKey> = new Set(['carePlan', 'birthPl
 
 /**
 The settings a caller is shown: the ones she may change, and the templates.
-With Medicaid billing off (#4608) its one row says so.
+With Medicaid billing off (#4608) its one row says so; assistants have none until
+their Flag is on.
 */
 export function shownSettings(session: Session): readonly SettingKey[] {
 	return (Object.keys(MAY_CHANGE) as SettingKey[]).filter(
 		(key) =>
 			key !== 'planTemplates' &&
 			(key !== 'claimCharges' || hasMedicaidBilling(session)) &&
+			(key !== 'assistants' || hasAssistants(session)) &&
 			(EVERY_STAFF_READS.has(key) || MAY_CHANGE[key](session))
 	);
 }
@@ -278,6 +284,11 @@ function settingReads(
 		blockedAddresses: async () => {
 			const suppressions = await loadEmailSuppressions(fetcher, practiceId);
 			return blockedAddressesValue(suppressions.length);
+		},
+		assistants: async () => {
+			const connected = await loadAssistants(fetcher, practiceId);
+			const waiting = await loadSuggestions(fetcher, practiceId);
+			return assistantsValue(connected, waiting.length);
 		}
 	};
 }
