@@ -728,13 +728,13 @@
       "code": [
         "claim.TaxonomyDoula=374J00000X"
       ],
-      "source": "[NUCC]",
+      "source": "[NUCC], [EMEDNY-2026-12-24]",
       "quote": "\"Nursing Service Related Providers\", \"Doula\", in the 374J00000X row",
       "tag": "inferred",
       "scope": "generic",
-      "note": "The code means doula. That New York wants a taxonomy on the claim, or this one from a group, is not stated. Delaware's plan and Illinois print the same code. Q-EMED-3",
+      "note": "The code means doula. eMedNY says New York does not need one to bill, and has not said that sending it does harm. It is sent on every Claim, to plans and other states too: Delaware's plan and Illinois print the same code. Q-EMED-3",
       "allowed": {
-        "because": "The code means doula in the national list, and Delaware's plan and Illinois print it. A payer that wants another says so in a rejection before it decides the Claim. Asked in Q-EMED-3.",
+        "because": "eMedNY says a taxonomy is not necessary, so New York fee-for-service does not depend on it. The code means doula in the national list, and Delaware's plan and Illinois print it. A payer that wants another says so in a rejection before it decides the Claim.",
         "until": "2027-03-31"
       }
     },
@@ -2197,13 +2197,13 @@
       "code": [
         "engagement.reasonStatementLapsed"
       ],
-      "source": "[ETIN], [MU-2018], [x12-CG], [BAT]",
+      "source": "[ETIN], [MU-2018], [x12-CG], [BAT], [EMEDNY-2026-12-24]",
       "quote": "\"any electronic transaction with eMedNY\"; \"It is important to recertify your ETIN annually in order to prevent any interruption in services such as eligibility verification\"; \"This MMIS-ID must be currently certified with the ETIN in GS02.\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "Whose is not stated outright. The first two speak to the provider. The companion guide asks for the certification of the entity in GS02, the submitter, which through a clearinghouse is the clearinghouse, and [BAT] says its rule \"does not apply to real time transactions\". [#4001](https://github.com/markgoho/doula-cloud/issues/4001). Q-EMED-13",
+      "note": "eMedNY says a provider that is not certified with the submitter's ETIN can still be asked for, when the submitter sends its own MMIS ID in the 2100B REF segment. So a lapsed statement need not stop a check, if Stedi sends that segment, and that is the open question for Stedi, Q-STEDI-5. eMedNY's ETIN page and the Medicaid Update speak to the provider. [#4001](https://github.com/markgoho/doula-cloud/issues/4001). Q-EMED-13",
       "allowed": {
-        "because": "The check is refused before it is asked, so it is not charged for, and the Practice needs the same statement before any Claim can go. Asked in Q-EMED-13.",
+        "because": "Whether the statement is needed depends on how Stedi sends the check, asked in Q-STEDI-5. Until then the check is refused before it is asked, so it is not charged for, and the Practice needs the same statement before any Claim can go.",
         "until": "2027-03-31"
       }
     },
@@ -2283,8 +2283,8 @@
         "client.decided=sql 3",
         "client.decided=sql 4"
       ],
-      "source": "[CSC]",
-      "quote": "\"Finalized/Denial-The claim/line has been denied\"",
+      "source": "[CSC], [EMEDNY-2026-12-24]",
+      "quote": "\"Finalized/Denial-The claim/line has been denied\"; \"Paid claims will get a F1. Denied will get a F2.\"",
       "tag": "quoted",
       "scope": "generic",
       "note": "Not by the 835 alone: eMedNY's [sample files](https://www.emedny.org/HIPAA/5010/5010_sample_files/index.aspx) carry denials under status 1, 2 and 3. Until the payer says, the Claim is \"Not paid\" and offers Check status. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). Q-EMED-6"
@@ -5157,6 +5157,16 @@
       "question": "For a claim to a New York Medicaid Managed Care plan, such as Healthfirst or Fidelis, is MEDICAID the right value to send on the claim itself?",
       "text": "Yes, in general, we recommend sending MEDICAID for claims to Medicaid Managed Care plans like Healthfirst and Fidelis. Use Claim Filing Indicator MC (Medicaid) on the 837P. Each plan sets its own requirements so we can't guarantee every plan will accept MC. If a plan wants a different value, the 277CA rejection should flag the claim filing indicator, usually with the value it expects.",
       "kept": "The whole message, word for word, without its links.",
+      "recordedIn": "https://github.com/markgoho/doula-cloud/issues/4086"
+    },
+    {
+      "key": "EMEDNY-2026-12-24",
+      "from": "eMedNY HIPAA Support",
+      "by": "email",
+      "answered": "2026-12-24",
+      "question": "Does a doula claim need a billing provider taxonomy code? For a claim approved and paid at zero, which status category does the 277 return, and is a denied claim always F2? When a clearinghouse sends a real-time 270, does eMedNY also check that the provider in loop 2100B is certified to the ETIN?",
+      "text": "Taxonomy codes are not necessary to bill. Paid claims will get a F1. Denied will get a F2. If the Provider's NPI in 2100B is not Certified with the ETIN in GS02, you will send the Service Bureau's MMIS in the 2100B REF segment.",
+      "kept": "The three answers, word for word. They came with two pictures of the REF rows of the companion guide, which are not kept.",
       "recordedIn": "https://github.com/markgoho/doula-cloud/issues/4086"
     }
   ],
