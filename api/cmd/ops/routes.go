@@ -25,7 +25,9 @@ type Deps struct {
 	// Set only while the emulator is the identity provider.
 	AcceptEmulatorFactor bool
 	Origins              []string
-	Stripe               billing.StripeClient
+	// Stripe is the main account's client, and the Sandbox's for a Practice
+	// for testing (#4710).
+	Stripe stripemode.Pair[billing.StripeClient]
 	// The mode STRIPE_API_KEY is in, read from its prefix; empty with no key.
 	StripeMode   stripemode.Mode
 	Accounts     authn.AccountManager
@@ -113,7 +115,7 @@ func mount(d Deps) *router {
 	handle(r, http.MethodGet, "/api/practices/{practiceId}/founding-grant", withSession(d.DB, foundingGrantCheckRead(d.DB)))
 	handle(r, http.MethodPost, "/api/practices/{practiceId}/founding-grants", withSession(d.DB, foundingGrantAct(d.DB)))
 	handle(r, http.MethodGet, "/api/practices/{practiceId}/for-testing", withSession(d.DB, forTestingCheckRead(d.DB)))
-	handle(r, http.MethodPost, "/api/practices/{practiceId}/for-testing", withSession(d.DB, forTestingAct(d.DB)))
+	handle(r, http.MethodPost, "/api/practices/{practiceId}/for-testing", withSession(d.DB, forTestingAct(d)))
 	handle(r, http.MethodGet, "/api/practices/{practiceId}/deletion", withSession(d.DB, deletionCheckRead(d.DB)))
 	handle(r, http.MethodPost, "/api/practices/{practiceId}/deletion", withSession(d.DB, deletionAct(d.DB)))
 	handle(r, http.MethodPost, "/api/signup-allowlist", withSession(d.DB, signupAddressAct(d.DB)))

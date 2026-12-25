@@ -329,6 +329,57 @@ resource "google_cloud_run_v2_service" "doula_api" {
         name  = "STRIPE_PUBLISHABLE_KEY"
         value = "pk_test_51U7N3e1rKoVEA79vkYPNTDV08wNqZOx0jTK0opzmYxa94sTciQckGi7LWH8BwSzclClaonPve3mF3Gi7b5esZns300A0pA6zzm"
       }
+      # #4710: the Sandbox's own set, for a Practice marked for testing. It
+      # stays on these versions when the set above moves to the live account
+      # (#2384), and the BFF refuses to start on a live key without all six.
+      env {
+        name  = "STRIPE_SANDBOX_ACCOUNT_WEBHOOK_SECRET"
+        value = null
+        value_source {
+          secret_key_ref {
+            secret  = "doula-cloud-stripe-account-webhook-secret"
+            version = "2"
+          }
+        }
+      }
+      env {
+        name  = "STRIPE_SANDBOX_API_KEY"
+        value = null
+        value_source {
+          secret_key_ref {
+            secret  = "doula-cloud-stripe-api-key"
+            version = "1"
+          }
+        }
+      }
+      env {
+        name  = "STRIPE_SANDBOX_CONNECT_WEBHOOK_SECRET"
+        value = null
+        value_source {
+          secret_key_ref {
+            secret  = "doula-cloud-stripe-connect-webhook-secret"
+            version = "1"
+          }
+        }
+      }
+      env {
+        name  = "STRIPE_SANDBOX_CREDIT_PRICE_ID"
+        value = "price_1U9yTw1rKoVEA79v6CcEaxZg"
+      }
+      env {
+        name  = "STRIPE_SANDBOX_PUBLISHABLE_KEY"
+        value = "pk_test_51U7N3e1rKoVEA79vkYPNTDV08wNqZOx0jTK0opzmYxa94sTciQckGi7LWH8BwSzclClaonPve3mF3Gi7b5esZns300A0pA6zzm"
+      }
+      env {
+        name  = "STRIPE_SANDBOX_WEBHOOK_SECRET"
+        value = null
+        value_source {
+          secret_key_ref {
+            secret  = "doula-cloud-stripe-webhook-secret"
+            version = "1"
+          }
+        }
+      }
       env {
         name  = "STRIPE_WEBHOOK_SECRET"
         value = null
@@ -579,6 +630,17 @@ resource "google_cloud_run_v2_service" "doula_ops" {
       env {
         name  = "STRIPE_CREDIT_PRICE_ID"
         value = "price_1U9yTw1rKoVEA79v6CcEaxZg"
+      }
+      # #4710: refunds a Credit a Practice for testing bought. doula-ops
+      # refuses to start on a live key without it.
+      env {
+        name = "STRIPE_SANDBOX_API_KEY"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.stripe_api_key.secret_id
+            version = "1"
+          }
+        }
       }
       ports {
         container_port = 8080

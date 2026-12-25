@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"doula-cloud/api/internal/opsapi"
+	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -158,6 +159,42 @@ func TestForTesting_RefusesAChangeToTheMarkItAlreadyHas(t *testing.T) {
 			w := s.change(cookie, "second", tc.forTesting)
 
 			requireConflict(t, w, tc.want)
+		})
+	}
+}
+
+// The mark picks the Stripe account a Practice is on (#4710), so once
+// production is live it cannot move a Practice that already has records there.
+func TestForTesting_OnceLiveRefusesAPracticeWithRecordsAtStripe(t *testing.T) {
+	for _, tc := range []struct {
+		name, column string
+		mode         stripemode.Mode
+		refused      bool
+	}{
+		{"live, a connected account", "stripe_connect_account_id", stripemode.Live, true},
+		{"live, a Customer", "stripe_customer_id", stripemode.Live, true},
+		{"live, nothing at Stripe", "", stripemode.Live, false},
+		{"test mode, a Customer", "stripe_customer_id", stripemode.Test, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &forTestingStack{opsStack: stackWith(t, Deps{StripeMode: tc.mode})}
+			s.practiceID = testdb.SeedPractice(t, s.db, forTestingPracticeName)
+			if tc.column != "" {
+				testdb.Exec(t, s.db, `UPDATE practices SET `+tc.column+` = 'at_stripe' WHERE id = $1`, s.practiceID)
+			}
+
+			w := s.change(s.signedInCookie(), "mark-1", true)
+
+			if !tc.refused {
+				if w.Code != http.StatusOK || !s.marked() {
+					t.Fatalf("status = %d, marked = %v, want it marked; body %s", w.Code, s.marked(), w.Body)
+				}
+				return
+			}
+			requireConflict(t, w, msgForTestingOnStripe)
+			if s.marked() || s.acts() != 0 || s.rebuilds() != 0 {
+				t.Errorf("marked = %v, acts = %d, rebuilds = %d, want nothing changed", s.marked(), s.acts(), s.rebuilds())
+			}
 		})
 	}
 }

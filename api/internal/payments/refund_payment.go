@@ -15,6 +15,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/stripemode"
 )
 
 // The payments.kind values the SQL here compares against, paymentstanding's
@@ -160,7 +161,7 @@ func validateRefundMethod(w http.ResponseWriter, req RefundPaymentRequest, targe
 // Owner and Admin is declared at the mount, not checked here (#990's
 // pattern, matching PostManualPaymentHandler and
 // PostReversePaymentHandler). Must be mounted behind staffauth.Middleware.
-func PostRefundPaymentHandler(client Client) apierr.Endpoint[PaymentView] {
+func PostRefundPaymentHandler(clients stripemode.Pair[Client]) apierr.Endpoint[PaymentView] {
 	return staffauth.HandlerOf(func(w apierr.Reply[PaymentView], r *http.Request, c staffauth.Call) {
 		tx, practiceID, invoiceID, paymentID := c.Tx, c.PracticeID, c.ID("invoiceId"), c.ID("paymentId")
 
@@ -203,7 +204,7 @@ func PostRefundPaymentHandler(client Client) apierr.Endpoint[PaymentView] {
 		}
 		var stripeRefundID sql.NullString
 		if target.kind == paymentKindStripe {
-			id, ok := issueCardRefund(w, r, tx, client, practiceID, paymentID, target, req.AmountCents)
+			id, ok := issueCardRefund(w, r, tx, clients, practiceID, paymentID, target, req.AmountCents)
 			if !ok {
 				return
 			}
@@ -262,15 +263,16 @@ func PostRefundPaymentHandler(client Client) apierr.Endpoint[PaymentView] {
 // Refund against the same Payment gets a key of its own. Without the failures
 // a Refund made again after one failed would repeat the failed one's key, and
 // Stripe would answer with that Refund instead of making another (#1410).
-func issueCardRefund(w http.ResponseWriter, r *http.Request, tx *sql.Tx, client Client, practiceID, paymentID string, target lockedPayment, amountCents int64) (string, bool) {
+func issueCardRefund(w http.ResponseWriter, r *http.Request, tx *sql.Tx, clients stripemode.Pair[Client], practiceID, paymentID string, target lockedPayment, amountCents int64) (string, bool) {
 	var accountID, paymentIntentID string
+	var forTesting bool
 	var failedRefunds int
 	if err := tx.QueryRowContext(r.Context(),
-		`SELECT COALESCE(pr.stripe_connect_account_id, ''), COALESCE(p.stripe_payment_reference, ''), `+paymentstanding.FailedRefundsExpr+`
+		`SELECT COALESCE(pr.stripe_connect_account_id, ''), COALESCE(p.stripe_payment_reference, ''), pr.for_testing, `+paymentstanding.FailedRefundsExpr+`
 		   FROM payments p, practices pr
 		  WHERE p.id = $1 AND pr.id = $2`,
 		paymentID, practiceID,
-	).Scan(&accountID, &paymentIntentID, &failedRefunds); err != nil {
+	).Scan(&accountID, &paymentIntentID, &forTesting, &failedRefunds); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return "", false
@@ -281,7 +283,7 @@ func issueCardRefund(w http.ResponseWriter, r *http.Request, tx *sql.Tx, client 
 	if accountID == "" || paymentIntentID == "" {
 		err = errors.New("payments: card payment has no connected account or PaymentIntent to refund")
 	} else {
-		refundID, err = client.CreateRefund(r.Context(), accountID, paymentIntentID, amountCents, key)
+		refundID, err = clients.For(forTesting).CreateRefund(r.Context(), accountID, paymentIntentID, amountCents, key)
 	}
 	if err != nil {
 		log.Printf("payments: refund payment %s: %v", paymentID, err)

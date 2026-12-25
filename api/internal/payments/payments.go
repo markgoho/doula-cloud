@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/cardpayments"
+	"doula-cloud/api/internal/stripemode"
 )
 
 // diffKeyAmountCents is the Activity-log diff key every money-moving
@@ -209,6 +210,9 @@ type AccountEvent struct {
 	AccountID string
 	Created   time.Time
 	Livemode  bool
+	// Origin is the Stripe account the event came from, set once it is
+	// verified.
+	Origin stripemode.Origin
 }
 
 // PaymentIntent is what CreatePaymentIntent and RetrievePaymentIntent read
@@ -246,4 +250,7 @@ type WebhookEvent struct {
 	Account  string
 	Data     []byte
 	Livemode bool
+	// Origin is the Stripe account the event came from, set once it is
+	// verified.
+	Origin stripemode.Origin
 }

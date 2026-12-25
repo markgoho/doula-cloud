@@ -23,6 +23,7 @@ import (
 	"doula-cloud/api/internal/practicerate"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
 )
@@ -156,7 +157,7 @@ func newRaceEnv(t *testing.T, opts ...envOption) *raceEnv {
 		viaScene(fixture.AlsoMounting(func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
 			client.Mount(g, ir)
 			practicerate.Mount(g, ir)
-			payments.Mount(g, ir, stripe, tasknudge.NoOpEnqueuer{}, app, "pk_test_race")
+			payments.Mount(g, ir, stripemode.Same[payments.Client](stripe), tasknudge.NoOpEnqueuer{}, app, stripemode.Same("pk_test_race"))
 		})))...)
 	admin := e.Colleague(fixture.Admin())
 	return &raceEnv{env: e, docs: docs, stripe: stripe, admin: admin, as: e.As(admin), stripeLoss: loss}

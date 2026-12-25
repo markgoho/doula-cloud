@@ -67,7 +67,7 @@ import (
 func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d Deps) {
 	activityfeed.Mount(g)
 	billing.Mount(g, ir, d.StripeClient, termsIn(d.legalHistory()))
-	payments.Mount(g, ir, d.PaymentsClient, d.NudgeEnqueuer, d.DB, d.StripePublishableKey)
+	payments.Mount(g, ir, d.PaymentsClient, d.NudgeEnqueuer, d.DB, d.StripePublishableKeys)
 	superbill.Mount(g, ir)
 	claim.Mount(g, ir, claim.WithEligibility(engagement.NewEligibility(d.Clearinghouse, payerenrollment.Enrollment{})),
 		claim.WithClearinghouse(d.Clearinghouse, d.ClearinghouseEvents))

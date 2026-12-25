@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
 )
@@ -52,9 +53,11 @@ func (e *env) StripeCalls() []payments.FakeCall {
 }
 
 type envSpec struct {
-	staff   []fixture.StaffOption
-	scene   []fixture.SceneOption
-	stripe  *payments.FakeClient
+	staff  []fixture.StaffOption
+	scene  []fixture.SceneOption
+	stripe *payments.FakeClient
+	// sandbox is the client of a Practice for testing, the same one unless set.
+	sandbox *payments.FakeClient
 	enq     tasknudge.Enqueuer
 	website string
 
@@ -134,9 +137,13 @@ func newEnv(t *testing.T, opts ...envOption) *env {
 	if spec.stripe == nil {
 		spec.stripe = payments.NewFakeClient()
 	}
+	clients := stripemode.Same[payments.Client](spec.stripe)
+	if spec.sandbox != nil {
+		clients.Testing = spec.sandbox
+	}
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
-		payments.Mount(g, ir, spec.stripe, spec.enq, app, testPublishableKey)
-		contracts.Mount(g, ir, app, nil, nil, payments.VoidWithContract(spec.stripe))
+		payments.Mount(g, ir, clients, spec.enq, app, stripemode.Same(testPublishableKey))
+		contracts.Mount(g, ir, app, nil, nil, payments.VoidWithContract(clients))
 	}
 	sceneOpts := append([]fixture.SceneOption{fixture.SignedInAs(spec.staff...)}, spec.scene...)
 	e := &env{Scene: fixture.NewScene(t, mount, sceneOpts...), Stripe: spec.stripe}

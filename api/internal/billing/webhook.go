@@ -77,10 +77,13 @@ func HandledEventTypes() []string {
 // Stripe event id are recorded in stripe_webhook_events and skipped, so a
 // retried delivery never double-credits the ledger. db must be the same
 // low-privilege app_runtime connection staffauth.Middleware uses.
-func PostPurchaseWebhookHandler(db *sql.DB, webhookSecret string, mode stripemode.Mode, stripeClient StripeClient) apierr.Endpoint[apierr.NoBody] {
+//
+// An event from the Sandbox credits only a Practice for testing, and one from
+// the live account only a Practice that is not (#4710).
+func PostPurchaseWebhookHandler(db *sql.DB, hook stripemode.Webhook, clients stripemode.Pair[StripeClient]) apierr.Endpoint[apierr.NoBody] {
 	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
-		event, ok := webhookarrival.OpenStripe(w, r, "billing: purchase webhook", mode,
-			func(body []byte, sigHeader string) (stripe.Event, error) {
+		event, origin, ok := webhookarrival.OpenStripe(w, r, "billing: purchase webhook", hook,
+			func(body []byte, sigHeader, webhookSecret string) (stripe.Event, error) {
 				return stripe.ConstructEvent(body, sigHeader, webhookSecret, stripe.WithIgnoreAPIVersionMismatch())
 			},
 			func(e stripe.Event) (string, bool) { return e.ID, e.Livemode })
@@ -157,7 +160,7 @@ func PostPurchaseWebhookHandler(db *sql.DB, webhookSecret string, mode stripemod
 			return
 		}
 
-		feeCents := paymentFee(r.Context(), stripeClient, session.PaymentIntent.ID)
+		feeCents := paymentFee(r.Context(), clients.For(origin.Testing), session.PaymentIntent.ID)
 
 		tx, ok := dbtx.Begin(w, r, db)
 		if !ok {
@@ -175,6 +178,20 @@ func PostPurchaseWebhookHandler(db *sql.DB, webhookSecret string, mode stripemod
 		); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
+		var otherAccounts bool
+		if err := tx.QueryRowContext(r.Context(),
+			`SELECT NOT $2 AND EXISTS (SELECT 1 FROM practices WHERE id = $1 AND for_testing <> $3)`,
+			practiceID, origin.Shared, origin.Testing,
+		).Scan(&otherAccounts); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		if otherAccounts {
+			refusePayload(w, r, event, "metadata.practice_id", "practice is on the other Stripe account")
 			return
 		}
 
