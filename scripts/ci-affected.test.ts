@@ -492,7 +492,7 @@ describe('this repository', () => {
       'site <- app/src/lib/components/',
       'site <- app/src/lib/',
       'site <- app/src/copy/',
-      'site <- api/internal/legal/legal.go',
+      'site <- api/internal/legal/',
       'site <- api/internal/payerrates/rates.json',
     ]) {
       expect(pairs).toContain(pair);
@@ -534,7 +534,7 @@ describe('this repository', () => {
 
     test('a file the site specs read runs site', () => {
       for (const file of [
-        'api/internal/legal/legal.go',
+        'api/internal/legal/history.json',
         'api/internal/payerrates/rates.json',
         'docs/environment.md',
         'docs/copy/pricing-page.md',

@@ -4,7 +4,7 @@ The text of the version of the Terms of Service that takes effect on 2026-10-03
 (#1556, #1816). Copy, and the record behind each sentence:
 docs/copy/terms-of-service-page.md. This text never changes: a change to a
 sentence is a new version, with its own component beside this one, its
-entry in site/src/lib/legal.ts and api/internal/legal, and its line in
+entry in api/internal/legal/history.json, and its line in
 site/src/lib/legalTexts.ts, all in one commit.
 -->
 <script lang="ts">
