@@ -52,7 +52,7 @@ export default {
 			heading: 'Invite the Client to sign in',
 			isOnScreen: false,
 			words: [
-				'A Client who can sign in sees the Visits, the Birth Plan and the Contract, and can write to you.',
+				'A Client who signs in can write to you, and see the Visits, the Birth Plan and the Contract. Any Invoices are there too.',
 				'Press **Edit**, find **Client sign-in**, and press **Send an invite**. The email has a link that works for 7 days. If it runs out, press **Send again**.'
 			],
 			pictures: [{ name: 'sign-in', alt: 'How to reach Leila. An email address, a phone number with Send a text, and Client sign-in, Not invited, with Send an invite.' }],
@@ -68,7 +68,8 @@ export default {
 			heading: 'Care',
 			words: [
 				'Each card is one birth, or one stretch of postpartum care. It shows the due date, the next Visit and whether the Contract is signed.',
-				"Press the card to open [the Client's care](a-clients-care), where you do the day-to-day work. The buttons on it go straight to Messages, the Birth Plan or the Care Plan."
+				"Press the card to open [the Client's care](a-clients-care), where you do the day-to-day work. The buttons on it go straight to Messages, the Birth Plan or the Care Plan.",
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Care that has ended is below the cards, under **Past**. Press it to look back.' }
 			],
 			pictures: [
 				{ name: 'care-work-alone', readers: ['work-alone'], alt: 'Birth, Active, 37 weeks, due March 21. Visit March 6 at 10 AM. Contract signed December 1, 2026. $900, due March 14. The buttons are Messages, Birth Plan and Care Plan.' },
@@ -107,6 +108,11 @@ export default {
 				},
 				{
 					readers: ['run-a-team'],
+					question: 'Is the Doula a contractor?',
+					answer: "A contractor has to say yes first, so there's no name to choose here. Choose **No Doula**, start the work, then [send an Offer](offers#send-an-offer)."
+				},
+				{
+					readers: ['run-a-team'],
 					question: 'Did a Doula ask to start it?',
 					answer: 'The request is under **Care**, marked **Waiting for approval**. Press **Approve or refuse** on it.'
 				},
@@ -140,9 +146,9 @@ export default {
 			key: 'practice-questions',
 			heading: 'Practice questions',
 			words: [
-				{ readers: ['work-alone', 'run-a-team'], text: "These are the things you ask every Client, like allergies or a partner's name. Press **Answer** to fill them in." },
-				{ readers: ['on-a-team', 'contractor'], text: "These are the things your Practice asks every Client, like allergies or a partner's name. Press **Answer** to fill them in." },
-				{ readers: ['work-alone', 'run-a-team'], text: 'You choose the questions yourself, in [Settings](settings#client-fields), and they show up for every Client.' },
+				{ readers: ['work-alone', 'run-a-team'], text: "These are the things you ask every Client, like allergies or a partner's name. Press **Answer** to fill them in. Once one has an answer, the button says **Edit**." },
+				{ readers: ['on-a-team', 'contractor'], text: "These are the things your Practice asks every Client, like allergies or a partner's name. Press **Answer** to fill them in. Once one has an answer, the button says **Edit**." },
+				{ readers: ['work-alone', 'run-a-team'], text: 'You choose the questions yourself, in [Settings](settings#client-fields), and they show up for every Client. If you have none yet, press **Add a question**.' },
 				{ readers: ['on-a-team', 'contractor'], text: 'An Owner or an Admin chooses the questions.' }
 			]
 		},
@@ -168,12 +174,13 @@ export default {
 			words: [
 				{ readers: ['work-alone'], text: 'If a Client asks you to delete what you hold, press **Edit** and go to **Erase data**.' },
 				{ readers: ['run-a-team'], text: 'If a Client asks you to delete what you hold, an Owner can press **Edit** and go to **Erase data**. An Admin can\'t.' },
-				"It removes the name, contact details, date of birth, answers and the notes on this page. The Visits stay with their notes, and so do signed Contracts and Invoices. It can't be undone."
+				'It removes the name, contact details, date of birth, answers and the notes on this page. The Visits stay with their notes, and so do signed Contracts and Invoices.',
+				"Messages keep their words, even where they name the Client. A Contract that isn't signed yet is voided. None of this can be undone."
 			],
 			notes: [
 				{
 					question: "Can't erase it yet?",
-					answer: 'Any open Invoice has to be paid or voided first. You also need two-factor authentication, which is on [your account](your-account#two-factor).'
+					answer: 'Any open Invoice has to be paid or voided first. You also need two-factor authentication. You turn it on in [Your account](your-account#two-factor).'
 				}
 			]
 		}

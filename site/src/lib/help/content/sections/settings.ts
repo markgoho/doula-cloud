@@ -55,7 +55,7 @@ export default {
 			group: 'Practice',
 			heading: 'Practice name',
 			words: [
-				"This is the name Clients see on the portal, in emails and on new Contracts. A Contract you haven't sent yet gets the new name too.",
+				"This is the name Clients see on the portal, on your page and on new Contracts. A Contract you haven't sent yet gets the new name too.",
 				"A Contract you've sent keeps the old one. So does the web address of your page. To change the name on card statements, go to Stripe."
 			]
 		},
@@ -133,7 +133,7 @@ export default {
 			steps: [
 				'Press **Add a question**.',
 				'Type the question, and choose the kind of answer.',
-				'Choose its place in the list.',
+				'If the answer is picked from a list, type the choices under **Answers to choose from**, one on each line.',
 				'Press **Save question**.'
 			],
 			pictures: [
@@ -143,7 +143,7 @@ export default {
 			notes: [
 				{
 					question: 'Want to change a question?',
-					answer: 'Press it. You can change the words, but not the kind of answer. If you need another kind, add a new question.'
+					answer: 'Press it. You can change the words and its **Place in the list**, but not the kind of answer. If you need another kind, add a new question.'
 				},
 				{
 					question: 'Done with a question?',
@@ -161,7 +161,7 @@ export default {
 			isOnScreen: false,
 			words: [
 				"A Care Plan is notes on how you'll support a Client. The Client doesn't see it.",
-				{ readers: ['work-alone', 'run-a-team'], text: 'Here you choose the questions on every new one. You add and change them the same way as [Practice questions](settings#client-fields).' },
+				{ readers: ['work-alone', 'run-a-team'], text: 'Here you choose the questions on every new one. Press **Add a question** to add one, or press a question to change it.' },
 				{ readers: ['on-a-team', 'contractor'], text: "Here you can read the questions on every new one. To fill one in, go to [the Client's page](a-clients-page#practice-questions)." }
 			],
 			pictures: [
@@ -173,6 +173,14 @@ export default {
 					readers: ['work-alone', 'run-a-team'],
 					question: 'Already filled one in?',
 					answer: 'It keeps the questions it has. A change here is for the next one you start.'
+				},
+				{
+					readers: ['work-alone', 'run-a-team'],
+					question: 'Done with a question?',
+					answer: {
+						text: "Press it, then press **Remove question**. New Care Plans won't ask it.",
+						builtLabels: { 'Remove question': 'the word Remove, then the word question, in the drawer that edits one' }
+					}
 				},
 				{
 					readers: ['on-a-team', 'contractor'],
@@ -193,7 +201,7 @@ export default {
 			isOnScreen: false,
 			words: [
 				'A Birth Plan is what a Client wants for the birth. The Client can read it in the portal, and print it.',
-				{ readers: ['work-alone', 'run-a-team'], text: "Choose the questions here, the same way as [Practice questions](settings#client-fields). One you've already filled in keeps the questions it has." },
+				{ readers: ['work-alone', 'run-a-team'], text: "Choose the questions here, the same way as for the [Care Plan](settings#care-plan). One you've already filled in keeps the questions it has." },
 				{ readers: ['on-a-team', 'contractor'], text: 'Here you can read the questions your Practice asks.' }
 			]
 		},
@@ -211,7 +219,7 @@ export default {
 				{ readers: ['on-a-team', 'contractor'], text: 'Only an Owner or an Admin can change them.' }
 			],
 			pictures: [
-				{ name: 'contract-start', readers: ['work-alone', 'run-a-team'], alt: 'What should your Contract cover? The choices have boxes to check, such as What’s included, Paying and Canceling.' },
+				{ name: 'contract-start', readers: ['work-alone', 'run-a-team'], alt: 'What should your Contract cover? There are nine boxes to check. What’s included, Paying, Canceling, On call, Backup doula and What a doula doesn’t do are checked. Refunds, Photos and Privacy are not. The button is Continue.' },
 				{ name: 'contract-edit', readers: ['work-alone', 'run-a-team'], alt: 'Contract, with Write and Read as a Client at the top. Below are Opening, What’s included, Dates of care, Price and Signing, then Add a section.' },
 				{ name: 'contract-terms-on-a-team', readers: ['on-a-team'], alt: 'Contract, set by Lantern Street Doulas. The words Practice name, Client name, Scope of service and the dates are shaded.' },
 				{ name: 'contract-terms-contractor', readers: ['contractor'], alt: 'Contract, set by Lantern Street Doulas. The words Practice name, Client name, Scope of service and the dates are shaded.' }
@@ -219,7 +227,7 @@ export default {
 			notes: [
 				{
 					question: 'Does an older Contract say something else?',
-					answer: "A change here is only for Contracts written after it. The ones already written stay as they are, even if they haven't been sent."
+					answer: "A change here is only for Contracts written after it. The ones already written keep the words they have, even if they haven't been sent."
 				}
 			]
 		},
@@ -314,8 +322,8 @@ export default {
 			group: 'Insurance',
 			heading: 'Billing details',
 			words: [
-				'Your receipts and Superbills take your name, address and tax number from here. A Superbill is a receipt a Client can send to an insurer to ask for money back.',
-				'**EIN** is the tax number of a business. Never put your Social Security number there.'
+				'Your receipts and Superbills take your name and address from here. A Superbill is a receipt a Client can send to an insurer to ask for money back.',
+				'A Superbill has your **EIN** on it too, which is the tax number of a business. Never put your Social Security number there.'
 			],
 			notes: [
 				{
@@ -349,7 +357,7 @@ export default {
 			heading: 'Blocked email addresses',
 			isOnScreen: false,
 			words: [
-				'If an email to someone comes back, DoulaCloud stops sending to that address. You can see each one here, and why it stopped.',
+				'If an email comes back, or someone marks one as spam, DoulaCloud stops sending to that address. You can see each one here, and why it stopped.',
 				'Check the address with the person. When it works again, press **Unblock**.'
 			],
 			pictures: [
@@ -391,24 +399,20 @@ export default {
 				{ readers: ['work-alone', 'run-a-team'], text: 'This is a list of what was done in your Practice, who did it and when. The newest is first.' },
 				{ readers: ['on-a-team'], text: "This is a list of what was done for your Practice's Clients, who did it and when. The newest is first." },
 				{ readers: ['contractor'], text: "This is a list of what was done for the Clients you're with, who did it and when. The newest is first." },
-				'Press a line to open what it is about. The buttons at the top show one kind at a time, such as **Care** or **Money**.',
+				'Press an underlined title to open what it is about. The buttons at the top show one kind at a time, such as **Care** or **Money**.',
 				{ readers: ['run-a-team'], text: 'To see what one person did, press **Anyone** and pick a name.' }
 			],
 			pictures: [
 				{ name: 'activity-work-alone', readers: ['work-alone'], alt: 'Activity, with buttons for All, Care, Money and Practice. Under Today, the first line is Time away added, for Philomena Okafor-Reyes.' },
 				{ name: 'activity-run-a-team', readers: ['run-a-team'], alt: 'Activity, with buttons for All, Care, Money, Doulas and Practice, and a menu that says Anyone. Under Today, the first line is Client added, Zuri Rutherford.' },
-				{ name: 'activity-on-a-team', readers: ['on-a-team'], alt: 'Activity, with buttons for All, Care, Money, Doulas and Practice. Under Today, the first line is Client added, Zuri Rutherford, by Renata Alvarez.' }
+				{ name: 'activity-on-a-team', readers: ['on-a-team'], alt: 'Activity, with buttons for All, Care, Money and Doulas. Under Today, the first line is Client added, Zuri Rutherford, by Renata Alvarez.' },
+				{ name: 'activity-contractor', readers: ['contractor'], alt: 'Activity, with buttons for All, Care, Money and Doulas. Under Saturday is Visit added, Morgan Grier, February 27 at 9:30 AM, by Renata Alvarez.' }
 			],
 			notes: [
 				{
 					readers: ['on-a-team'],
-					question: 'Nothing under **Practice**?',
+					question: 'Looking for a change to a setting?',
 					answer: 'Changes to settings and to your team show up only for an Owner or an Admin.'
-				},
-				{
-					readers: ['contractor'],
-					question: 'Is the list empty?',
-					answer: "Your Practice may have been busy with other Clients. Open [a Client's page](a-clients-page) to see what was done for that Client."
 				},
 				{
 					readers: ['contractor'],
@@ -436,16 +440,18 @@ export default {
 			heading: 'Delete this Practice',
 			isOnScreen: false,
 			words: [
-				'This closes your Practice for good, after 30 days. You need [two-factor authentication](your-account#two-factor) to do it, and no Invoice can still be open.',
-				{ readers: ['work-alone'], text: "In those 30 days, you can't use the Practice, and Clients can't use the portal. If you change your mind, press **Restore this Practice**." },
-				{ readers: ['run-a-team'], text: "In those 30 days, nobody on your team can use the Practice, and Clients can't use the portal. If you change your mind, an Owner can press **Restore this Practice**." },
+				'This closes your Practice for good, after 30 days. Before you can start, every Invoice has to be paid or voided, and you need [two-factor authentication](your-account#two-factor).',
+				'You also have to [download your data](settings#export). If anything in your Practice changes after that, download it again.',
+				{ readers: ['work-alone'], text: "During the 30 days, you can't use the Practice, and Clients can't use the portal. If you change your mind, press **Restore this Practice**." },
+				{ readers: ['run-a-team'], text: "During the 30 days, nobody on your team can use the Practice, and Clients can't use the portal. If you change your mind, an Owner can press **Restore this Practice**." },
 				"After that, it can't be undone. Your Clients' personal details are erased, and any Credits you have left are gone.",
+				'DoulaCloud keeps the rest as it was written, even where it names a Client. That means Visits and their notes, plans, Messages and files, Contracts, Invoices and payments. Nobody at your Practice can open any of it.',
 				{ readers: ['run-a-team'], text: 'Only an Owner can delete the Practice or bring it back.' }
 			],
 			notes: [
 				{
-					question: 'Want to keep a copy?',
-					answer: "[Download your data](settings#export) first. Once the 30 days start, you can't."
+					question: 'Lost your download?',
+					answer: "You can't get another once the 30 days have started, unless the Practice is restored first."
 				},
 				{
 					question: 'Will you be reminded?',
