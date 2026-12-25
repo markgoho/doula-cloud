@@ -79,8 +79,10 @@ const signed = (count: number) => ({
 		engagementId: `e${index}`,
 		clientId: `c${index}`,
 		clientName: `Client Number${index}`,
+		engagementKind: 'birth',
 		status: 'signed',
-		steppedOn: '2026-10-21'
+		steppedOn: '2026-10-21',
+		unbilledCents: 120_000
 	})),
 	hasMore: false,
 	total: count
@@ -97,8 +99,8 @@ describe('an empty list', () => {
 		await setupEmpty(signed(2));
 
 		await expect.element(testPage.getByText('No Invoices yet.')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: /Client Number0/ })).toHaveAttribute('href', `/practices/${practiceId}/engagements/e0#invoices`);
-		await expect.element(testPage.getByRole('link', { name: /Client Number1/ })).toHaveTextContent('Signed Oct 21');
+		await expect.element(testPage.getByRole('link', { name: /Client Number0/ })).toHaveAttribute('href', `/practices/${practiceId}/engagements/e0#invoice-new`);
+		await expect.element(testPage.getByRole('link', { name: /Client Number1/ })).toHaveTextContent('Birth, left to bill');
 		expect(testPage.getByRole('link', { name: 'Contracts' }).elements()).toHaveLength(0);
 	});
 
@@ -137,6 +139,111 @@ describe('an empty list', () => {
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
 		await expect.element(testPage.getByText('No Invoices yet.')).toBeVisible();
 		expect(testPage.getByRole('link').elements()).toHaveLength(0);
+	});
+});
+
+describe('New Invoice (#4728)', () => {
+	const press = () => testPage.getByRole('button', { name: 'New Invoice' }).click();
+	const drawer = testPage.getByRole('dialog', { name: 'New Invoice' });
+	const search = testPage.getByRole('searchbox', { name: 'Find a Client by name' });
+
+	it('lists who has something left to bill, each leading to the form', async () => {
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(signed(2)));
+		await setup();
+
+		await press();
+
+		const row = drawer.getByRole('link', { name: /Client Number1/ });
+		await expect.element(row).toHaveAttribute('href', `/practices/${practiceId}/engagements/e1#invoice-new`);
+		await expect.element(row).toHaveTextContent('$1,200.00');
+		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/contracts?view=billable');
+	});
+
+	it('draws five and finds the rest by name', async () => {
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(signed(8)));
+		await setup();
+		await press();
+		await expect.element(drawer.getByText('First 5 shown', { exact: true })).toBeVisible();
+
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(signed(1)));
+		await search.fill('Number0');
+		await expect.element(drawer.getByText('1 result')).toBeInTheDocument();
+		expect(sentJson(apiFetchWithSession.mock.lastCall?.[1])).toMatchObject({ view: 'current', search: 'Number0' });
+
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(signed(0)));
+		await search.fill('Zed');
+		await expect.element(drawer.getByText('No Contracts match').last()).toBeVisible();
+		await expect.element(search).toBeVisible();
+	});
+
+	it('finds a Client who can\'t be billed yet, says why and leads nowhere, after those who can', async () => {
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(signed(1)));
+		await setup();
+		await press();
+		const found = signed(3).items.map((item, index) => ({ ...item, ...[{ unbilledCents: 0 }, { status: 'sent' }, {}][index] }));
+		apiFetchWithSession.mockImplementation(async () => jsonResponse({ ...signed(3), items: found }));
+
+		await search.fill('Client');
+
+		const rows = drawer.getByRole('listitem');
+		await expect.element(rows.nth(0)).toHaveTextContent(/Client Number2\s*Birth, left to bill\s*\$1,200\.00/);
+		await expect.element(rows.nth(1)).toHaveTextContent(/Client Number0\s*Birth, all billed$/);
+		await expect.element(rows.nth(2)).toHaveTextContent(/Client Number1\s*Birth, Contract not signed$/);
+		expect(rows.getByRole('link').elements()).toHaveLength(1);
+		expect(rows.getByRole('button').elements()).toHaveLength(0);
+	});
+
+	it('leads to Contracts where nothing is left to bill', async () => {
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(signed(0)));
+		await setup();
+
+		await press();
+
+		await expect.element(drawer.getByText('Nothing left to bill')).toBeVisible();
+		await expect.element(drawer.getByRole('link', { name: 'Contracts' })).toHaveAttribute('href', `/practices/${practiceId}/contracts`);
+	});
+
+	it('reads again after a failure', async () => {
+		apiFetchWithSession.mockRejectedValueOnce(new TypeError('offline'));
+		await setup();
+		await press();
+		await expect.element(drawer.getByText("Your Contracts didn't load.")).toBeVisible();
+
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(signed(1)));
+		await drawer.getByRole('button', { name: 'Try again' }).click();
+
+		await expect.element(drawer.getByRole('link', { name: /Client Number0/ })).toBeVisible();
+	});
+
+	it('keeps the answer to the last thing typed', async () => {
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(signed(8)));
+		await setup();
+		await press();
+		const slow = Promise.withResolvers<Response>();
+		apiFetchWithSession.mockImplementationOnce(() => slow.promise);
+		await search.fill('Number');
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(2));
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(signed(2)));
+		await search.fill('Number1');
+		await expect.element(drawer.getByText('2 results')).toBeInTheDocument();
+
+		slow.resolve(jsonResponse(signed(4)));
+
+		await expect.element(drawer.getByText('2 results')).toBeInTheDocument();
+	});
+
+	it('is not offered to a Doula who is neither Owner nor Admin', async () => {
+		at('', ['doula']);
+		await setup();
+
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
+		expect(testPage.getByRole('button', { name: 'New Invoice' }).elements()).toHaveLength(0);
+	});
+
+	it('is there over an empty list too', async () => {
+		await setupEmpty(signed(1));
+
+		await expect.element(testPage.getByRole('button', { name: 'New Invoice' })).toBeVisible();
 	});
 });
 

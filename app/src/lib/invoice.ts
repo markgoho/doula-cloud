@@ -101,6 +101,16 @@ export function invoicesAddress(path: string, { days, ...whose }: InvoicesNarrow
 }
 
 /**
+The form that raises an Invoice, open on its Engagement (#4728).
+*/
+export const newInvoiceHref = (practiceId: string, engagementId: string): string =>
+	`/practices/${practiceId}/engagements/${engagementId}${NEW_INVOICE_HASH}`;
+
+export const NEW_INVOICE_HASH = '#invoice-new';
+
+export const isBillable = ({ status, unbilledCents = 0 }: { status: string; unbilledCents?: number }): boolean => status === 'signed' && unbilledCents > 0;
+
+/**
  * The first page of every group, read together.
  */
 export interface PracticeInvoiceGroupsData extends InvoicesNarrowing {

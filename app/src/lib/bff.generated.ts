@@ -1884,6 +1884,7 @@ export interface ContractListItem {
 	birthOutcome?: string;
 	doulaNames?: string[];
 	amountCents?: number;
+	unbilledCents?: number;
 	hasSignedPdf: boolean;
 	voidRequested: boolean;
 }

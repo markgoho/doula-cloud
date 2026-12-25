@@ -531,7 +531,7 @@ func TestListContracts_AnAmbientContractorSeesOnlyWhatSheIsAttachedTo(t *testing
 	if got := ids(out); !slices.Equal(got, []string{attached}) || out.Total != 1 {
 		t.Fatalf("ids = %v (total %d), want only the attached %s", got, out.Total, attached)
 	}
-	if strings.Contains(string(body), "amountCents") {
+	if strings.Contains(string(body), "amountCents") || strings.Contains(string(body), "unbilledCents") {
 		t.Fatalf("body = %s, want no amountCents key for a contractor", body)
 	}
 	if out.Items[0].HasSignedPDF || out.Items[0].AmountCents != nil {

@@ -18,6 +18,12 @@ const (
 	viewSigned    = "signed"
 	viewVoided    = "voided"
 	viewAll       = "all"
+	// viewBillable is the signed Contracts with some of their price not yet
+	// billed (#4728), by Client.
+	viewBillable = "billable"
+	// viewCurrent is every Contract but a voided one, by Client: what New
+	// Invoice searches, so a Client who can't be billed yet is still found.
+	viewCurrent = "current"
 )
 
 // The orders the list is read in. The empty name is the view's own.
@@ -48,6 +54,10 @@ type listView struct {
 	draftsLast bool
 }
 
+// unbilledSQL is payments.ContractBilling's UnbilledCents: the price less every
+// Invoice that is not void.
+const unbilledSQL = `GREATEST(c.amount_cents - (SELECT COALESCE(SUM(i.amount_cents), 0)::bigint FROM invoices i WHERE i.contract_id = c.id AND i.status <> 'void'), 0)`
+
 func resolveView(view string) (listView, bool) {
 	switch view {
 	case viewNotSigned:
@@ -60,6 +70,10 @@ func resolveView(view string) (listView, bool) {
 		return listView{statuses: `c.status = 'signed'`, own: orderNewest}, true
 	case viewVoided:
 		return listView{statuses: `c.status = 'voided'`, own: orderNewest}, true
+	case viewBillable:
+		return listView{statuses: `c.status = 'signed' AND ` + unbilledSQL + ` > 0`, own: orderClient}, true
+	case viewCurrent:
+		return listView{statuses: `c.status <> 'voided'`, own: orderClient}, true
 	case viewAll:
 		return listView{own: orderNewest}, true
 	}

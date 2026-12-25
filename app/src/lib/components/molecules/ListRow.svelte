@@ -11,7 +11,7 @@
 	 */
 	interface Properties {
 		/**
-		Where the row leads. Without it the row is a button that does `onClick`: a pick list in a Drawer.
+		Where the row leads. Without it the row is a button that does `onClick`, a pick list in a Drawer, and with neither it is only read.
 		*/
 		href?: string;
 		name: string;
@@ -53,7 +53,9 @@
 	{#if amount}<span class="amount" class:overdue={isAmountOverdue}>{amount}</span>{/if}
 {/snippet}
 
-{#if href === undefined}
+{#if href === undefined && onClick === undefined}
+	<div class="row" class:with-badge={badge !== undefined}>{@render parts()}</div>
+{:else if href === undefined}
 	<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a pick row is the row's own shape as a button; Button draws a pill, not an Avatar, a name and a status (#3631) -->
 	<button type="button" class="row" onclick={onClick} class:with-badge={badge !== undefined}>{@render parts()}</button>
 {:else}
@@ -86,7 +88,7 @@
 			cursor: pointer;
 		}
 
-		.row:hover {
+		:is(a, button).row:hover {
 			background-color: var(--color-surface-container-high);
 		}
 
