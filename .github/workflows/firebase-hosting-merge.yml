@@ -12,6 +12,8 @@ on:
       # /ask-source.json (#4573).
       - "docs/copy/qa-facts.md"
       - "docs/copy/ask-page.md"
+      # The version history of the Terms and the Privacy Policy (site/src/lib/legal.ts).
+      - "api/internal/legal/history.json"
       - "firebase.json"
       # The build unpacks the Practice-page bundle with this script (#3341).
       - "scripts/sync-practice-pages.ts"

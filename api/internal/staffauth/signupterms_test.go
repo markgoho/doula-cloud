@@ -11,7 +11,6 @@ import (
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/idempotency"
-	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/reqtest"
@@ -87,6 +86,7 @@ func termsAcceptedRows(t *testing.T, db *testdb.DB) []termsRow {
 // its Owner agreed, to which version of each document, when, and from
 // which address. The versions are legal's, never the request's.
 func TestSignupHandler_RecordsTheOwnersAgreement(t *testing.T) {
+	useFixtureHistory(t)
 	db := testdb.New(t)
 	srv := newClockedSignupServer(authntest.Verifier{UID: "agreeing-owner", Email: jamieEmail}, db)
 	defer srv.Close()
@@ -115,11 +115,9 @@ func TestSignupHandler_RecordsTheOwnersAgreement(t *testing.T) {
 	if r.actorKind != "staff" || r.actorStaffID != out.StaffID {
 		t.Fatalf("actor = %s/%s, want staff/%s", r.actorKind, r.actorStaffID, out.StaffID)
 	}
-	terms, _ := legal.Terms.InForce(signedUpAt)
-	privacy, _ := legal.Privacy.InForce(signedUpAt)
 	assertDiff(t, r.diff, map[string]any{
-		diffTermsVersion:   terms.Effective,
-		diffPrivacyVersion: privacy.Effective,
+		diffTermsVersion:   termsCorrection,
+		diffPrivacyVersion: privacyMaterial,
 		diffIPAddress:      loopbackIP,
 	})
 	if !r.createdAt.Equal(signedUpAt) {
@@ -134,13 +132,13 @@ func TestSignupHandler_RecordsTheOwnersAgreement(t *testing.T) {
 // so the record of its agreement to that version is this row, and #1549
 // asks it nothing more after the date.
 //
-// On October 21, 2026 the Privacy Policy of October 3 is in force and
-// the ones of October 22 and 27 and December 11 are coming, and so are
-// the Terms of January 1, 2027.
+// On October 31, 2026, in the fixture history, the first version of each
+// document is in force, and two of the Terms and one of the Privacy Policy
+// are coming.
 func TestSignupHandler_DuringANoticeRecordsTheVersionInForceAndTheComingOne(t *testing.T) {
-	duringNotice := time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)
+	useFixtureHistory(t)
 	db := testdb.New(t)
-	srv := newSignupServerAt(duringNotice, authntest.Verifier{UID: "early-owner", Email: jamieEmail}, db)
+	srv := newSignupServerAt(beforeTermsChange, authntest.Verifier{UID: "early-owner", Email: jamieEmail}, db)
 	defer srv.Close()
 
 	resp := postSignup(t, srv, "tok", staffauth.SignupRequest{WorkState: "NY", Timezone: signupZone, FirstName: jamieName, LastName: ownerLastName})
@@ -151,10 +149,10 @@ func TestSignupHandler_DuringANoticeRecordsTheVersionInForceAndTheComingOne(t *t
 		t.Fatalf("terms_accepted rows = %d, want 1", len(rows))
 	}
 	assertDiff(t, rows[0].diff, map[string]any{
-		diffTermsVersion:   "2026-10-03",
-		diffTermsComing:    []any{"2027-01-01"},
-		diffPrivacyVersion: "2026-10-03",
-		diffPrivacyComing:  []any{"2026-10-22", "2026-10-27", "2026-12-11", "2026-12-17", "2026-12-25", "2026-12-26", "2027-01-01"},
+		diffTermsVersion:   firstVersion,
+		diffTermsComing:    []any{termsMaterial, termsCorrection},
+		diffPrivacyVersion: firstVersion,
+		diffPrivacyComing:  []any{privacyMaterial},
 		diffIPAddress:      loopbackIP,
 	})
 }

@@ -81,7 +81,11 @@ describe('the Terms of 2027-01-01 (#3409)', () => {
 		['transaction standards', 'we comply with 45 CFR part 162'],
 		['the Secretary', 'available to the Secretary of Health and Human Services'],
 		['termination', 'If we break a material term of this agreement, your practice may end these terms'],
-		['return or destruction', 'Where returning or destroying any protected health information is infeasible'],
+		['destruction', 'When your practice is deleted, we destroy what Leaving says is erased'],
+		[
+			'what is not destroyed',
+			'The protections of this agreement continue for any protected health information in them for as long as we hold them'
+		],
 		['breach report contents', 'with the name of each person affected']
 	])('hold the business associate term on %s', async (_term, words) => {
 		const { container } = await render(TermsOfService20270101, { effective: '2027-01-01' });

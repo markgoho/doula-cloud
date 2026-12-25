@@ -32,7 +32,7 @@
 	{#if !canDownload}
 		<Notice variant="info" message="Only a Practice Owner can download this Practice's data." />
 	{:else}
-		<Text text="One ZIP file of spreadsheets." />
+		<Text text="One ZIP file of spreadsheets, PDFs and pictures." />
 		<SummaryList rows={contents} />
 		{#if hasSecondFactor}
 			<div><Link href={exportHref} label="Download" variant="secondary" /></div>

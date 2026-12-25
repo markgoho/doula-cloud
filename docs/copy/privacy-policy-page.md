@@ -16,7 +16,7 @@ The text of the version of 2027-01-01 is `site/src/lib/legalTexts/PrivacyPolicy2
 ## Constraints the copy is written under
 
 - **Each sentence is true of the product as built today** (ADR-0054). The waitlist and the visit counter are live from October 22, 2026, and the policy names Buttondown and Pirsch.
-- **A new version is three edits in one commit:** this document and the page, an entry in `site/src/lib/legal.ts`, and the same entry in `api/internal/legal/legal.go`.
+- **A new version is two edits in one commit:** this document and the page, and an entry in `api/internal/legal/history.json`, which the site and the BFF both read ([#2189](https://github.com/markgoho/doula-cloud/issues/2189)).
 - **A company that receives data to run DoulaCloud is named before it does.** A business tool, such as email or an AI assistant, is described and not named (founder, 2026-12-25). The teaser ([#358](https://github.com/markgoho/doula-cloud/issues/358)) added Buttondown's form and Pirsch's script in the same commit as the version of October 22, 2026, which names them and says Pirsch holds its counts in Germany (ADR-0016).
 - **No GDPR statement.** ADR-0027 puts every non-US jurisdiction out of scope.
 - **No claim of a BAA with any vendor** while [#546](https://github.com/markgoho/doula-cloud/issues/546) is open.

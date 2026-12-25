@@ -13,81 +13,16 @@ import {
 	versionPath
 } from './legal.js';
 
-/*
- * The version agreement (#1556's third seam). The BFF records which
- * version of each document an Owner agreed to (ADR-0053, #1547), and this
- * site prints the text of that version. The two histories are a mirrored
- * pair, like SITE_ORIGIN and website.SiteBaseURL, so this spec reads the
- * Go source the BFF compiles -- the same move app/'s spelling spec makes
- * -- and fails when the two disagree about any version: its date, its
- * material flag, or its line of what changed.
- */
-const goSource = readFileSync(
-	fileURLToPath(new URL('../../../api/internal/legal/legal.go', import.meta.url)),
-	'utf8'
-);
+const bffFile = (name: string) => {
+	const url = new URL(`../../../api/internal/legal/${name}`, import.meta.url);
+	return readFileSync(fileURLToPath(url), 'utf8');
+};
 
-// A version of the Terms carries the price of a Credit, CreditPriceCents,
-// after Change (#1834). A version that raises it carries one more field,
-// PriceRise, last; one that does not leaves it out, and so does its
-// mirror here.
-function goHistory(variable: string, source = goSource): LegalVersion[] {
-	const block = new RegExp(String.raw`^var ${variable} = Document\{\n([\s\S]*?)^\}`, 'm').exec(source);
-	if (!block) throw new Error(`api/internal/legal/legal.go declares no ${variable}`);
-	return (block[1] ?? '')
-		.matchAll(
-			/\{Effective: "([^"]+)", Material: (true|false), Change: "([^"]+)"(?:, CreditPriceCents: (\d+))?(?:, PriceRise: "([^"]+)")?\}/g
-		)
-		.map((match) => {
-			const effective = match.at(1) ?? '';
-			const material = match.at(2);
-			const change = match.at(3) ?? '';
-			const creditPriceCents = match.at(4);
-			const priceRise = match.at(5);
-			return {
-				effective,
-				material: material === 'true',
-				change,
-				...(creditPriceCents !== undefined && { creditPriceCents: Number(creditPriceCents) }),
-				...(priceRise !== undefined && { priceRise })
-			};
-		})
-		.toArray();
-}
-
-describe('the version of each document, on the site and in the BFF', () => {
-	it.each([
-		['Terms', TERMS],
-		['Privacy', PRIVACY]
-	] as const)('%s: both hold the same history', (variable, legalDocument: LegalDocument) => {
-		const bff = goHistory(variable);
-		expect(bff.length).toBeGreaterThan(0);
-		expect(legalDocument.versions).toEqual(bff);
-	});
-
-	// No shipped version raises the price yet, so a Go literal stands in
-	// for the first one that will.
-	it('reads the reason for a rise in the price of a Credit', () => {
-		const source = [
-			'var Terms = Document{',
-			'\t\t{Effective: "2026-09-29", Material: false, Change: "First version.", CreditPriceCents: 2000},',
-			'\t\t{Effective: "2027-03-01", Material: true, Change: "A Credit costs $50.", CreditPriceCents: 5000, PriceRise: "Card fees went up."},',
-			'}'
-		].join('\n');
-		expect(goHistory('Terms', source)).toEqual([
-			{ effective: '2026-09-29', material: false, change: 'First version.', creditPriceCents: 2000 },
-			{
-				effective: '2027-03-01',
-				material: true,
-				change: 'A Credit costs $50.',
-				creditPriceCents: 5000,
-				priceRise: 'Card fees went up.'
-			}
-		]);
-	});
-
-	it('finds nothing to compare for a variable the Go file does not declare', () => {
-		expect(() => goHistory('Nothing')).toThrow('declares no Nothing');
+describe('the shipped histories', () => {
+	it('are the ones the BFF embeds', () => {
+		const embedded: unknown = JSON.parse(bffFile('history.json'));
+		expect({ terms: TERMS.versions, privacy: PRIVACY.versions }).toEqual(embedded);
+		expect(bffFile('legal.go')).toContain('//go:embed history.json');
 	});
 });
 

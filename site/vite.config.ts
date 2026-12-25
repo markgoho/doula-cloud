@@ -79,8 +79,10 @@ export default defineConfig({
 			// app/'s own (src/routes/+layout.svelte imports
 			// app/src/lib/styles/app.css), so dev has to be allowed to serve
 			// the sibling tree they live in. A build reads it
-			// through Vite's module graph and needs no permission.
-			allow: [fileURLToPath(new URL('../app/src/lib', import.meta.url))]
+			// through Vite's module graph and needs no permission. The
+			// version history of the Terms and the Privacy Policy is the
+			// BFF's file (src/lib/legal.ts).
+			allow: ['../app/src/lib', '../api/internal/legal'].map((tree) => fileURLToPath(new URL(tree, import.meta.url)))
 		}
 	},
 	test: {
