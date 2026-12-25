@@ -3,11 +3,13 @@ package staffauth_test
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/testdb"
 )
 
 // sessionAs reads GET /api/staff/session with credential and requires
@@ -37,6 +39,18 @@ func TestSessionHandler_Refuses(t *testing.T) {
 
 			reqtest.ExpectStatus(t, http.MethodGet, e.URL("/api/staff/session"), tc.want, tc.session(e))
 		})
+	}
+}
+
+// A Practice deleted for good keeps its Memberships and admits nobody, so the
+// session names it nowhere and its only Owner lands on the no-Practice screen.
+func TestSessionHandler_LeavesOutADeletedPractice(t *testing.T) {
+	e := newEnv(t)
+	now := time.Now()
+	testdb.SeedPracticeDeletion(t, e.DB, e.Practice.ID, now.AddDate(0, 0, -31), now, &now)
+
+	if out := e.sessionAs(e.SignedIn); len(out.Memberships) != 0 {
+		t.Fatalf("memberships = %+v, want none", out.Memberships)
 	}
 }
 

@@ -83,7 +83,7 @@
 			text="If you have lost the phone or the app holding your authenticator codes, a recovery code gets you back in."
 		/>
 		<Text
-			text="Use a code you wrote down when you set up your account, or one an owner or admin of your Practice has read out to you."
+			text="Use a code you saved from Your account, or one an owner or admin of your Practice has read out to you."
 			tone="variant"
 		/>
 	</stack-l>
@@ -113,10 +113,11 @@
 
 	<stack-l space="var(--space-related)">
 		<Text
-			text="No code, and no owner above you? Ask the person who runs your Practice to get in touch with DoulaCloud."
+			text="No code? Ask an owner or admin of your Practice for one. If you're the only owner, write to DoulaCloud."
 			tone="muted"
 			step="body-sm"
 		/>
+		<Link href="mailto:hello@doula.cloud" label="Write to hello@doula.cloud" />
 		<Link href={resolve('/(signed-out)/login')} label="Sign in" />
 	</stack-l>
 {/snippet}
