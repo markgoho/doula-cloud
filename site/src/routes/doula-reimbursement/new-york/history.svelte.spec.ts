@@ -57,10 +57,10 @@ describe('/doula-reimbursement/new-york', () => {
 		await expect.element(testPage.getByRole('row', { name: 'December 18, 2026 473 Doula directory' })).toBeVisible();
 	});
 
-	it('says the dashed line is not a count, and that DoulaCloud sends no claims', async () => {
+	it('says the dashed line is not a count, and that Medicaid billing is not on for everyone yet', async () => {
 		await render(Page);
 		await expect.element(testPage.getByText("so it isn't a count", { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText("It doesn't send claims to Medicaid.", { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('one practice at a time', { exact: false })).toBeVisible();
 	});
 
 	it('carries the site footer', async () => {

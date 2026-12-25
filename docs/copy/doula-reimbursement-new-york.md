@@ -18,7 +18,7 @@ The page spent its first hours at `/new-york-doula-medicaid-history`, which redi
 
 ## The reader
 
-A New York doula who wants to know whether anyone but the client will pay, and is deciding whether to enroll in Medicaid. The page opens with who pays and how much, then how many doulas have enrolled. It is a page of facts, like [`/how-many-doulas`](doula-registers-page.md), and not a sales page: one short section at the end says who made it, and that DoulaCloud doesn't send claims to Medicaid. It leads to the New York fee calculator.
+A New York doula who wants to know whether anyone but the client will pay, and is deciding whether to enroll in Medicaid. The page opens with who pays and how much, then how many doulas have enrolled. It is a page of facts, like [`/how-many-doulas`](doula-registers-page.md), and not a sales page: one short section at the end says who made it, that Medicaid billing for New York is built and included, and that it is being turned on for one practice at a time. It leads to the New York fee calculator.
 
 ## The counts on the graph
 
@@ -82,4 +82,4 @@ The page's one guess, that the renewal deadline is why the count fell in Februar
 
 ## Keeping it true
 
-A new count goes in `counts.ts` and in the table above. The second paragraph, the 2026 heading and the paragraph on the directory's list name the newest count, so they change with it. "It doesn't send claims to Medicaid" comes off the page when DoulaCloud's Medicaid billing opens to everyone.
+A new count goes in `counts.ts` and in the table above. The second paragraph, the 2026 heading and the paragraph on the directory's list name the newest count, so they change with it. The last section changes when the `medicaid-billing` Flag ([flags](../flags.md)) is on for everyone: "one practice at a time" and "after DoulaCloud opens" stop being true. The founder said on 2026-12-25 that copy shouldn't send people away because Medicaid billing isn't on yet.
