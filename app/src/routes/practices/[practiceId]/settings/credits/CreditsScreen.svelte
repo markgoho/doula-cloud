@@ -28,6 +28,7 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
@@ -202,7 +203,9 @@
 			the refusal instead of this component; every session that does mount it
 			may buy.
 		-->
-		<Button label="Buy Credits" type="submit" loading={purchaseSubmission.isSubmitting} />
+		<FormActions>
+			<Button label="Buy Credits" type="submit" loading={purchaseSubmission.isSubmitting} />
+		</FormActions>
 	</StackedForm>
 
 	<stack-l space="var(--space-related)">

@@ -18,6 +18,7 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 
 	interface Properties {
@@ -118,10 +119,10 @@
 	<div role="status" class="days">
 		{#if daysWords}<Text text={daysWords} />{/if}
 	</div>
-	<cluster-l space="var(--space-3)">
+	<FormActions>
 		<Button type="submit" label="Save start" loading={submission.isSubmitting} />
 		<Button label="Cancel" variant="secondary" onClick={onCancel} />
-	</cluster-l>
+	</FormActions>
 </StackedForm>
 
 <style>

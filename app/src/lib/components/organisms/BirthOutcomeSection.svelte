@@ -57,8 +57,10 @@
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FieldRow from '#lib/components/molecules/FieldRow.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 
 	const MAX_BABIES = 9;
@@ -366,18 +368,20 @@
 				/>
 
 				{#if isDateAsked}
-					<LabeledField id={BABIES_ID} label="How many babies?" width={2} error={submission.errorFor(BABIES_ID)}>
-						{#snippet children({ id, describedBy, invalid, width })}
-							<TextInput {id} {describedBy} {invalid} {width} inputmode="numeric" value={babiesTyped} onInput={(value) => (babiesTyped = value)} />
-						{/snippet}
-					</LabeledField>
-					{#if isBornAliveAsked}
-						<LabeledField id={BORN_ALIVE_ID} label="How many were born alive?" width={2} error={submission.errorFor(BORN_ALIVE_ID)}>
+					<FieldRow>
+						<LabeledField id={BABIES_ID} label="How many babies?" width={2} error={submission.errorFor(BABIES_ID)}>
 							{#snippet children({ id, describedBy, invalid, width })}
-								<TextInput {id} {describedBy} {invalid} {width} inputmode="numeric" value={bornAliveTyped} onInput={(value) => (bornAliveTyped = value)} />
+								<TextInput {id} {describedBy} {invalid} {width} inputmode="numeric" value={babiesTyped} onInput={(value) => (babiesTyped = value)} />
 							{/snippet}
 						</LabeledField>
-					{/if}
+						{#if isBornAliveAsked}
+							<LabeledField id={BORN_ALIVE_ID} label="How many were born alive?" width={2} error={submission.errorFor(BORN_ALIVE_ID)}>
+								{#snippet children({ id, describedBy, invalid, width })}
+									<TextInput {id} {describedBy} {invalid} {width} inputmode="numeric" value={bornAliveTyped} onInput={(value) => (bornAliveTyped = value)} />
+								{/snippet}
+							</LabeledField>
+						{/if}
+					</FieldRow>
 					<DateFields
 						legend="When did the pregnancy end?"
 						hint={isSeveral ? LAST_BABY_HINT : ONE_BABY_HINT}
@@ -389,7 +393,7 @@
 					/>
 				{/if}
 
-				<cluster-l space="var(--space-3)">
+				<FormActions>
 					<Button
 						label={isRecorded ? 'Save the correction' : 'Record this outcome'}
 						type="submit"
@@ -405,7 +409,7 @@
 							onClick={cancelForm}
 						/>
 					{/if}
-				</cluster-l>
+				</FormActions>
 			</StackedForm>
 		</div>
 	{:else if outcome === undefined}

@@ -36,6 +36,7 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 
@@ -348,10 +349,10 @@
 						error={fromRefusal?.message}
 						invalidField={fromRefusal?.fields}
 					/>
-					<cluster-l space="var(--space-related)">
+					<FormActions>
 						<Button type="submit" label={hasOpenPeriod ? 'Change who pays' : 'Record who pays'} loading={submission.isSubmitting} />
-						<Button label="Cancel" variant="link" onClick={close} />
-					</cluster-l>
+						<Button label="Cancel" variant="secondary" onClick={close} />
+					</FormActions>
 				</stack-l>
 			</form>
 		{:else if mode === 'end'}
@@ -369,10 +370,10 @@
 						error={toRefusal?.message}
 						invalidField={toRefusal?.fields}
 					/>
-					<cluster-l space="var(--space-related)">
+					<FormActions>
 						<Button type="submit" label="End {endingLabel}" loading={submission.isSubmitting} />
-						<Button label="Cancel" variant="link" onClick={close} />
-					</cluster-l>
+						<Button label="Cancel" variant="secondary" onClick={close} />
+					</FormActions>
 				</stack-l>
 			</form>
 		{:else if canWrite && !isOfferShown}

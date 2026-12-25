@@ -31,6 +31,7 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import SecondFactorNeeded from '#lib/components/molecules/SecondFactorNeeded.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
 	import type { PracticeSession } from '../+layout.js';
@@ -112,9 +113,9 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 				label="Privacy Policy"
 			/> for {session.practiceName}.
 		</p>
-		<div>
+		<FormActions>
 			<Button type="submit" label="Agree and continue" loading={isSubmitting} describedBy={declarationId} />
-		</div>
+		</FormActions>
 	</StackedForm>
 	<section>
 		<stack-l space="var(--space-3)">

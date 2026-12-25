@@ -2,6 +2,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import { refusalView } from '#lib/refusalView.js';
 
@@ -56,9 +57,9 @@
 				<TextInput id={fieldId} {describedBy} {invalid} type="date" value={typed} onInput={(next) => (typed = next)} />
 			{/snippet}
 		</LabeledField>
-		<cluster-l space="var(--space-related)">
+		<FormActions>
 			<Button label="Save" type="submit" loading={isSaving} />
 			<Button label="Cancel" variant="secondary" onClick={onCancel} />
-		</cluster-l>
+		</FormActions>
 	</StackedForm>
 </div>

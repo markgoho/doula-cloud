@@ -6,7 +6,7 @@
 	 * It draws no field itself (#2014). A Plan field and a Client field are
 	 * the same five types a Practice defines, and `ClientFieldAnswers`
 	 * already asks them to the bar -- a label above every control, a
-	 * styled `Select`, a `CheckboxGroup` with one option per line. This
+	 * `RadioGroup`, a `CheckboxGroup` with one option per line. This
 	 * form drew them by hand in a bulleted list, with a browser select and
 	 * a boxed fieldset, and the two had drifted apart; ADR-0018's bar is
 	 * that two consumers which should change together share one

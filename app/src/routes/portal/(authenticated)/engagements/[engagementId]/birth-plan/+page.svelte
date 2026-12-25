@@ -8,6 +8,7 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { formatInstant } from '#lib/dates.js';
 	import PlanInstanceView from '#lib/components/molecules/PlanInstanceView.svelte';
+	import PrintAndDownload from '#lib/components/molecules/PrintAndDownload.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
@@ -92,22 +93,12 @@
 			<!-- `content` renders only once the Template's own states are past,
 			     so `instance` is a loaded Birth Plan here. -->
 			{#if instance}
-				<!-- A cluster, so the two buttons keep a gap between them when
-				     they wrap onto two rows at a narrow width (#1576). Both
-				     secondary: what she does with the plan, not the task. -->
-				<cluster-l class="no-print" space="var(--space-3)">
-					<Button label="Print" variant="secondary" onClick={() => print()} />
-					<Button
-						label="Download birth plan (PDF)"
-						icon="file-text"
-						variant="secondary"
-						onClick={handleDownloadPdf}
-						loading={pdf.isBusy}
-					/>
-				</cluster-l>
-				{#if pdf.error}
-					<div class="no-print"><Notice variant="error" message={pdf.error} /></div>
-				{/if}
+				<PrintAndDownload
+					downloadLabel="Download birth plan (PDF)"
+					isDownloading={pdf.isBusy}
+					downloadError={pdf.error}
+					onDownload={handleDownloadPdf}
+				/>
 				<PlanInstanceView fields={instance.fields} answers={instance.answers} masthead={instance.masthead} headingLevel={2} />
 				<!--
 					#2036: the act that ends the task comes after the thing she
