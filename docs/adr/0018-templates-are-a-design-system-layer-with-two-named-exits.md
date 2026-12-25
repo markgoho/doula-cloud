@@ -415,3 +415,13 @@ Filed as [#3113](https://github.com/markgoho/doula-cloud/issues/3113), which ask
 
 - **`InvoiceSection` draws a contractor's Invoices as the Owner's cards**, without the money and without the acts, and no longer uses `DataTable`. A contractor's Invoices are read one by one, so they are cards and not a table, by DESIGN.md's "A table compares; an entry is read on its own" ([#3035](https://github.com/markgoho/doula-cloud/issues/3035)).
 - **Removed from `DataTable`, each with no consumer left:** `recordLayout` and its `compact` card, `besideTitle`, `recordLabel`, `namedByRowLink`, `columnWidths="one-line"` with `grows` and `track`, `rowActions.isAtEnd`, `rowDetail` and `rowId`. `rowPress` in `rowTarget.ts` goes with `rowDetail`. The amendments above that added them stand as a record of their dates.
+
+## Amendment, 2026-12-25: three components are renamed and two become one
+
+The interface inventory ([#1908](https://github.com/markgoho/doula-cloud/issues/1908)) listed all 165 components against the naming rule and against ADR-0058's test for one component. The whole list is on the ticket. It decided the two names the 2026-10-25 amendment left to it, and one more:
+
+- `atoms/DoorLink` is now `atoms/BlockLink`: one link whose whole block is the target.
+- `organisms/ContractTemplateEditor` is now `organisms/ContractTermsEditor`, beside `ContractTermsField` and `ContractTermsStart`, in the words the screen uses.
+- `organisms/BetaFeedback` is now `organisms/FeedbackDrawer`: the old name was a stage of the product.
+
+`molecules/SignOutConfirmation` is gone. `molecules/ContinueWithWarning` said the same thing with the same button, so it takes an `onCancel` where it stands in a form's place: a heading that takes focus, and the way back. Its consumers are the Staff sign-in, second-factor, invitation and signup screens with it, and the three portal doors without it. The text above keeps the names it was written with.

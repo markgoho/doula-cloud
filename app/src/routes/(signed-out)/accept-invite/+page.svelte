@@ -46,7 +46,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
-	import SignOutConfirmation from '#lib/components/molecules/SignOutConfirmation.svelte';
+	import ContinueWithWarning from '#lib/components/molecules/ContinueWithWarning.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StaffNameFields from '#lib/components/molecules/StaffNameFields.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
@@ -320,10 +320,10 @@
 			#816: the warning goes on the button that acts, not on a screen
 			of its own -- see the sign-in page's own copy of this pattern.
 		-->
-		<SignOutConfirmation
-			warning={signOutWarning ?? ''}
-			isSubmitting={submission.isSubmitting}
-			onConfirm={handleConfirmSignOut}
+		<ContinueWithWarning
+			warning={signOutWarning}
+			loading={submission.isSubmitting}
+			onClick={handleConfirmSignOut}
 			onCancel={handleCancelSignOut}
 		/>
 	{:else if invitation}

@@ -4,7 +4,7 @@ import { enterPractice, signIn } from './auth';
 import { seedFoundingOwner } from './staffSignup';
 
 // Exercises the settings screen from app/src/routes/practices/[practiceId]/settings/contract-template
-// end-to-end -- the pieces it's built from (contractTemplate.ts, ContractTemplateEditor.svelte) have
+// end-to-end -- the pieces it's built from (contractTemplate.ts, ContractTermsEditor.svelte) have
 // their own Vitest coverage, but this is the only test that renders the actual route and hits the real
 // API, proving a new Practice's first questions, the draft and the save work together.
 test('a new Practice answers what its Contract covers, changes the draft and saves it', async ({
