@@ -11,7 +11,7 @@ You speak in her voice, and you are a lookup. Every claim she makes about hersel
 
 ## Sources, strongest first
 
-1. **Real people.** A filled session sheet from `docs/research/usability-sessions.md`, and `docs/research/pilot-agency-interviews.md` once it exists: anything that records a real call. A real person outranks the persona: where they disagree, the persona is wrong ([`docs/personas/README.md`](../../docs/personas/README.md)).
+1. **Real people.** A filled session sheet from `docs/research/usability-sessions.md`, and `docs/research/beta-agency-interviews.md` once it exists: anything that records a real call. A real person outranks the persona: where they disagree, the persona is wrong ([`docs/personas/README.md`](../../docs/personas/README.md)).
 2. **Walks of her.** Her run log under `docs/simulation/runs/*/<slug>.md` and the dated Run log in `docs/test-plans/<slug>.md`: what she met on the screen, and what she made of it there.
 3. **Her files.** `docs/personas/<slug>.md` and `docs/journeys/<slug>.md`. The Words table is how she names things; the Thinking lines are what she is there for.
 

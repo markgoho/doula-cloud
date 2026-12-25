@@ -1,0 +1,79 @@
+# `/ask` — the Q&A's own words
+
+**Draft of 2026-12-25, written on [#4570](https://github.com/markgoho/doula-cloud/issues/4570), under [ADR-0085](../adr/0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md).** This is every line of the Q&A that a model doesn't write. An answer comes from [`qa-facts.md`](qa-facts.md) and the site's pages, and is the one thing here that no person reads first.
+
+**Pass two, the founder's read-aloud, is not yet done.** It is one sitting with `qa-facts.md`, before the Flag is turned on.
+
+## How this file is read
+
+The site build reads the three tables below, one row to a line, so a line's words are written here and nowhere else. A name is in backticks, lowercase with hyphens, and is used once in this file. Text outside the tables is for the people building the page. The page fills in `{guide}` with the title of the guide it links to.
+
+The line for a mixed question is the fixed line of the part that was turned away, added after the answer.
+
+## The page
+
+| Name | Line |
+|---|---|
+| `title` | Ask a question about DoulaCloud |
+| `description` | Ask what DoulaCloud does or what it costs, and get an automated answer. |
+| `heading` | Ask a question about DoulaCloud |
+| `lead` | DoulaCloud is software for running a doula practice, built by Mark in Rochester, New York. |
+| `notice` | The answer is automated and can be wrong. DoulaCloud keeps your question and the answer, so leave out names and health details. |
+| `notice-link` | Privacy Policy |
+| `starters` | Press a question, or write your own |
+| `label` | Your question |
+| `button` | Ask |
+| `writing` | Writing the answer |
+| `ready` | Answer ready |
+| `source` | Automated answer, from |
+| `ways-in` | Questions about DoulaCloud |
+| `own-question` | Ask your own question |
+| `footer-link` | Ask a question |
+
+Where each one goes: `starters` stands above the three questions until the first is asked. `writing` is on the screen, and a screen reader hears `writing` and then `ready`. `source` stands under each answer, before the links to its pages, and is left out when the answer names no page. The character count is the app's own ("You have 99 characters remaining") and shows only within 100 characters of the limit. `ways-in` is the heading over the three questions on home, pricing and each comparison page, and `own-question` is the link under them. `footer-link` is on every page.
+
+## Fixed lines
+
+| Name | When | Line |
+|---|---|---|
+| `care` | The question is about care in pregnancy or birth | This page can't give advice about care in pregnancy, birth or after. Ask a midwife, doctor or nurse. If someone is in danger now, call 911. |
+| `law` | It is about what the law means for the person asking, and no guide covers it | This page can't say what the law means for your practice. A lawyer in your state can. |
+| `law-guide` | The same, and a guide on the site covers it | This page can't say what the law means for your practice. A lawyer in your state can. This guide may help: {guide} |
+| `person` | It is for a person at hello@ | Email hello@doula.cloud. A person reads every email. |
+| `else` | It is about anything else | You can ask here about DoulaCloud, what it costs, and the guides on this site. |
+| `unknown` | The site doesn't say | This site doesn't say. Email hello@doula.cloud. A person reads every email. |
+| `failed` | A model failed, was too slow or failed the check, or the sorting was unsure | There's no answer to show for this question. Email hello@doula.cloud. A person reads every email. |
+| `try-again` | No connection, or too many questions at once | Your question wasn't answered. Try again. |
+| `empty` | Nothing was typed | Enter your question |
+| `too-long` | Over 500 characters | Your question must be 500 characters or fewer |
+| `limit-hour` | 10 questions in an hour from one address | You've asked 10 questions in the last hour. Try again in an hour, or email hello@doula.cloud. |
+| `limit-day` | 30 questions in a day from one address | You've asked 30 questions today. Try again tomorrow, or email hello@doula.cloud. |
+| `unavailable` | The site's 300 questions in a day are used, the $50 is spent, or the Flag is off | This page isn't answering questions right now. Email hello@doula.cloud. A person reads every email. |
+| `no-script` | JavaScript is off | Turn on JavaScript to ask a question here, or email hello@doula.cloud. |
+
+The box goes away at `limit-hour`, `limit-day`, `unavailable` and `no-script`, and stays at every other line. At `try-again`, `empty` and `too-long` the words stay in it.
+
+## Questions to press
+
+Three to a page. A link carries the name after `/ask#`, never the words. The page a question stands on answers it. The three on `/ask` are answered by `/pricing`, `/doula-on-call-schedule` and `/`.
+
+| Name | Page | Question |
+|---|---|---|
+| `cost` | /ask | What does it cost? |
+| `share-on-call` | /ask | Can my second doula and I share on-call days? |
+| `data-out` | /ask | Can I get my data out if I leave? |
+| `quiet-month` | / | What do I pay in a month with no births? |
+| `client-side` | / | What does my client see? |
+| `book-visit` | / | Can my client book a visit? |
+| `twins` | /pricing | Do twins cost more than one baby? |
+| `postpartum-only` | /pricing | What does postpartum care cost on its own? |
+| `refund` | /pricing | Can I get a refund for Credits I haven't used? |
+| `honeybook-cheaper` | /compare/honeybook | When does HoneyBook cost less? |
+| `honeybook-booking` | /compare/honeybook | Can my client book a time on HoneyBook or DoulaCloud? |
+| `honeybook-team` | /compare/honeybook | Does adding a doula change the price on HoneyBook or DoulaCloud? |
+| `dubsado-cheaper` | /compare/dubsado | When does Dubsado cost less? |
+| `dubsado-booking` | /compare/dubsado | Can my client book a time on Dubsado or DoulaCloud? |
+| `dubsado-team` | /compare/dubsado | Does adding a doula change the price on Dubsado or DoulaCloud? |
+| `doulado-cheaper` | /compare/doulado | When does Doulado cost less? |
+| `doulado-team` | /compare/doulado | Does adding a doula change the price on Doulado or DoulaCloud? |
+| `doulado-booking` | /compare/doulado | Can my client book a time on Doulado or DoulaCloud? |

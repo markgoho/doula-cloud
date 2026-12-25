@@ -8,6 +8,7 @@
 		formatAmount,
 		invoiceRefundedLine,
 		invoiceRefundFacts,
+		invoiceSentWords,
 		invoiceStampFacts,
 		invoiceRowStatusLabel,
 		invoiceStatusLabel,
@@ -80,7 +81,7 @@
 		const sent: RecordFact = {
 			label: 'Sent',
 			icon: 'file-text',
-			value: `Sent ${formatCalendarDayNear(invoice.raisedOn, timeZone)}`,
+			value: invoiceSentWords(invoice, timeZone),
 			datetime: invoice.raisedOn
 		};
 		const rail: RecordFact = {

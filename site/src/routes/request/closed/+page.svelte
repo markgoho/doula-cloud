@@ -1,6 +1,6 @@
 <!--
 Where the BFF sends a form post it refused because the link is gone
-(#3178): an unknown slug, a link its Owner turned off, or a Practice in
+(#3178): an unknown slug, a link its Practice turned off, or a Practice in
 its deletion window. It is at the site root because an unknown slug has no
 /p/<slug>/ page to hold it. Nothing was stored. Unlisted: noindex, and left
 out of sitemap.xml. Copy: docs/copy/request-page.md.

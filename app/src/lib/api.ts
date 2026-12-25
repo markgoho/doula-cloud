@@ -59,10 +59,16 @@ on to read the same response (`apiErrorMessage`, say) still can.
 // that path instead of falling through. A property on an object, not a
 // bare module-level variable, so setting it stays an assignment to that
 // object rather than a reassignment of the binding itself.
-const redirectGuard: { isRedirecting: boolean; toSignIn?: Promise<void>; login?: string } = { isRedirecting: false };
+type Barred = { practiceId: string | undefined; settled: Promise<void> };
+const redirectGuard: { barred?: Barred; toSignIn?: Promise<void>; login?: string } = {};
+
+const practiceInAddress = () => /^\/practices\/([^/]+)/.exec(location.pathname)?.[1];
+
+// A Practice that bars a person bars them from its own screens only.
+const isLeavingBarred = () => redirectGuard.barred !== undefined && redirectGuard.barred.practiceId === practiceInAddress();
 
 function isRedirecting(): boolean {
-	return redirectGuard.isRedirecting || redirectGuard.toSignIn !== undefined;
+	return isLeavingBarred() || redirectGuard.toSignIn !== undefined;
 }
 
 export async function apiFetchWithSession(path: string, init: RequestInit = {}): Promise<Response> {
@@ -86,18 +92,15 @@ export async function didFollowSessionRefusal(response: Response): Promise<boole
 		await goToSignIn();
 		return true;
 	}
-	if (isRedirecting()) return true;
 	if (await isMFARequired(response)) {
-		if (isRedirecting() || location.pathname === resolve('/(signed-out)/mfa/enroll')) return false;
-		redirectGuard.isRedirecting = true;
-		await goto(`${resolve('/(signed-out)/mfa/enroll')}?returnTo=${encodeURIComponent(location.pathname + location.search)}`);
-		redirectGuard.isRedirecting = false;
-		return true;
+		const enrollment = resolve('/(signed-out)/mfa/enroll');
+		return didLeaveBarred(
+			enrollment,
+			() => `${enrollment}?returnTo=${encodeURIComponent(location.pathname + location.search)}`
+		);
 	}
-	if (await isTermsAgreementRequired(response)) {
-		return didGoToAgreement();
-	}
-	return false;
+	if (await isTermsAgreementRequired(response)) return didGoToAgreement();
+	return isRedirecting();
 }
 
 /**
@@ -108,14 +111,59 @@ on that screen itself, or with no Practice in the address, stays where it
 is.
 */
 async function didGoToAgreement(): Promise<boolean> {
-	const practiceId = /^\/practices\/([^/]+)/.exec(location.pathname)?.[1];
-	if (practiceId === undefined) return false;
+	const practiceId = practiceInAddress();
+	if (practiceId === undefined) return isRedirecting();
 	const agreement = resolve('/practices/[practiceId]/agreement', { practiceId });
-	if (isRedirecting() || location.pathname === agreement) return false;
-	redirectGuard.isRedirecting = true;
-	await goto(agreement);
-	redirectGuard.isRedirecting = false;
+	return didLeaveBarred(agreement, () => agreement);
+}
+
+/*
+ * Goes to `screen`, by the `href` as it stands when it leaves, for a refusal
+ * that bars the Practice in the address. One met while the way there is still
+ * loading waits for it, and goes itself if a link took its place (#4606).
+ */
+async function didLeaveBarred(screen: string, href: () => string): Promise<boolean> {
+	const practiceId = practiceInAddress();
+	let hasWaited = false;
+	while (redirectGuard.toSignIn === undefined && isLeavingBarred()) {
+		hasWaited = true;
+		await redirectGuard.barred!.settled;
+	}
+	if (redirectGuard.toSignIn !== undefined) return true;
+	const isDone = () =>
+		redirectGuard.toSignIn !== undefined || location.pathname === screen || practiceInAddress() !== practiceId;
+	if (isDone()) return hasWaited;
+	const { promise: settled, resolve: settle } = Promise.withResolvers<void>();
+	const barred = { practiceId, settled };
+	redirectGuard.barred = barred;
+	try {
+		await goUntil(isDone, () => goto(href()));
+	} finally {
+		if (redirectGuard.barred === barred) redirectGuard.barred = undefined;
+		settle();
+	}
 	return true;
+}
+
+/*
+ * Back and Forward drop a `goto` still loading its screen, and it settles as if
+ * it had landed. `go` runs again after either, until `isDone`.
+ */
+async function goUntil(isDone: () => boolean, go: () => Promise<void>): Promise<void> {
+	const presses = { count: 0 };
+	const notePress = () => {
+		presses.count += 1;
+	};
+	addEventListener('popstate', notePress);
+	try {
+		let before: number;
+		do {
+			before = presses.count;
+			await go();
+		} while (before !== presses.count && !isDone());
+	} finally {
+		removeEventListener('popstate', notePress);
+	}
 }
 
 /**
@@ -254,24 +302,12 @@ async function goToSignIn(): Promise<void> {
 async function handleExpiredSession(): Promise<void> {
 	forgetPerson();
 	await signOut(getFirebaseAuth());
-	// Back and Forward drop a `goto` still loading its screen, and it settles as if it had landed.
-	const presses = { count: 0 };
-	const notePress = () => {
-		presses.count += 1;
-	};
-	addEventListener('popstate', notePress);
-	try {
-		let login: string | undefined;
-		let before: number;
-		do {
-			before = presses.count;
-			login = login !== undefined && isAtSignIn() ? login : loginAfterRefusal();
-			redirectGuard.login = login;
-			await goto(login);
-		} while (before !== presses.count && !isWhereSent());
-	} finally {
-		removeEventListener('popstate', notePress);
-	}
+	let login: string | undefined;
+	await goUntil(isWhereSent, () => {
+		login = login !== undefined && isAtSignIn() ? login : loginAfterRefusal();
+		redirectGuard.login = login;
+		return goto(login);
+	});
 }
 
 /*

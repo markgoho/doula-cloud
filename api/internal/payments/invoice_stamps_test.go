@@ -16,6 +16,7 @@ import (
 )
 
 const (
+	stampSent       = "a sent Invoice"
 	stampRecorded   = "a payment recorded"
 	stampReversed   = "a payment reversed"
 	stampRefund     = "a refund"
@@ -30,6 +31,12 @@ var handMade = map[string]struct {
 	status string
 	want   []string
 }{
+	"just sent": {
+		func(e *env, id string) {
+			testdb.SeedActivityWithDiff(e.T, e.DB, e.Practice.ID, activity.SubjectEngagement, e.Engagement.ID,
+				string(activity.ActionInvoiceRaised), activity.StaffActor(e.Staff.ID), []byte(`{"invoiceId":"`+id+`"}`))
+		}, invoiceStatusOpen, []string{stampSent},
+	},
 	"a void": {
 		func(e *env, id string) {
 			reqtest.ExpectStatus(e.T, http.MethodPost, e.PracticeURL(invoiceActionPath(id, "void")), http.StatusOK, e.SignedIn)
@@ -64,7 +71,7 @@ var handMade = map[string]struct {
 func byKey(s payments.InvoiceStamps) map[string][]activitypage.Stamp {
 	out := map[string][]activitypage.Stamp{}
 	for key, stamp := range map[string]*activitypage.Stamp{
-		stampVoided: s.Voided, stampWrittenOff: s.WrittenOff, stampRecorded: s.PaymentRecorded, stampReversed: s.PaymentReversed,
+		stampSent: s.Sent, stampVoided: s.Voided, stampWrittenOff: s.WrittenOff, stampRecorded: s.PaymentRecorded, stampReversed: s.PaymentReversed,
 	} {
 		if stamp != nil {
 			out[key] = []activitypage.Stamp{*stamp}
@@ -131,6 +138,17 @@ func TestInvoiceStamps_SayWhoAndWhen(t *testing.T) {
 	}
 }
 
+// #4606: raising an Invoice is what says who sent it.
+func TestInvoiceStamps_SayWhoSentIt(t *testing.T) {
+	e := newEnv(t, viaScene(fixture.WithClient()))
+	seedSignedContract(t, e.DB, e.Engagement.ID)
+	sent := e.raiseWithMode(e.Engagement.ID, "by_hand").ID
+	other := e.As(e.Colleague(fixture.Admin()))
+	for view, got := range e.stamps(other) {
+		requireStamps(t, view, got[sent], []string{stampSent}, e.Staff.Name)
+	}
+}
+
 func TestInvoiceStamps_APaymentRecordedAgainIsTheNewestOne(t *testing.T) {
 	e := newEnv(t, viaScene(fixture.WithClient()))
 	invoiceID := seedByHandInvoice(t, e.DB, e.Practice.ID, seedSignedContract(t, e.DB, e.Engagement.ID))
@@ -176,7 +194,7 @@ func TestInvoiceStamps_NameNobodyToAContractorOrTheClient(t *testing.T) {
 				if !strings.Contains(string(body), `"status":"`+tc.status+`"`) {
 					t.Errorf("%s: no %s Invoice in %s", reader, tc.status, body)
 				}
-				for _, leak := range []string{e.Staff.Name, e.Staff.ID, `"voided"`, `"writtenOff"`, `"paymentRecorded"`, `"paymentReversed"`} {
+				for _, leak := range []string{e.Staff.Name, e.Staff.ID, `"sent"`, `"voided"`, `"writtenOff"`, `"paymentRecorded"`, `"paymentReversed"`} {
 					if strings.Contains(string(body), leak) {
 						t.Errorf("%s carries %q: %s", reader, leak, body)
 					}

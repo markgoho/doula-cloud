@@ -11,6 +11,7 @@ import {
 	invoiceRowStatusVariant,
 	invoiceRowStatusIcon,
 	invoiceStatusLabel,
+	invoiceSentWords,
 	invoiceStatusVariant,
 	loadBillingMode,
 	loadMedicaidBlock,
@@ -648,6 +649,14 @@ describe('formatAmount', () => {
 
 	it('formats a non-whole-dollar amount', () => {
 		expect(formatAmount(1050)).toBe('$10.50');
+	});
+});
+
+describe('invoiceSentWords (#4606)', () => {
+	it('names who sent an Invoice only where the reader is told', () => {
+		const sent = { at: '2025-12-05T02:00:00Z', by: 'Renata Alvarez' };
+		expect(invoiceSentWords({ raisedOn: '2025-12-04', sent }, 'America/New_York')).toMatch(/^Sent Dec 4.* by Renata Alvarez$/);
+		expect(invoiceSentWords({ raisedOn: '2025-12-04' }, 'America/New_York')).toMatch(/^Sent Dec 4(, 2025)?$/);
 	});
 });
 

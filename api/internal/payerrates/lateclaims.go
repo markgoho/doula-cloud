@@ -79,8 +79,16 @@ type PaperClaim struct {
 	// Answer is what a Practice files so that the answer to a claim on paper
 	// comes with its electronic remittances.
 	Answer PaperRemittance `json:"answer"`
+	// Again is what a second mailing of the same claim has to be.
+	Again PaperAgain `json:"again"`
 	// ClaimNumber is the number a paper remittance gives a claim.
 	ClaimNumber PaperNumber `json:"claimNumber"`
+}
+
+// PaperAgain is the form a payer takes for a claim that never reached it.
+type PaperAgain struct {
+	Form   string `json:"form"`
+	Source string `json:"source"`
 }
 
 // PaperNumber is a payer's claim number as a paper remittance prints it, with
@@ -202,7 +210,7 @@ func (l *LateClaims) OnPaper(code string, isCorrection bool) (DelayReason, bool)
 
 func (p *PaperClaim) valid() bool {
 	return p != nil && p.Form != "" && p.OrderFrom != "" && p.Cover != "" && p.CoverURL != "" && p.AccountField != "" && len(p.MailTo) > 0 &&
-		p.Answer.Form != "" && p.Answer.FormURL != "" && p.Answer.Names != "" && len(p.Answer.SendTo) > 0 &&
+		p.Answer.Form != "" && p.Answer.FormURL != "" && p.Answer.Names != "" && len(p.Answer.SendTo) > 0 && p.Again.Form != "" &&
 		p.ClaimNumber.Name != "" && p.ClaimNumber.Digits > 0
 }
 

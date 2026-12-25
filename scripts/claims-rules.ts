@@ -56,12 +56,31 @@ type Answer = {
   kept: string;
   recordedIn: string;
 };
+type Office = {
+  id: string;
+  name: string;
+  at: string;
+  printedIn: string;
+  sent?: string;
+};
+type Question = {
+  key: string;
+  office: string;
+  rules: string[];
+  ask?: string;
+  closed?: {
+    how: 'replied' | 'answered' | 'dropped' | 'deferred';
+    because: string;
+  };
+};
 export type Inventory = {
   groups: { id: string; table: string; counted: string }[];
   rules: Rule[];
   choices: { choice: string; where: string[]; recordedIn: string }[];
   sources: Source[];
   answers: Answer[];
+  offices: Office[];
+  questions: Question[];
   watch: Exception[];
   indexes: Index[];
 };
@@ -145,6 +164,46 @@ function countTable(
   );
 }
 
+const questionLine = ({ key, rules, ask, closed }: Question) =>
+  `- **${key}** (${rules.join(', ')}): ${[
+    ...(ask === undefined ? [] : [`"${ask}"`]),
+    ...(closed === undefined ? [] : [closed.because]),
+  ].join(' ')}`;
+
+/**
+The open questions under the office each goes to, then the closed ones by how
+they closed.
+*/
+function questionList({ offices, questions }: Inventory): string {
+  const open = offices.flatMap(({ id, name, at, printedIn, sent }) => {
+    const asked = questions.filter(
+      ({ office, closed }) => office === id && closed === undefined
+    );
+    return asked.length === 0
+      ? []
+      : [
+          `### ${name}`,
+          `${at}, printed in ${printedIn}. ${sent === undefined ? 'Not sent yet.' : `Sent on ${sent}, by email.`}`,
+          asked.map((one) => questionLine(one)).join('\n'),
+        ];
+  });
+  const closed = (
+    [
+      ['replied', 'Answered in writing'],
+      ['answered', 'Answered by published sources'],
+      ['dropped', 'Not asked'],
+      ['deferred', 'Deferred, and what brings each back'],
+    ] as const
+  ).flatMap(([how, heading]) => [
+    `### ${heading}`,
+    questions
+      .filter((one) => one.closed?.how === how)
+      .map((one) => questionLine(one))
+      .join('\n'),
+  ]);
+  return [...open, ...closed].join('\n\n');
+}
+
 const tagged = (tag: string) => (rule: Rule) => rule.tag === tag;
 const scoped = (scope: string) => (rule: Rule) => rule.scope === scope;
 
@@ -202,6 +261,7 @@ export function parts(inventory: Inventory): Record<string, string> {
         ].join('\n')
       )
       .join('\n\n'),
+    questions: questionList(inventory),
     'by-hand': table(
       ['Source', 'Why a job cannot read it', 'Read again by'],
       watch

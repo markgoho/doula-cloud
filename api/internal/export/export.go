@@ -193,6 +193,9 @@ func writeEntity(r *http.Request, tx *sql.Tx, zw *zip.Writer, practiceID string,
 		for i := range raw {
 			record[i] = raw[i].String
 		}
+		if e.finish != nil {
+			e.finish(record)
+		}
 		if err := cw.Write(record); err != nil {
 			// coverage:ignore reason: response streaming failure, not exercised by unit tests
 			return fmt.Errorf("write row: %w", err)

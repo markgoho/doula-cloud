@@ -58,6 +58,7 @@
 		paymentRecordedMessage,
 		invoiceRefundedLine,
 		invoiceRefundFacts,
+		invoiceSentWords,
 		invoiceStampFacts,
 		invoiceRowStatusLabel,
 		invoiceRowStatusIcon,
@@ -627,7 +628,7 @@
 			{
 				label: 'Sent',
 				icon: 'file-text',
-				value: `Sent ${formatCalendarDayNear(invoice.raisedOn, practiceTimezone)}`,
+				value: invoiceSentWords(invoice, practiceTimezone),
 				datetime: invoice.raisedOn
 			},
 			...(invoice.status === 'open'
@@ -1210,7 +1211,7 @@
 	{#if owed!.overdueCents > 0}
 		<span class="under overdue">
 			<Icon name="warning-circle" size={16} />
-			{formatAmount(owed!.overdueCents)} overdue{owed!.oldestOverdueOn ? ' ' : ''}{#if owed!.oldestOverdueOn}<span class="day">since {formatCalendarDayNear(owed!.oldestOverdueOn, practiceTimezone)}</span>{/if}
+			{owed!.overdueCents === owed!.owedCents ? 'Overdue' : `${formatAmount(owed!.overdueCents)} overdue`}{owed!.oldestOverdueOn ? ' ' : ''}{#if owed!.oldestOverdueOn}<span class="day">since {formatCalendarDayNear(owed!.oldestOverdueOn, practiceTimezone)}</span>{/if}
 		</span>
 	{:else if owed!.owedCents > 0 && owed!.nextDueOn}
 		<span class="under">Due <span class="day">{formatCalendarDayNear(owed!.nextDueOn, practiceTimezone)}</span></span>

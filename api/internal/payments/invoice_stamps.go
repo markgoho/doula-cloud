@@ -13,10 +13,13 @@ import (
 	"doula-cloud/api/internal/paymentstanding"
 )
 
-// InvoiceStamps is who did what to an Invoice by hand and when, as both Staff
+// InvoiceStamps is who did what to an Invoice and when, as both Staff
 // reads carry it (#4462, #4515): only what the Invoice stands on now. Never on
 // a contractor's row, whose Activity leaves all of these out, nor the Client's.
 type InvoiceStamps struct {
+	// Sent is on every Invoice: a Staff member raises each one, and raising
+	// it sends it (#4606).
+	Sent            *activitypage.Stamp `json:"sent,omitempty"`
 	Voided          *activitypage.Stamp `json:"voided,omitempty"`
 	WrittenOff      *activitypage.Stamp `json:"writtenOff,omitempty"`
 	PaymentRecorded *activitypage.Stamp `json:"paymentRecorded,omitempty"`
@@ -34,6 +37,7 @@ const reopenedColumn = paymentstanding.ReopenedExpr + ` AS reopened`
 // stampOf is where each act's stamp goes. A row's entries are read oldest
 // first, so the newest of one act is the one kept.
 var stampOf = map[activity.EngagementAction]func(*InvoiceStamps, activitypage.Stamp){
+	activity.ActionInvoiceRaised:     func(s *InvoiceStamps, at activitypage.Stamp) { s.Sent = &at },
 	activity.ActionInvoiceVoided:     func(s *InvoiceStamps, at activitypage.Stamp) { s.Voided = &at },
 	activity.ActionInvoiceWrittenOff: func(s *InvoiceStamps, at activitypage.Stamp) { s.WrittenOff = &at },
 	activity.ActionPaymentRecorded:   func(s *InvoiceStamps, at activitypage.Stamp) { s.PaymentRecorded = &at },
@@ -62,7 +66,10 @@ type stampedRow struct {
 }
 
 func (s *InvoiceStamps) row(engagementID, invoiceID, status string, paidWith ActivePaymentKind, refundedCents int64) stampedRow {
-	row := stampedRow{engagementID: engagementID, invoiceID: invoiceID, stamps: s}
+	row := stampedRow{
+		engagementID: engagementID, invoiceID: invoiceID, stamps: s,
+		stands: []activity.EngagementAction{activity.ActionInvoiceRaised},
+	}
 	switch {
 	case status == string(invoicestatus.Void):
 		row.stands = append(row.stands, activity.ActionInvoiceVoided)
@@ -81,16 +88,14 @@ func (s *InvoiceStamps) row(engagementID, invoiceID, status string, paidWith Act
 }
 
 // setInvoiceStamps fills in a page's stamps in one read of the Activity
-// entries, and none where no Invoice of the page stands on one.
+// entries, and none for an empty page.
 func setInvoiceStamps(ctx context.Context, tx *sql.Tx, practiceID string, page []stampedRow) error {
 	byInvoice := map[string]stampedRow{}
 	var engagementIDs, invoiceIDs []string
 	for _, row := range page {
-		if len(row.stands) > 0 {
-			byInvoice[row.invoiceID] = row
-			engagementIDs = append(engagementIDs, row.engagementID)
-			invoiceIDs = append(invoiceIDs, row.invoiceID)
-		}
+		byInvoice[row.invoiceID] = row
+		engagementIDs = append(engagementIDs, row.engagementID)
+		invoiceIDs = append(invoiceIDs, row.invoiceID)
 	}
 	if len(invoiceIDs) == 0 {
 		return nil
