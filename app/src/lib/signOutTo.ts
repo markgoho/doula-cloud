@@ -4,6 +4,7 @@ import { apiFetch, didFollowSessionRefusal } from './api.js';
 import { gotoWithOutcome } from './outcome.js';
 import { unregisterPushSubscription, type PushOwner } from './pushRegistration.js';
 import { runSignOut } from './sessionEnded.js';
+import { isLeavingUnsent } from './unsentAtSignOut.svelte.js';
 import { SIGN_OUT, signOutOfSession, type SignOutAct, type SignOutOutcome } from './signOut.js';
 
 /**
@@ -33,12 +34,15 @@ interface Options {
  * deleting a login included (#4416): ends the session, then goes to `door`,
  * which says so once. An act that failed goes nowhere, and its message is the
  * caller's to show in place; one refused because the session had already
- * ended goes where any such refusal goes.
+ * ended goes where any such refusal goes. What this device has not sent yet is
+ * asked about first (#1933).
  */
 export async function signOutTo(
 	door: Door,
 	{ pushOwner, isLoadStale = false, act = SIGN_OUT }: Options = {}
 ): Promise<SignOutOutcome> {
+	// Staying signed in is the person's own answer, so there is nothing to tell them.
+	if (!(await isLeavingUnsent())) return { ok: false, message: '' };
 	const { signedOutAlready, ...outcome } = await runSignOut(
 		() =>
 			signOutOfSession({

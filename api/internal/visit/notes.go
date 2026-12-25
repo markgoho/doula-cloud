@@ -3,9 +3,11 @@ package visit
 import (
 	"database/sql"
 	"net/http"
+	"reflect"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/devicetime"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -19,6 +21,7 @@ import (
 // empty) in one direction; there is no write path back to NULL.
 type NotesRequest struct {
 	Notes *string `json:"notes"`
+	Was
 }
 
 // NotesResponse confirms a Visit's notes after the write.
@@ -70,6 +73,19 @@ func NotesHandler() apierr.Endpoint[NotesResponse] {
 			return
 		}
 
+		current := Values{}
+		if previous.Valid {
+			current.Notes = &previous.String
+		}
+		isSaved := *req.Notes == previous.String
+		if req.changedSince(r.Context(), w, current, isSaved, sameNotes) {
+			return
+		}
+		if isSaved && devicetime.From(r.Context()) != nil {
+			apierr.WriteJSON(w, http.StatusOK, NotesResponse{VisitID: visitID, Notes: *req.Notes})
+			return
+		}
+
 		if _, err := tx.ExecContext(r.Context(),
 			`UPDATE visits SET notes = $1 WHERE id = $2 AND engagement_id = $3`,
 			*req.Notes, visitID, engagementID,
@@ -98,5 +114,5 @@ func NotesHandler() apierr.Endpoint[NotesResponse] {
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, NotesResponse{VisitID: visitID, Notes: *req.Notes})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement())
+	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
 }

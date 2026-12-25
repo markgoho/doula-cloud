@@ -26,6 +26,7 @@ export const session: SessionInfo = {
 	npi: '1234567893',
 	certification:
 		'Certified Birth Doula (CD(DONA)), DONA International, and Postpartum Doula Certification, Doulas of North America, renewed through 2028',
+	phone: '+15855550142',
 	secondFactor: false,
 	soleOwner: false
 };
@@ -47,8 +48,8 @@ export const asSoleOwnerWithSecondFactor: RouteVariant = {
 };
 
 export const asWithoutNPI: RouteVariant = {
-	name: 'Your account, with no NPI or certification given',
-	respond: () => jsonResponse({ ...session, npi: '', certification: '' })
+	name: 'Your account, with no NPI, certification or phone number given',
+	respond: () => jsonResponse({ ...session, npi: '', certification: '', phone: '' })
 };
 
 export const fixture: RouteFixture = {

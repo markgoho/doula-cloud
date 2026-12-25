@@ -13,6 +13,8 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"time"
+
+	"doula-cloud/api/internal/devicetime"
 )
 
 // ActorKind is the ADR's five kinds of actor -- staff, client, system,
@@ -83,7 +85,9 @@ type Entry struct {
 	// CreatedAt is the instant the row records, when its write site has to
 	// name it: a row that is evidence of when a person did something reads
 	// the server's clock.Now(ctx) (#1547's agreement at signup). Zero keeps
-	// the column's DEFAULT now(), which every other write site uses.
+	// the column's DEFAULT now(), which every other write site uses, and the
+	// server's clock for a write a device held (#1933), whose own time
+	// Record writes beside it.
 	CreatedAt time.Time
 	// ID is the row's id, when its write site has to choose it: every reader
 	// orders rows of one instant by id, so several rows written together read
@@ -232,6 +236,9 @@ func Record(ctx context.Context, tx *sql.Tx, e Entry, opts ...RecordOption) erro
 		return err
 	}
 
+	if received := devicetime.Received(ctx); received != nil && e.CreatedAt.IsZero() {
+		e.CreatedAt = *received
+	}
 	var createdAt sql.NullTime
 	if !e.CreatedAt.IsZero() {
 		createdAt = sql.NullTime{Time: e.CreatedAt, Valid: true}
@@ -256,9 +263,9 @@ func Record(ctx context.Context, tx *sql.Tx, e Entry, opts ...RecordOption) erro
 
 	_, err := tx.ExecContext(ctx,
 		`INSERT INTO activity
-		     (practice_id, subject_kind, subject_id, action, diff, actor_kind, actor_staff_id, actor_client_id, created_at, id, actor_support_person_id)
-		 VALUES ($1, $2, $3, $4, $5, $6::activity_actor_kind, $7, $8, coalesce($9, now()), coalesce(NULLIF($10, '')::uuid, gen_random_uuid()), $11)`,
-		e.PracticeID, e.SubjectKind, e.SubjectID, e.Action, []byte(diff), string(e.Actor.Kind), staffID, clientID, createdAt, e.ID, supportPersonID,
+		     (practice_id, subject_kind, subject_id, action, diff, actor_kind, actor_staff_id, actor_client_id, created_at, id, actor_support_person_id, written_on_device_at)
+		 VALUES ($1, $2, $3, $4, $5, $6::activity_actor_kind, $7, $8, coalesce($9, now()), coalesce(NULLIF($10, '')::uuid, gen_random_uuid()), $11, $12)`,
+		e.PracticeID, e.SubjectKind, e.SubjectID, e.Action, []byte(diff), string(e.Actor.Kind), staffID, clientID, createdAt, e.ID, supportPersonID, devicetime.From(ctx),
 	)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {

@@ -13,6 +13,7 @@
 	import { scheduleVisit } from '#lib/engagementDetail.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { refusedAs } from '#lib/refusalView.js';
+	import { wasKept } from '#lib/unsentWrites.svelte.js';
 	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
 	import { endInstantOn, instantOn, whenErrors, whenInWords } from '#lib/visitWhen.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -40,9 +41,9 @@
 		*/
 		canClear?: boolean;
 		/**
-		Runs once the Visit is moved and the step has closed; `scheduledAt` is absent when the day was cleared.
+		Runs once the Visit is moved and the step has closed; `scheduledAt` is absent when the day was cleared, and `isKept` says the device kept the change to send later.
 		*/
-		onMoved: (moved: { scheduledAt: string | undefined; scheduledEndAt: string | undefined }) => void | Promise<void>;
+		onMoved: (moved: { scheduledAt: string | undefined; scheduledEndAt: string | undefined; isKept: boolean }) => void | Promise<void>;
 	}
 
 	let { open = $bindable(), practiceId, visit, description, timeZone, zoneHint, canClear = false, onMoved }: Properties = $props();
@@ -83,12 +84,22 @@
 				}
 				const scheduledAt = isClearing ? undefined : instantOn(day, time, timeZone);
 				const scheduledEndAt = isClearing ? undefined : endInstantOn(day, time, endTime, timeZone);
-				const isSaved = await overlap.save(plan, (allowOverlap) =>
-					scheduleVisit(apiFetchWithSession, { practiceId, engagementId: moving.engagementId }, moving.visitId, { scheduledAt, scheduledEndAt, allowOverlap })
-				);
+				const was = { scheduledAt: moving.scheduledAt, scheduledEndAt: moving.scheduledEndAt };
+				let isSaved = false;
+				const isKept = await wasKept(async () => {
+					isSaved = await overlap.save(plan, (allowOverlap) =>
+						scheduleVisit(
+							apiFetchWithSession,
+							{ practiceId, engagementId: moving.engagementId },
+							moving.visitId,
+							{ scheduledAt, scheduledEndAt, allowOverlap },
+							was
+						)
+					);
+				});
 				if (!isSaved) return;
 				open = false;
-				await onMoved({ scheduledAt, scheduledEndAt });
+				await onMoved({ scheduledAt, scheduledEndAt, isKept });
 			},
 			refusedAs({ scheduledAt: ids.day, scheduledEndAt: ids.end }, (message) => (forbidden = message))
 		);

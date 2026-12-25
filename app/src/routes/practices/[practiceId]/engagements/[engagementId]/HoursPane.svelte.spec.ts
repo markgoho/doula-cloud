@@ -67,7 +67,7 @@ describe('the Hours pane', () => {
 		await button(/^Save the length, Tue Mar 9/).first().click();
 
 		await expect.element(page.getByRole('status').filter({ hasText: 'Length saved: 8 hours' })).toBeVisible();
-		expect(sent()).toContainEqual(['PATCH', '/api/practices/practice-1/engagements/engagement-1/visits/visit-5/timing', { durationMinutes: 480 }]);
+		expect(sent()).toContainEqual(['PATCH', '/api/practices/practice-1/engagements/engagement-1/visits/visit-5/timing', { durationMinutes: 480, was: {} }]);
 		expect(changed).toHaveBeenCalledWith('visitHoursChanged');
 		expect(page.getByText('No length recorded').elements()).toHaveLength(1);
 	});

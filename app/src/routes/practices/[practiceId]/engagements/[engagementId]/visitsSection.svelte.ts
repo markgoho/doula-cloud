@@ -14,6 +14,7 @@ import {
 import { PaginatedList } from '#lib/paginatedList.svelte.js';
 import { refusingFetcher } from '#lib/refusalView.js';
 import { SectionState } from '#lib/sectionState.svelte.js';
+import { visitsWithUnsent, type ShownVisit } from '#lib/unsentOverlay.js';
 import { addStaffItem, changeStaffItem, markItemDone, removeStaffItem } from '#lib/visitList.js';
 import { dayIn, instantFromWall } from '#lib/zonedTime.js';
 import type { PageData } from './$types';
@@ -47,8 +48,16 @@ export class VisitsSection {
 		failureMessage: 'We could not load more Visits.'
 	});
 
+	readonly #shown = $derived.by(() =>
+		visitsWithUnsent(this.#screen.reference().engagementId, {
+			upcoming: this.#read.value?.upcoming ?? [],
+			earlier: this.#earlier.items
+		})
+	);
+
 	readonly #line = $derived.by((): LineState => {
-		const { next, last } = this.#read.value ?? {};
+		const { last } = this.#read.value ?? {};
+		const next = this.#shown.upcoming.some((visit) => visit.unsent) ? this.#shown.upcoming[0] : this.#read.value?.next;
 		const { timezone } = this.#screen.session();
 		const dayOf = (instant: string) => formatCalendarWeekdayDay(dayIn(new SvelteDate(instant), timezone), timezone);
 		let read: ReadStatus = 'loading';
@@ -56,7 +65,7 @@ export class VisitsSection {
 		else if (this.#read.hasSettled) read = 'ready';
 		return visitsLine({
 			read,
-			hasVisits: this.#screen.facts.current.hasVisits || this.#earlier.items.length + this.upcoming.length > 0,
+			hasVisits: this.#screen.facts.current.hasVisits || this.#shown.earlier.length + this.#shown.upcoming.length > 0,
 			next: next?.scheduledAt
 				? { day: dayOf(next.scheduledAt), clock: formatVisitClock({ scheduledAt: next.scheduledAt, scheduledEndAt: next.scheduledEndAt }, timezone) }
 				: undefined,
@@ -98,6 +107,13 @@ export class VisitsSection {
 		const refusing = refusingFetcher(apiFetchWithSession);
 		const startedAt = edit.startedAt ? instantFromWall(edit.startedAt, timezone).toISOString() : undefined;
 		const isStartChanged = edit.startedAt !== toDatetimeLocalValue(visit.startedAt, timezone);
+		const was = {
+			startedAt: visit.startedAt,
+			durationMinutes: visit.durationMinutes,
+			type: visit.type,
+			place: visit.place,
+			notes: visit.notes
+		};
 		const isDurationChanged = edit.durationMinutes !== visit.durationMinutes;
 		const written = { any: false };
 		await submit(async () => {
@@ -109,19 +125,19 @@ export class VisitsSection {
 						...(isStartChanged && !startedAt ? (['startedAt'] as const) : []),
 						...(isDurationChanged && edit.durationMinutes === undefined ? (['durationMinutes'] as const) : [])
 					]
-				});
+				}, was);
 				written.any = true;
 			}
 			if (edit.type !== visit.type) {
-				await saveVisitType(refusing, reference, visit.visitId, edit.type);
+				await saveVisitType(refusing, reference, visit.visitId, edit.type, was);
 				written.any = true;
 			}
 			if (edit.place && edit.place !== visit.place) {
-				await saveVisitPlace(refusing, reference, visit.visitId, edit.place);
+				await saveVisitPlace(refusing, reference, visit.visitId, edit.place, was);
 				written.any = true;
 			}
 			if (edit.notes !== (visit.notes ?? '')) {
-				await saveVisitNotes(refusing, reference, visit.visitId, edit.notes);
+				await saveVisitNotes(refusing, reference, visit.visitId, edit.notes, was);
 				written.any = true;
 			}
 		});
@@ -186,11 +202,18 @@ export class VisitsSection {
 	/**
 	Every Visit still to come and every unscheduled one, as the first page of the read names them.
 	*/
-	get upcoming(): Visit[] {
-		return this.#read.value?.upcoming ?? [];
+	get upcoming(): ShownVisit[] {
+		return this.#shown.upcoming;
 	}
 
-	get earlier(): Pick<PaginatedList<Visit>, 'items' | 'hasMore' | 'isLoadingMore' | 'loadMoreError' | 'loadMore'> {
+	/**
+	The Visits before now, newest first, as far as they are read.
+	*/
+	get before(): ShownVisit[] {
+		return this.#shown.earlier;
+	}
+
+	get earlier(): Pick<PaginatedList<Visit>, 'hasMore' | 'isLoadingMore' | 'loadMoreError' | 'loadMore'> {
 		return this.#earlier;
 	}
 

@@ -19,7 +19,8 @@ import { globFiles } from './globFiles';
  *   itself is composing an address; `formatAddress` takes the whole record
  *   instead. The address question names its boxes by quoted key, which
  *   this does not read.
- * - a read of `.phone` that is not handed to `formatPhoneNumber`, tested
+ * - a read of `.phone` that is not handed to `formatPhoneNumber` or
+ *   `callLink`, tested
  *   for presence, an input's own `value={…}` (what she is typing, shown as
  *   she types it), or carried into a variable by assignment (the search
  *   filling its own box back in).
@@ -70,6 +71,7 @@ function findRawContactDetails(file: string, source: string): Offense[] {
 			if (isAddressPart) return true;
 			return (
 				!isInsideCall(before, 'formatPhoneNumber(') &&
+				!isInsideCall(before, 'callLink(') &&
 				!INPUT_VALUE_BEFORE.test(before) &&
 				!ASSIGNED_BEFORE.test(before)
 			);

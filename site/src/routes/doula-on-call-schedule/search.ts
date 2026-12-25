@@ -1,10 +1,12 @@
 import { defineSearchPage } from '#lib/searchPage.js';
 
+// Copy and the reason for each line: docs/copy/doula-on-call-schedule.md.
 export default defineSearchPage({
 	path: '/doula-on-call-schedule',
-	related: ['/tools/due-date-capacity', '/contractor-doulas'],
-	title: 'Scheduling on-call and backup coverage for births',
+	related: ['/contractor-doulas', '/doula-payment-schedule'],
+	title: 'On-call schedules and backup for doulas',
+	headline: "You're at one birth when another client calls",
 	description:
-		'How to set who is on call and who is the backup for each birth in DoulaCloud, and what you still do yourself. DoulaCloud opens in January 2027.',
-	updated: '2026-12-23'
+		'Put your backup on a birth before you need one, and see which days nobody is on call. DoulaCloud is software for running a doula practice, and it opens in January 2027.',
+	updated: '2026-12-25'
 });

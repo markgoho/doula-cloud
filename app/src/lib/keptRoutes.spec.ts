@@ -52,6 +52,7 @@ describe('the routes a device keeps', () => {
 			'GET /api/practices/{practiceId}/engagements/{engagementId}/messages',
 			'GET /api/practices/{practiceId}/engagements/{engagementId}/on-call',
 			'GET /api/practices/{practiceId}/engagements/{engagementId}/handoff-notes',
+			'GET /api/practices/{practiceId}/engagements/{engagementId}/visit-assignees',
 			'GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}'
 		]);
 	});
@@ -80,7 +81,7 @@ describe('the routes a device keeps', () => {
 	it('have row names that say nothing about a person', () => {
 		const names = Object.values(KEPT_ROUTES).flatMap(({ row }) => (typeof row === 'string' ? [row] : Object.values(row)));
 		expect([...new Set(names)]).toEqual([
-			'person', 'session', 'listed', 'client', 'client-notes', 'record', 'visits', 'messages', 'on-call', 'handoff', 'plan-a', 'plan-b'
+			'person', 'session', 'listed', 'client', 'client-notes', 'record', 'visits', 'messages', 'on-call', 'handoff', 'assignees', 'plan-a', 'plan-b'
 		]);
 	});
 });

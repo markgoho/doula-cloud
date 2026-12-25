@@ -207,6 +207,10 @@ const (
 	// Visit during this one, nothing is saved, and the same request with
 	// allowOverlap goes through.
 	CodeVisitOverlap Code = "VISIT_OVERLAP"
+	// CodeChangedSince is #1933's 409 on a change that was made with no signal
+	// and meets a later one to the same field. Nothing is saved, and the person
+	// picks which of the two stands.
+	CodeChangedSince Code = "CHANGED_SINCE"
 	// CodeAlreadyInAPractice is #3404's 409 on POST /api/staff/practice:
 	// the signed-in identity belongs to a Practice. Its own code, so the
 	// signup screen offers the way to that Practice in place of a button

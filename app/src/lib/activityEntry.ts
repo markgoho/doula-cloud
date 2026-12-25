@@ -24,7 +24,7 @@ import { contractsExportedDetail } from './contractExport.js';
 import { invoicesExportedDetail } from './invoiceExport.js';
 import { DISMISSAL_REASONS } from './consultationRequest.js';
 import { formatPhoneNumber } from './contactDetails.js';
-import { formatActivityClock, formatActivityDay, formatCalendarDayThisYear, formatInstantThisYear } from './dates.js';
+import { formatActivityClock, formatActivityDay, formatCalendarDayThisYear, formatInstantThisYear, formatSavedAt } from './dates.js';
 import { engagementStatusText, visitPlaceLabel, visitTypeLabel } from './engagementDetail.js';
 import { kindLabel } from './engagementRequest.js';
 import { hoursKindLabel } from './hours.js';
@@ -135,6 +135,7 @@ const TITLES = {
 	payment_recorded: 'Payment recorded',
 	payment_reversed: 'Payment reversed',
 	payment_refunded: 'Refund recorded',
+	payment_refund_failed: 'Refund failed',
 	invoice_voided: 'Invoice voided',
 	invoice_written_off: 'Invoice written off',
 
@@ -228,6 +229,9 @@ const TITLES = {
 	picture_added: 'Picture added',
 	picture_changed: 'Picture changed',
 	picture_removed: 'Picture removed',
+	phone_added: 'Phone number added',
+	phone_changed: 'Phone number changed',
+	phone_removed: 'Phone number removed',
 
 	stripe_connect_form_returned: 'Back from Stripe setup',
 	stripe_connect_nudge_requested: 'Owners asked to connect Stripe',
@@ -815,7 +819,9 @@ Who and when as one line: the actor left out where the Client did it herself, si
 function metaOf(entry: ActivityEntry, zone: string, viewerId: string | undefined, isClockOnly: boolean, now: Date): string {
 	const who = entry.actorKind === 'client' ? undefined : actorWords(entry.actorName, entry.actorStaffId, viewerId);
 	const when = entryWhen(entry.createdAt, zone, isClockOnly, now);
-	return who ? `${who}, ${when}` : `${when.charAt(0).toUpperCase()}${when.slice(1)}`;
+	const meta = who ? `${who}, ${when}` : `${when.charAt(0).toUpperCase()}${when.slice(1)}`;
+	// A claim of the device it was written on, so it stands beside the service's own time.
+	return entry.writtenAt === undefined ? meta : `${meta}. Written ${formatSavedAt(Date.parse(entry.writtenAt), zone, now)}`;
 }
 
 export interface ViewOptions {
@@ -833,7 +839,7 @@ export interface ViewOptions {
 	now?: Date;
 }
 
-const ALARMS: ReadonlySet<string> = new Set(['invoice_payment_failed', 'claim_send_failed']);
+const ALARMS: ReadonlySet<string> = new Set(['invoice_payment_failed', 'payment_refund_failed', 'claim_send_failed']);
 
 /**
 One entry as a screen draws it.

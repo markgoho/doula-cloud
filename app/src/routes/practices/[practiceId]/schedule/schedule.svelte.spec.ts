@@ -789,7 +789,7 @@ await testPage.getByLabelText('Time', { exact: true }).fill('09:00');
 		await drawer.getByRole('button', { name: 'Move the Visit' }).click();
 
 		await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
-		expect(sent('PATCH')).toEqual({ url: `/api/practices/${practiceId}/engagements/eng-5/visits/visit-5/schedule`, body: { scheduledAt: '2026-12-18T21:15:00.000Z' } });
+		expect(sent('PATCH')).toEqual({ url: `/api/practices/${practiceId}/engagements/eng-5/visits/visit-5/schedule`, body: { scheduledAt: '2026-12-18T21:15:00.000Z', was: expect.anything() as unknown } });
 		await expect.element(testPage.getByRole('button', { name: /^Millie Boyd, Friday, December 18/ })).toHaveFocus();
 	});
 

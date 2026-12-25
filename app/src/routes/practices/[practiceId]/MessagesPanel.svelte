@@ -9,6 +9,8 @@
 		loadMessagesPage,
 		sendMessage
 	} from '#lib/engagementDetail.js';
+	import { messagesWithUnsent } from '#lib/unsentOverlay.js';
+	import { isUnsentId } from '#lib/unsentWrites.svelte.js';
 	import { triggerBlobDownload } from '#lib/blobDownload.js';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -32,7 +34,8 @@
 
 	const reference = $derived({ practiceId, engagementId });
 	const read = new PageRead<Message[]>();
-	const messages = $derived(read.value ?? []);
+	const stored = $derived(read.value ?? []);
+	const messages = $derived(messagesWithUnsent(engagementId, stored));
 	const isLoaded = $derived(read.state.status !== 'loading');
 	let downloadError = $state('');
 	const error = $derived(downloadError || (read.state.status === 'failed' ? read.state.message : ''));
@@ -72,7 +75,9 @@
 
 	async function send(body: string, attachment: File | undefined): Promise<void> {
 		const created = await sendMessage(apiFetchWithSession, reference, body, attachment);
-		read.set([...messages, created]);
+		// Kept on the device: the Client still waits, and the thread shows it as not sent.
+		if (isUnsentId(created.messageId)) return;
+		read.set([...stored, created]);
 		onReplied();
 	}
 

@@ -24,7 +24,7 @@ import (
 // the database, every row these declarations refuse.
 //
 // Who made an act, and when, is its activity row (payment_recorded,
-// payment_reversed, payment_refunded, invoice_paid), as for every
+// payment_reversed, payment_refunded, payment_refund_failed, invoice_paid), as for every
 // Invoice move (00167's comment). The payments row gains no actor column:
 // a Payment Stripe collected has no Staff member behind it, and a second
 // copy of the actor would be one more thing to keep in step.
@@ -92,9 +92,27 @@ var ActRefundPayment = PaymentAct{
 	},
 }
 
+// ActRefundFailed is the Connect webhook's refund.failed and refund.updated,
+// beside TransitionStripeRefunded (#1410): a card Refund Stripe took and
+// then could not deliver. The Payment stands as it did before that Refund,
+// with the money left to refund again. Stripe reports it and nobody asks
+// for it, so its refusals reach a log line only.
+var ActRefundFailed = PaymentAct{
+	Name: "record a failed refund", Kinds: []string{paymentstanding.KindStripe},
+	From:   []paymentstanding.Standing{paymentstanding.PartlyRefunded, paymentstanding.FullyRefunded},
+	To:     []paymentstanding.Standing{paymentstanding.Live, paymentstanding.PartlyRefunded},
+	Writes: []string{paymentstanding.KindRefundFailed},
+	Refusals: map[paymentstanding.Standing]string{
+		paymentstanding.Live:     msgNoRefundToFail,
+		paymentstanding.Reversed: msgNoRefundToFail,
+	},
+}
+
+const msgNoRefundToFail = "no Refund stands on this Payment"
+
 // PaymentActs is every declared act on a payments row, walked by
 // payment_acts_test.go.
-var PaymentActs = []PaymentAct{ActRecordPayment, ActReversePayment, ActRefundPayment}
+var PaymentActs = []PaymentAct{ActRecordPayment, ActReversePayment, ActRefundPayment, ActRefundFailed}
 
 // Check reports whether a Payment of kind, at standing, may take a (ok,
 // no refusal), or the refusal for the standing it is in. The kind is

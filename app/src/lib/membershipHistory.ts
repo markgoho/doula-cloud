@@ -88,6 +88,15 @@ export function membershipChangeSentence(change: MembershipChange): string {
 		case 'picture_removed': {
 			return 'Picture removed';
 		}
+		case 'phone_added': {
+			return 'Phone number added';
+		}
+		case 'phone_changed': {
+			return 'Phone number changed';
+		}
+		case 'phone_removed': {
+			return 'Phone number removed';
+		}
 		default: {
 			return fallback(change.action);
 		}

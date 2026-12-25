@@ -8,6 +8,7 @@ import (
 
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/devicetime"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
@@ -33,9 +34,9 @@ func ServeStaffAt(t *testing.T, db *testdb.DB, uid string, mount Mount, now time
 	return srv, authntest.SeedSessionAt(t, db.App, uid, now)
 }
 
-func staffMux(db *testdb.DB, mount Mount) *http.ServeMux {
+func staffMux(db *testdb.DB, mount Mount) http.Handler {
 	mux := http.NewServeMux()
 	g := staffauth.NewGatedRouter(mux, db.App)
 	mount(g, idempotency.NewRouter(g, db.App), db.App)
-	return mux
+	return devicetime.Middleware(mux)
 }
