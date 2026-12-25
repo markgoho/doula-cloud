@@ -52,7 +52,7 @@ import Heading from '#lib/components/atoms/Heading.svelte';
 					{#each byDay.get(day) ?? [] as visit, index (visit.visitId)}
 						<li>
 							<VisitChip
-								personId={hasManyDoulas ? visit.staffId : visit.engagementId}
+								personId={hasManyDoulas ? visit.staffId : visit.clientId}
 								visitId={visit.visitId}
 								needsDoula={visit.isOffEngagement}
 								landing={index === 0 ? day : undefined}

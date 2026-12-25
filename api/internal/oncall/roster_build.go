@@ -219,6 +219,7 @@ func compareDue(a, b *string) int {
 func rosterWindow(e engagementOnCall, q rosterQuery, clk practicetimezone.OnCallClock, loaded []Gap) (RosterWindow, map[string][]Window) {
 	row := RosterWindow{
 		EngagementID: e.id,
+		ClientID:     e.clientID,
 		ClientName:   e.clientName,
 		DueDate:      e.dueDate,
 		Window:       *e.window,
