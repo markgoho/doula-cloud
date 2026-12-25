@@ -253,7 +253,7 @@ starts again.
 									/>
 								</div>
 								<!-- Off until the script runs: a form sent without it would put the question in the address. -->
-								<Button label={copy.page.button} type="submit" size="lg" disabled={!isReady} loading={isWriting} />
+								<Button label={copy.page.button} type="submit" size="sm" disabled={!isReady} loading={isWriting} />
 							</div>
 						{/snippet}
 					</LabeledField>
@@ -410,6 +410,9 @@ starts again.
 	.words :global(textarea) {
 		display: block;
 		max-inline-size: none;
+		min-block-size: var(--hit-target-min);
+		padding-block: var(--space-1);
+		align-content: center;
 		border: 0;
 		outline: 0;
 		box-shadow: none;
