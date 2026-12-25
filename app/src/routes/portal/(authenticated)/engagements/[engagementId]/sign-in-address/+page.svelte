@@ -123,7 +123,7 @@
 		title="Sign out of every device"
 		consequence={signOutEverywhereError
 			? undefined
-			: 'You are signed out on every device immediately, including this one.'}
+			: "You're signed out on every device immediately, including this one."}
 		confirmLabel="Sign out of every device"
 		error={signOutEverywhereError}
 		onConfirm={handleSignOutEverywhere}

@@ -56,7 +56,7 @@ func TestGitHubIssueCreator_CreateIssueSendsNoLabelsAndParsesTheNumber(t *testin
 	doer := &stubDoer{status: http.StatusCreated, body: `{"number": 42}`}
 	creator := feedback.GitHubIssueCreator{Client: doer, Token: " a-token \n", Repo: testRepo}
 
-	number, err := creator.CreateIssue(t.Context(), "Something is not working: /account", "Route: `/account`\n")
+	number, err := creator.CreateIssue(t.Context(), "Something isn't working: /account", "Route: `/account`\n")
 	if err != nil {
 		t.Fatalf("CreateIssue: %v", err)
 	}

@@ -32,7 +32,7 @@ interface JoinResultOptions {
 export const KEPT_STAYS = "The kept record's details stay. The other record only fills in what the kept record leaves blank.";
 
 export const DROPPED_ADVICE =
-	'To keep a value that is not kept, change that detail on the kept record first, then join the two records.';
+	"To keep a value that isn't kept, change that detail on the kept record first, then join the two records.";
 
 function readable(key: TextColumn, value: string): string {
 	if (key === 'phone') return formatPhoneNumber(value);
@@ -48,7 +48,7 @@ function answerWords(value: unknown): string {
 }
 
 function otherRecordNotKept(value: string): string {
-	return `${value} on the other record is not kept.`;
+	return `${value} on the other record isn't kept.`;
 }
 
 /**

@@ -183,7 +183,7 @@ describe('before she types -- the Invitation read (#2238)', () => {
 	it('refuses outright when the URL carries no invite token', async () => {
 		await setup({ token: '' });
 
-		await expect.element(testPage.getByText('This link is not complete.')).toBeVisible();
+		await expect.element(testPage.getByText("This link isn't complete.")).toBeVisible();
 		await expect.element(heading()).toHaveTextContent('Accept your invite');
 		expect(apiFetch).not.toHaveBeenCalled();
 	});

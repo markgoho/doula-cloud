@@ -521,7 +521,7 @@
 			}
 			return;
 		}
-		createError = { message: refusalWords(error_, 'We could not create the Invoice.') };
+		createError = { message: refusalWords(error_, "We couldn't create the Invoice. Try again.") };
 	}
 
 	// #2200: what an Owner, an Admin and anyone else can do about it.
@@ -789,7 +789,7 @@
 					: `${settled.reference} is written off. The ${amount} stays billed.`
 			);
 		} catch (error_) {
-			settleError = refusalWords(error_, current.kind === 'void' ? 'We could not void this Invoice.' : 'We could not write off this Invoice.');
+			settleError = refusalWords(error_, current.kind === 'void' ? "We couldn't void this Invoice. Try again." : "We couldn't write off this Invoice. Try again.");
 		}
 	}
 </script>
@@ -875,7 +875,7 @@
 				{:else}
 					<InPlaceConfirm
 						heading="Write off {invoice.reference}?"
-						consequence="{whoFirst} no longer owes this, and you stop asking for it. The {amount} stays billed: use this when you will not collect it."
+						consequence="{whoFirst} no longer owes this, and you stop asking for it. The {amount} stays billed: use this when you won't collect it."
 						confirmLabel="Write off {amount}"
 						onConfirm={() => confirmSettling(settling!)}
 						onCancel={cancelSettling}

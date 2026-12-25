@@ -154,7 +154,7 @@ describe('sectionOrder', () => {
 		for (const { input } of cases) {
 			const order = sectionOrder(input);
 			expect(order.slice(-2)).toEqual(['Activity', 'Kind of care']);
-			expect(order).not.toContain('Note when work started' as SectionHeading);
+			expect(order).not.toContain('Note when care was added' as SectionHeading);
 		}
 	});
 

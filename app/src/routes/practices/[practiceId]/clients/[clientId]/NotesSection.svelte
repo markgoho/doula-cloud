@@ -59,10 +59,10 @@
 				return await loadClientNotes(apiFetchWithSession, practiceId, clientId, cursor);
 			} catch (error) {
 				if (isOffline(error)) throw new TypeError('No connection.', { cause: error });
-				throw new Error('We could not load more notes.', { cause: error });
+				throw new Error("We couldn't load more notes.", { cause: error });
 			}
 		},
-		failureMessage: 'We could not load more notes.'
+		failureMessage: "We couldn't load more notes."
 	});
 
 	let isLoaded = $state(false);
@@ -385,7 +385,7 @@
 	title={removing
 		? `Remove ${noteWrittenBy(authorWords(removing), formatInstant(removing.createdAt, zone))}?`
 		: 'Remove this note?'}
-	consequence="It cannot be brought back."
+	consequence="It can't be brought back."
 	confirmLabel="Remove note"
 	error={removeError}
 	onConfirm={confirmRemove}

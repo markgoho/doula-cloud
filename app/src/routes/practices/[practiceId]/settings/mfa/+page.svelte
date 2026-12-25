@@ -54,7 +54,7 @@
 
 	const impactRead = new PageRead<MfaRequirementImpact>();
 	const impact = $derived(impactRead.value);
-	const LOAD_FAILURE = 'Failed to load this setting';
+	const LOAD_FAILURE = "We couldn't load this setting.";
 	let toggleError = $state('');
 	let successNotice = $state('');
 	let isConfirmOpen = $state(false);
@@ -88,7 +88,7 @@
 			// beside them rather than in place of them.
 			await impactRead.refresh(readImpact, LOAD_FAILURE);
 		} catch (error_) {
-			toggleError = error_ instanceof Error ? error_.message : 'Failed to save this setting';
+			toggleError = error_ instanceof Error ? error_.message : "We couldn't save this setting. Try again.";
 			throw error_;
 		} finally {
 			isSubmitting = false;
@@ -123,9 +123,9 @@
 			return 'Every Staff member already has two-factor authentication set up, so nobody will be signed out.';
 		}
 		if (count === 1) {
-			return '1 Staff member has no two-factor authentication yet, and will not be able to sign in to this Practice without one.';
+			return "1 Staff member has no two-factor authentication yet, and won't be able to sign in to this Practice without one.";
 		}
-		return `${count} Staff members have no two-factor authentication yet, and will not be able to sign in to this Practice without one.`;
+		return `${count} Staff members have no two-factor authentication yet, and won't be able to sign in to this Practice without one.`;
 	}
 
 	let confirmConsequence = $derived(

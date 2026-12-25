@@ -257,7 +257,7 @@ describe('who is covering', () => {
 		await render(Cover);
 
 		await expect.element(testPage.getByRole('heading', { name: 'Nothing to add' })).toBeVisible();
-		await expect.element(testPage.getByText('Persephone is not on call for any birth then.')).toBeVisible();
+		await expect.element(testPage.getByText("Persephone isn't on call for any birth then.")).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Change the time' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
 	});

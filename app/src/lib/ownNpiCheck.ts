@@ -21,7 +21,7 @@ export function ownNpiCheckRows(check: OwnNpiCheck): { label: string; value: str
 What Your account says once an NPI is saved.
 */
 export function savedNpiOutcome(saved: { npi: string; npiStatus?: OwnNpiCheck['status'] }): string {
-	if (saved.npi === '') return 'Your NPI is not given.';
+	if (saved.npi === '') return "Your NPI isn't given.";
 	const kept = `Your NPI is ${saved.npi}.`;
 	return saved.npiStatus === 'unavailable' ? `${kept} Not checked: no answer from the NPI Registry.` : kept;
 }

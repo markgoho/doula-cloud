@@ -55,7 +55,7 @@
 
 	let outcome = $state(takeOutcome(page.url));
 	const shownRead = new PageRead<Shown>();
-	const LOAD_FAILURE = 'Failed to load your AI assistants';
+	const LOAD_FAILURE = "We couldn't load your AI assistants.";
 
 	let notice = $state('');
 	let actError = $state('');

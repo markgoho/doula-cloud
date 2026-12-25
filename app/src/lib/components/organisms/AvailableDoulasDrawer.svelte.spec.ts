@@ -161,6 +161,6 @@ describe('AvailableDoulasDrawer', () => {
 
 	it('says when the read failed', async () => {
 		await setup({ failRead: true });
-		await expect.element(page.getByText('Who is available did not load.')).toBeVisible();
+		await expect.element(page.getByText("Who is available didn't load.")).toBeVisible();
 	});
 });

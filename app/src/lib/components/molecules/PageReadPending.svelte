@@ -5,6 +5,7 @@
 	 * loads (#480). Templates draw it inside their own frame; it draws
 	 * none.
 	 */
+	import { orReload } from '#lib/readWords.js';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import { isInPanel } from '#lib/panelContext.js';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -24,7 +25,7 @@
 	<Heading level={isInsidePanel ? 2 : 1} variant={isInsidePanel ? 'section' : 'page'} text={title} />
 {/if}
 {#if read.status === 'failed'}
-	<Notice variant="error" message={read.message} />
+	<Notice variant="error" message={orReload(read.message)} />
 {:else}
 	<Skeleton variant={skeleton} lines={6} label={read.label} />
 {/if}

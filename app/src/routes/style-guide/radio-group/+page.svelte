@@ -36,7 +36,7 @@
 </script>
 
 {#snippet refusalReason()}
-	<LabeledField label="Why are you refusing this?" hint="The doula who asked will see this.">
+	<LabeledField label="Why are you declining this?" hint="The doula who asked will see this.">
 		{#snippet children({ id, describedBy, invalid })}
 			<Textarea {id} {describedBy} {invalid} value={reason} onInput={(value) => (reason = value)} />
 		{/snippet}
@@ -69,10 +69,10 @@
 	<section>
 		<h2>With a conditional reveal</h2>
 		<RadioGroup
-			legend="Do you approve this work?"
+			legend="Do you approve this care?"
 			options={[
-				{ value: 'approve', label: 'Approve and start the work', description: 'Uses 1 credit. 2 left after this.' },
-				{ value: 'refuse', label: 'Refuse', conditional: refusalReason }
+				{ value: 'approve', label: 'Approve', description: 'Uses 1 Credit. 2 left after this.' },
+				{ value: 'refuse', label: 'Decline', conditional: refusalReason }
 			]}
 			value={decision}
 			onChange={(value) => (decision = value)}

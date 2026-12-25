@@ -467,14 +467,14 @@ import "doula-cloud/api/internal/apierr"
 const MsgBad = "netDays is out of range"
 
 func f(w W) {
-	Write(w, map[string]string{"paidOn": "paidOn cannot be in the future"})
+	Write(w, map[string]string{"paidOn": "paidOn can't be in the future"})
 	Write(w, map[string]string{"netDays": MsgBad})
 	Write(w, map[string]string{"timezone": "time to choose a real one"})
 	Write(w, map[string]string{"note": "Enter a note for the record, note it well"})
 	details := map[string]string{}
 	details["mode"] = "mode must be \"own\" or \"hosted\""
-	details[dynamicKey] = "reason cannot be blank"
-	apierr.WriteFieldError(w, 400, CodeInvalidArgument, "reason", "reason cannot be blank")
+	details[dynamicKey] = "reason can't be blank"
+	apierr.WriteFieldError(w, 400, CodeInvalidArgument, "reason", "reason can't be blank")
 	apierr.WriteFieldError(w, 400, CodeInvalidArgument, "reason", "Enter a reason for reversing this payment")
 	apierr.FieldDetails("amountCents", "amountCents must be positive")
 }
@@ -483,9 +483,9 @@ func f(w W) {
 
 	assertSorted(t, "offenses", identifierOffenses(file, fset, "p.go", consts, true), []string{
 		`p.go:13: "mode must be \"own\" or \"hosted\"" opens with "mode", its own key`,
-		`p.go:15: "reason cannot be blank" opens with "reason", its own key`,
+		`p.go:15: "reason can't be blank" opens with "reason", its own key`,
 		`p.go:17: "amountCents must be positive" opens with "amountCents", its own key`,
-		`p.go:8: "paidOn cannot be in the future" opens with "paidOn", its own key`,
+		`p.go:8: "paidOn can't be in the future" opens with "paidOn", its own key`,
 		`p.go:9: "netDays is out of range" opens with "netDays", its own key`,
 	})
 
@@ -497,7 +497,7 @@ func f(w W) {
 	// still can't exist in a file that doesn't import apierr, so those
 	// two shapes are unaffected either way.
 	assertSorted(t, "offenses with dirImportsApierr=false", identifierOffenses(file, fset, "p.go", consts, false), []string{
-		`p.go:15: "reason cannot be blank" opens with "reason", its own key`,
+		`p.go:15: "reason can't be blank" opens with "reason", its own key`,
 		`p.go:17: "amountCents must be positive" opens with "amountCents", its own key`,
 	})
 }

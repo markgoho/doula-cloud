@@ -66,7 +66,7 @@ describe('an emailed link', () => {
 	});
 
 	it('says a spent link was used, and a cut-short one is not complete', () => {
-		expect(openAt('').link.noTokenMessage).toBe('This link is not complete.');
+		expect(openAt('').link.noTokenMessage).toBe("This link isn't complete.");
 
 		openAt('#token=token-1').link.forget();
 

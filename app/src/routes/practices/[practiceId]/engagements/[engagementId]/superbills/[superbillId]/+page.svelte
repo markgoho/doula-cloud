@@ -152,7 +152,7 @@
 			const draft = await loadSuperbill(practiceId, engagementId, superbillId);
 			take(draft);
 			return draft;
-		}, 'We could not load this Superbill.')
+		}, "We couldn't load this Superbill.")
 	);
 
 	const kept = keepsAnswers(
@@ -289,7 +289,7 @@
 					isPacked
 				/>
 				{#if leftCents < 0}
-					<Notice variant="info" message="The lines come to more than has been paid. A Superbill cannot be issued until they come to no more." />
+					<Notice variant="info" message="The lines come to more than has been paid. A Superbill can't be issued until they come to no more." />
 				{/if}
 				<ErrorSummary errors={submission.errors} />
 				{#if saved}
@@ -407,7 +407,7 @@
 						{#if contractPrice || isContractPriceIncluded}
 							<LabeledField
 								id="contract-price"
-								label="Include the Contract price and what is not paid"
+								label="Include the Contract price and what isn't paid"
 								error={submission.errorFor('contract-price') ?? contractPriceRefusal}
 								orientation="inline"
 							>

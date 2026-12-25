@@ -7,7 +7,7 @@
 	}
 
 	function refuses(): Promise<SignOutOutcome> {
-		return Promise.resolve({ ok: false, message: 'We could not sign you out. Try again.' });
+		return Promise.resolve({ ok: false, message: "We couldn't sign you out. Try again." });
 	}
 </script>
 

@@ -111,6 +111,44 @@ const IsRefundExpr = `(pt.kind = 'refund' AND NOT ` + refundFailed + `pt.id))`
 // failed.
 const FailedRefundsExpr = `(SELECT count(*) FROM payments pt WHERE pt.target_payment_id = p.id AND pt.kind = 'refund' AND ` + refundFailed + `pt.id))`
 
+// ReturnableByHandExpr is how much of the card Payment in a payments row
+// aliased p may go back some way other than its card: what failed Refunds
+// brought back, less what was already returned by hand (a Refund that carries
+// no Stripe reference), and 0 when that is nothing (#4703). It says nothing of
+// what is left to refund, which bounds it too.
+const ReturnableByHandExpr = `GREATEST((SELECT COALESCE(SUM(CASE WHEN ` + refundFailed + `pt.id) THEN -pt.amount_cents
+	                                                 WHEN pt.stripe_payment_reference IS NULL THEN pt.amount_cents ELSE 0 END), 0)
+	     FROM payments pt WHERE pt.target_payment_id = p.id AND pt.kind = 'refund'), 0)`
+
+// ReadReturnableByHand reads ReturnableByHandExpr for each card Payment in
+// paymentIDs, leaving out one with nothing to return that way.
+func ReadReturnableByHand(ctx context.Context, tx *sql.Tx, paymentIDs []string) (map[string]int64, error) {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT p.id, `+ReturnableByHandExpr+` FROM payments p WHERE p.id = ANY($1) AND p.kind = 'stripe'`, paymentIDs)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("paymentstanding: read what may be returned by hand: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	byHand := map[string]int64{}
+	for rows.Next() {
+		var id string
+		var cents int64
+		if err := rows.Scan(&id, &cents); err != nil {
+			// coverage:ignore reason: scan failure on a well-typed query, not exercised by unit tests
+			return nil, fmt.Errorf("paymentstanding: scan what may be returned by hand: %w", err)
+		}
+		if cents > 0 {
+			byHand[id] = cents
+		}
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB failure, not exercised by unit tests
+		return nil, fmt.Errorf("paymentstanding: read what may be returned by hand: %w", err)
+	}
+	return byHand, nil
+}
+
 // Lateral derives the standing of a payments row aliased p already in the
 // FROM list, as alias ps: ps.standing (one of Standings, as text) and
 // ps.refunded_cents (how much of it has gone back, positive, 0 for none).

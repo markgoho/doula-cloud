@@ -102,7 +102,7 @@ const (
 	msgPhoneFormat    = "Enter a phone number in the right format, like 585 555 0101"
 	msgMessageLong    = "Your message must be 1,000 characters or fewer"
 	msgMessageOdd     = "Your message has a character that can't be sent"
-	msgClosed         = "This request link is not taking requests"
+	msgClosed         = "This request link isn't taking requests"
 	msgBadContentType = "Send the request as JSON or as a form"
 )
 

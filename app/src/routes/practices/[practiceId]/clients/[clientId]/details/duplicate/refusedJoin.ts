@@ -14,6 +14,6 @@ export function refusedJoin(act: string): RefusalMapper {
 		if (refusal instanceof RefusalError && refusal.status !== undefined && refusal.status < 500 && !isRawBody(refusal.message)) {
 			return [{ message: refusal.message }];
 		}
-		return [{ message: `We could not ${act}. Try again.` }];
+		return [{ message: `We couldn't ${act}. Try again.` }];
 	};
 }

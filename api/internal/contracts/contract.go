@@ -404,7 +404,7 @@ func PostContractHandler() apierr.Endpoint[ContractResponse] {
 			agreed.overridden, agreed.hours.Minutes, agreed.hours.OvernightMinutes, agreed.hours.HourlyCents, agreed.hours.OvernightHourlyCents, agreed.includedOverridden,
 		).Scan(&contractID); err != nil {
 			if pgerr.IsUniqueViolation(err) {
-				apierr.WriteError(w, "a contract already exists for this work", http.StatusConflict)
+				apierr.WriteError(w, "a contract already exists for this care", http.StatusConflict)
 				return
 			}
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -490,7 +490,7 @@ func PutContractHandler() apierr.Endpoint[ContractResponse] {
 		req.Values = req.Values.nonEmpty()
 
 		if _, present := req.Values[priceMergeKey]; present {
-			apierr.WriteError(w, "price is resolved automatically from the practice's rate card and cannot be set directly", http.StatusBadRequest)
+			apierr.WriteError(w, "price is resolved automatically from the practice's rate card and can't be set directly", http.StatusBadRequest)
 			return
 		}
 

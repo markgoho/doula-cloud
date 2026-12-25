@@ -49,7 +49,7 @@ function engagement(status: ClientEngagementSummary['status'], endedAt?: string)
 
 describe('matchHistory', () => {
 	it('says when a Client with no Engagement was added, and that there is none yet', () => {
-		expect(matchHistory({ createdAt: ADDED, engagements: [] }, 'America/New_York')).toBe('Added Mar 4, 2024 · No work started yet');
+		expect(matchHistory({ createdAt: ADDED, engagements: [] }, 'America/New_York')).toBe('Added Mar 4, 2024 · No care yet');
 	});
 
 	it('says one Engagement is under way as care', () => {

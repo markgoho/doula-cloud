@@ -61,7 +61,7 @@ const usernameField = () =>
 		'input[autocomplete="username"]'
 	) ?? undefined;
 
-const accountLine = () => testPage.getByText('You are resetting the password for anne-marie+reset@example.test.');
+const accountLine = () => testPage.getByText("You're resetting the password for anne-marie+reset@example.test.");
 
 describe('the account a password manager saves the new password against (#1813)', () => {
 	it('shows the account email from the link as a line of text, not as a field', async () => {
@@ -100,7 +100,7 @@ describe('the account a password manager saves the new password against (#1813)'
 		withoutEmail.hash = 'token=reset-token-1';
 		await setupFromLink(withoutEmail);
 
-		await expect.element(testPage.getByText(/You are resetting the password for/)).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(/You're resetting the password for/)).not.toBeInTheDocument();
 		expect(usernameField()).toBeUndefined();
 	});
 

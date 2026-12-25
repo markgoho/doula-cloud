@@ -23,7 +23,7 @@ export interface CsvExportKind {
 export type CsvExportResult = { blob: Blob; filename: string; count: number } | { refusal: string };
 
 export function exportFailedWords(plural: string): string {
-	return `Your ${plural} did not download. Nothing you saved is lost.`;
+	return `Your ${plural} didn't download. Nothing you saved is lost.`;
 }
 
 function tooManyDownloads(plural: string, retryAfter: string | null): string {
@@ -66,7 +66,7 @@ export async function requestCsvExport(
 		if (response.status === 429) return { refusal: tooManyDownloads(kind.plural, response.headers.get('Retry-After')) };
 		if (!response.ok) {
 			const isRole = isRoleRefusal(await refusalError(response));
-			return { refusal: isRole ? `Your role cannot download ${kind.plural}.` : exportFailedWords(kind.plural) };
+			return { refusal: isRole ? `Your role can't download ${kind.plural}.` : exportFailedWords(kind.plural) };
 		}
 		return {
 			blob: await response.blob(),

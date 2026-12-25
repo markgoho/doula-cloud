@@ -42,7 +42,7 @@ func FinishEnrollmentHandler(verifier authn.Verifier, db *sql.DB, enq tasknudge.
 			// is stale. Decision 4's fallback is for the client to sign
 			// her in again through the TOTP challenge instead; this
 			// endpoint's job is only the case where it did work.
-			apierr.WriteError(w, "that sign-in does not show two-factor authentication", http.StatusBadRequest)
+			apierr.WriteError(w, "that sign-in doesn't show two-factor authentication", http.StatusBadRequest)
 			return
 		}
 

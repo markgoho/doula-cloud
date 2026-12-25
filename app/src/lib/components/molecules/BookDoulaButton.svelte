@@ -23,7 +23,7 @@
 		try {
 			await onBook();
 		} catch (error_) {
-			error = error_ instanceof Error ? error_.message : 'We could not book this Doula.';
+			error = error_ instanceof Error ? error_.message : "We couldn't book this Doula. Try again.";
 		} finally {
 			isBooking = false;
 		}

@@ -708,15 +708,15 @@ describe('Pick your doula (#4289)', () => {
 	});
 
 	it('says a refusal beside what is now true', async () => {
-		mockPick(jsonResponse({ ...detail, doulaPick: { doulas: [imani] } }), 'This doula is not available.');
+		mockPick(jsonResponse({ ...detail, doulaPick: { doulas: [imani] } }), "This doula isn't available.");
 		await render(Hub);
 		await page.getByRole('button', { name: 'Pick Lena Vasquez' }).click();
-		await expect.element(page.getByText('This doula is not available.')).toBeVisible();
+		await expect.element(page.getByText("This doula isn't available.")).toBeVisible();
 		expect(page.getByRole('button', { name: 'Pick Lena Vasquez' }).elements()).toHaveLength(0);
 	});
 
 	it.each([
-		['the refusal', 'This doula is not available.', 'This doula is not available.'],
+		['the refusal', "This doula isn't available.", "This doula isn't available."],
 		["the read's own failure", undefined, SERVICE_PROBLEM]
 	])('says %s when the care cannot be read again', async (_name, refusal, words) => {
 		mockPick(Response.json({ message: 'The service is down' }, { status: 500 }), refusal);

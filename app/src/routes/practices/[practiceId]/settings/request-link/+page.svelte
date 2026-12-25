@@ -41,7 +41,7 @@
 
 	const linkRead = new PageRead<RequestLink>();
 	const link = $derived(linkRead.value);
-	const LOAD_FAILURE = 'Failed to load the request link';
+	const LOAD_FAILURE = "We couldn't load the request link.";
 	let toggleError = $state('');
 	let successNotice = $state('');
 	let isSubmitting = $state(false);
@@ -71,7 +71,7 @@
 			linkRead.set(saved);
 			successNotice = toggledNotice(isEnabled, saved.forTesting);
 		} catch (error_) {
-			toggleError = error_ instanceof Error ? error_.message : 'Failed to save this setting';
+			toggleError = error_ instanceof Error ? error_.message : "We couldn't save this setting. Try again.";
 		} finally {
 			isSubmitting = false;
 		}
@@ -94,7 +94,7 @@
 				return 'On and live';
 			}
 			case 'failed': {
-				return 'On, but your page could not be loaded';
+				return "On, but your page couldn't be loaded";
 			}
 			default: {
 				return 'On, being published';
@@ -129,7 +129,7 @@
 	{#if link && shownState(link) === 'failed'}
 		<Notice
 			variant="error"
-			message={`We could not load your page: ${link.pageCheckDetail}. Turn the link off and on again to try once more.`}
+			message={`We couldn't load your page: ${link.pageCheckDetail}. Turn the link off and on again to try once more.`}
 		/>
 	{/if}
 {/snippet}
@@ -166,7 +166,7 @@
 	{/if}
 	{#if link?.forTesting}
 		<Text
-			text="This Practice is for testing, so your request page is not published on doula.cloud. Requests sent to the API still arrive."
+			text="This Practice is for testing, so your request page isn't published on doula.cloud. Requests sent to the API still arrive."
 		/>
 	{:else if link?.state === 'pending'}
 		<Text

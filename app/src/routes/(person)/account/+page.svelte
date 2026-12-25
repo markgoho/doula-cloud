@@ -190,7 +190,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		const changed = await change(device, apiFetchWithSession);
 		deviceNotifications = changed;
 		if (changed === (isTurningOff ? 'on' : 'off')) {
-			notificationsError = `Notifications did not turn ${isTurningOff ? 'off' : 'on'}. Try again.`;
+			notificationsError = `Notifications didn't turn ${isTurningOff ? 'off' : 'on'}. Try again.`;
 		} else {
 			notificationsNotice = CHANGE_NOTICES[changed] ?? '';
 		}
@@ -698,7 +698,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	-->
 	{#if savedCodes.length > 0}
 		<WarningText
-			message="Write these down now. This is the only time they are shown, and each one works once."
+			message="Write these down now. This is the only time they're shown, and each one works once."
 		/>
 		<!--
 			Selectable plain text in a list, not inputs: they are read and
@@ -742,10 +742,10 @@ import { routeRequest } from '#lib/bffRoute.js';
 		/>
 	{:else}
 		<Text
-			text="You are the only owner of a Practice, so nobody else can vouch for you. Recovery codes are how you get back in if you lose your authenticator app."
+			text="You're the only owner of a Practice, so nobody else can vouch for you. Recovery codes are how you get back in if you lose your authenticator app."
 		/>
 		<Text
-			text="They are shown once, when you ask for them. DoulaCloud keeps no copy it can read back to you."
+			text="They're shown once, when you ask for them. DoulaCloud keeps no copy it can read back to you."
 			tone="variant"
 		/>
 		<Button
@@ -776,14 +776,14 @@ import { routeRequest } from '#lib/bffRoute.js';
 		is taking its record of her work with her, and she is not.
 	-->
 	<WarningText
-		message="Deleting your account ends your access to DoulaCloud everywhere, at once. It cannot be undone."
+		message="Deleting your account ends your access to DoulaCloud everywhere, at once. It can't be undone."
 	/>
 	<Text
 		text="This deletes your account and your membership of every Practice you work at, and signs you out on every device."
 		tone="variant"
 	/>
 	<Text
-		text="Everything you did stays with the Practices you did it for &mdash; the Messages you sent, the Contracts you are named on, the Visits you worked. Claims already sent to a payer and Superbills already issued keep your name. DoulaCloud keeps its own record that this account existed and that you deleted it."
+		text="Everything you did stays with the Practices you did it for &mdash; the Messages you sent, the Contracts you're named on, the Visits you worked. Claims already sent to a payer and Superbills already issued keep your name. DoulaCloud keeps its own record that this account existed and that you deleted it."
 		tone="variant"
 	/>
 	<Button
@@ -798,7 +798,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		title="Delete your account"
 		consequence={deleteLoginError
 			? undefined
-			: 'Your account, and your membership of every Practice you work at, are deleted immediately. You cannot sign in again. Everything you did stays with those Practices, and DoulaCloud keeps its own record that this account existed.'}
+			: "Your account, and your membership of every Practice you work at, are deleted immediately. You can't sign in again. Everything you did stays with those Practices, and DoulaCloud keeps its own record that this account existed."}
 		confirmLabel="Delete your account"
 		error={deleteLoginError}
 		onConfirm={handleDeleteLogin}

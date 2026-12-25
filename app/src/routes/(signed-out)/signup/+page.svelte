@@ -57,7 +57,7 @@
 				<!-- #3377: sent here by /no-practice, so she is signed in. The
 				     address is the account's and there is no password to ask. -->
 				<stack-l space="var(--space-related)">
-					<p>You are signed in as <strong>{signupDraft.identity.email}</strong>.</p>
+					<p>You're signed in as <strong>{signupDraft.identity.email}</strong>.</p>
 					<SignOutButton signOut={signOutFromSignup} />
 				</stack-l>
 			{:else}

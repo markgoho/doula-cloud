@@ -68,7 +68,7 @@ describe('VisitsSection reads', () => {
 
 		expect(section.error).toBe(SERVICE_PROBLEM);
 		expect(section.isOutOfDate).toBe(false);
-		expect(section.line).toMatchObject({ words: 'Could not be read', tone: 'error' });
+		expect(section.line).toMatchObject({ words: "Couldn't be read", tone: 'error' });
 	});
 
 	// jscpd:ignore-start -- every section spec states its own out-of-date case over its own reads

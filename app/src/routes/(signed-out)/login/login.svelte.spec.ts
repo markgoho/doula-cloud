@@ -357,7 +357,7 @@ describe('Staff login -- the TOTP sign-in challenge (#606)', () => {
 
 		await expectFieldError(
 			'login-totp-code',
-			'The code is not correct. Enter the 6-digit code from your authenticator app.'
+			"The code isn't correct. Enter the 6-digit code from your authenticator app."
 		);
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 		expect(testPage.getByLabelText('Password').elements()).toHaveLength(0);

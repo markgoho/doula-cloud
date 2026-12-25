@@ -120,7 +120,7 @@ test('An enrolled Owner answers the code challenge at sign-in and is admitted', 
 	await codeField.fill('123');
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(
-		page.getByText('The code is not correct. Enter the 6-digit code from your authenticator app.').first()
+		page.getByText("The code isn't correct. Enter the 6-digit code from your authenticator app.").first()
 	).toBeVisible();
 	await expect(page.getByLabel('Password')).toBeHidden();
 

@@ -198,7 +198,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 			await navigator.clipboard.writeText(secretKey);
 			copyOutcome = 'Key copied.';
 		} catch {
-			copyOutcome = 'Your browser did not copy it. Select the key and copy it.';
+			copyOutcome = "Your browser didn't copy it. Select the key and copy it.";
 		}
 	}
 

@@ -242,7 +242,7 @@ func normalizeAndValidate(w http.ResponseWriter, rec *Record) bool {
 	}
 	rec.Phone = contact.NormalizePhone(rec.Phone)
 	if len(problems) > 0 {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The Client record has fields that cannot be saved", problems)
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The Client record has fields that can't be saved", problems)
 		return false
 	}
 	return true

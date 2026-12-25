@@ -45,13 +45,13 @@ func Enqueue(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time) 
 }
 
 //nolint:gosec // email copy, not a credential
-const subject = "DoulaCloud: your 3 Welcome credits are still there"
+const subject = "DoulaCloud: your first three are still free, birth or postpartum"
 
 func text(link string) string {
 	return "Hello,\n\n" +
-		"Your Practice on DoulaCloud is two weeks old, and its 3 Welcome credits are still there.\n\n" +
-		"Adding a Client is free. Starting work with a Client uses 1 Credit, for a birth or for postpartum care on its own.\n\n" +
-		"Start with a Client here:\n" +
+		"Your Practice on DoulaCloud is two weeks old, and your first three are still free, birth or postpartum.\n\n" +
+		"Adding a Client is free too. When you add care for that Client, it uses one of your 3 Welcome credits.\n\n" +
+		"Start with a Client you have now:\n" +
 		link + "\n\n" +
 		"This is the only email about it. If you have questions, reply to this email.\n"
 }

@@ -47,8 +47,8 @@ describe('requestClientsExport', () => {
 	it.each([
 		[429, { 'Retry-After': '1200' }, 'You have downloaded Clients too many times this hour. Try again in 20 minutes.'],
 		[429, {}, 'You have downloaded Clients too many times this hour. Try again later.'],
-		[403, {}, 'Your role cannot download Clients.'],
-		[500, {}, 'Your Clients did not download. Nothing you saved is lost.']
+		[403, {}, "Your role can't download Clients."],
+		[500, {}, "Your Clients didn't download. Nothing you saved is lost."]
 	])('says a %i in words a person reads', async (status, headers, refusal) => {
 		const fetcher = vi.fn(async () => new Response('no', { status, headers }));
 		await expect(requestClientsExport(fetcher, 'practice-1', scope)).resolves.toEqual({ refusal });
@@ -57,7 +57,7 @@ describe('requestClientsExport', () => {
 	it('does not blame the role for a locked Practice', async () => {
 		const fetcher = vi.fn(async () => Response.json({ code: 'PRACTICE_PENDING_DELETION', message: 'This Practice is being deleted' }, { status: 403 }));
 		await expect(requestClientsExport(fetcher, 'practice-1', scope)).resolves.toEqual({
-			refusal: 'Your Clients did not download. Nothing you saved is lost.'
+			refusal: "Your Clients didn't download. Nothing you saved is lost."
 		});
 	});
 });
@@ -69,7 +69,7 @@ describe('clientsExportedDetail', () => {
 		[{ noContract: true, mine: true, due: '2027-03', all: true, order: 'overdue', rows: 4 }, "4 Clients: with no Contract, the downloader's own, due in March 2027, including anyone not yet in care, most overdue first"],
 		[{ needs: true, rows: 3 }, '3 Clients: who need you'],
 		[{ care: 'past', rows: 5 }, '5 Clients: past care'],
-		[{ care: 'nowork', rows: 2 }, '2 Clients: with no work yet'],
+		[{ care: 'nowork', rows: 2 }, '2 Clients: with no care yet'],
 		[{ dueFrom: '2027-03-01', dueTo: '2027-03-15', rows: 2 }, '2 Clients: due Mar 1 to Mar 15, 2027']
 	])('says %j', (diff, line) => {
 		expect(clientsExportedDetail(diff)).toBe(line);

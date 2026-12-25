@@ -47,7 +47,7 @@ const OTHER_REASONS = [
 The title of every action a write site records: what happened, in a person's words, naming nobody.
 */
 const TITLES = {
-	engagement_created: 'Work started',
+	engagement_created: 'Care added',
 	care_phase_changed: 'Care started',
 	engagement_completed: 'Care ended',
 	engagement_reopened: 'Care reopened',

@@ -84,7 +84,7 @@ Decided on [#2008](https://github.com/markgoho/doula-cloud/issues/2008), 2026-10
 
 The source is GOV.UK's style guide, whose [A to Z entry "sign in or log in"](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/style-guides/a-to-z-style-guide/) says: "Use sign in rather than log in (verb) for calls-to-action where users enter their details to access a service." The Design System's patterns name neither word, so the style guide is the one GOV.UK source that decides it, and the brief's Voice (rule 6, a line one person says to another) agrees: "sign in" is what the drawings and the Client portal already say. `app/src/lib/copy.signIn.usage.spec.ts` fails the build on "log in", "log-in", "logging in" or "log out" in rendered copy, with `voice:ignore` and a reason on the line as the override.
 
-Two things this does not change. The route paths `/login` and `/portal/login` stay: a path is not copy a person reads as a sentence, and moving it is a routing change, not a wording one. The same style guide says to use "account" and not "login" for the noun, and since 2026-12-25 every screen does ([#2148](https://github.com/markgoho/doula-cloud/issues/2148)): the brief's Voice rule 14 says when it needs a name in front of it.
+Two things this does not change. The route paths `/login` and `/portal/login` stay: a path is not copy a person reads as a sentence, and moving it is a routing change, not a wording one. The same style guide says to use "account" and not "login" for the noun, and since 2026-12-25 every screen does ([#2148](https://github.com/markgoho/doula-cloud/issues/2148)): the brief's Voice rule 15 says when it needs a name in front of it.
 
 ## Patterns
 

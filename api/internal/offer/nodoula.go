@@ -98,7 +98,7 @@ func NoDoulaListHandler() apierr.Endpoint[NoDoulaResponse] {
 }
 
 func serveNoDoula(w apierr.Reply[NoDoulaResponse], r *http.Request, c staffauth.Call, cursor string, offeredOnly bool) {
-	page, ok := pagecursor.FetchKeyedFrom(w, cursor, "That page of work without a Doula cannot be found. Load the list again.", noDoulaOrder, noDoulaPageSize,
+	page, ok := pagecursor.FetchKeyedFrom(w, cursor, "That page of the No Doula list can't be found. Load the list again.", noDoulaOrder, noDoulaPageSize,
 		decodeNoDoulaCursor,
 		func(after *noDoulaAfter) ([]NoDoula, error) {
 			return listNoDoula(r, c.Tx, c.PracticeID, after, offeredOnly)

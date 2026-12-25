@@ -2,7 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
-import { itKeepsTheLinkUntilSpent } from '../linkKept.testing.js';
+import { expectLinkNotComplete, itKeepsTheLinkUntilSpent } from '../linkKept.testing.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { fixture, linkNotComplete } from './page.fixture.js';
@@ -161,7 +161,7 @@ describe('Where a sign-in link leads (#2025)', () => {
 		await expect
 			.element(
 				testPage.getByText(
-					'You are signing in as anne-marie.ochieng-whitfield+portal@highland-midwifery-group.example.org.'
+					"You're signing in as anne-marie.ochieng-whitfield+portal@highland-midwifery-group.example.org."
 				)
 			)
 			.toBeVisible();
@@ -181,9 +181,7 @@ describe('Where a sign-in link leads (#2025)', () => {
 	it('ends on the way to a new link when the link is not complete', async () => {
 		Object.assign(pageState, toPageState({ ...fixture, ...linkNotComplete }));
 
-		await render(Page, {});
-
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('This link is not complete.');
+		await expectLinkNotComplete(Page);
 		await expect
 			.element(testPage.getByRole('link', { name: 'Ask for a new sign-in link' }))
 			.toHaveAttribute('href', '/portal/login');

@@ -31,7 +31,7 @@ import { hasLogIn, hasLoginNoun } from '../copy/rules';
  * in", "log out" -- and not the token `login`: a route path (`/login`), a
  * mode value (`'login'`) and an identifier are not copy.
  *
- * ## The noun (#2148, Voice rule 14)
+ * ## The noun (#2148, Voice rule 15)
  *
  * What a person signs in to is an "account", so the same walk refuses
  * "login" and "logins" in a sentence, over `site/` as well. A string that is

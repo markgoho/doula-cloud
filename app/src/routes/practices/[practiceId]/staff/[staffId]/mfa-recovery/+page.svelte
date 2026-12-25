@@ -99,12 +99,12 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 			]);
 
 			member = roster.members.find((entry) => entry.staffId === staffId);
-			if (!member) throw new Error('That Staff member is not on this Practice roster.');
+			if (!member) throw new Error("That Staff member isn't on this Practice roster.");
 
 			if (!response.ok) throw new Error(await apiErrorMessage(response));
 			const own = await readRoute('GET /api/staff/session', response);
 			ownAddress = own.email;
-		}, 'Failed to load this Staff member');
+		}, "We couldn't load this Staff member.");
 	});
 
 	/*
@@ -127,7 +127,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 
 {#snippet intro()}
 	<Text
-		text="Use this when a Staff member has lost the phone or the app holding the authenticator codes, and cannot sign in."
+		text="Use this when a Staff member has lost the phone or the app holding the authenticator codes, and can't sign in."
 		tone="variant"
 	/>
 {/snippet}
@@ -138,7 +138,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	{:else if step === 'sent'}
 		<Notice variant="status" message={`We've sent a recovery code to ${ownAddress}.`} />
 		<Text
-			text={`Read the code out to ${memberName} on a call where you are sure who you are talking to. It works once, and stops working after 24 hours.`}
+			text={`Read the code out to ${memberName} on a call where you're sure who you're talking to. It works once, and stops working after 24 hours.`}
 		/>
 		<Text
 			text={`${memberName} enters it on the sign-in screen, under the link for a lost authenticator app. That switches two-factor authentication off for that account, and ${memberName} can then sign in with a password and set up a new authenticator app.`}
@@ -152,7 +152,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 			while she presses is where the code lands.
 		-->
 		<WarningText
-			message={`The code comes to you, at ${ownAddress}. ${memberName} will not receive it, so you will need to pass it on yourself.`}
+			message={`The code comes to you, at ${ownAddress}. ${memberName} won't receive it, so you'll need to pass it on yourself.`}
 		/>
 		<ReauthPrompt
 			idPrefix="vouch"
@@ -166,10 +166,10 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	{:else}
 		<Text text={`${memberName} works at this Practice as ${member?.email}.`} />
 		<Text
-			text={`Sending a recovery code emails it to you, at ${ownAddress}. It does not go to ${memberName}, and on its own it changes nothing about that account.`}
+			text={`Sending a recovery code emails it to you, at ${ownAddress}. It doesn't go to ${memberName}, and on its own it changes nothing about that account.`}
 		/>
 		<Text
-			text={`You pass the code on to ${memberName} on a call where you are sure who you are talking to. Entering the code is what switches two-factor authentication off, so a new authenticator app can be set up.`}
+			text={`You pass the code on to ${memberName} on a call where you're sure who you're talking to. Entering the code is what switches two-factor authentication off, so a new authenticator app can be set up.`}
 			tone="variant"
 		/>
 		{#if !hasSecondFactor}

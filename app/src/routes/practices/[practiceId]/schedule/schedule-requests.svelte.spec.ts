@@ -96,7 +96,7 @@ describe('Visit requests on the Schedule (#3687)', () => {
 		loadVisitRequests.mockRejectedValueOnce(new Error('down'));
 		await render(Page, { data });
 
-		await expect.element(testPage.getByText('Visit requests did not load.')).toBeVisible();
+		await expect.element(testPage.getByText("Visit requests didn't load.")).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 
 		await expect.element(section().getByText('Millie Boyd')).toBeVisible();

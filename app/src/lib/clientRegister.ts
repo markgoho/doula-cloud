@@ -105,7 +105,7 @@ export const NO_ADDED_HOURS_MESSAGE = 'No hours to agree to.';
 Tells her the Practice sees her first open of a Sent Contract.
 */
 export function contractOpenedNotice(practiceName: string): string {
-	return `${practiceName} can see that you have opened this contract.`;
+	return `${practiceName} can see that you've opened this contract.`;
 }
 
 /** The Contract on the page is no longer the one it opened with (#4240).
@@ -267,7 +267,7 @@ const CLIENT_ACTIVITY_PHRASES = {
 	visit_list_item_added: 'An item was added to the list for your visit.',
 	visit_list_item_changed: 'An item on the list for your visit was changed.',
 	visit_list_item_removed: 'An item was removed from the list for your visit.',
-	visit_list_item_done: 'An item on the list for your visit was marked done.',
+	visit_list_item_done: 'An item on the list for your visit is done.',
 
 	support_person_invited: 'You invited someone to see your care.',
 	support_person_joined: 'The person you invited can now see your care.',
@@ -308,7 +308,7 @@ const CLIENT_ACTIVITY_PHRASES = {
 	// #2224. A failed attempt leaves the invoice open, so the second
 	// sentence is true: its Pay button is still there. Hannah, Camille and
 	// Nadia each chose this line because it says what to do next.
-	invoice_payment_failed: 'Your payment did not go through. You can try again.',
+	invoice_payment_failed: "Your payment didn't go through. You can try again.",
 	// #2225. Its end is the next line on her history: paid, or did not go
 	// through.
 	invoice_payment_processing: 'Your payment is on its way.',
@@ -322,7 +322,7 @@ const CLIENT_ACTIVITY_PHRASES = {
 	// a card can turn the money away days later, and this line stays above
 	// the one that says so, so it claims only what is true either way.
 	payment_refunded: 'Money was sent back to you.',
-	payment_refund_failed: 'Money sent back to you did not arrive.',
+	payment_refund_failed: "Money sent back to you didn't arrive.",
 	invoice_voided: 'You no longer owe an invoice.',
 	invoice_written_off: 'You no longer owe an invoice.',
 	// #3393. Her register's name for a Superbill is "receipt for
@@ -394,10 +394,10 @@ export const NO_LONGER_OWED_HEADING = 'What you no longer owe';
 export const RECEIPT_HEADING = 'Receipt for insurance';
 export const RECEIPT_LINE = 'Send this to your insurer, or to your HSA or FSA. The insurer decides whether to pay you back.';
 export const RECEIPT_OUT_OF_DATE_LINE = 'Your receipt is out of date because of a refund or a changed payment. Ask your doula for a new one.';
-export const RECEIPT_DOWNLOAD_FAILED = 'We could not download your receipt. Try again.';
+export const RECEIPT_DOWNLOAD_FAILED = "We couldn't download your receipt. Try again.";
 
 export const PAYMENT_RECEIPT_DOWNLOAD_LABEL = 'Download receipt (PDF)';
-export const PAYMENT_RECEIPT_DOWNLOAD_FAILED = 'We could not download your payment receipt. Try again.';
+export const PAYMENT_RECEIPT_DOWNLOAD_FAILED = "We couldn't download your payment receipt. Try again.";
 
 /** The three empty-state sentences (#982): each states the product's own
  * record and nothing about anyone's conduct. */
@@ -458,9 +458,9 @@ export const PAYMENT_ON_ITS_WAY_MESSAGE =
 /** What she reads when a payment she tried did not go through (#1020,
  * #2225): after a decline with no message of Stripe's own, and on her
  * return from a payment method that left the page and did not finish. */
-export const PAYMENT_NOT_THROUGH_MESSAGE = 'Your payment did not go through. Try again.';
+export const PAYMENT_NOT_THROUGH_MESSAGE = "Your payment didn't go through. Try again.";
 
 /** What she reads above the pay form when her bank payment, which was on
  * its way, bounced afterward (#3446). Nothing was taken, and she can pay
  * again. */
-export const BANK_PAYMENT_BOUNCED_MESSAGE = 'Your last payment did not go through, and nothing was taken. You can pay again.';
+export const BANK_PAYMENT_BOUNCED_MESSAGE = "Your last payment didn't go through, and nothing was taken. You can pay again.";

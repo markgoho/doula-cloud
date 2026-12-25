@@ -353,7 +353,7 @@ describe('reading the whole month', () => {
 
 		await setup({ data: withVisits([anneToday], { hasMore: true, nextCursor: 'c1' }) });
 
-		await expect.element(testPage.getByText('More Visits did not load.')).toBeVisible();
+		await expect.element(testPage.getByText("More Visits didn't load.")).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 		await expect.element(testPage.getByRole('link', { name: /^Later Page Client/ })).toBeVisible();
 	});
@@ -362,7 +362,7 @@ describe('reading the whole month', () => {
 		const onRetry = vi.fn().mockResolvedValue(undefined);
 		await setup({ data: undefined, hasReadFailed: true, onRetry });
 
-		await expect.element(testPage.getByText('Your schedule did not load.')).toBeVisible();
+		await expect.element(testPage.getByText("Your schedule didn't load.")).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 
 		expect(onRetry).toHaveBeenCalled();
@@ -744,7 +744,7 @@ await testPage.getByLabelText('Time', { exact: true }).fill('09:00');
 		await setup();
 		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
-		await expect.element(testPage.getByText('Your Clients did not load.')).toBeVisible();
+		await expect.element(testPage.getByText("Your Clients didn't load.")).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 		await expect.element(testPage.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' })).toBeVisible();
 	});

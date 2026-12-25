@@ -231,7 +231,7 @@ describe('TOTP enrollment -- step one, re-authenticating', () => {
 
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
-		expect(await fieldErrorOf(passwordId)).toBe('Password is not correct');
+		expect(await fieldErrorOf(passwordId)).toBe("Password isn't correct");
 	});
 });
 
@@ -287,7 +287,7 @@ describe('TOTP enrollment -- an email address not yet verified (#1504)', () => {
 
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('We could not reach the service');
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent("We couldn't reach the service. Check your connection and try again.");
 	});
 
 	it('stays on the step, with the reason, while the address is still not verified', async () => {
@@ -296,7 +296,7 @@ describe('TOTP enrollment -- an email address not yet verified (#1504)', () => {
 
 		await testPage.getByRole('button', { name: 'I have verified my email address' }).click();
 
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('Your email address is not verified yet.');
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent("Your email address isn't verified yet.");
 		expect(generateSecret).not.toHaveBeenCalled();
 	});
 
@@ -435,7 +435,7 @@ describe('TOTP enrollment -- step two, the QR code and secret', () => {
 		await testPage.getByRole('button', { name: 'Confirm and turn on' }).click();
 
 		expect(await fieldErrorOf(codeId)).toBe(
-			'The code is not correct. Enter the 6-digit code from your authenticator app.'
+			"The code isn't correct. Enter the 6-digit code from your authenticator app."
 		);
 	});
 
@@ -510,14 +510,14 @@ describe('TOTP enrollment -- step two, the QR code and secret', () => {
 	// Decision 4: the post-enrollment token turned out not to carry the
 	// claim yet. Fallback plumbing, not a form refusal.
 	it('routes to the ordinary sign-in flow when the fresh token still shows no second factor', async () => {
-		globalFetch.mockResolvedValue(jsonResponse('that sign-in does not show two-factor authentication', 400));
+		globalFetch.mockResolvedValue(jsonResponse("that sign-in doesn't show two-factor authentication", 400));
 		await goToSetupStep();
 
 		await confirmCode();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/login'));
 		expect(signOut).toHaveBeenCalled();
-		expect(testPage.getByText('that sign-in does not show two-factor authentication').elements()).toHaveLength(0);
+		expect(testPage.getByText("that sign-in doesn't show two-factor authentication").elements()).toHaveLength(0);
 	});
 
 	it('shows an unexpected refusal as a service problem, and lets her retry in place', async () => {

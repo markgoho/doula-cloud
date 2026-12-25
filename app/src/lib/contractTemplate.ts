@@ -20,8 +20,8 @@ export const MERGE_FIELDS = [
 	{ token: '{{practice_name}}', label: 'Practice name', from: 'From your Settings', example: 'Your Practice', words: ['practice', 'business', 'company'] },
 	{ token: '{{client_name}}', label: 'Client name', from: 'From the Client’s record', example: 'Sarah Lee', words: ['client', 'name', 'family'] },
 	{ token: '{{price}}', label: 'Price', from: 'From your Rates', example: '$2,400.00', words: ['price', 'cost', 'total', 'amount'] },
-	{ token: '{{engagement_start_date}}', label: 'Work start date', from: 'Asked on each Contract', example: '2027-03-02', words: ['start', 'begin', 'date'] },
-	{ token: '{{engagement_end_date}}', label: 'Work end date', from: 'Asked on each Contract', example: '2027-06-14', words: ['until', 'through', 'date'] },
+	{ token: '{{engagement_start_date}}', label: 'Care start date', from: 'Asked on each Contract', example: '2027-03-02', words: ['start', 'begin', 'date'] },
+	{ token: '{{engagement_end_date}}', label: 'Care end date', from: 'Asked on each Contract', example: '2027-06-14', words: ['until', 'through', 'date'] },
 	{ token: '{{scope_of_service}}', label: 'Scope of service', from: 'Asked on each Contract', example: 'Three prenatal visits, the birth, and two postpartum visits', words: ['services', 'scope', 'includes', 'included'] }
 ] as const;
 

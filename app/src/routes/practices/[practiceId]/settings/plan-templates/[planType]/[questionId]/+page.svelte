@@ -58,7 +58,7 @@
 			return page.url.searchParams.get('kind') ?? undefined;
 		},
 		load,
-		loadFailure: 'Failed to load plan template',
+		loadFailure: "We couldn't load the plan template.",
 		get notOnList() {
 			return `This question isn't on your ${label} anymore.`;
 		},

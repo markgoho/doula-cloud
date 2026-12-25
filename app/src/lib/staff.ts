@@ -224,7 +224,7 @@ export async function loadInvitation(
 		if (invitation) return invitation;
 		cursor = invitations.nextCursor;
 	}
-	throw new Error('This invitation has been accepted or revoked, so you cannot change it.');
+	throw new Error("This invitation has been accepted or revoked, so you can't change it.");
 }
 
 /**
@@ -409,15 +409,15 @@ const CONTRACTOR_WORK_ENDED = 'contractor_work_ended' satisfies VisitNameableRea
  * choice, rather than throwing the screen away over a word. */
 function unnameableMessage(reason: string | undefined, name: string): string {
 	if (reason === CONTRACTOR_WITHOUT_ACCEPTED_OFFER) {
-		return `${name} has ${NO_ACCEPTED_OFFER} for this work. Select another Doula, or choose ${firstName(name)} once an Offer is accepted.`;
+		return `${name} has ${NO_ACCEPTED_OFFER} for this care. Select another Doula, or choose ${firstName(name)} once an Offer is accepted.`;
 	}
 	if (reason === CONTRACTOR_REMOVED) {
-		return `${name} was removed from this work. Select another Doula, or choose ${firstName(name)} once a new Offer is accepted.`;
+		return `${name} was removed from this care. Select another Doula, or choose ${firstName(name)} once a new Offer is accepted.`;
 	}
 	if (reason === CONTRACTOR_WORK_ENDED) {
 		return `${name}'s work here has ended. Select another Doula, or choose ${firstName(name)} once a new Offer is accepted.`;
 	}
-	return `${name} can't go on a Visit for this work yet. Select another Doula.`;
+	return `${name} can't go on a Visit for this care yet. Select another Doula.`;
 }
 
 /** The name copy calls a person by once the screen knows who it is

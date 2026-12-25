@@ -109,8 +109,8 @@ func TestInvoiceTransition_Check(t *testing.T) {
 		{"either rail may be voided", payments.TransitionVoid, invoicestatus.Open, payments.BillingModeStripe, true, ""},
 		{"wrong rail before wrong stage", payments.TransitionClientPay, invoicestatus.Paid, payments.BillingModeByHand, false, "This invoice is paid directly, not online."},
 		{"wrong stage", payments.TransitionVoid, invoicestatus.Paid, payments.BillingModeByHand, false, payments.MsgInvoiceNotOpen},
-		{"a Stripe-only move's stage refusal is for the log", payments.TransitionStripePaid, invoicestatus.Void, payments.BillingModeStripe, false, "payment_intent.succeeded cannot move an Invoice that is void"},
-		{"a Stripe-only move's rail refusal is for the log", payments.TransitionStripePaid, invoicestatus.Open, payments.BillingModeByHand, false, "payment_intent.succeeded does not apply to a by_hand Invoice"},
+		{"a Stripe-only move's stage refusal is for the log", payments.TransitionStripePaid, invoicestatus.Void, payments.BillingModeStripe, false, "payment_intent.succeeded can't move an Invoice that is void"},
+		{"a Stripe-only move's rail refusal is for the log", payments.TransitionStripePaid, invoicestatus.Open, payments.BillingModeByHand, false, "payment_intent.succeeded doesn't apply to a by_hand Invoice"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

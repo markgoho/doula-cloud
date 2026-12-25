@@ -11,7 +11,7 @@
 
 	const plain = new FormSubmission();
 	const refused = new FormSubmission();
-	refused.errors = [{ message: 'Password is not correct', targetId: 'style-guide-refused-password' }];
+	refused.errors = [{ message: "Password isn't correct", targetId: 'style-guide-refused-password' }];
 
 	const destructive = new FormSubmission();
 

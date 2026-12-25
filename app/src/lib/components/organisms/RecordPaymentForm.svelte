@@ -134,7 +134,7 @@
 			return;
 		}
 		if (paidOn > dayIn(new Date(), practiceTimezone)) {
-			submission.errors = [{ message: 'The date cannot be in the future', targetId: dateFieldId }];
+			submission.errors = [{ message: "The date can't be in the future", targetId: dateFieldId }];
 			return;
 		}
 		step = 'review';

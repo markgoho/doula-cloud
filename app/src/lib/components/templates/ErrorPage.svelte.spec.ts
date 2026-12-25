@@ -28,14 +28,14 @@ describe('ErrorPage.svelte', () => {
 		await setup({ kind: 'notFound' });
 
 		await expect.element(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
-		await expect.element(page.getByText('Trying again will not change that.')).toBeVisible();
+		await expect.element(page.getByText("Trying again won't change that.")).toBeVisible();
 	});
 
 	it('renders distinct copy for a refused page, and says trying again will not help', async () => {
 		await setup({ kind: 'refused' });
 
-		await expect.element(page.getByRole('heading', { name: 'You cannot view this' })).toBeVisible();
-		await expect.element(page.getByText('Trying again will not change that.')).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: "You can't view this" })).toBeVisible();
+		await expect.element(page.getByText("Trying again won't change that.")).toBeVisible();
 	});
 
 	it('renders distinct copy for a locked Practice, naming who can undo it rather than blaming a role', async () => {
@@ -55,7 +55,7 @@ describe('ErrorPage.svelte', () => {
 			.toBeVisible();
 		await expect.element(page.getByText('come back to this page')).toBeVisible();
 		await expect
-			.element(page.getByText('Trying again will not change that.'))
+			.element(page.getByText("Trying again won't change that."))
 			.not.toBeInTheDocument();
 	});
 
@@ -102,7 +102,7 @@ describe('ErrorPage.svelte', () => {
 	it('renders the words for a read that never reached the service, and no "offline"', async () => {
 		await setup({ kind: 'unreachable' });
 
-		await expect.element(page.getByRole('heading', { name: 'We could not reach the service' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: "We couldn't reach the service" })).toBeVisible();
 		await expect.element(page.getByText('Check your connection and try again.')).toBeVisible();
 	});
 

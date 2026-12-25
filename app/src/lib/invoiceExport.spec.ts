@@ -51,8 +51,8 @@ describe('requestInvoicesExport', () => {
 		[429, { 'Retry-After': '1200' }, 'You have downloaded Invoices too many times this hour. Try again in 20 minutes.'],
 		[429, { 'Retry-After': '30' }, 'You have downloaded Invoices too many times this hour. Try again in 1 minute.'],
 		[429, {}, 'You have downloaded Invoices too many times this hour. Try again later.'],
-		[403, {}, 'Your role cannot download Invoices.'],
-		[500, {}, 'Your Invoices did not download. Nothing you saved is lost.']
+		[403, {}, "Your role can't download Invoices."],
+		[500, {}, "Your Invoices didn't download. Nothing you saved is lost."]
 	])('says a %i in words a person reads', async (status, headers, refusal) => {
 		const fetcher = vi.fn(async () => new Response('no', { status, headers }));
 		await expect(requestInvoicesExport(fetcher, 'practice-1', scope)).resolves.toEqual({ refusal });

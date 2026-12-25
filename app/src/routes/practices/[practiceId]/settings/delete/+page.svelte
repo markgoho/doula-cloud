@@ -61,7 +61,7 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 
 	const statusRead = new PageRead<DeletionStatus>();
 	const status = $derived(statusRead.value);
-	const LOAD_FAILURE = 'Failed to load this setting';
+	const LOAD_FAILURE = "We couldn't load this setting.";
 	let actionError = $state('');
 	let successNotice = $state('');
 	let isConfirmOpen = $state(false);
@@ -119,7 +119,7 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 				await reloadStatus();
 				return;
 			}
-			actionError = error_ instanceof Error ? error_.message : 'Failed to start deletion';
+			actionError = error_ instanceof Error ? error_.message : "We couldn't start the deletion. Try again.";
 			throw error_;
 		}
 	}
@@ -132,7 +132,7 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 			successNotice = 'This Practice has been restored.';
 			await reloadStatus();
 		} catch (error_) {
-			actionError = error_ instanceof Error ? error_.message : 'Failed to restore this Practice';
+			actionError = error_ instanceof Error ? error_.message : "We couldn't restore this Practice. Try again.";
 		} finally {
 			isSubmitting = false;
 		}

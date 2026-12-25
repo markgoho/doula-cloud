@@ -14,7 +14,7 @@ function listOf(
 	first: CursorPage<string>,
 	loadPage: (cursor: string) => Promise<CursorPage<string>>
 ): PaginatedList<string> {
-	return new PaginatedList({ first, loadPage, failureMessage: 'Failed to load more' });
+	return new PaginatedList({ first, loadPage, failureMessage: "We couldn't load more." });
 }
 
 describe('PaginatedList', () => {
@@ -120,7 +120,7 @@ describe('PaginatedList', () => {
 
 		await list.loadMore();
 
-		expect(list.loadMoreError).toBe('Failed to load more');
+		expect(list.loadMoreError).toBe("We couldn't load more.");
 	});
 
 	// A fetch that never reached the service throws a TypeError whose words
@@ -130,7 +130,7 @@ describe('PaginatedList', () => {
 
 		await list.loadMore();
 
-		expect(list.loadMoreError).toBe('We could not reach the service. Check your connection and try again.');
+		expect(list.loadMoreError).toBe("We couldn't reach the service. Check your connection and try again.");
 		expect(list.items).toEqual(['a']);
 	});
 
@@ -374,7 +374,7 @@ describe('PaginatedList', () => {
 				const loadPage = vi.fn().mockRejectedValue('offline');
 				const list = listOf(page([], 'cursor-1'), loadPage);
 
-				await vi.waitFor(() => expect(list.loadMoreError).toBe('Failed to load more'));
+				await vi.waitFor(() => expect(list.loadMoreError).toBe("We couldn't load more."));
 			});
 
 			it('drops a still-empty page that resolves after the list moved on', async () => {
@@ -432,7 +432,7 @@ describe('PaginatedList', () => {
 function deferredOf(
 	loadPage: (cursor: string) => Promise<CursorPage<string>>
 ): DeferredPaginatedList<string> {
-	return PaginatedList.deferred<string>({ loadPage, failureMessage: 'Failed to load more' });
+	return PaginatedList.deferred<string>({ loadPage, failureMessage: "We couldn't load more." });
 }
 
 describe('PaginatedList.deferred', () => {

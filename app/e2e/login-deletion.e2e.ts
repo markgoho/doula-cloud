@@ -52,7 +52,7 @@ test('a doula deletes her own login from /account, and cannot get back in', asyn
 
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByRole('heading', { name: 'Delete your account' })).toBeVisible();
-	await expect(dialog.getByText(/You cannot sign in again/)).toBeVisible();
+	await expect(dialog.getByText(/You can't sign in again/)).toBeVisible();
 	await dialog.getByRole('button', { name: 'Delete your account' }).click();
 
 	// She lands signed out. The cookie she arrived with is a dead token

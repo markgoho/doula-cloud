@@ -26,7 +26,7 @@ function setup(first: CursorPage<Row> | undefined = pageOf([5, 6], 'before-5')) 
 			held = page;
 		},
 		loadPage,
-		failureMessage: 'We could not load the earlier Messages.'
+		failureMessage: "We couldn't load the earlier Messages."
 	});
 	const refresh = () => {
 		const answer = deferred<CursorPage<Row>>();
@@ -81,7 +81,7 @@ describe('ThreadPages reads older pages', () => {
 	it.each([
 		[new Error('The Messages are gone.'), 'The Messages are gone.'],
 		[new TypeError('Failed to fetch'), CONNECTION_PROBLEM],
-		['nothing to say', 'We could not load the earlier Messages.']
+		['nothing to say', "We couldn't load the earlier Messages."]
 	])('keeps the rows and says why after %s', async (thrown, said) => {
 		const { thread, older, ids } = setup();
 

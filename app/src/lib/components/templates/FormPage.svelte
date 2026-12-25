@@ -22,6 +22,7 @@
 	 * a named Snippet prop, so `ErrorSummary` lives in exactly one place
 	 * (#467) rather than being rebuilt by each Template that positions it.
 	 */
+	import { orReload } from '#lib/readWords.js';
 	import type { Snippet } from 'svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -180,7 +181,7 @@
 			<stack-l space="var(--space-group)" data-load-error>
 				<div class="title"><Heading level={isInsidePanel ? 2 : 1} variant={isInsidePanel ? 'section' : 'page'} text={title} /></div>
 				{@render introRegion()}
-				<Notice variant="error" message={read.message} />
+				<Notice variant="error" message={orReload(read.message)} />
 			</stack-l>
 		{:else if read.status === 'loading'}
 			<stack-l space="var(--space-group)">

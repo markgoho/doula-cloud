@@ -104,7 +104,7 @@ describe('a waiting Consultation Request', () => {
 		await openDismiss();
 
 		await expect
-			.element(testPage.getByText('The name, email, phone and message are deleted. This cannot be undone.'))
+			.element(testPage.getByText("The name, email, phone and message are deleted. This can't be undone."))
 			.toBeVisible();
 		expect(apiFetchWithSession).not.toHaveBeenCalledWith(`${path}/dismiss`, expect.anything());
 	});
@@ -113,7 +113,7 @@ describe('a waiting Consultation Request', () => {
 		await setup({ ...base, phone: undefined, message: undefined });
 		await openDismiss();
 
-		await expect.element(testPage.getByText('The name and email are deleted. This cannot be undone.')).toBeVisible();
+		await expect.element(testPage.getByText("The name and email are deleted. This can't be undone.")).toBeVisible();
 	});
 
 	it('asks for a reason before dismissing, in an error summary', async () => {
@@ -122,7 +122,7 @@ describe('a waiting Consultation Request', () => {
 
 		await testPage.getByRole('button', { name: 'Dismiss request' }).click();
 
-		await expect.element(testPage.getByRole('link', { name: 'Choose why you are dismissing this request' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: "Choose why you're dismissing this request" })).toBeVisible();
 		expect(apiFetchWithSession).not.toHaveBeenCalledWith(`${path}/dismiss`, expect.anything());
 	});
 

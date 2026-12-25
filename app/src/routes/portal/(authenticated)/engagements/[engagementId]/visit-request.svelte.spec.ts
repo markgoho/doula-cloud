@@ -104,7 +104,7 @@ describe('A Client asks for a visit', () => {
 		await askForTheSecondDay('Still here');
 
 		await expect
-			.element(page.getByRole('alert').getByText('We could not reach the service. Check your connection and try again.'))
+			.element(page.getByRole('alert').getByText("We couldn't reach the service. Check your connection and try again."))
 			.toBeVisible();
 		await expect.element(page.getByLabelText('Note (optional)')).toHaveValue('Still here');
 		await expect.element(page.getByRole('group', { name: 'Which days work?' }).getByRole('checkbox').nth(1)).toBeChecked();

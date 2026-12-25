@@ -17,8 +17,8 @@ import (
 
 // The refusals the days write owns.
 const (
-	MsgDaysNotSaved   = "The on-call days could not be saved."
-	MsgNotAttached    = "This doula is not on this birth."
+	MsgDaysNotSaved   = "We couldn't save the on-call days."
+	MsgNotAttached    = "This doula isn't on this birth."
 	MsgDoulaNeeded    = "Choose a doula."
 	MsgDoulaTwice     = "This doula is named twice."
 	MsgDayNeeded      = "Enter a first day or a last day."

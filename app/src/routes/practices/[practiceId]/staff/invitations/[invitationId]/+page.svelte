@@ -46,11 +46,11 @@
 		if (isRefused) return;
 		await invitationRead.load(async () => {
 			const loaded = await loadInvitation(apiFetchWithSession, practiceId, page.params.invitationId!);
-			if (loaded.expired) throw new Error('This invitation has expired, so you cannot change it.');
+			if (loaded.expired) throw new Error("This invitation has expired, so you can't change it.");
 			roles = [...loaded.roles];
 			employmentType = loaded.employmentType;
 			return loaded;
-		}, 'Failed to load this invitation');
+		}, "We couldn't load this invitation.");
 	});
 
 	async function handleSubmit(event: SubmitEvent) {

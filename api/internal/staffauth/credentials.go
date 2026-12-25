@@ -147,7 +147,7 @@ func UpdateCredentialsHandler(db *sql.DB, registry npiregistry.Registry) apierr.
 
 // MsgSaveRefused is the summary line a refused save carries in
 // APIError.Message; the per-field sentences are in Details.
-const MsgSaveRefused = "NPI or certification could not be saved"
+const MsgSaveRefused = "We couldn't save the NPI or certification"
 
 func saveCredentials(ctx context.Context, tx *sql.Tx, staffID, number, certification string, fields []string, status npiregistry.Status) error {
 	practiceIDs, err := membershipPracticeIDs(ctx, tx, staffID)

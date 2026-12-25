@@ -34,6 +34,9 @@ import { defined } from '#testing/defined.js';
  * `voice:ignore` and the reason on the same line.
  */
 
+// Medicaid claims screens sit behind a Flag and contract wording is legal text, so neither has had this pass; the rest is no copy.
+const NOT_REWRITTEN = /claim|billing-setup|enrollment|sign-?contract|style-guide|readFailureSpec|assistants\/connect/i;
+
 const MARKER_WITH_REASON = /voice:ignore\W*\w/;
 
 const appRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -55,7 +58,7 @@ function isMarked(source: string, line: number): boolean {
 }
 
 function refusedIn(file: string, line: number, text: string): Offense[] {
-	return refusedForms(text).map((say) => ({ file, line, text, say }));
+	return refusedForms(text, !NOT_REWRITTEN.test(file)).map((say) => ({ file, line, text, say }));
 }
 
 // jscpd:ignore-start -- the same markup-and-script-string reader every copy.*.usage.spec.ts carries, over a different list of words

@@ -120,7 +120,7 @@
 			description: [
 				...matchedLine(match),
 				matchHistory(match, practiceTimeZone()),
-				'Keeps this record. You check any changes before they are saved.'
+				"Keeps this record. You check any changes before they're saved."
 			]
 		})),
 		{
@@ -171,7 +171,7 @@
 			// `override` is set, so `edit.go` runs no match query and a
 			// conflict here would mean something else refused the write.
 			if (result.conflict) {
-				return [{ message: 'The Client record could not be saved.' }];
+				return [{ message: "We couldn't save this Client's record. Try again." }];
 			}
 			const clientId = reviewing.id;
 			await linkIntakeRequest(practiceId, clientId);

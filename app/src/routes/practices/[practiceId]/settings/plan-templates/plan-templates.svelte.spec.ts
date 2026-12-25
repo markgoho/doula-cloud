@@ -100,7 +100,7 @@ describe('plan-templates settings screen: the list (#2193)', () => {
 	it('says so when the plan type cannot be read', async () => {
 		const refusing: RouteFixture = {
 			...fixture,
-			respond: () => jsonResponse({ message: 'The Plan Template could not be read.' }, 500)
+			respond: () => jsonResponse({ message: "The Plan Template couldn't be read." }, 500)
 		};
 		await setup({ subject: refusing });
 

@@ -67,9 +67,9 @@ test('An Owner adds one request as a Client and dismisses another', async ({ pag
 	expect(scrollWidth, 'the request page scrolls sideways at 320px').toBeLessThanOrEqual(clientWidth);
 
 	await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
-	await expect(page.getByText('This cannot be undone.', { exact: false })).toBeVisible();
+	await expect(page.getByText("This can't be undone.", { exact: false })).toBeVisible();
 	await page.getByRole('button', { name: 'Dismiss request' }).click();
-	await expect(page.getByRole('link', { name: 'Choose why you are dismissing this request' })).toBeVisible();
+	await expect(page.getByRole('link', { name: "Choose why you're dismissing this request" })).toBeVisible();
 	await page.getByRole('radio', { name: 'Not a real request' }).check();
 	await page.getByRole('button', { name: 'Dismiss request' }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/consultation-requests$`));

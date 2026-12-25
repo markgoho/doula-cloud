@@ -134,7 +134,7 @@ export function createAppShell(host: AppShellHost): AppShell {
 		const response = await host.fetch(SHELL_PATH, { cache: 'no-store' });
 		const html = await response.clone().text();
 		if (!response.ok || !html.includes(JSON.stringify(host.version))) {
-			throw new Error(`the shell is not build ${host.version}`);
+			throw new Error(`the shell isn't build ${host.version}`);
 		}
 		await cache.put(SHELL_PATH, response);
 	}

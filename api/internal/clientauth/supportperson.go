@@ -28,7 +28,7 @@ const (
 const msgNotLinked = "Engagement not linked to this client"
 
 // MsgMessagesNotShown refuses a Support Person the Client keeps Messages from.
-const MsgMessagesNotShown = "The messages on this care are not shared with you"
+const MsgMessagesNotShown = "The messages on this care aren't shared with you"
 
 // SupportPerson is the caller of a request made by a Client's Support
 // Person rather than by the Client.

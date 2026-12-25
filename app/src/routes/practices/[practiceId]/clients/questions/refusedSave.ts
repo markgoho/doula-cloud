@@ -30,7 +30,7 @@ export function refusedSave(slug: string, fieldId?: string): RefusalMapper {
 			refusal.status < 500 &&
 			!isRawBody(refusal.message)
 				? refusal.message
-				: `We could not save the ${noun}. Try again.`;
+				: `We couldn't save the ${noun}. Try again.`;
 		return [{ message, targetId: fieldId }];
 	};
 }

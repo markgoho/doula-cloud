@@ -93,5 +93,5 @@ var notExported = map[string]string{
 	"staff_npi_checks":                              "the person's own lookups of their NPI, at no Practice; staff.csv carries the NPI and activity.csv the answer it was kept on",
 	"staff.name":                                    "staff.csv carries first_name and last_name",
 	"staff.created_at":                              "when the person's own account was made; staff.csv carries when they joined",
-	"staff.unsent_key":                              "a key that opens what a person has not sent yet, never the Practice's record",
+	"staff.unsent_key":                              "a key that opens what a person hasn't sent yet, never the Practice's record",
 }
