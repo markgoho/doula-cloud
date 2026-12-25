@@ -11,10 +11,10 @@ The pages before and after this one, in the order of the menu beside it.
 {#if previous || next}
 	<nav aria-label="Previous and next page">
 		{#if previous}
-			<a href={previous.href} rel="prev"><span>Previous</span> {previous.name}</a>
+			<a href={previous.href} rel="prev"><span class="way">Previous</span> <span>{previous.name}</span></a>
 		{/if}
 		{#if next}
-			<a class="next" href={next.href} rel="next"><span>Next</span> {next.name}</a>
+			<a class="next" href={next.href} rel="next"><span class="way">Next</span> <span>{next.name}</span></a>
 		{/if}
 	</nav>
 {/if}
@@ -47,7 +47,7 @@ The pages before and after this one, in the order of the menu beside it.
 		text-decoration: underline;
 	}
 
-	span {
+	.way {
 		color: var(--color-on-surface-variant);
 		font-size: var(--text-meta-size);
 		font-weight: var(--font-weight-normal);
