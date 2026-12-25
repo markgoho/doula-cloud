@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/devicetime"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/testdb"
 )
@@ -318,5 +320,29 @@ func TestRecordOnEngagement_MarshalsItsDiffAndTakesACallersID(t *testing.T) {
 	}
 	if n := testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM activity WHERE created_at = $1 AND diff::text IN ('{}', '{"kindAfter": "value"}')`, at); n != 2 {
 		t.Fatalf("rows at the named instant = %d, want 2", n)
+	}
+}
+
+// TestRecord_HeldOnADeviceKeepsBothTimes: an act made with no signal says when it
+// was made there beside when the server heard of it (ADR-0059).
+func TestRecord_HeldOnADeviceKeepsBothTimes(t *testing.T) {
+	db := testdb.New(t)
+	p := fixture.Practice(t, db)
+	staff := fixture.Staff(t, db, p)
+	made := time.Date(2027, 1, 5, 14, 14, 0, 0, time.UTC)
+	heard := made.Add(3 * time.Hour)
+	ctx := devicetime.Into(clock.Into(t.Context(), func() time.Time { return heard }), made)
+
+	if err := inTx(t, db.Admin, func(tx *sql.Tx) error {
+		return activity.RecordPracticeChange(ctx, tx, p.ID, staff.ID, string(activity.ActionPracticeNameChanged), map[string]string{"nameAfter": "New"})
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := readRow(t, db, p.ID).CreatedAt; !got.Equal(heard) {
+		t.Fatalf("created_at = %v, want the server's %v", got, heard)
+	}
+	if got := testdb.Scalar[time.Time](t, db.Admin, `SELECT written_on_device_at FROM activity WHERE practice_id = $1`, p.ID); !got.Equal(made) {
+		t.Fatalf("written_on_device_at = %v, want the device's %v", got, made)
 	}
 }

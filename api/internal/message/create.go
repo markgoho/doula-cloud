@@ -15,6 +15,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/clientstanding"
+	"doula-cloud/api/internal/devicetime"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/push"
@@ -318,6 +319,7 @@ func insertMessage(ctx context.Context, tx *sql.Tx, messageID, engagementID stri
 		SenderType: from.kind,
 		SenderID:   from.id,
 		Body:       body,
+		WrittenAt:  devicetime.From(ctx),
 	}
 	var supportPersonID sql.NullString
 	if from.support != nil {
@@ -343,11 +345,11 @@ func insertMessage(ctx context.Context, tx *sql.Tx, messageID, engagementID stri
 
 	err := tx.QueryRowContext(ctx,
 		`INSERT INTO messages (id, engagement_id, sender_type, sender_id, body,
-			attachment_object_path, attachment_content_type, attachment_byte_size, attachment_filename, support_person_id)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+			attachment_object_path, attachment_content_type, attachment_byte_size, attachment_filename, support_person_id, written_on_device_at, created_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, coalesce($12, now()))
 		 RETURNING created_at`,
 		messageID, engagementID, from.kind, from.id, bodyArg,
-		objectPath, contentType, byteSize, filename, supportPersonID,
+		objectPath, contentType, byteSize, filename, supportPersonID, msg.WrittenAt, devicetime.Received(ctx),
 	).Scan(&msg.CreatedAt)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {

@@ -8,6 +8,7 @@
 	import { untrack } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { sendMessage } from '#lib/engagementDetail.js';
+	import { isUnsentId } from '#lib/unsentWrites.svelte.js';
 	import { FormSubmission, orThrownErrors } from '#lib/formSubmission.svelte.js';
 	import { ALREADY_ANSWERED, isAlreadyAnswered, type StaffVisitRequest } from '#lib/staffVisitRequest.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -26,7 +27,7 @@
 		/**
 		Runs once the Message is sent and the drawer has closed; `closed` says whether the request was closed with it.
 		*/
-		onSent: (sent: { message: unknown; closed: boolean }) => void | Promise<void>;
+		onSent: (sent: { message: unknown; closed: boolean; isKept: boolean }) => void | Promise<void>;
 		/**
 		Runs when someone else answered the request first, so the screen reads the list again.
 		*/
@@ -59,7 +60,7 @@
 		const asked = request!;
 		await submission.run(async () => {
 			const isClosingRequest = isClosing && !isMovedOn;
-			let message: unknown;
+			let message: Awaited<ReturnType<typeof sendMessage>>;
 			try {
 				message = await sendMessage(
 					apiFetchWithSession,
@@ -75,7 +76,7 @@
 				return;
 			}
 			open = false;
-			await onSent({ message, closed: isClosingRequest });
+			await onSent({ message, closed: isClosingRequest, isKept: isUnsentId(message.messageId) });
 		}, orThrownErrors({ body: bodyId }));
 	}
 

@@ -33,6 +33,10 @@ export interface ActivityEntry {
 	actorStaffId?: string;
 	createdAt: string;
 	/**
+	 * When the device says it was written, for an act made with no signal (#1933).
+	 */
+	writtenAt?: string;
+	/**
 	 * The Staff readers' own (#3623): the Practice-wide feed
 	 * sends them, the Client portal never does (#1150).
 	 */

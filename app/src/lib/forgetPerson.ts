@@ -12,6 +12,7 @@ import { forgetSessionRead } from './practiceSession.js';
 import { forgetRecordNames } from './recordNames.svelte.js';
 import { forgetSignal } from './signalState.svelte.js';
 import { forgetTypedForms } from './typedForms.js';
+import { forgetUnsentWrites } from './unsentWrites.svelte.js';
 
 /**
  * Forgets everything read for the signed-in person that this tab holds in
@@ -34,4 +35,5 @@ export function forgetPerson(): void {
 	editMergeDraft.clear();
 	cannotBeReachedDraft.forget();
 	forgetTypedForms();
+	forgetUnsentWrites();
 }

@@ -7,7 +7,7 @@
 	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { tick, untrack } from 'svelte';
-	import { formatClockRange, formatMessageDay, scheduledVisitParts } from '../../dates.js';
+	import { formatClockRange, formatMessageDay, formatSavedAt, scheduledVisitParts } from '../../dates.js';
 	import { CONNECTION_PROBLEM, type FormError } from '../../formErrors.js';
 	import { FormSubmission, orThrownErrors } from '../../formSubmission.svelte.js';
 	import {
@@ -16,6 +16,7 @@
 		attachmentError,
 		MESSAGE_OR_FILE
 	} from '../../messageAttachment.js';
+	import { KEPT_NOT_SENT, isUnsentId, wasKept } from '../../unsentWrites.svelte.js';
 	import { dayIn } from '../../zonedTime.js';
 	import Avatar from '../atoms/Avatar.svelte';
 	import Button from '../atoms/Button.svelte';
@@ -85,6 +86,8 @@
 				day: isNewDay ? formatMessageDay(message.createdAt, timeZone) : undefined,
 				isRunStart,
 				isRunEnd,
+				isUnsent: isUnsentId(message.messageId),
+				written: message.writtenAt === undefined ? '' : `Written ${formatSavedAt(Date.parse(message.writtenAt), timeZone)}`,
 				when: isRunEnd ? `${senderOf(message)}, ${formatClockRange(runStart.createdAt, message.createdAt, timeZone)}` : ''
 			};
 		})
@@ -206,11 +209,11 @@
 			const errors = composeErrors();
 			if (errors.length > 0) return errors;
 
-			await onSend(body, attachment);
+			const isKept = await wasKept(() => onSend(body, attachment));
 			body = '';
 			attachment = undefined;
 			sentCount += 1;
-			messageSent.say(sentConfirmation);
+			messageSent.say(isKept ? KEPT_NOT_SENT : sentConfirmation);
 			await tick();
 			landOnNewest();
 			replyField()?.focus({ preventScroll: true });
@@ -241,7 +244,7 @@
 		{/if}
 	{:else}
 		<ul bind:this={list}>
-			{#each entries as { message, day, isRunStart, isRunEnd, when } (message.messageId)}
+			{#each entries as { message, day, isRunStart, isRunEnd, isUnsent, written, when } (message.messageId)}
 				{#if day}
 					<li class="day">{day}</li>
 				{/if}
@@ -257,6 +260,11 @@
 					</span>
 					{#if message.body}
 						<p>{message.body}</p>
+					{/if}
+					{#if isUnsent}
+						<span class="meta">Not sent yet</span>
+					{:else if written}
+						<span class="meta">{written}</span>
 					{/if}
 					{#if message.attachmentFilename}
 						{@const filename = message.attachmentFilename}

@@ -1,4 +1,4 @@
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import { page } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -6,6 +6,7 @@ import type { SignOutOutcome } from '#lib/signOut.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { heldReadState } from '#lib/heldReads.svelte.js';
 import { forgetSignal, noteNoSignal, noteSignal } from '#lib/signalState.svelte.js';
+import { didSendUnsent, forgetUnsentWrites, unsentState, type UnsentWrite } from '#lib/unsentWrites.svelte.js';
 import Layout from './+layout.svelte';
 import '#lib/styles/app.css';
 import { defined } from '#testing/defined.js';
@@ -42,6 +43,8 @@ vi.mock('$app/navigation', () => ({
 	}
 }));
 
+vi.mock('#lib/unsentWrites.svelte.js', { spy: true });
+
 const signOutTo = vi.hoisted(() => vi.fn<() => Promise<SignOutOutcome>>());
 vi.mock('#lib/signOutTo.js', () => ({ signOutTo }));
 
@@ -69,6 +72,11 @@ interface SetupOptions {
 	isSessionRefused?: boolean;
 	pendingDeletion?: boolean;
 	memberships?: { practiceId: string; practiceName: string; roles: string[]; employmentType?: string }[];
+}
+
+function moveTo(path: string): void {
+	history.replaceState(history.state, '', path);
+	for (const callback of afterNavigateCallbacks) callback({ to: { url: new URL(location.href) } });
 }
 
 const noSignal = () => page.getByText('No signal');
@@ -179,6 +187,21 @@ describe('Staff authenticated layout', () => {
 			await expect.element(noSignal()).not.toBeInTheDocument();
 		});
 
+		it('takes the time away on the next page, and leaves that there is no signal', async () => {
+			await setup();
+			noteNoSignal(SAVED_AT);
+			await expect.element(page.getByText(/^Saved /)).toBeVisible();
+
+			const address = location.href;
+			moveTo(`${location.pathname}?tab=visits`);
+			await expect.element(page.getByText(/^Saved /)).toBeVisible();
+			moveTo('/practices/practice-1');
+
+			await expect.element(page.getByText(/^Saved /)).not.toBeInTheDocument();
+			await expect.element(noSignal()).toBeVisible();
+			history.replaceState(history.state, '', address);
+		});
+
 		it('reads the page again once the signal is back, and who is signed in where that was never answered', async () => {
 			await setup({ isStaffSessionLost: true });
 			noteNoSignal(SAVED_AT);
@@ -190,6 +213,41 @@ describe('Staff authenticated layout', () => {
 			await expect.element(noSignal()).not.toBeInTheDocument();
 			expect(invalidateAll).toHaveBeenCalledOnce();
 			expect(apiFetchWithSession).toHaveBeenCalledTimes(asked + 1);
+		});
+	});
+
+	describe('with something not sent yet (#1933)', () => {
+		afterEach(() => {
+			forgetSignal();
+			forgetUnsentWrites();
+		});
+
+		it('says how many, and leads to them', async () => {
+			await setup();
+			unsentState.writes = [{ id: 'write:1' }, { id: 'write:2' }, { id: 'write:3', sent: { turn: 1, answer: {} } }] as UnsentWrite[];
+
+			await expect
+				.element(page.getByRole('link', { name: '2 not sent yet' }))
+				.toHaveAttribute('href', '/practices/practice-1/not-sent');
+		});
+
+		it('sends at once what was kept behind others while the service answers, and not with no signal', async () => {
+			vi.mocked(didSendUnsent).mockResolvedValue(true);
+			await setup();
+			vi.mocked(didSendUnsent).mockClear();
+			noteNoSignal();
+			unsentState.kept += 1;
+			await tick();
+			expect(didSendUnsent).not.toHaveBeenCalled();
+
+			noteSignal();
+			unsentState.kept += 1;
+			await vi.waitFor(() => expect(didSendUnsent).toHaveBeenCalledOnce());
+		});
+
+		it('knows who writes', async () => {
+			await setup();
+			await vi.waitFor(() => expect(unsentState.writer?.name).toBe('Mark Goho'));
 		});
 	});
 

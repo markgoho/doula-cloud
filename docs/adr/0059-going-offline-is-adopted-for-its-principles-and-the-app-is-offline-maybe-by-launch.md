@@ -219,3 +219,15 @@ Rejected: a non-extractable key kept in IndexedDB, because it outlives the sessi
 - **After a reload the page opens as it always does.** A drawer or an in-place form is closed, and opening it again shows what was typed.
 - **Never kept:** a password, a code from a phone, a chosen file, and what is typed to search.
 - **`app/src/lib/typedWork.usage.spec.ts` holds the rule.** A new Staff form fails the build until it keeps what is typed or says why not beside itself, and a form on the portal or a signed-out page fails it if it keeps anything.
+
+**Amended, 2026-12-25 ([#1933](https://github.com/markgoho/doula-cloud/issues/1933)):** position 3's writes are built to #1932's answers. This says how, in `app/src/lib/unsentWrites.svelte.ts`.
+
+- **What waits on the device:** a new Visit, a Visit's notes, start, length, type, place, and day and time, and a Message in words. Everything else is refused with no signal, in position 5's words, and nothing of it is kept: money, an Engagement's status and its note, several Visits at once, giving a Visit to another Doula, a Message with a file, and an answer to a Visit request, which also closes the request.
+- **It is sent in the order it was made**, by one tab at a time, after the device has asked which Clients it may keep and before the screens read again. One that the service refuses waits for the person, and the rest go on. A Visit added with no signal has the device's own name until it is sent, and what was written of it follows it to the service's.
+- **The time on the device goes in the `Written-At` header** ([`docs/api-design.md`](../api-design.md) section 3) and is kept beside the service's own time, never in place of it. Activity and the Message say both.
+- **A change says what the screen showed**, in `was`. The BFF compares it only for a write that was held, and answers `CHANGED_SINCE` with what the field holds now. A write made with a signal is saved as before.
+- **After 47 hours a new Visit or a Message that was tried once is not sent by itself.** The service remembers an `Idempotency-Key` for 48 hours, so past that it cannot tell a second try from a second Visit. The person says whether to send it again.
+- **One page lists what is not sent**, at `/practices/{practiceId}/not-sent`, for every Practice, and the line that says "No signal" leads to it. Both versions of a field that changed stand there, with "Save yours" and "Keep what is there".
+- **At sign-out what can be sent is sent first**, and only what is left is asked about.
+- **"Saved 2:14pm" stands on a page the device answered.** The next page takes it away unless its own answers came from the device too; "No signal" stays.
+- **One more read is kept**: who a Visit can be given to, so an Owner or an Admin can add one with no signal.

@@ -46,7 +46,7 @@ describe('ReplyToRequestDrawer', () => {
 		await page.getByLabelText('Message').fill('Thursday works.');
 		await page.getByRole('button', { name: 'Send the reply' }).click();
 
-		await vi.waitFor(() => expect(onSent).toHaveBeenCalledWith({ message: { messageId: 'm1' }, closed: false }));
+		await vi.waitFor(() => expect(onSent).toHaveBeenCalledWith({ message: { messageId: 'm1' }, closed: false, isKept: false }));
 		expect(sentBody(0)).toEqual({ body: 'Thursday works.' });
 	});
 
