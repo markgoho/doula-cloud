@@ -125,15 +125,19 @@ func (s *Source) sent(place string) map[string]SourcePage {
 	return pages
 }
 
+// legislationPath starts the guides about the law. A place's other pages are
+// about rates.
+const legislationPath = "/doula-legislation/"
+
 // lawLine is the line for a question about the law, with the place's guide when
 // there is one.
-func (s *Source) lawLine(place string) (string, []Page) {
-	guides := s.Places[place].Pages
-	if len(guides) == 0 {
-		return s.Lines[lineLaw], []Page{}
+func (s *Source) lawLine(place string) (string, *Page) {
+	for _, p := range s.Places[place].Pages {
+		if strings.HasPrefix(p.Path, legislationPath) {
+			return strings.ReplaceAll(s.Lines[lineLawGuide], guideMark, p.Title), &Page{Path: p.Path, Title: p.Title}
+		}
 	}
-	guide := Page{Path: guides[0].Path, Title: guides[0].Title}
-	return strings.ReplaceAll(s.Lines[lineLawGuide], guideMark, guide.Title), []Page{guide}
+	return s.Lines[lineLaw], nil
 }
 
 // How often the BFF looks for a new file, how soon it looks again after a
@@ -181,13 +185,23 @@ func (s *Sources) look(ctx context.Context, freshFor time.Duration) *Source {
 		return s.last
 	}
 	s.checked = now
-	next, err := s.fetch(ctx)
+	next, err := s.fetchApart(ctx)
 	if err != nil {
 		log.Printf("question: the source file was not read: %v", err)
 		return s.last
 	}
 	s.last = next
 	return s.last
+}
+
+// fetchApart lets go of the lock for the fetch when there is a copy for the
+// other visitors to be answered from meanwhile.
+func (s *Sources) fetchApart(ctx context.Context) (*Source, error) {
+	if s.last != nil {
+		s.mu.Unlock()
+		defer s.mu.Lock()
+	}
+	return s.fetch(ctx)
 }
 
 func (s *Sources) fetch(ctx context.Context) (*Source, error) {

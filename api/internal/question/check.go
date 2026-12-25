@@ -36,7 +36,7 @@ func Check(ctx context.Context, model Model, src *Source, words string, earlier 
 		spend: func(context.Context, int64) error { return nil },
 	}
 	// Only counting the cost could return an error, and that can't fail here.
-	_, _ = t.settle(ctx, earlier[max(0, len(earlier)-maxEarlier):])
+	_, _, _ = t.settle(ctx, earlier[max(0, len(earlier)-maxEarlier):])
 	return Checked{
 		Kind: t.rec.kind, Outcome: t.rec.outcome, Failure: t.rec.failure, Answer: t.rec.answer, Pages: t.rec.pages,
 		Host: t.rec.answered.Host, NanoUSD: t.rec.sorted.NanoUSD + t.rec.answered.NanoUSD,

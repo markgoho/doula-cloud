@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"strings"
 	"testing"
@@ -190,6 +191,7 @@ func TestACallWithNoPriceIsCountedAndQuotesNothing(t *testing.T) {
 		stub stub
 		free bool
 	}{
+		"never reached":         {stub{err: &net.OpError{Op: "dial", Err: io.ErrUnexpectedEOF}}, true},
 		"cut off after sending": {stub{err: io.ErrUnexpectedEOF}, false},
 		"cut off in the reply":  {stub{broken: true}, false},
 		notJSON:                 {stub{body: sentinel}, false},

@@ -126,6 +126,32 @@ describe('asking at /ask (#4578)', () => {
 		expect(bodyOf(send, 1)['question']).toBe('Still there?');
 	});
 
+	it('says nothing is ready when a later question gets no answer', async () => {
+		await mount(answered('One.'), new TypeError('offline'));
+		await type('First?');
+		await expect.element(testPage.getByText('One.')).toBeVisible();
+		await type('Second?');
+		await expect.element(testPage.getByText('Not answered. Try again.')).toBeVisible();
+		await expect.element(testPage.getByRole('status')).toHaveTextContent(/^$/);
+	});
+
+	it('keeps what is typed while an answer is being written', async () => {
+		const { promise, resolve } = Promise.withResolvers<Response>();
+		await mount(promise);
+		await type('First?');
+		await box.fill('And next?');
+		resolve(answer({ outcome: 'busy', answer: 'x', pages: [] }));
+		await expect.element(box).toHaveValue('First?\nAnd next?');
+	});
+
+	it('keeps a half-typed question when one is pressed', async () => {
+		await mount(answered());
+		await box.fill('Half a');
+		await testPage.getByRole('link', { name: 'What does it cost?' }).click();
+		await expect.element(testPage.getByText('$20 a birth.')).toBeVisible();
+		await expect.element(box).toHaveValue('Half a');
+	});
+
 	it.each([['the hour', 'hour', '10 this hour'], ['the day', 'day', '30 today'], ['the site', 'site', 'Not right now']])('takes the box away at the limit for %s', async (_, reason, words) => {
 		await mount(answer({ reason, message: 'never shown' }, 429));
 		await type('One more?');
@@ -134,7 +160,7 @@ describe('asking at /ask (#4578)', () => {
 	});
 
 	it('links the guide a fixed line names, with no line about an automated answer', async () => {
-		await mount(answer({ id: 'a', outcome: 'turned_away', answer: 'Ask a lawyer. See Pricing\n\nor hello@doula.cloud', pages: [pricing] }));
+		await mount(answer({ id: 'a', outcome: 'turned_away', answer: 'Ask a lawyer. See Pricing\n\nor hello@doula.cloud', pages: [], guide: pricing }));
 		await type('Is it legal?');
 		await expect.element(testPage.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
 		await expect.element(testPage.getByRole('link', { name: 'hello@doula.cloud' })).toHaveAttribute('href', 'mailto:hello@doula.cloud');

@@ -29,7 +29,7 @@ for (const width of [320, 1280]) {
 		await expect(page.getByText('It costs $25 a birth.')).toBeVisible();
 		await page.getByLabel('What to fix').fill('Say it is per birth.');
 		await page.getByRole('button', { name: 'Mark “Fix this”' }).click();
-		await expect(page.getByRole('button', { name: 'Take off “Fix this”' })).toBeFocused();
+		await expect(page.getByRole('button', { name: 'Remove “Fix this”' })).toBeFocused();
 		await expect(page.getByText('Say it is per birth.')).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		await expect(page).toHaveURL(`/questions/${first}`);

@@ -92,7 +92,7 @@ func TestRun_AsksEveryQuestionTwiceOnEachHostAndWritesTheAnswers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("run: %v", err)
 	}
-	if want := "16 questions asked, 0 failed, 4 turned away, 0 not turned away, $0.0120\n"; out != want {
+	if want := "16 questions asked, 0 of them again, 0 failed, 4 turned away, 0 not turned away, $0.0120\n"; out != want {
 		t.Errorf("stdout = %q, want %q", out, want)
 	}
 	for _, want := range []string{
@@ -145,14 +145,14 @@ func TestRun_AsksAgainWhenAModelFails(t *testing.T) {
 			}
 		}
 	}
-	if _, _, _, err := check(t, failing(1)); err != nil {
-		t.Errorf("one failure: %v", err)
+	if answers, out, _, err := check(t, failing(1)); err != nil || !strings.Contains(out, "8 of them again") || !strings.Contains(answers, "asked again after answer_failed") {
+		t.Errorf("one failure: err = %v, stdout = %q, answers:\n%s", err, out, answers)
 	}
 	answers, out, _, err := check(t, failing(2))
 	if err == nil || !strings.Contains(out, "8 failed") {
 		t.Errorf("err = %v, stdout = %q, want 8 failed", err, out)
 	}
-	if !strings.Contains(answers, "(product, failed, answer_failed): ") {
+	if !strings.Contains(answers, "(product, failed, answer_failed, asked again after answer_failed): ") {
 		t.Errorf("the answers don't name the failure:\n%s", answers)
 	}
 }

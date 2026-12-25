@@ -27,6 +27,13 @@ type record struct {
 	previousID    string
 }
 
+// source keeps what an answer came from, once: a page's path, or SourceFacts.
+func (r *record) source(name string) {
+	if !slices.Contains(r.pages, name) {
+		r.pages = append(r.pages, name)
+	}
+}
+
 func null(s string) sql.NullString { return sql.NullString{String: s, Valid: s != ""} }
 
 func (r record) save(ctx context.Context, db *sql.DB) error {

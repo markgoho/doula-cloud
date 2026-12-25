@@ -38,7 +38,7 @@ export const ACTION_LABELS: Record<LogRow['action'], string> = {
 	connector_key_made: 'Made a Claude connector key',
 	connector_key_turned_off: 'Turned off a Claude connector key',
 	question_marked: 'Marked a question',
-	question_unmarked: 'Took a mark off a question',
+	question_unmarked: 'Removed a mark from a question',
 	question_deleted: 'Deleted a question'
 };
 

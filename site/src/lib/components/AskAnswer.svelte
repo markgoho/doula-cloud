@@ -4,22 +4,23 @@ What one question got back (#4578): the words as plain text, and the pages
 an answer came from. A fixed line that names a page links to it in place.
 -->
 <script lang="ts">
-	import { piecesOf, type Shown } from '#lib/ask.js';
+	import type { Shown } from '#lib/ask.js';
+	import LinkedWords from '#lib/components/LinkedWords.svelte';
 
 	let { reply, source }: { reply: Shown; source: string } = $props();
 
-	const paragraphs = $derived(reply.answer.split(/\n+/).map((text) => piecesOf(text, reply.isAnswer ? [] : reply.pages)));
-	const pages = $derived(reply.isAnswer ? reply.pages : []);
+	const paragraphs = $derived(reply.answer.split(/\n+/));
+	const named = $derived(reply.guide ? [reply.guide] : []);
 </script>
 
-{#each paragraphs as pieces, index (index)}
-	<p>{#each pieces as piece, at (at)}{#if piece.href}<a href={piece.href}>{piece.text}</a>{:else}{piece.text}{/if}{/each}</p>
+{#each paragraphs as words, index (index)}
+	<p><LinkedWords {words} pages={named} /></p>
 {/each}
-{#if pages.length > 0}
+{#if reply.pages.length > 0}
 	<div class="from">
 		<p>{source}</p>
 		<ul>
-			{#each pages as page (page.path)}
+			{#each reply.pages as page (page.path)}
 				<li><a href={page.path}>{page.title}</a></li>
 			{/each}
 		</ul>

@@ -62,7 +62,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	words := strings.TrimSpace(in.Question)
+	words := strings.TrimSpace(withoutControls(in.Question))
 	if name := problem(in, words); name != "" {
 		h.refuse(ctx, w, name)
 		return
@@ -217,14 +217,14 @@ func (t *trip) run(ctx context.Context, ids []string) (Response, error) {
 		turns = nil
 	}
 
-	pages, err := t.settle(ctx, turns)
+	pages, guide, err := t.settle(ctx, turns)
 	if err != nil {
 		return Response{}, err
 	}
 	if err := t.rec.save(kept, t.db); err != nil {
 		return Response{}, err
 	}
-	resp := Response{ID: t.rec.id, Outcome: t.rec.outcome, Answer: t.rec.answer, Pages: pages}
+	resp := Response{ID: t.rec.id, Outcome: t.rec.outcome, Answer: t.rec.answer, Pages: pages, Guide: guide}
 	if resp.Outcome == OutcomeFailed {
 		// A question that failed can't be followed up.
 		resp.ID = ""
@@ -234,85 +234,80 @@ func (t *trip) run(ctx context.Context, ids []string) (Response, error) {
 
 // settle is answer with the line for a failure where the models gave no
 // answer.
-func (t *trip) settle(ctx context.Context, turns []Turn) ([]Page, error) {
-	pages, err := t.answer(ctx, turns)
+func (t *trip) settle(ctx context.Context, turns []Turn) ([]Page, *Page, error) {
+	pages, guide, err := t.answer(ctx, turns)
 	if failure, failed := errors.AsType[NoAnswerError](err); failed {
 		log.Printf("question: failed: %s", failure)
-		t.rec.outcome, t.rec.failure, t.rec.answer, pages = OutcomeFailed, failure, t.src.Lines[lineFailed], []Page{}
+		t.rec.outcome, t.rec.failure, t.rec.answer = OutcomeFailed, failure, t.src.Lines[lineFailed]
+		t.rec.pages, pages, guide = nil, nil, nil
 	} else if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	t.rec.pages = []string{}
-	for _, p := range pages {
-		t.rec.pages = append(t.rec.pages, p.Path)
-	}
-	return pages, nil
+	t.rec.pages = append([]string{}, t.rec.pages...)
+	return pages, guide, nil
 }
 
 // answer fills the record's kind, outcome and words, and returns the pages to
-// link. A NoAnswerError is a question the models did not settle.
-func (t *trip) answer(ctx context.Context, turns []Turn) ([]Page, error) {
+// link and the guide the fixed line names. A NoAnswerError is a question the models did not settle.
+func (t *trip) answer(ctx context.Context, turns []Turn) ([]Page, *Page, error) {
 	place := ""
 	t.rec.kind = KindProduct
 	if t.rec.pressed == "" {
 		sorted, err := t.sort(ctx, turns)
 		if err != nil {
 			t.rec.kind = ""
-			return nil, err
+			return nil, nil, err
 		}
 		t.rec.kind, place = sorted.Kind, sorted.Place
 	}
 	if t.rec.kind != KindProduct {
 		t.rec.outcome = OutcomeTurnedAway
-		line, pages := t.fixed(t.rec.kind, place)
+		line, guide := t.fixed(t.rec.kind, place)
 		t.rec.answer = line
-		return pages, nil
+		return nil, guide, nil
 	}
 
 	got, err := t.write(ctx, turns, place)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	pages := []Page{}
+	var pages []Page
+	var guide *Page
 	if got.Covered {
 		t.rec.outcome, t.rec.answer = OutcomeAnswered, got.Text
 		if pages, err = t.check(got, place); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	} else {
 		t.rec.outcome, t.rec.answer = OutcomeNotCovered, t.src.Lines[lineUnknown]
 	}
 	if kind, ok := alsoKind[got.Also]; ok {
-		line, guides := t.fixed(kind, place)
+		var line string
+		line, guide = t.fixed(kind, place)
 		t.rec.answer += "\n\n" + line
-		for _, g := range guides {
-			if !slices.Contains(pages, g) {
-				pages = append(pages, g)
-			}
-		}
 	}
-	return pages, nil
+	return pages, guide, nil
 }
 
 // alsoKind is whose fixed line covers the part of a mixed question the model
 // left alone. The BFF adds it, so no model words the 911 line.
 var alsoKind = map[Also]Kind{AlsoCare: KindCare, AlsoLaw: KindLaw, AlsoAccount: KindPerson}
 
-func (t *trip) fixed(kind Kind, place string) (string, []Page) {
+func (t *trip) fixed(kind Kind, place string) (string, *Page) {
 	switch kind {
 	case KindCare:
-		return t.src.Lines[lineCare], []Page{}
+		return t.src.Lines[lineCare], nil
 	case KindLaw:
 		return t.src.lawLine(place)
 	case KindPerson:
-		return t.src.Lines[linePerson], []Page{}
+		return t.src.Lines[linePerson], nil
 	case KindElse, KindProduct:
 	}
-	return t.src.Lines[lineElse], []Page{}
+	return t.src.Lines[lineElse], nil
 }
 
 // check refuses an answer with no words, or one that names no source or one it
-// was not sent, and returns the pages to link.
+// was not sent. It records each source, and returns the ones that are pages.
 func (t *trip) check(got Answered, place string) ([]Page, error) {
 	if strings.TrimSpace(got.Text) == "" {
 		return nil, ErrAnswerMalformed
@@ -324,6 +319,7 @@ func (t *trip) check(got Answered, place string) ([]Page, error) {
 	pages := []Page{}
 	for _, path := range got.Sources {
 		if path == SourceFacts {
+			t.rec.source(path)
 			continue
 		}
 		p, ok := sent[path]
@@ -332,6 +328,7 @@ func (t *trip) check(got Answered, place string) ([]Page, error) {
 		}
 		if link := (Page{Path: p.Path, Title: p.Title}); !slices.Contains(pages, link) {
 			pages = append(pages, link)
+			t.rec.source(path)
 		}
 	}
 	return pages, nil

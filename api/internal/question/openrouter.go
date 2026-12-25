@@ -6,10 +6,12 @@ import (
 	_ "embed"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
 	"math"
+	"net"
 	"net/http"
 	"slices"
 	"strings"
@@ -100,7 +102,7 @@ type usageReply struct {
 func (u usageReply) nanos() int64 { return int64(math.Ceil(u.Cost * nanosPerDollar)) }
 
 // post sends body and reads the reply into out. It sets used's cost to nothing
-// when OpenRouter refused the call. No error holds what was sent or what came
+// when OpenRouter refused the call or was never reached. No error holds what was sent or what came
 // back.
 func (o OpenRouter) post(ctx context.Context, path string, body, out any, used *Usage) error {
 	raw, err := json.Marshal(body)
@@ -117,6 +119,9 @@ func (o OpenRouter) post(ctx context.Context, path string, body, out any, used *
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := o.Client.Do(req)
 	if err != nil {
+		if op, ok := errors.AsType[*net.OpError](err); ok && op.Op == "dial" {
+			used.NanoUSD = 0
+		}
 		return fmt.Errorf("question: call OpenRouter: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()

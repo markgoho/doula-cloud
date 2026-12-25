@@ -9,8 +9,11 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/question"
 )
+
+const sourceURL = "https://doula.cloud/ask-source.json"
 
 func replaced(t *testing.T, old, with string) []byte {
 	t.Helper()
@@ -76,6 +79,47 @@ func TestWithNoSourceAtAllNoModelIsAsked(t *testing.T) {
 	}
 }
 
+// A place with no page about its bills has no guide about the law: its rates
+// are not one.
+func TestALawQuestionIsNotPointedToAPageAboutRates(t *testing.T) {
+	e := newEnv(t)
+	e.site.body = replaced(t, ohioGuide, "/tools/medicaid-doula-fees/ohio")
+	e.model.SortFunc = sorts(question.Sorted{Kind: question.KindLaw, Place: ohio}, nil)
+	got := e.ask("Do I have to register in Ohio?")
+	got.want(t, question.OutcomeTurnedAway, line(t, "law"))
+	if got.Guide != nil {
+		t.Errorf("guide = %v, want none", got.Guide)
+	}
+}
+
+// slowSite answers at once until it is told to wait.
+type slowSite struct{ asked, release chan struct{} }
+
+func (s slowSite) Do(*http.Request) (*http.Response, error) {
+	s.asked <- struct{}{}
+	<-s.release
+	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(string(question.SampleSource)))}, nil
+}
+
+func TestASlowSiteHoldsUpOnlyTheVisitorWhoBroughtTheLookAbout(t *testing.T) {
+	site := slowSite{asked: make(chan struct{}, 2), release: make(chan struct{}, 2)}
+	s := &question.Sources{Client: site, URL: sourceURL}
+	site.release <- struct{}{}
+	now := time.Now()
+	first := s.Get(clock.Into(t.Context(), func() time.Time { return now }))
+	<-site.asked
+
+	later := clock.Into(t.Context(), func() time.Time { return now.Add(time.Hour) })
+	done := make(chan struct{})
+	go func() { defer close(done); s.Get(later) }()
+	<-site.asked
+	if got := s.Get(later); got == nil || got != first {
+		t.Errorf("during the look = %v, want the copy at hand", got)
+	}
+	site.release <- struct{}{}
+	<-done
+}
+
 type cutOff struct{}
 
 func (cutOff) Read([]byte) (int, error) { return 0, io.ErrUnexpectedEOF }
@@ -88,7 +132,7 @@ func (cutOffSite) Do(*http.Request) (*http.Response, error) {
 
 func TestASourceThatCannotBeFetchedIsNoSource(t *testing.T) {
 	for name, s := range map[string]*question.Sources{
-		"cut off":        {Client: cutOffSite{}, URL: "https://doula.cloud/ask-source.json"},
+		"cut off":        {Client: cutOffSite{}, URL: sourceURL},
 		"not an address": {Client: cutOffSite{}, URL: "://"},
 	} {
 		if s.Get(t.Context()) != nil {
@@ -111,7 +155,7 @@ func env0(pairs ...string) func(string) string {
 func TestWhereTheSourceFileIs(t *testing.T) {
 	for want, getenv := range map[string]func(string) string{
 		"http://localhost:4174/ask-source.json": env0("QA_SOURCE_URL", "http://localhost:4174/ask-source.json", "K_SERVICE", "doula-api"),
-		"https://doula.cloud/ask-source.json":   env0("K_SERVICE", "doula-api"),
+		sourceURL:   env0("K_SERVICE", "doula-api"),
 	} {
 		site := &siteFile{status: http.StatusNotFound}
 		if s := question.LoadSources(getenv, site); s.URL != want || s.Client != question.Doer(site) {

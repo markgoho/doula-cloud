@@ -51,7 +51,7 @@ when its answer is being written and when it is there.
 	const isNearLimit = $derived(lengthOf(draft) > MAX_QUESTION - COUNT_WITHIN);
 	const status = $derived.by(() => {
 		if (isWriting) return copy.page.writing;
-		return exchanges.length > 0 ? copy.page.ready : '';
+		return error === undefined && exchanges.length > 0 ? copy.page.ready : '';
 	});
 
 	onMount(() => {
@@ -91,7 +91,6 @@ when its answer is being written and when it is there.
 		const answering = post(question, pressed);
 		isWriting = true;
 		error = undefined;
-		draft = '';
 		exchanges = [...before, { question }];
 		await tick();
 		list?.querySelector<HTMLElement>(':scope > li:last-child h2')?.focus();
@@ -105,7 +104,8 @@ when its answer is being written and when it is there.
 		}
 		unanswered = pressed;
 		exchanges = before;
-		draft = question;
+		// Words typed while the answer was being written stay, after these.
+		draft = draft.trim() === '' ? question : `${question}\n${draft}`;
 		await refuse(reply.message);
 	}
 
@@ -114,7 +114,10 @@ when its answer is being written and when it is there.
 		const question = draft.trim();
 		if (question === '') void refuse(copy.lines.empty);
 		else if (lengthOf(question) > MAX_QUESTION) void refuse(copy.lines['too-long']);
-		else void ask(question, unanswered?.question === question ? unanswered : undefined);
+		else {
+			draft = '';
+			void ask(question, unanswered?.question === question ? unanswered : undefined);
+		}
 	}
 </script>
 

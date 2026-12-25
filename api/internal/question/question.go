@@ -114,6 +114,8 @@ type Response struct {
 	Outcome Outcome `json:"outcome"`
 	Answer  string  `json:"answer"`
 	Pages   []Page  `json:"pages"`
+	// Guide is the page a fixed line in Answer names by its title.
+	Guide *Page `json:"guide,omitempty"`
 }
 
 // Page is a page of the site an answer came from.

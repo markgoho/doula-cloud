@@ -49,7 +49,7 @@ func TestAnAnswerIsRecordedAsShownWithThePagesItCameFrom(t *testing.T) {
 		t.Fatalf("read the record: %v", err)
 	}
 	record := []string{asked, shown, pages, kind, outcome, version, sorter, writer, host}
-	want := []string{priceAsked, aBirth, pricingPath, "product", "answered", sampleVersion, "sorter", "writer", hostName}
+	want := []string{priceAsked, aBirth, question.SourceFacts + "," + pricingPath, "product", "answered", sampleVersion, "sorter", "writer", hostName}
 	if !slices.Equal(record, want) || pressed.Valid || failure.Valid || previous.Valid || sortCost != 13_200 || answerCost != oneCall {
 		t.Errorf("record = %v %v %v %v %d %d, want %v and nothing else", record, pressed, failure, previous, sortCost, answerCost, want)
 	}
@@ -83,8 +83,8 @@ func TestALawQuestionAboutAPlaceIsPointedToThatPlacesGuide(t *testing.T) {
 	e.model.SortFunc = sorts(question.Sorted{Kind: question.KindLaw, Place: ohio}, nil)
 	got := e.ask("Do I have to register in Ohio?")
 	got.want(t, question.OutcomeTurnedAway, strings.ReplaceAll(line(t, "law-guide"), "{guide}", "Doula bills in Ohio"))
-	if len(got.Pages) != 1 || got.Pages[0].Path != ohioGuide {
-		t.Errorf("pages = %v, want Ohio's guide", got.Pages)
+	if len(got.Pages) != 0 || got.Guide == nil || got.Guide.Path != ohioGuide {
+		t.Errorf("pages = %v, guide = %v, want Ohio's guide", got.Pages, got.Guide)
 	}
 }
 
@@ -107,21 +107,21 @@ func TestAMixedQuestionGetsItsAnswerAndTheFixedLineForTheRest(t *testing.T) {
 		got := e.ask("Does it do that, and should I?")
 		want := "Yes.\n\n" + strings.ReplaceAll(line(t, name), "{guide}", "Doula bills in Ohio")
 		got.want(t, question.OutcomeAnswered, want)
-		if len(got.Pages) != 1 {
-			t.Errorf("%s: pages = %v, want Ohio's guide once", also, got.Pages)
+		if len(got.Pages) != 1 || (got.Guide != nil) != (also == question.AlsoLaw) {
+			t.Errorf("%s: pages = %v, guide = %v, want the page used, and the guide the line names", also, got.Pages, got.Guide)
 		}
 	}
 	e.model.AnswerFunc = answers(question.Answered{Also: question.AlsoLaw})
 	got := e.ask("Is it certified, and am I an employer?")
-	if got.Outcome != question.OutcomeNotCovered || !strings.HasPrefix(got.Answer, line(t, "unknown")+"\n\n") || len(got.Pages) != 1 {
+	if got.Outcome != question.OutcomeNotCovered || !strings.HasPrefix(got.Answer, line(t, "unknown")+"\n\n") || len(got.Pages) != 0 || got.Guide == nil {
 		t.Errorf("reply = %+v, want both lines and the guide", got.Response)
 	}
 }
 
 func TestPersonalDetailsAreGoneBeforeAModelOrTheDatabaseSeesThem(t *testing.T) {
 	e := newEnv(t)
-	e.ask("I'm dana@example.com, (585) 555-0147 or +1 585.555.0148, member 123-45-6789. What do 25 births cost in 2027?")
-	want := "I'm [email removed], [phone number removed] or [phone number removed], member [number removed]. What do 25 births cost in 2027?"
+	e.ask("I'm dana@example.com, (585) 555-0147 or +1 585.555.0148, member 123-45-6789. What do 25 births cost in 2027? Call 555-0149 or 585/555/0150.\x00")
+	want := "I'm [email removed], [phone number removed] or [phone number removed], member [number removed]. What do 25 births cost in 2027? Call [phone number removed] or [phone number removed]."
 	if got := e.model.Sorts()[0].Question; got != want {
 		t.Errorf("the first model was sent %q, want %q", got, want)
 	}

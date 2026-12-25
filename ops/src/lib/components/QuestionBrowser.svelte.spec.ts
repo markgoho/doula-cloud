@@ -185,9 +185,9 @@ describe('QuestionBrowser', () => {
 		await expect.element(page.getByText('The price changed.')).toBeVisible();
 		await expect.element(page.getByText('Waiting to open')).toBeVisible();
 		await expect.element(page.getByRole('link', { name: /^Question q-1/ })).toHaveTextContent('Marked: Fix this');
-		await expect.element(page.getByRole('button', { name: 'Take off “Fix this”' })).toHaveFocus();
+		await expect.element(page.getByRole('button', { name: 'Remove “Fix this”' })).toHaveFocus();
 
-		await page.getByRole('button', { name: 'Take off “Fix this”' }).click();
+		await page.getByRole('button', { name: 'Remove “Fix this”' }).click();
 
 		await expect.element(note).toHaveValue('');
 		await expect.element(page.getByRole('link', { name: /^Question q-1/ })).not.toHaveTextContent('Marked');

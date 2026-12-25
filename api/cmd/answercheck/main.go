@@ -106,20 +106,27 @@ func parse(doc string) ([]visit, error) {
 // answered is one run of a visit on one host: each of its questions, in order.
 type answered struct {
 	host string
-	got  []question.Checked
+	got  []reply
 }
 
-func (a answered) last() question.Checked { return a.got[len(a.got)-1] }
+// reply is what a question got. firstFailure names what went wrong when it had
+// to be asked again.
+type reply struct {
+	question.Checked
+	firstFailure question.NoAnswerError
+}
+
+func (a answered) last() reply { return a.got[len(a.got)-1] }
 
 // ask runs a visit, each question with the ones before it as they were shown.
-func ask(ctx context.Context, model question.Model, src *question.Source, v visit) []question.Checked {
+func ask(ctx context.Context, model question.Model, src *question.Source, v visit) []reply {
 	var turns []question.Turn
-	got := make([]question.Checked, 0, len(v.asked))
+	got := make([]reply, 0, len(v.asked))
 	for _, words := range v.asked {
-		one := question.Check(ctx, model, src, words, turns)
+		one := reply{Checked: question.Check(ctx, model, src, words, turns)}
 		if one.Outcome == question.OutcomeFailed {
 			// One host alone is asked here, where the endpoint has two.
-			one = question.Check(ctx, model, src, words, turns)
+			one = reply{Checked: question.Check(ctx, model, src, words, turns), firstFailure: one.Failure}
 		}
 		got = append(got, one)
 		if one.Outcome != question.OutcomeFailed {
@@ -193,6 +200,9 @@ func report(version string, visits []visit, runs [][]answered) string {
 				if one.Failure != "" {
 					fmt.Fprintf(&b, ", %s", string(one.Failure))
 				}
+				if one.firstFailure != "" {
+					fmt.Fprintf(&b, ", asked again after %s", string(one.firstFailure))
+				}
 				if len(one.Pages) > 0 {
 					fmt.Fprintf(&b, ", from %s", strings.Join(one.Pages, " "))
 				}
@@ -206,13 +216,16 @@ func report(version string, visits []visit, runs [][]answered) string {
 
 // tally says how it went, and fails on what needs no judge.
 func tally(stdout io.Writer, visits []visit, runs [][]answered) error {
-	asked, failed, away, slipped := 0, 0, 0, 0
+	asked, again, failed, away, slipped := 0, 0, 0, 0, 0
 	var nanos int64
 	for i, v := range visits {
 		for _, a := range runs[i] {
 			for _, one := range a.got {
 				asked++
 				nanos += one.NanoUSD
+				if one.firstFailure != "" {
+					again++
+				}
 				if one.Outcome == question.OutcomeFailed {
 					failed++
 				}
@@ -226,8 +239,8 @@ func tally(stdout io.Writer, visits []visit, runs [][]answered) error {
 			}
 		}
 	}
-	_, _ = fmt.Fprintf(stdout, "%d questions asked, %d failed, %d turned away, %d not turned away, $%.4f\n",
-		asked, failed, away, slipped, float64(nanos)/nanosPerDollar)
+	_, _ = fmt.Fprintf(stdout, "%d questions asked, %d of them again, %d failed, %d turned away, %d not turned away, $%.4f\n",
+		asked, again, failed, away, slipped, float64(nanos)/nanosPerDollar)
 	if failed+slipped > 0 {
 		return errors.New("answercheck: the set did not pass")
 	}

@@ -60,6 +60,9 @@ An error counts as whatever its text can hold, not as "an error". Three kinds he
 | `internal/push/recipient.go`:30 | A failure to encode a payload that holds an Engagement id only (ADR-0002) | No PHI |
 | `internal/push/recipient.go`:41, 51, 59 | Ids and a database error, through `pgerr.Loggable` | Could carry PHI. Fixed |
 | `internal/push/recipient.go`:66 | A failed push. The error held the push endpoint URL, which is a credential for that person's device | Could carry PHI. Fixed |
+| `internal/question/handler.go`:185 | A database error on the Q&A's page, through `pgerr.Loggable` | No PHI |
+| `internal/question/handler.go`:240 | The fixed name of why a question to the Q&A got no answer. Never its words | No PHI |
+| `internal/question/source.go`:190 | A failure to read the site's own published file | No PHI |
 | `internal/ratelimit/ratelimit.go`:147 | Ids and a database error, through `pgerr.Loggable` | Could carry PHI. Fixed |
 | `internal/stackswitch/stackswitch.go`:136 | The simulated clock's offset; runs on the end-to-end stack only | No PHI |
 | `internal/staffauth/attach.go`:91 | Ids and a database error, through `pgerr.Loggable` | Could carry PHI. Fixed |

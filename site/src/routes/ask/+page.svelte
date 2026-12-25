@@ -5,8 +5,8 @@ nothing links here, it is noindexed, and sitemap.xml leaves it out.
 -->
 <script lang="ts">
 	import Ask from '#lib/components/Ask.svelte';
+	import LinkedWords from '#lib/components/LinkedWords.svelte';
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
-	import { piecesOf } from '#lib/ask.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import type { PageProps as PageProperties } from './$types';
 
@@ -25,7 +25,7 @@ nothing links here, it is noindexed, and sitemap.xml leaves it out.
 	<p>{copy.page.lead}</p>
 	<p class="notice">{copy.page.notice} <a href="/privacy">{copy.page['notice-link']}</a></p>
 	<noscript>
-		<p>{#each piecesOf(copy.lines['no-script'], []) as piece (piece.text)}{#if piece.href}<a href={piece.href}>{piece.text}</a>{:else}{piece.text}{/if}{/each}</p>
+		<p><LinkedWords words={copy.lines['no-script']} pages={[]} /></p>
 	</noscript>
 	<Ask {copy} />
 </ReadingPage>

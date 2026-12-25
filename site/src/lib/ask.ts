@@ -33,6 +33,8 @@ export interface Shown {
 	id?: string;
 	answer: string;
 	pages: AnswerPage[];
+	// The page a fixed line names by its title.
+	guide?: AnswerPage;
 	// Written by a model, from the pages. The rest are fixed lines.
 	isAnswer: boolean;
 	// The box goes away: nothing more can be asked.
@@ -75,12 +77,14 @@ export function replyOf(status: number, body: unknown, lines: AskPageCopy['lines
 		return { kind: 'refused', message: body['details']['question'] };
 	}
 	const { answer, id, outcome } = body;
+	const [guide] = pagesIn([body['guide']]);
 	if (status !== 200 || outcome === 'busy' || typeof answer !== 'string') return again;
 	return {
 		kind: 'shown',
 		...(typeof id === 'string' && id !== '' && { id }),
 		answer,
 		pages: pagesIn(body['pages']),
+		...(guide && { guide }),
 		isAnswer: outcome === 'answered',
 		isLast: outcome === 'unavailable'
 	};

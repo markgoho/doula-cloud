@@ -63,7 +63,7 @@
 			</LabeledField>
 		{/if}
 		<!-- One button for both, so that it keeps the focus when the mark goes on or comes off. -->
-		<Button label={held ? `Take off “${label}”` : `Mark “${label}”`} type="submit" variant="secondary" loading={act.isSending} />
+		<Button label={held ? `Remove “${label}”` : `Mark “${label}”`} type="submit" variant="secondary" loading={act.isSending} />
 	</stack-l>
 </form>
 
