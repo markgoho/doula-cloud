@@ -15,6 +15,8 @@ import { practiceSession, type RouteFixture, type RouteVariant } from '../../../
 import { persephone } from '../../client.fixture.js';
 import Page from './+page.svelte';
 
+const PRICE = { unitAmountCents: 2000, currency: 'usd' };
+
 export const detail: ClientDetail = {
 	...persephone,
 	resolvedFields: [],
@@ -112,7 +114,7 @@ export const asApprover: RouteVariant = {
 	pageData: practiceSession(['owner']),
 	respond: (path) => {
 		if (path.includes('/billing')) {
-			return jsonResponse({ balance: 1284, ledger: { items: [], hasMore: false } });
+			return jsonResponse({ balance: 1284, price: PRICE, ledger: { items: [], hasMore: false } });
 		}
 		if (path.includes(DOULAS_PATH)) return jsonResponse(agencyRoster);
 		return jsonResponse(detail);
@@ -138,6 +140,7 @@ export const asSoloOwner: RouteVariant = {
 		if (path.includes('/billing')) {
 			return jsonResponse({
 				balance: 3,
+				price: PRICE,
 				ledger: {
 					items: [{ origin: 'signup_bonus', quantity: 3, createdAt: '2026-10-01T00:00:00Z' }],
 					hasMore: false
@@ -160,7 +163,7 @@ export const asTeamOwner: RouteVariant = {
 	pageData: practiceSession(['owner']),
 	respond: (path) => {
 		if (path.includes('/billing')) {
-			return jsonResponse({ balance: 1284, ledger: { items: [], hasMore: false } });
+			return jsonResponse({ balance: 1284, price: PRICE, ledger: { items: [], hasMore: false } });
 		}
 		if (path.includes(DOULAS_PATH)) return jsonResponse(teamRoster);
 		return jsonResponse(detail);
