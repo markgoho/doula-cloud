@@ -133,7 +133,7 @@ Each doula opens an email and sets up a sign-in. DoulaCloud runs in the browser 
 
 A Credit is $20, and one Credit covers one birth. Postpartum care you sell on its own is one Credit too. Your first three are free, births or postpartum, and after that five births is $100.
 
-You buy Credits when you need them, and there's no monthly fee.   The price is the same with two doulas or fourteen. Sales tax is added where it applies.
+You buy Credits when you need them, and there's no monthly fee. The price is the same with two doulas or fourteen. Sales tax is added where it applies.
 
 I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it.
 
