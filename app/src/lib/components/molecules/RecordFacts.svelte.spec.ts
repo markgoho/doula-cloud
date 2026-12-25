@@ -180,6 +180,14 @@ describe('RecordFacts, with no visible label (ADR-0077)', () => {
 describe('RecordFacts, a card', () => {
 	const facts: RecordFact[] = [{ label: 'Visit', icon: 'calendar-blank', value: 'Dec 18, 10:00am', href: '#visits' }];
 
+	it('draws no box of its own inside a card that has one', async () => {
+		const { container } = await render(RecordFacts, { facts, arrangement: 'card', isBare: true });
+
+		const card = getComputedStyle(container.querySelector('.card')!);
+		expect(card.paddingBlockStart).toBe('0px');
+		expect(card.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+	});
+
 	it('draws a link in the card as ink, underlined', async () => {
 		await render(RecordFacts, { facts, arrangement: 'card' });
 

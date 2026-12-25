@@ -59,10 +59,17 @@ describe('Client-portal Invoices (#1564)', () => {
 	});
 
 	it("writes the server's total, not a sum of the page", async () => {
-		await setupInvoices(() => pageOf([openStripe], { totalToPayCents: 77_700 }));
+		await setupInvoices(() => pageOf([openStripe, { ...openStripe, id: 'invoice-second' }], { totalToPayCents: 77_700 }));
 
 		await expect.element(page.getByText('Total to pay')).toBeVisible();
 		await expect.element(page.getByText('$777.00')).toBeVisible();
+	});
+
+	it('draws no total for one Invoice, whose own amount is it', async () => {
+		await setupInvoices(() => pageOf([openStripe], { totalToPayCents: 77_700 }));
+
+		await expect.element(page.getByRole('heading', { name: 'What you still owe' })).toBeVisible();
+		await expect.element(page.getByText('Total to pay')).not.toBeInTheDocument();
 	});
 
 	it('gives each Invoice one fixed label, an unpaid one its due day alone, and a returned one its amount', async () => {

@@ -57,7 +57,7 @@ export const SHARED_STATUS: Record<SupportpersonState, { label: string; variant:
 	accepted: { label: 'Can see your care', variant: 'success' }
 };
 
-const OPEN_PLACES = new Set([undefined, 'birth-plan', 'sign-in-address']);
+const OPEN_PLACES = new Set([undefined, 'birth-plan', 'account', 'sign-in-address']);
 
 export function firstNameOf(name: string): string {
 	return name.trim().split(/\s+/, 1).join('');

@@ -5,6 +5,7 @@
 	 * What the person will see, and that the Practice reads the name, is on
 	 * screen before anything is sent.
 	 */
+	import { resolve } from '$app/paths';
 	import { onMount, tick } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -248,6 +249,8 @@
 	<FormPage
 		title={SHARE_CARE_HEADING}
 		serviceName={page.data.practiceName}
+		backHref={resolve('/portal/(authenticated)/engagements/[engagementId]/account', { engagementId: page.params.engagementId! })}
+		backLabel="Account"
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 		fieldsets={isAsking
 			? [{ content: notices }, { content: whatIsShared }, { content: fields }]

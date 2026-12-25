@@ -51,6 +51,10 @@ A dropdown hides every choice but one, so it is the last resort. The founder dec
 - **[ADR-0077](0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md), "Layout"**: "Two layers where a person works through a list" now has the three-part test above. "There is no back link" stands for a place in the side nav; a page opened from an overview page or a list links up to it by name.
 - **[ADR-0018](0018-templates-are-a-design-system-layer-with-two-named-exits.md), the 2026-12-25 amendment on `Tabs`**: a list's filters and a view switch leave `Tabs`. `Tabs` keeps the parts of one thing.
 
+## The Client portal follows the same tests
+
+Decided by the founder on 2026-12-25, from the portal's screens before and after. Its side nav holds places alone: Your care, Messages, Birth plan, Contract and Invoices. Notifications and Share your care are things a Client sets once and leaves, so they left it, and Account is an overview page with a row for each and one for the email that signs the Client in.
+
 ## What was considered
 
 - **Settings keeps its panel.** A second menu beside the page is common for settings. It was offered as a named exception and the founder did not take it: several settings are long and need the width.

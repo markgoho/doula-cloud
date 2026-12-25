@@ -230,8 +230,10 @@
 
 {#snippet content()}
 	<div class="invoices">
-		{@render section(OWED_HEADING, owed, owedEmptyMessage, true)}
-		{@render section(PAID_HEADING, paid, NO_PAYMENTS_MESSAGE)}
+		<div class="columns">
+			{@render section(OWED_HEADING, owed, owedEmptyMessage, owed.length > 1)}
+			{@render section(PAID_HEADING, paid, NO_PAYMENTS_MESSAGE)}
+		</div>
 		{#if invoices.hasMore}
 			<Button label="Show more invoices" variant="secondary" onClick={() => invoices.loadMore()} loading={invoices.isLoadingMore} />
 		{/if}
@@ -277,6 +279,7 @@
 {/snippet}
 
 <DocumentPage
+	isWide
 	title={INVOICES_HEADING}
 	serviceName={page.data.practiceName}
 	read={firstPage.frame('Loading your invoices')}
@@ -289,6 +292,15 @@
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-8);
+		}
+
+		/* Two columns of one width where the page holds both, as on Your care (ADR-0024). */
+		.columns {
+			display: grid;
+			/* tokens:ignore -- a column's least width, before the second goes under the first. */
+			grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+			align-items: start;
+			gap: var(--space-8) var(--space-6);
 		}
 
 		section {

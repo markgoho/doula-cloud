@@ -133,6 +133,8 @@
 <RecordDetail
 	title="Email you sign in with"
 	serviceName={page.data.practiceName}
+	backHref={resolve('/portal/(authenticated)/engagements/[engagementId]/account', { engagementId: page.params.engagementId! })}
+	backLabel="Account"
 	{outcome}
 	{summary}
 	sections={[{ heading: 'Sign out of every device', content: signOutEverywhere }]}
