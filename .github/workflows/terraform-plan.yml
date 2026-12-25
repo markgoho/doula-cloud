@@ -415,12 +415,11 @@ jobs:
           fi
           echo "::notice::Trunk's terraform/ is ahead of the live project by a merged change waiting for its apply -- see the issue \"$title\"."
 
-  # The Sandbox Stripe account against terraform/stripe-sandbox (#2390),
-  # with its own state under gs://doula-cloud-tfstate/stripe/sandbox and a
-  # read-only restricted key. Until that key's secret has a version, the
-  # plan steps are skipped and the job is green, so the check can be
-  # required before the founder creates the key. The live root is only
-  # validated here; #2463 adds its plan.
+  # Each Stripe account against its root (#2390, #2463), with its own state
+  # under gs://doula-cloud-tfstate/stripe and a read-only restricted key.
+  # Until a key's secret has a version, that root's plan is skipped and the
+  # job is green, so the check can be required before the founder creates the
+  # key. What is red and what is only reported: scripts/stripe-plan.sh.
   plan-stripe-sandbox:
     if: github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-26.04
@@ -428,9 +427,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    env:
-      KEY_SECRET: doula-cloud-stripe-sandbox-plan-key
-    steps:
+      issues: write
+    steps: &plan-stripe
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -458,95 +456,22 @@ jobs:
 
       - uses: google-github-actions/setup-gcloud@v3
 
-      - name: Look for the read-only Sandbox key
-        id: key
-        run: |
-          set +e
-          found=$(gcloud secrets versions list "$KEY_SECRET" --project doula-cloud --filter='state:ENABLED' --limit=1 --format='value(name)' 2>list.err)
-          list_exit=$?
-          set -e
-          if [ "$list_exit" -ne 0 ] && ! grep -q NOT_FOUND list.err; then
-            cat list.err
-            exit 1
-          fi
-          if [ "$list_exit" -ne 0 ] || [ -z "$found" ]; then
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "Skipped: Secret Manager \`$KEY_SECRET\` has no enabled version yet, so there is no key to plan the Sandbox with (#2390)." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          echo "present=true" >> "$GITHUB_OUTPUT"
-
-      - name: Terraform plan, Sandbox Stripe
-        if: steps.key.outputs.present == 'true'
-        working-directory: terraform/stripe-sandbox
+      - name: Terraform plan, Stripe
         env:
           TF_IN_AUTOMATION: 'true'
           EVENT_NAME: ${{ github.event_name }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          key=$(gcloud secrets versions access latest --secret="$KEY_SECRET" --project doula-cloud)
-          echo "::add-mask::$key"
-          case "$key" in
-            rk_test_*) ;;
-            *) echo "$KEY_SECRET does not hold a Sandbox restricted key (rk_test_...)."; exit 1 ;;
-          esac
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          JOB: ${{ github.job }}
+        run: bash scripts/stripe-plan.sh "${JOB#plan-}"
 
-          bash "$GITHUB_WORKSPACE/scripts/retry.sh" terraform init -reconfigure -input=false -no-color > /dev/null
-
-          set +e
-          TF_VAR_stripe_api_key="$key" terraform plan -detailed-exitcode -input=false -no-color -lock-timeout=480s -out=tfplan > plan-raw.log 2>&1
-          plan_exit=$?
-          set -e
-
-          if [ "$plan_exit" -eq 1 ]; then
-            echo "terraform plan failed to run (not a drift finding):"
-            cat plan-raw.log
-            exit 1
-          fi
-
-          if [ "$plan_exit" -eq 0 ]; then
-            echo "No changes. The Sandbox Stripe account matches terraform/stripe-sandbox." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-
-          terraform show -json tfplan > plan.json
-
-          drift_table=$(jq -r '
-            def changed_keys(b; a):
-              (b // {}) as $b | (a // {}) as $a |
-              (($b | keys) + ($a | keys) | unique) as $allkeys |
-              ($allkeys | map(select($b[.] != $a[.])));
-
-            [.resource_changes[] | select(.mode == "managed" and (.change.actions != ["no-op"] or .change.importing != null))] as $drifted
-            | ($drifted | length | tostring) + " Stripe resource(s) differ from the Sandbox account. Attribute NAMES only, never values.\n\n" +
-              "| Resource | Action | Changed attributes |\n|---|---|---|\n" +
-              ( [ $drifted[]
-                  | "| `" + .address + "` | " + ((if .change.importing != null then ["import"] else [] end) + (.change.actions | map(select(. != "no-op"))) | join(",")) + " | " + (changed_keys(.change.before; .change.after) | join(", ")) + " |"
-                ] | join("\n") )
-          ' plan.json)
-          echo "$drift_table"
-
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            git fetch --quiet origin trunk || true
-            merge_base=$(git merge-base HEAD origin/trunk 2>/dev/null || true)
-            if [ -n "$merge_base" ] && [ -n "$(git diff --name-only "$merge_base" origin/trunk -- . ../stripe)" ]; then
-              echo "This branch is behind \`trunk\` on a Stripe Terraform change. Rebase onto \`trunk\` and push; if the plan is still non-empty after that, it is drift." >> "$GITHUB_STEP_SUMMARY"
-              echo "$drift_table" >> "$GITHUB_STEP_SUMMARY"
-              echo "This branch is behind trunk on a Stripe Terraform change -- rebase onto trunk and push. See the job summary."
-              exit 1
-            fi
-            head_base=$(git merge-base "$PR_HEAD_SHA" origin/trunk 2>/dev/null || true)
-            if [ -n "$head_base" ] && [ -n "$(git diff --name-only "$head_base" "$PR_HEAD_SHA" -- . ../stripe)" ]; then
-              {
-                echo "This pull request changes \`terraform/stripe-sandbox\` or \`terraform/stripe\`, so this plan is information, not a gate (#2503). Merge, then apply from trunk at once (#2680)."
-                echo
-                echo "$drift_table"
-              } >> "$GITHUB_STEP_SUMMARY"
-              echo "The Sandbox Stripe plan is non-empty, and this pull request changes its configuration -- reported, not failed. Apply from trunk right after the merge."
-              exit 0
-            fi
-          fi
-
-          echo "$drift_table" >> "$GITHUB_STEP_SUMMARY"
-          echo "The Sandbox Stripe plan is non-empty -- see the job summary for which resources and attributes differ."
-          exit 1
+  plan-stripe-live:
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+    steps: *plan-stripe

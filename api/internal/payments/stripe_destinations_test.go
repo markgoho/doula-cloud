@@ -84,6 +84,21 @@ func TestStripeSnapshotDestinationsPinTheSDKsAPIVersion(t *testing.T) {
 	}
 }
 
+// TestStripeLiveRootPinsTheRoutesTheSandboxCannot holds the live root to a
+// pin for each of unpinnedSnapshotRoutes: its destinations are created
+// fresh, so nothing is replaced to set one (#2463).
+func TestStripeLiveRootPinsTheRoutesTheSandboxCannot(t *testing.T) {
+	src, err := os.ReadFile("../../../terraform/stripe-live/main.tf")
+	if err != nil {
+		t.Fatalf("read the live root: %v", err)
+	}
+	for route := range unpinnedSnapshotRoutes {
+		if want := `"` + route + `" = "` + stripe.APIVersion + `"`; !strings.Contains(string(src), want) {
+			t.Errorf("terraform/stripe-live/main.tf has no %s in snapshot_api_versions", want)
+		}
+	}
+}
+
 var listenEvents = regexp.MustCompile(`--events '([^']*)'`)
 
 func TestStripeListenForwardsTheAccountRoutesThinEvents(t *testing.T) {

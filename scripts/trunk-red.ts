@@ -302,8 +302,8 @@ const TERRAFORM_PLAN_PATH = '.github/workflows/terraform-plan.yml';
 /**
  * What each failed job of Terraform Plan plans, as terraform-plan.yml's
  * own touch rule has it (#2509): the root job takes `terraform/` less
- * every `terraform/stripe*` folder; the Sandbox job takes
- * `terraform/stripe-sandbox/` and `terraform/stripe/`.
+ * every `terraform/stripe*` folder; each Stripe job takes
+ * its own root and `terraform/stripe/`.
  */
 const PLANNED: Record<
   string,
@@ -318,6 +318,12 @@ const PLANNED: Record<
     folder: 'terraform/stripe-sandbox',
     plans: (file) =>
       file.startsWith('terraform/stripe-sandbox/') ||
+      file.startsWith('terraform/stripe/'),
+  },
+  'plan-stripe-live': {
+    folder: 'terraform/stripe-live',
+    plans: (file) =>
+      file.startsWith('terraform/stripe-live/') ||
       file.startsWith('terraform/stripe/'),
   },
 };
