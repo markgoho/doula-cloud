@@ -293,7 +293,7 @@ func TestUnitCost_ReadsStripesOwnFeesForTheMonthAsAMeasuredPlatformLine(t *testi
 }
 
 func TestUnitCost_StripesFeesReadNotConnectedWithoutAKeyOrWhenStripeFails(t *testing.T) {
-	for name, fees := range map[string]*fakeFees{"no key": nil, "Stripe failing": {err: errors.New("stripe fees: status 403")}} {
+	for name, fees := range map[string]*fakeFees{noKey: nil, "Stripe failing": {err: errors.New("stripe fees: status 403")}} {
 		t.Run(name, func(t *testing.T) {
 			s := newCostsStackWith(t, &fakeSpend{cents: 3000}, fees)
 			s.seedOctober()

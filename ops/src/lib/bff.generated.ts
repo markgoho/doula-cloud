@@ -297,7 +297,9 @@ export interface IssueStatus {
 	deadLetterReason?: DeadLetterReason;
 }
 
-export type Key = 'example' | 'medicaid-billing' | 'assistants';
+export type Key = 'example' | 'medicaid-billing' | 'assistants' | 'qa';
+
+export type Kind = 'product' | 'care' | 'law' | 'person' | 'else';
 
 export type LegalDocumentKey = 'terms' | 'privacy';
 
@@ -357,7 +359,7 @@ export interface LogPage {
 	hasMore: boolean;
 }
 
-export type LogRow = LogRowSignIn | LogRowSignOut | LogRowFeedbackRead | LogRowStepUpRefused | LogRowRefund | LogRowFoundingGrant | LogRowSecondFactorCleared | LogRowOwnerContactRead | LogRowSignupAddressAdded | LogRowSignupGateOpened | LogRowLegalVersionPublished | LogRowStaffLookup | LogRowPracticeMarkedForTesting | LogRowPracticeUnmarkedForTesting | LogRowPracticeDeletionRequested | LogRowCostLineRecorded | LogRowClearinghouseNoticeSent | LogRowFlagEveryoneChanged | LogRowFlagPracticeChanged | LogRowFlagSegmentChanged | LogRowSegmentCreated | LogRowSegmentRenamed | LogRowSegmentPracticeChanged | LogRowSegmentDeleted | LogRowConnectorKeyMade | LogRowConnectorKeyTurnedOff;
+export type LogRow = LogRowSignIn | LogRowSignOut | LogRowFeedbackRead | LogRowStepUpRefused | LogRowRefund | LogRowFoundingGrant | LogRowSecondFactorCleared | LogRowOwnerContactRead | LogRowSignupAddressAdded | LogRowSignupGateOpened | LogRowLegalVersionPublished | LogRowStaffLookup | LogRowPracticeMarkedForTesting | LogRowPracticeUnmarkedForTesting | LogRowPracticeDeletionRequested | LogRowCostLineRecorded | LogRowClearinghouseNoticeSent | LogRowFlagEveryoneChanged | LogRowFlagPracticeChanged | LogRowFlagSegmentChanged | LogRowSegmentCreated | LogRowSegmentRenamed | LogRowSegmentPracticeChanged | LogRowSegmentDeleted | LogRowConnectorKeyMade | LogRowConnectorKeyTurnedOff | LogRowQuestionMarked | LogRowQuestionUnmarked | LogRowQuestionDeleted;
 
 export interface LogRowClearinghouseNoticeSent {
 	id: string;
@@ -499,6 +501,36 @@ export interface LogRowPracticeUnmarkedForTesting {
 	details: UnmarkedForTestingDetails;
 }
 
+export interface LogRowQuestionDeleted {
+	id: string;
+	at: string;
+	operator: string;
+	throughConnector: boolean;
+	subject?: LogSubject;
+	action: 'question_deleted';
+	details: QuestionDeletedDetails;
+}
+
+export interface LogRowQuestionMarked {
+	id: string;
+	at: string;
+	operator: string;
+	throughConnector: boolean;
+	subject?: LogSubject;
+	action: 'question_marked';
+	details: QuestionMarkedDetails;
+}
+
+export interface LogRowQuestionUnmarked {
+	id: string;
+	at: string;
+	operator: string;
+	throughConnector: boolean;
+	subject?: LogSubject;
+	action: 'question_unmarked';
+	details: QuestionUnmarkedDetails;
+}
+
 export interface LogRowRefund {
 	id: string;
 	at: string;
@@ -626,8 +658,22 @@ export interface LogSubject {
 	deleted: boolean;
 }
 
+export interface MarkView {
+	mark: QuestionMark;
+	note?: string;
+	markedBy: string;
+	markedAt: string;
+	issue?: IssueStatus;
+}
+
 export interface MarkedForTestingDetails {
 	requestKey: string;
+}
+
+export interface ModelRun {
+	model: string;
+	host?: string;
+	costNanoUsd: number;
 }
 
 export interface MonthTotals {
@@ -642,6 +688,19 @@ export interface MonthlyCreditsRead {
 	practices: PracticeMonth[];
 	totals: MonthTotals;
 }
+
+export type NoAnswerError =
+	| 'sort_unsure'
+	| 'sort_refused'
+	| 'sort_unexpected'
+	| 'sort_late'
+	| 'sort_failed'
+	| 'answer_refused'
+	| 'answer_malformed'
+	| 'answer_cut_off'
+	| 'answer_unsourced'
+	| 'answer_late'
+	| 'answer_failed';
 
 export interface OpenDispute {
 	practiceId: string;
@@ -665,6 +724,8 @@ export interface OutboxView {
 	complained: number;
 	oldestDueAt?: string;
 }
+
+export type Outcome = 'answered' | 'turned_away' | 'not_covered' | 'failed' | 'busy' | 'unavailable';
 
 export interface OwnerContactReadDetails {
 	list: ContactList;
@@ -754,6 +815,74 @@ export interface PracticeRow {
 	source?: string;
 	openFeedback: number;
 	forTesting: boolean;
+}
+
+export interface QuestionDeletedDetails {
+	requestKey: string;
+}
+
+export interface QuestionDeletionResult {
+	deleted: number;
+}
+
+export interface QuestionLine {
+	id: string;
+	question: string;
+	askedAt: string;
+	kind?: Kind;
+	outcome: Outcome;
+}
+
+export type QuestionMark = 'fix_this' | 'write_about_this';
+
+export interface QuestionMarkResult {
+	mark: QuestionMark;
+	on: boolean;
+}
+
+export interface QuestionMarkedDetails {
+	requestKey: string;
+	mark: QuestionMark;
+}
+
+export interface QuestionPage {
+	items: QuestionSummary[];
+	nextCursor?: string;
+	hasMore: boolean;
+	spentNanoUsd: number;
+	limitNanoUsd: number;
+}
+
+export interface QuestionSummary {
+	id: string;
+	question: string;
+	askedAt: string;
+	kind?: Kind;
+	outcome: Outcome;
+	previousQuestion?: string;
+	marks: QuestionMark[];
+}
+
+export interface QuestionUnmarkedDetails {
+	requestKey: string;
+	mark: QuestionMark;
+}
+
+export interface QuestionView {
+	id: string;
+	question: string;
+	askedAt: string;
+	kind?: Kind;
+	outcome: Outcome;
+	answer: string;
+	pages: string[];
+	pressedName?: string;
+	failure?: NoAnswerError;
+	sourceVersion: string;
+	sorted?: ModelRun;
+	answered?: ModelRun;
+	marks: MarkView[];
+	run: QuestionLine[];
 }
 
 export interface RefundCheck {
@@ -906,7 +1035,7 @@ export interface StripeView {
 	undelivered?: UndeliveredEvents;
 }
 
-export type SubjectKind = 'practice' | 'staff' | 'feedback';
+export type SubjectKind = 'practice' | 'staff' | 'feedback' | 'question';
 
 export interface SystemView {
 	stripe: StripeView;
@@ -973,6 +1102,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/for-testing': ForTestingView;
 	'GET /api/practices/{practiceId}/founding-grant': FoundingGrantCheck;
 	'GET /api/practices/{practiceId}/refund': RefundCheck;
+	'GET /api/questions/{questionId}': QuestionView;
 	'GET /api/segments': SegmentList;
 	'GET /api/segments/{segmentId}': SegmentView;
 	'GET /api/session': SessionView;
@@ -993,6 +1123,9 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/for-testing': ForTestingView;
 	'POST /api/practices/{practiceId}/founding-grants': FoundingGrantResult;
 	'POST /api/practices/{practiceId}/refunds': RefundResult;
+	'POST /api/questions/search': QuestionPage;
+	'POST /api/questions/{questionId}/deletion': QuestionDeletionResult;
+	'POST /api/questions/{questionId}/marks': QuestionMarkResult;
 	'POST /api/segments': SegmentView;
 	'POST /api/segments/{segmentId}/deletion': SegmentDeleted;
 	'POST /api/segments/{segmentId}/name': SegmentView;

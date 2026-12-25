@@ -23,7 +23,6 @@ const (
 	fieldKind      = "kind"
 	fieldMonth     = "month"
 	fieldVendor    = "vendor"
-	fieldNote      = "note"
 )
 
 type fakeSpend struct {
@@ -431,7 +430,7 @@ func TestCostLine_RefusesWhatItCannotRecordAndNamesTheField(t *testing.T) {
 		"another kind":       {lineBody(october, exampleMail, "marginal", 1), fieldKind},
 		"a negative amount":  {lineBody(october, exampleMail, "platform", -1), fieldAmount},
 		"an enormous amount": {lineBody(october, exampleMail, "platform", maxCostLineCents+1), fieldAmount},
-		"a note too long":    {map[string]any{fieldMonth: october, fieldVendor: exampleMail, fieldKind: "platform", fieldAmount: 1, fieldNote: strings.Repeat("n", 501)}, "note"},
+		"a note too long":    {map[string]any{fieldMonth: october, fieldVendor: exampleMail, fieldKind: "platform", fieldAmount: 1, fieldNote: strings.Repeat("n", 501)}, fieldNote},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

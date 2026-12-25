@@ -241,6 +241,17 @@ resource "google_cloud_run_v2_service" "doula_api" {
         name  = "OPS_BASE_URL"
         value = local.doula_ops_base_url
       }
+      # #4583: the Q&A's own OpenRouter key, with a $50 limit (ADR-0085).
+      env {
+        name  = "QA_OPENROUTER_API_KEY"
+        value = null
+        value_source {
+          secret_key_ref {
+            secret  = "doula-cloud-qa-openrouter-api-key"
+            version = "latest"
+          }
+        }
+      }
       # #3482: Stedi's sandbox (test) credentials; `latest` like the Mailgun
       # keys. STEDI_MODE must be `test` or `production` once a key is set and
       # moves with the key, in the same change that swaps it.
@@ -392,9 +403,10 @@ resource "google_cloud_run_v2_service" "doula_api" {
   }
 
   # #3482: the secret names above are literals, so Terraform sees no edge to
-  # the grants. The new revision reads the Stedi secrets at start and fails
+  # the grants. The new revision reads these secrets at start and fails
   # without its accessor, so the grants must land first.
   depends_on = [
+    google_secret_manager_secret_iam_member.qa_openrouter_api_key_runtime_accessor,
     google_secret_manager_secret_iam_member.stedi_api_key_runtime_accessor,
     google_secret_manager_secret_iam_member.stedi_webhook_secret_runtime_accessor,
   ]

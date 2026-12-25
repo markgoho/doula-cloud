@@ -2357,7 +2357,7 @@ export interface FeepaymentView {
 	recordedAt: string;
 }
 
-export type FlagKey = 'example' | 'medicaid-billing' | 'assistants';
+export type FlagKey = 'example' | 'medicaid-billing' | 'assistants' | 'qa';
 
 export interface HandoffListResponse {
 	items: HandoffNote[];
@@ -3447,6 +3447,21 @@ export interface ProgramenrollmentRecord {
 
 export type ProgramenrollmentStatus = 'applied' | 'active' | 'ended';
 
+export type QuestionOutcome = 'answered' | 'turned_away' | 'not_covered' | 'failed' | 'busy' | 'unavailable';
+
+export interface QuestionPage {
+	path: string;
+	title: string;
+}
+
+export interface QuestionResponse {
+	id?: string;
+	outcome: QuestionOutcome;
+	answer: string;
+	pages: QuestionPage[];
+	guide?: QuestionPage;
+}
+
 export interface RequestlinkResponse {
 	enabled: boolean;
 	state: RequestlinkState;
@@ -4513,6 +4528,8 @@ export interface BffRoutes {
 	'POST /api/internal/notifications/process-visit-request-notice-outbox': void;
 	'POST /api/internal/notifications/process-welcome-credits-outbox': void;
 	'POST /api/internal/outboxes/drain': void;
+	'POST /api/internal/questions/process-fix-outbox': void;
+	'POST /api/internal/questions/sweep': void;
 	'POST /api/internal/sealed-reads/sweep': void;
 	'POST /api/internal/site/process-build-outbox': void;
 	'POST /api/internal/site/verify-pages': void;
@@ -4645,6 +4662,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/visits/list': VisitPracticeScheduleResponse;
 	'POST /api/practices/{practiceId}/visits/waiting/list': VisitWaitingVisitsResponse;
 	'POST /api/public/practices/{slug}/consultation-requests': ConsultationrequestResponse;
+	'POST /api/public/questions': QuestionResponse;
 	'POST /api/session': SessionCreateResponse;
 	'POST /api/staff/accept-invite': StaffauthAcceptInviteResponse;
 	'POST /api/staff/accept-invite/lookup': StaffauthLookupInvitationResponse;
