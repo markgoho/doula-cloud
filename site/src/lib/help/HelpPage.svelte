@@ -221,6 +221,7 @@ script.
 			   know the property opens at the top. */
 			.has-menu .menu :global([aria-current]) {
 				scroll-initial-target: nearest;
+				scroll-margin-block: calc(4 * var(--hit-target-min));
 			}
 
 			.has-menu .fold {

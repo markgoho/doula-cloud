@@ -33,7 +33,8 @@ A reader's menu of Help pages, in the order of that reader's own app menu.
 		align-items: center;
 		min-block-size: var(--hit-target-min);
 		box-sizing: border-box;
-		padding-inline: var(--space-4);
+		padding: var(--space-1) var(--space-4);
+		line-height: 1.3;
 		border-radius: var(--radius-pill);
 		color: var(--color-on-surface);
 		text-decoration: none;
