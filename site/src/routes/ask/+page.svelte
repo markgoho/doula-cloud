@@ -5,8 +5,6 @@ nothing links here, it is noindexed, and sitemap.xml leaves it out.
 -->
 <script lang="ts">
 	import Ask from '#lib/components/Ask.svelte';
-	import LinkedWords from '#lib/components/LinkedWords.svelte';
-	import ReadingPage from '#lib/components/ReadingPage.svelte';
 	import { formatPageTitle } from '#lib/product.js';
 	import type { PageProps as PageProperties } from './$types';
 
@@ -21,19 +19,14 @@ nothing links here, it is noindexed, and sitemap.xml leaves it out.
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<ReadingPage title={copy.page.heading}>
-	<p>{copy.page.lead}</p>
-	<p class="notice">{copy.page.notice} <a href="/privacy">{copy.page['notice-link']}</a></p>
-	<noscript>
-		<p><LinkedWords words={copy.lines['no-script']} pages={[]} /></p>
-	</noscript>
+<main>
 	<Ask {copy} />
-</ReadingPage>
+</main>
 
 <style>
-	.notice {
-		color: var(--color-on-surface-variant);
-		font-size: var(--text-meta-size);
-		line-height: var(--text-meta-leading);
+	/* The part of the window under the header, all of it. */
+	main {
+		flex: 1;
+		min-block-size: 0;
 	}
 </style>

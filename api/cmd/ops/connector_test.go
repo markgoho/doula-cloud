@@ -28,6 +28,7 @@ const (
 	connectorKeyOffPath  = "/api/connector-key/turn-off"
 	connectorPracticeOne = "Harbor Doulas"
 	setFlagTool          = "set_flag_for_practice"
+	setEveryoneTool      = "set_flag_for_everyone"
 	forTestingTool       = "set_practice_for_testing"
 	addressTool          = "add_signup_address"
 	linkTool             = "link_to_ops_page"
@@ -237,10 +238,10 @@ func (s *opsStack) tools(token string) []listedTool {
 	}](s.t, s.rpc(token, "tools/list", nil)).Result.Tools
 }
 
-var changeTools = []string{setFlagTool, forTestingTool, addressTool}
+var changeTools = []string{setFlagTool, setEveryoneTool, forTestingTool, addressTool}
 
 // Written by hand, as wantRoutes is: a tool is on this list before it exists.
-func TestConnector_OffersOnlyTheLookupsAndThreeChangesThatAskAPersonFirst(t *testing.T) {
+func TestConnector_OffersOnlyTheLookupsAndFourChangesThatAskAPersonFirst(t *testing.T) {
 	s := newOpsStack(t, false)
 	lookups, changes := []string{}, []string{}
 	for _, tool := range s.tools(s.madeKey()) {
@@ -269,8 +270,8 @@ func TestConnector_OffersOnlyTheLookupsAndThreeChangesThatAskAPersonFirst(t *tes
 	}
 }
 
-// The one act behind a code that a key may take is a one-Practice Flag; the rest still ask for a
-// code it cannot give, even if a tool called them.
+// The acts behind a code that a key may take are a Flag's, for one Practice and for everyone; the rest
+// still ask for a code it cannot give, even if a tool called them.
 func TestConnector_AKeyCannotTakeAnyOtherActBehindACode(t *testing.T) {
 	s := newOpsStack(t, false)
 	s.madeKey()
@@ -285,7 +286,8 @@ func TestConnector_AKeyCannotTakeAnyOtherActBehindACode(t *testing.T) {
 		}
 		err = spendUnlessReplay(t.Context(), tx, op, variant.Action(), "k-1")
 		_ = tx.Rollback()
-		if isAllowed := err == nil; isAllowed != (variant.Action() == opsapi.ActFlagPracticeChanged) {
+		isFlag := variant.Action() == opsapi.ActFlagPracticeChanged || variant.Action() == opsapi.ActFlagEveryoneChanged
+		if isAllowed := err == nil; isAllowed != isFlag {
 			t.Errorf("%s through a key: %v", variant.Action(), err)
 		}
 	}
@@ -317,6 +319,30 @@ func TestConnector_TurnsAFlagOnForOnePracticeAndTheLogSaysHow(t *testing.T) {
 	s.requireToolRefusal(token, setFlagTool, args, flagPracticeName+" is already listed on this Flag, so nothing has changed.")
 	args[fieldOn] = false
 	answered[opsapi.FlagView](s.opsStack, token, setFlagTool, args)
+	if flag.Enabled(t.Context(), s.db.App, flag.Example, s.practiceID) {
+		t.Error("the Flag is still on")
+	}
+}
+
+func TestConnector_TurnsAFlagOnAndOffForEveryoneAndTheLogSaysHow(t *testing.T) {
+	s := newFlagStack(t)
+	token := s.madeKey()
+	args := map[string]any{argFlag: exampleKey, fieldOn: true}
+
+	view := answered[opsapi.FlagView](s.opsStack, token, setEveryoneTool, args)
+
+	if !view.OnForEveryone || !flag.Enabled(t.Context(), s.db.App, flag.Example, s.practiceID) {
+		t.Errorf("flag = %+v, want it on for everyone", view)
+	}
+	s.requireAct("flag_everyone_changed", wantAct{at: s.now})
+	if n := s.count(`SELECT count(*) FROM operator_acts WHERE action = 'flag_everyone_changed' AND connector_key_id IS NOT NULL`); n != 1 {
+		t.Errorf("acts through the connector = %d, want 1", n)
+	}
+
+	s.requireToolRefusal(token, setEveryoneTool, args, "This Flag is already on for everyone, so nothing has changed.")
+	s.requireToolRefusal(token, setEveryoneTool, map[string]any{argFlag: nonsense, fieldOn: true}, msgFlagNotFound)
+	args[fieldOn] = false
+	answered[opsapi.FlagView](s.opsStack, token, setEveryoneTool, args)
 	if flag.Enabled(t.Context(), s.db.App, flag.Example, s.practiceID) {
 		t.Error("the Flag is still on")
 	}

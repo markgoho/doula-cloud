@@ -198,7 +198,7 @@ func beginSpentAct(w http.ResponseWriter, r *http.Request, db *sql.DB, op operat
 }
 
 func spendUnlessReplay(ctx context.Context, tx *sql.Tx, op operator, action opsapi.LogAction, key string) error {
-	if op.connectorKeyID != nil && action == connectorNeedsNoCode {
+	if op.connectorKeyID != nil && connectorNeedsNoCode[action] {
 		return nil
 	}
 	replay, err := isReplay(ctx, tx, op, action, key)

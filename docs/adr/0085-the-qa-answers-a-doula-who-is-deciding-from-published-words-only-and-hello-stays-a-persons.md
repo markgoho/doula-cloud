@@ -86,9 +86,9 @@ Decided on [#4424](https://github.com/markgoho/doula-cloud/issues/4424). The fou
 
 Decided on [#4427](https://github.com/markgoho/doula-cloud/issues/4427), where the founder chose from a prototype.
 
-- **`/ask`: every answer stays on the page**, in the order asked, and the box follows the last one. Three questions to press stand above the box until the first is asked.
+- **`/ask` is one screen** (replaced on 2026-12-25, [#4568](https://github.com/markgoho/doula-cloud/issues/4568), where the founder asked for a page that works by keyboard and never needs a scroll, and chose from a second prototype). The box is at the top and has focus from the start. Under it stands either a list of questions to press or one answer, and the questions already asked stay in a row at the foot. Enter asks, Down goes into the list, and focus comes back to the box after every question. The first layout kept every answer on the page with the box after the last, which pushed the box and the earlier questions off the screen.
 - **Home, pricing and each comparison page show three questions that fit that page**, and a link to ask your own. The link carries a short name for the question, never its words. The footer links to `/ask` as "Ask a question" on every page. There is no floating button.
-- **A line above the box says that answers are automated and can be wrong, and that DoulaCloud keeps them.** Each answer links to the pages it came from.
+- **A line on the page says that answers are automated and can be wrong, and that DoulaCloud keeps them.** Each answer links to the pages it came from.
 - **The box goes away** at the hourly or daily limit, when the $50 is spent, and while the Flag is off.
 - **With JavaScript off**, the page points to `hello@`. An answer is different each time, and a prerendered site has nothing to draw it with. `/ask` runs a script of ours (`csr = true`), as the calculators and the request page do.
 - Every line is a draft until it has been through copy review.
@@ -99,7 +99,7 @@ Decided on [#4428](https://github.com/markgoho/doula-cloud/issues/4428). The fou
 
 - **One record for each question:** the question, the answer exactly as shown, the pages it named, when, typed or pressed, its kind and outcome, the models and their cost, the facts file's version, and the id of the question asked just before it. Questions turned away are kept too, because the founder may write about them.
 - **Never a name, an email address, an IP address, a browser or a visit id.** The rate limiter's record of an address is separate, joined to nothing, and gone within a day.
-- **Email addresses, phone numbers and any run of nine or more digits are taken out before a model or the database sees them.** Names and health details can't be found reliably, so nothing claims they are, and the line above the box asks people to leave them out.
+- **Email addresses, phone numbers and any run of nine or more digits are taken out before a model or the database sees them.** Names and health details can't be found reliably, so nothing claims they are, and a line on the page asks people to leave them out.
 - **A question's words are in no address, log line or error**, and nothing keeps a question that was refused by a limit.
 - **The Privacy Policy names OpenRouter, Google, Cloudflare and Fireworks** and says all of this. Its text waits in [`docs/copy/privacy-policy-page.md`](../copy/privacy-policy-page.md), "Waiting for the Q&A", and lands in the same commit as the page, because every sentence of that policy has to be true of the product as built.
 

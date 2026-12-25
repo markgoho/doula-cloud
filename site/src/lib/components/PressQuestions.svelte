@@ -1,30 +1,17 @@
 <!--
 @component
 Questions to press (#4427), each a link to /ask that carries its short name
-and never its words. On /ask itself, `onPress` asks it in place; before that
-page's script has run, the link still works.
+and never its words.
 -->
 <script lang="ts">
 	import type { PressQuestion } from '#lib/askCopy.js';
 
-	interface Properties {
-		questions: PressQuestion[];
-		onPress?: (question: PressQuestion) => void;
-	}
-
-	let { questions, onPress }: Properties = $props();
-
-	function press(event: MouseEvent, question: PressQuestion) {
-		// A press that opens a new tab is the browser's.
-		if (onPress === undefined || event.metaKey || event.ctrlKey || event.shiftKey) return;
-		event.preventDefault();
-		onPress(question);
-	}
+	let { questions }: { questions: PressQuestion[] } = $props();
 </script>
 
 <ul>
 	{#each questions as question (question.name)}
-		<li><a href={`/ask#${question.name}`} onclick={(event) => press(event, question)}>{question.question}</a></li>
+		<li><a href={`/ask#${question.name}`}>{question.question}</a></li>
 	{/each}
 </ul>
 

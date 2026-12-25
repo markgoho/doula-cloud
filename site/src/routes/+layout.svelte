@@ -13,6 +13,10 @@
 	// A Practice's own page, /p/<slug>, is that Practice's and not a place
 	// to browse the site from.
 	const isPracticePage = $derived(page.url.pathname.startsWith('/p/'));
+
+	// /ask keeps its box and its questions in view, so with the header it
+	// fills the window exactly, and the footer is below that.
+	const isFilled = $derived(page.url.pathname === '/ask');
 </script>
 
 <!-- Pirsch's tag, verbatim from #392, on every page (ADR-0016). -->
@@ -20,10 +24,28 @@
 	<script defer src="https://api.pirsch.io/pa.js" id="pianjs" data-code="MbvnhdqLauluFOdAKiUtNuHisLThCYam"></script>
 </svelte:head>
 
-<SiteHeader hasSections={!isPracticePage} />
+<div class={{ filled: isFilled }}>
+	<SiteHeader hasSections={!isPracticePage} />
 
-{@render children()}
+	{@render children()}
+</div>
 
 <!-- Every page's one contentinfo landmark, with the links to the Terms of
      Service and the Privacy Policy (#1556). -->
 <SiteFooter />
+
+<style>
+	div {
+		display: contents;
+	}
+
+	/* The least height is what the header, the box, and a few lines of an
+	   answer need. In a shorter window the page scrolls. */
+	.filled {
+		display: flex;
+		flex-direction: column;
+		block-size: 100dvh;
+		/* tokens:ignore -- the one screen this tall, and no step on the scale is */
+		min-block-size: 34rem;
+	}
+</style>

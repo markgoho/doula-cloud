@@ -1,13 +1,15 @@
 import { page as testPage, userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import '../../../../app/src/lib/styles/app.css';
 import type { AskPageCopy } from '#lib/ask.js';
 import Ask from './Ask.svelte';
 
 const copy: AskPageCopy = {
 	page: {
 		title: 'Title', description: 'About', heading: 'Heading', lead: 'Lead', notice: 'Notice', 'notice-link': 'Privacy Policy',
-		starters: 'Press a question', label: 'Your question', button: 'Ask', writing: 'Writing the answer', ready: 'Answer ready', source: 'Automated answer, from'
+		starters: 'Press a question', label: 'Your question', button: 'Ask', writing: 'Writing the answer', ready: 'Answer ready', source: 'Automated answer, from',
+		more: 'More questions', asked: 'You asked', 'key-enter': 'ask', 'key-down': 'choose', 'key-down-name': 'Down', 'key-escape': 'clear'
 	},
 	lines: {
 		'try-again': 'Not answered. Try again.', empty: 'Enter your question', 'too-long': 'Too long', 'limit-hour': '10 this hour', 'limit-day': '30 today',
@@ -15,6 +17,7 @@ const copy: AskPageCopy = {
 	},
 	questions: [
 		{ name: 'cost', page: '/ask', question: 'What does it cost?' },
+		{ name: 'data-out', page: '/ask', question: 'Can I get my data out?' },
 		{ name: 'twins', page: '/pricing', question: 'Do twins cost more?' }
 	]
 };
@@ -27,7 +30,10 @@ const pricing = { path: '/pricing', title: 'Pricing' };
 const answered = (words = '$20 a birth.', id = 'id') => answer({ id, outcome: 'answered', answer: words, pages: [pricing] });
 
 const box = testPage.getByLabelText('Your question');
-const button = testPage.getByRole('button', { name: 'Ask' });
+const button = testPage.getByRole('button', { name: 'Ask', exact: true });
+const status = testPage.getByRole('status');
+const heading = (name: string) => testPage.getByRole('heading', { name, exact: true });
+const link = (name: string) => testPage.getByRole('link', { name });
 
 function bodyOf(send: ReturnType<typeof vi.fn>, call: number): Record<string, unknown> {
 	const [, init] = send.mock.calls[call] as [string, RequestInit];
@@ -55,16 +61,21 @@ afterEach(() => {
 });
 
 describe('asking at /ask (#4578)', () => {
-	it('keeps every answer on the page in order, with the box after the last', async () => {
+	it('shows one answer at a time, with the box and the earlier questions still there', async () => {
 		const send = await mount(answered('One.', 'id-1'), answered('Two.'));
 		await type('First?');
-		await expect.element(testPage.getByText('One.')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
-		await expect.element(testPage.getByText('Press a question')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('One.', { exact: true })).toBeVisible();
+		await expect.element(link('Pricing')).toHaveAttribute('href', '/pricing');
+		await expect.element(link('What does it cost?')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('You asked')).not.toBeInTheDocument();
 		await expect.element(box).toHaveValue('');
 		await type('Second?');
-		await expect.element(testPage.getByText('Two.')).toBeVisible();
-		expect(testPage.getByRole('heading').elements().map((heading) => heading.textContent)).toEqual(['First?', 'Second?']);
+		await expect.element(testPage.getByText('Two.', { exact: true })).toBeVisible();
+		await expect.element(heading('First?')).not.toBeInTheDocument();
+		await testPage.getByRole('button', { name: 'First?' }).click();
+		await expect.element(testPage.getByText('One.', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'First?' })).toHaveAttribute('aria-current', 'true');
+		await expect.element(box).toHaveFocus();
 		expect(send.mock.calls[0]?.[0]).toBe('/api/public/questions');
 		expect(bodyOf(send, 0)).toEqual({ question: 'First?', earlier: [], website: '' });
 		expect(bodyOf(send, 1)).toEqual({ question: 'Second?', earlier: ['id-1'], website: '' });
@@ -74,24 +85,50 @@ describe('asking at /ask (#4578)', () => {
 		const send = await mount(answered('1', 'id-1'), answered('2', 'id-2'), answer({ outcome: 'failed', answer: 'No answer.' }), answered('4', 'id-3'), answered('5', 'id-4'), answered('6'));
 		for (const words of ['1', '2', '3', '4', '5', '6']) {
 			await type(words);
-			await expect.element(testPage.getByRole('heading', { name: words, exact: true })).toBeVisible();
-			await expect.element(testPage.getByRole('status')).toHaveTextContent('Answer ready');
+			await expect.element(heading(words)).toBeVisible();
+			await expect.element(status).toHaveTextContent('Answer ready');
 		}
 		expect(bodyOf(send, 5)['earlier']).toEqual(['id-2', 'id-3', 'id-4']);
 	});
 
-	it('tells a screen reader when it is writing and when it is done, and puts focus on the question', async () => {
+	it('tells a screen reader when it is writing, then the answer, and keeps focus in the box', async () => {
 		const { promise, resolve } = Promise.withResolvers<Response>();
 		const send = await mount(promise);
-		await box.fill('Is it slow?');
-		await userEvent.keyboard('{Tab}{Enter}');
-		await expect.element(testPage.getByRole('heading', { name: 'Is it slow?' })).toHaveFocus();
-		await expect.element(testPage.getByRole('status')).toHaveTextContent('Writing the answer');
+		await type('Is it slow?');
+		await expect.element(box).toHaveFocus();
+		await expect.element(status).toHaveTextContent('Writing the answer');
 		await box.fill('Another');
 		document.querySelector('form')?.requestSubmit();
+		await expect.element(box).toHaveValue('Another');
 		resolve(answered());
-		await expect.element(testPage.getByRole('status')).toHaveTextContent('Answer ready');
+		await expect.element(status).toHaveTextContent('Answer ready. $20 a birth.');
 		expect(send).toHaveBeenCalledOnce();
+	});
+
+	it('leaves an earlier answer open when the next one arrives', async () => {
+		const { promise, resolve } = Promise.withResolvers<Response>();
+		await mount(answered('One.'), promise);
+		await type('First?');
+		await expect.element(testPage.getByText('One.', { exact: true })).toBeVisible();
+		await type('Second?');
+		await testPage.getByRole('button', { name: 'First?' }).click();
+		resolve(answered('Two.'));
+		await expect.element(button).not.toHaveAttribute('aria-busy', 'true');
+		await expect.element(heading('First?')).toBeVisible();
+		await testPage.getByRole('button', { name: 'Second?' }).click();
+		await expect.element(testPage.getByText('Two.', { exact: true })).toBeVisible();
+	});
+
+	it('leaves an earlier answer open when the next one never comes', async () => {
+		const { promise, reject } = Promise.withResolvers<Response>();
+		await mount(answered('One.'), promise);
+		await type('First?');
+		await expect.element(testPage.getByText('One.', { exact: true })).toBeVisible();
+		await type('Second?');
+		await testPage.getByRole('button', { name: 'First?' }).click();
+		reject(new TypeError('offline'));
+		await expect.element(testPage.getByText('Not answered. Try again.')).toBeVisible();
+		await expect.element(heading('First?')).toBeVisible();
 	});
 
 	it('refuses an empty and an overlong question beside the box, and keeps the words', async () => {
@@ -122,17 +159,17 @@ describe('asking at /ask (#4578)', () => {
 		await expect.element(box).toHaveValue('Still there?');
 		await expect.element(box).toHaveFocus();
 		await button.click();
-		await expect.element(testPage.getByText('$20 a birth.')).toBeVisible();
+		await expect.element(testPage.getByText('$20 a birth.', { exact: true })).toBeVisible();
 		expect(bodyOf(send, 1)['question']).toBe('Still there?');
 	});
 
 	it('says nothing is ready when a later question gets no answer', async () => {
 		await mount(answered('One.'), new TypeError('offline'));
 		await type('First?');
-		await expect.element(testPage.getByText('One.')).toBeVisible();
+		await expect.element(testPage.getByText('One.', { exact: true })).toBeVisible();
 		await type('Second?');
 		await expect.element(testPage.getByText('Not answered. Try again.')).toBeVisible();
-		await expect.element(testPage.getByRole('status')).toHaveTextContent(/^$/);
+		await expect.element(status).toHaveTextContent(/^$/);
 	});
 
 	it('keeps what is typed while an answer is being written', async () => {
@@ -147,16 +184,18 @@ describe('asking at /ask (#4578)', () => {
 	it('keeps a half-typed question when one is pressed', async () => {
 		await mount(answered());
 		await box.fill('Half a');
-		await testPage.getByRole('link', { name: 'What does it cost?' }).click();
-		await expect.element(testPage.getByText('$20 a birth.')).toBeVisible();
+		await link('What does it cost?').click();
+		await expect.element(testPage.getByText('$20 a birth.', { exact: true })).toBeVisible();
 		await expect.element(box).toHaveValue('Half a');
 	});
 
 	it.each([['the hour', 'hour', '10 this hour'], ['the day', 'day', '30 today'], ['the site', 'site', 'Not right now']])('takes the box away at the limit for %s', async (_, reason, words) => {
 		await mount(answer({ reason, message: 'never shown' }, 429));
 		await type('One more?');
-		await expect.element(testPage.getByText(words)).toBeVisible();
+		await expect.element(testPage.getByText(words, { exact: true })).toBeVisible();
 		await expect.element(box).not.toBeInTheDocument();
+		await expect.element(heading('One more?')).toHaveFocus();
+		await expect.element(link('What does it cost?')).not.toBeInTheDocument();
 	});
 
 	it('links the guide a fixed line names, with no line about an automated answer', async () => {
@@ -170,14 +209,102 @@ describe('asking at /ask (#4578)', () => {
 	it('prints markup as text', async () => {
 		await mount(answered('<img src=x> [a](b)'));
 		await type('Hi');
-		await expect.element(testPage.getByText('<img src=x> [a](b)')).toBeVisible();
+		await expect.element(testPage.getByText('<img src=x> [a](b)', { exact: true })).toBeVisible();
+	});
+});
+
+it('leaves most of the row to the words at 320px', async () => {
+	await testPage.viewport(320, 640);
+	await mount();
+	expect(box.element().getBoundingClientRect().width).toBeGreaterThan(button.element().getBoundingClientRect().width);
+});
+
+describe('by keyboard (#4568)', () => {
+	it('starts in the box, and Enter asks while Shift+Enter starts a line', async () => {
+		const send = await mount(answered());
+		await expect.element(box).toHaveFocus();
+		await userEvent.keyboard('Two{Shift>}{Enter}{/Shift}lines');
+		expect(send).not.toHaveBeenCalled();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(testPage.getByText('$20 a birth.', { exact: true })).toBeVisible();
+		expect(bodyOf(send, 0)['question']).toBe('Two\nlines');
+		await expect.element(box).toHaveFocus();
+	});
+
+	it('leaves Enter alone while a word is being composed, and on the button', async () => {
+		const send = await mount(answered());
+		await box.fill('日本');
+		const composing = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, isComposing: true });
+		box.element().dispatchEvent(composing);
+		expect(composing.defaultPrevented).toBe(false);
+		await userEvent.keyboard('{Tab}{Enter}');
+		await expect.element(testPage.getByText('$20 a birth.', { exact: true })).toBeVisible();
+		expect(send).toHaveBeenCalledOnce();
+	});
+
+	it('goes down into the questions and back up to the box', async () => {
+		const send = await mount(answered());
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.element(link('What does it cost?')).toHaveFocus();
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.element(link('Can I get my data out?')).toHaveFocus();
+		await userEvent.keyboard('{ArrowUp}{ArrowUp}');
+		await expect.element(box).toHaveFocus();
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
+		await expect.element(link('Do twins cost more?')).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(testPage.getByText('$20 a birth.', { exact: true })).toBeVisible();
+		expect(bodyOf(send, 0)['pressed']).toBe('twins');
+		await expect.element(box).toHaveFocus();
+	});
+
+	it('types into the box from the questions, and leaves the browser its own keys', async () => {
+		await mount();
+		await userEvent.keyboard('{ArrowDown}h');
+		await expect.element(box).toHaveValue('h');
+		await expect.element(box).toHaveFocus();
+		await userEvent.keyboard('{ArrowDown}{Control>}c{/Control}');
+		await expect.element(link('What does it cost?')).toHaveFocus();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(box).toHaveFocus();
+		await expect.element(box).toHaveValue('');
+	});
+
+	it('moves down inside a question of several lines before it leaves the box', async () => {
+		await mount();
+		await box.fill('One\nTwo');
+		(box.element() as HTMLTextAreaElement).setSelectionRange(0, 0);
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.element(box).toHaveFocus();
+	});
+
+	it('brings the last question back with Up, and clears with Escape', async () => {
+		await mount(answered());
+		await userEvent.keyboard('{ArrowUp}');
+		await expect.element(box).toHaveValue('');
+		await type('First?');
+		await expect.element(testPage.getByText('$20 a birth.', { exact: true })).toBeVisible();
+		await userEvent.keyboard('{ArrowUp}');
+		await expect.element(box).toHaveValue('First?');
+		await userEvent.keyboard('{Escape}');
+		await expect.element(box).toHaveValue('');
+	});
+
+	it('lets go of the box on a touch screen, so its keyboard does not cover the answer', async () => {
+		vi.spyOn(globalThis, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+		await mount(answered());
+		await expect.element(box).not.toHaveFocus();
+		await type('First?');
+		await expect.element(testPage.getByText('$20 a birth.', { exact: true })).toBeVisible();
+		await expect.element(box).not.toHaveFocus();
+		vi.restoreAllMocks();
 	});
 });
 
 describe('a question to press (#4427)', () => {
 	it('is asked in place by its name', async () => {
 		const send = await mount(answered());
-		await testPage.getByRole('link', { name: 'What does it cost?' }).click();
+		await link('What does it cost?').click();
 		await expect.element(testPage.getByRole('heading', { name: 'What does it cost?' })).toBeVisible();
 		expect(bodyOf(send, 0)).toEqual({ pressed: 'cost', earlier: [], website: '' });
 		expect(location.hash).toBe('');
@@ -202,7 +329,7 @@ describe('a question to press (#4427)', () => {
 
 	it('is still the pressed one when it is asked again unchanged, and typed when it is not', async () => {
 		const send = await mount(new TypeError('offline'), new TypeError('offline'), answered());
-		await testPage.getByRole('link', { name: 'What does it cost?' }).click();
+		await link('What does it cost?').click();
 		await expect.element(box).toHaveValue('What does it cost?');
 		await button.click();
 		await vi.waitFor(() => {
@@ -210,8 +337,60 @@ describe('a question to press (#4427)', () => {
 		});
 		await expect.element(testPage.getByText('Not answered. Try again.')).toBeVisible();
 		await type('What does it cost in all?');
-		await expect.element(testPage.getByText('$20 a birth.')).toBeVisible();
+		await expect.element(testPage.getByText('$20 a birth.', { exact: true })).toBeVisible();
 		expect(bodyOf(send, 1)['pressed']).toBe('cost');
 		expect(bodyOf(send, 2)['question']).toBe('What does it cost in all?');
+	});
+
+	it('comes up when what is typed is like it, over an answer too', async () => {
+		await mount(answered('One.'), answered('Two.'));
+		await type('First?');
+		await expect.element(testPage.getByText('One.', { exact: true })).toBeVisible();
+		await box.fill('and for twins');
+		await expect.element(link('Do twins cost more?')).toBeVisible();
+		await expect.element(link('What does it cost?')).not.toBeInTheDocument();
+		await testPage.getByRole('button', { name: 'First?' }).click();
+		await expect.element(box).toHaveValue('');
+		await box.fill('and for twins');
+		await link('Do twins cost more?').click();
+		await expect.element(testPage.getByText('Two.', { exact: true })).toBeVisible();
+		await expect.element(box).toHaveValue('');
+	});
+
+	it('is not asked twice: the answer it had comes back', async () => {
+		const send = await mount(answered('One.'));
+		await link('What does it cost?').click();
+		await expect.element(testPage.getByText('One.', { exact: true })).toBeVisible();
+		await testPage.getByRole('button', { name: 'More questions' }).click();
+		await expect.element(link('What does it cost?')).toHaveFocus();
+		await link('What does it cost?').click();
+		await expect.element(testPage.getByText('One.', { exact: true })).toBeVisible();
+		expect(send).toHaveBeenCalledOnce();
+	});
+
+	it('waits while an answer is being written', async () => {
+		const { promise, resolve } = Promise.withResolvers<Response>();
+		const send = await mount(promise);
+		await type('First?');
+		await testPage.getByRole('button', { name: 'More questions' }).click();
+		await link('What does it cost?').click();
+		resolve(answered());
+		await expect.element(link('What does it cost?')).toBeVisible();
+		expect(send).toHaveBeenCalledOnce();
+	});
+
+	it('leaves a press for a new tab to the browser', async () => {
+		const send = await mount();
+		for (const key of ['ctrlKey', 'metaKey', 'shiftKey']) {
+			let isLeft = false;
+			// The test page can't be navigated away, so the browser's part ends here.
+			addEventListener('click', (event) => {
+				isLeft = !event.defaultPrevented;
+				event.preventDefault();
+			}, { once: true });
+			link('What does it cost?').element().dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, [key]: true }));
+			expect(isLeft).toBe(true);
+		}
+		expect(send).not.toHaveBeenCalled();
 	});
 });
