@@ -464,6 +464,10 @@ site/src/lib/legalTexts.ts, all in one commit.
 		time they use the app after a day.
 	</p>
 	<p>
+		A new client's form that is not finished is also kept on our servers, where only the person who
+		typed it can open it, until they save it or discard it, or leave the practice.
+	</p>
+	<p>
 		A visit, a visit's notes or a message that person writes with no signal is also kept encrypted
 		on their device, and is sent when the signal returns. If their session expires first, it stays
 		on the device, where nobody can read it, until the same person signs in again. If they sign out

@@ -138,6 +138,14 @@ var dataTables = []DataTable{
 		Omitted:    map[string][]string{"a repeat-detection hash, not the Practice's record": {"dedupe_digest"}},
 	},
 	{
+		Name: "client_drafts",
+		Kept: map[string][]string{"never held once its request names a Client (#1715)": {
+			"given_name", "family_name", "preferred_name", factEmail, factPhone,
+		}},
+		Stays:       followsRow,
+		NotExported: "an Add a Client form nobody has saved yet, its writer's own (#1715)",
+	},
+	{
 		Name:       "engagements",
 		Kept:       map[string][]string{careRecord: {"ending_note"}},
 		Omitted:    map[string][]string{"what the locks read; the file carries the status and due date": {"ever_completed", "first_due_date"}},

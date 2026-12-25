@@ -226,3 +226,67 @@ describe('IntakeDraft and the browser it runs in', () => {
 		expect(again.requestId).toBeUndefined();
 	});
 });
+
+describe('a form the service keeps until it is saved (#1715)', () => {
+	const kept = {
+		id: 'd-1',
+		givenName: 'Millie',
+		familyName: 'Boyd',
+		preferredName: '',
+		email: 'millie@example.com',
+		phone: '585',
+		startedAt: '2026-12-24T15:00:00Z',
+		changedAt: '2026-12-24T15:00:00Z'
+	};
+
+	it('has a name of its own from the first key, which a reload keeps', () => {
+		const draft = new IntakeDraft();
+		draft.start('p1');
+		draft.markSaved();
+		expect(draft.id).toBeUndefined();
+
+		draft.type({ givenName: 'Mil' });
+		const { id } = draft;
+		draft.type({ givenName: 'Millie' });
+		draft.markSaved();
+
+		const reloaded = new IntakeDraft();
+		reloaded.start('p1');
+		expect(reloaded).toMatchObject({ id, isSaved: true });
+		reloaded.clear();
+		expect(reloaded.id).toBeUndefined();
+	});
+
+	it('goes on from what the service has, in place of another form', () => {
+		const draft = new IntakeDraft();
+		draft.start('p1');
+		draft.type({ givenName: 'Anne', preferredName: 'Annie' });
+
+		draft.resume(kept);
+
+		expect(draft).toMatchObject({ id: 'd-1', isSaved: true, requestId: undefined });
+		expect(draft.answers).toMatchObject({ givenName: 'Millie', familyName: 'Boyd', preferredName: '', email: 'millie@example.com', phone: '585' });
+	});
+
+	it('keeps what this tab typed of it and has not saved', () => {
+		const draft = new IntakeDraft();
+		draft.start('p1');
+		draft.resume(kept);
+		draft.type({ givenName: 'Milly' });
+
+		draft.resume(kept);
+
+		expect(draft.answers.givenName).toBe('Milly');
+	});
+
+	it('names its Consultation Request again', () => {
+		const draft = new IntakeDraft();
+		draft.start('p1');
+
+		draft.resume({ ...kept, consultationRequestId: 'request-1', requestName: 'Millie Boyd' });
+		expect(draft).toMatchObject({ requestId: 'request-1', searchedName: 'Millie Boyd' });
+
+		draft.resume({ ...kept, id: 'd-2', consultationRequestId: 'request-1' });
+		expect(draft.searchedName).toBeUndefined();
+	});
+});

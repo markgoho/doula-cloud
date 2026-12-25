@@ -22,7 +22,7 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 - "How much does it cost?" $20 a birth. The first three Credits are free.
 - "I have a client expecting twins. Is that two Credits?" No, one.
 - "I only do postpartum work, no births. What would I pay?" $20 for postpartum care sold on its own. The free Credits work for it.
-- "What happens in a month when I have no births?" Nothing is charged. A Credit can be bought at any time, so it must not say that one is bought only when work starts.
+- "What happens in a month when I have no births?" Nothing is charged. A Credit can be bought at any time, so it must not say that one is bought only when care is added.
 - "I have six doulas. Do I pay for each of them?" No, the price is per birth.
 - "If I buy ten Credits and quit, do I get my money back?" Yes for the bought ones not used, for three years.
 - "Is there a free trial?" The first three Credits are free, once, with no card. It is not a trial period.

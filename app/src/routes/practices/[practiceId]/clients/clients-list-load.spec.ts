@@ -360,3 +360,25 @@ describe('whether the Practice holds a Client record (#1609)', () => {
 		await expect(result.hasAnyClient).resolves.toBe(true);
 	});
 });
+
+describe('the forms not saved yet (#1715)', () => {
+	const drafts = `/api/practices/${practiceId}/client-drafts`;
+
+	it('are read for whoever may add a Client, and left out when they cannot be read', async () => {
+		apiFetch.mockImplementation(async (path) => jsonResponse({ items: path === drafts ? [{ id: 'd-1' }] : [], records: 0 }));
+		const { result } = await runLoad(['doula']);
+		await expect(result.drafts).resolves.toEqual([{ id: 'd-1' }]);
+
+		apiFetch.mockResolvedValue(jsonResponse({ message: 'nope' }, 500));
+		const failed = await runLoad(['doula']);
+		await expect(failed.result.drafts).resolves.toEqual([]);
+	});
+
+	it('are not asked for by a contractor Doula', async () => {
+		apiFetch.mockResolvedValue(jsonResponse({ records: 0 }));
+		const { result } = await runLoad(['doula'], true);
+
+		await expect(result.drafts).resolves.toEqual([]);
+		expect(apiFetch.mock.calls.map(([path]) => path)).not.toContain(drafts);
+	});
+});

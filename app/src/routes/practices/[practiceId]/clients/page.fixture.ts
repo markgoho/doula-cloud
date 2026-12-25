@@ -13,6 +13,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import type { ClientListItem } from '#lib/client.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalAgency.js';
+import { clientDrafts } from './unsavedFixture.js';
 import Page from './+page.svelte';
 
 // A calendar day, `YYYY-MM-DD`, this many days before today: a live birth's postpartum words
@@ -354,6 +355,15 @@ export const asEmployeeDoula: RouteVariant = {
 	props: { data: { isContractor: false, isDoula: true } }
 };
 
+/*
+ * #1715: two forms not saved yet above the list, one with the longest name a
+ * card holds and one with nothing typed that names anybody.
+ */
+export const withDrafts: RouteVariant = {
+	name: 'The Clients list, with two forms not saved yet',
+	props: { data: { isContractor: false, drafts: Promise.resolve(clientDrafts) } }
+};
+
 export const fixture: RouteFixture = {
 	name: 'The Clients list',
 	component: Page,
@@ -363,5 +373,5 @@ export const fixture: RouteFixture = {
 	props: { data: { isContractor: false } },
 	respond: () => jsonResponse({ items: clients, hasMore: false }),
 	readyText: 'Clients',
-	variants: [asContractorWithNoClients, withEveryone, typical, typicalBusiest, typicalWithEveryone, asEmployeeDoula]
+	variants: [asContractorWithNoClients, withEveryone, typical, typicalBusiest, typicalWithEveryone, asEmployeeDoula, withDrafts]
 };
