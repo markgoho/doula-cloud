@@ -295,7 +295,7 @@ Expected result, three rows:
 | `ops_runtime_login` | `{ops_runtime}` |
 | `site_builder_login` | `{site_builder}` |
 
-A `cloudsqlsuperuser` in any `member_of` is wrong, and so is a login whose list is `{NULL}` (no role). To fix a login that holds it, as `postgres`: `REVOKE cloudsqlsuperuser FROM <login>`, then `GRANT <role> TO <login>` if the role is missing. The roles come from `00002_practice_staff_tenancy.sql` (`app_runtime`), `00046_practice_page_slug.sql` (`site_builder`) and `00143_ops_runtime_and_operator_tables.sql` (`ops_runtime`).
+A `cloudsqlsuperuser` in any `member_of` is wrong, and so is a login whose list is `{NULL}` (no role). To fix a login that holds it, `gcloud sql users assign-roles <login> --instance=doula-cloud-pg --type=BUILT_IN --revoke-existing-roles --database-roles=<role>` leaves it with that role alone, and `gcloud sql users describe <login> --instance=doula-cloud-pg` shows its roles, both without the `postgres` password. `site_builder_login` was fixed that way on 2026-12-25. The roles come from `00002_practice_staff_tenancy.sql` (`app_runtime`), `00046_practice_page_slug.sql` (`site_builder`) and `00143_ops_runtime_and_operator_tables.sql` (`ops_runtime`).
 
 ### Adding an operator
 
