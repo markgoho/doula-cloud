@@ -4,7 +4,7 @@ Status: accepted, 2026-12-24. Charted on [Wayfinder: the Q&A (#4422)](https://gi
 
 The founder asked on 2026-12-23 for a place on the site where people can ask "virtually anything about the app" and get an answer. It is "public facing on our marketing site for people who are not yet signed up", and it is for "helping people make a decision about using DoulaCloud or not", not product help. Two earlier records stand near it. [ADR-0049](0049-doula-cloud-is-one-person-by-design-and-no-night-needs-him.md) refuses a bot in front of a doula at `hello@`, and [ADR-0068](0068-site-copy-is-reviewed-by-an-agent-that-did-not-write-it-and-read-aloud-by-the-founder.md) has the founder read every line on the site aloud before it lands, which an answer written on the spot can't be.
 
-**The Q&A is a page at `/ask` that answers a question about DoulaCloud, or about what the site's guides cover, in a few automated sentences. It knows only what is published: the site's pages and one facts file the founder approves line by line. What it can't answer, it says so and points to `hello@doula.cloud`, where a person still answers everything. It spends $50 in all, and keeps each question 24 months with no name.**
+**The Q&A is a page at `/ask` that answers a question about DoulaCloud, or about what the site's guides cover, in a few automated sentences. It knows only what is published: the site's pages and one facts file, each line checked against the code. What it can't answer, it says so and points to `hello@doula.cloud`, where a person still answers everything. It spends $50 in all, and keeps each question 24 months with no name.**
 
 It is to be answering by January 1, 2027.
 
@@ -49,7 +49,9 @@ Decided on [#4425](https://github.com/markgoho/doula-cloud/issues/4425) and [#44
 - **Every question carries the facts file and every page that isn't about one place.** A question about a place also carries that place's legislation and Medicaid fees pages. So "which of the two pays more?" after two states may be told that the site doesn't say.
 - **Not the repo, not these ADRs, not project memory.** Everything the model is given is already public, so a question that tricks it reaches nothing secret.
 
-**Kept true once a day** ([#4511](https://github.com/markgoho/doula-cloud/issues/4511)). A scheduled task in the founder's DoulaCloud project rechecks each fact whose source changed, and reads what merged since its last run. It drafts a new fact only for something a doula deciding would ask about, which the founder chose. Work behind a Flag is "not today" until the Flag is removed. It drafts the matching site pages with the fact, never the Terms or the Privacy Policy. Everything goes in one pull request that does not auto-merge: the founder approves each line.
+**Kept true once a day** ([#4511](https://github.com/markgoho/doula-cloud/issues/4511)). A scheduled task in the founder's DoulaCloud project rechecks each fact whose source changed, and reads what merged since its last run. It drafts a new fact only for something a doula deciding would ask about, which the founder chose. Work behind a Flag is "not today" until the Flag is removed. It drafts the matching site pages with the fact, never the Terms or the Privacy Policy. Everything goes in one pull request, which auto-merges once the copy reviewer and the answer check have passed it.
+
+**Amended, 2026-12-25:** the founder approved each line of that pull request before it merged, and the facts file line by line. After the first one he chose auto-merge: "I don't want to approve this each time". A line under "What is intended" still comes only from him.
 
 ## How a question travels
 
