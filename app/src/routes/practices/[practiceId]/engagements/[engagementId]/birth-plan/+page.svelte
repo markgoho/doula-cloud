@@ -7,8 +7,7 @@
 	import { BlobDownload } from '#lib/blobDownload.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import PlanInstanceView from '#lib/components/molecules/PlanInstanceView.svelte';
-	import Button from '#lib/components/atoms/Button.svelte';
-	import Notice from '#lib/components/atoms/Notice.svelte';
+	import PrintAndDownload from '#lib/components/molecules/PrintAndDownload.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import type { PageProps as PageProperties } from './$types';
 
@@ -65,26 +64,12 @@
 		<!-- `content` renders only once the Template's own states are past,
 		     so `instance` is a loaded Birth Plan here. -->
 		{#if instance}
-			<!-- DocumentPage's own `.no-print` is scoped to that component and
-			     never reaches this snippet, so the route keeps its own (#1576),
-			     the same as the portal Birth Plan (#1574). -->
-			<div class="no-print">
-				<!-- A cluster, so the two buttons keep a gap between them when
-				     they wrap onto two rows at a narrow width. -->
-				<cluster-l space="var(--space-3)">
-					<Button label="Print" onClick={() => print()} />
-					<Button
-						label="Download Birth Plan (PDF)"
-						icon="file-text"
-						variant="secondary"
-						onClick={handleDownloadPdf}
-						loading={pdf.isBusy}
-					/>
-				</cluster-l>
-				{#if pdf.error}
-					<Notice variant="error" message={pdf.error} />
-				{/if}
-			</div>
+			<PrintAndDownload
+				downloadLabel="Download Birth Plan (PDF)"
+				isDownloading={pdf.isBusy}
+				downloadError={pdf.error}
+				onDownload={handleDownloadPdf}
+			/>
 			<!-- #2209: the masthead names her in full, the Practice, and when
 			     the plan last changed, where this page once said when the
 			     Engagement was created. -->
@@ -92,11 +77,3 @@
 		{/if}
 	{/snippet}
 </DocumentPage>
-
-<style>
-	@media print {
-		.no-print {
-			display: none;
-		}
-	}
-</style>
