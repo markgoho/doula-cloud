@@ -22,13 +22,15 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/opsapi"
+	"doula-cloud/api/internal/ratelimit"
 )
 
 const (
-	challengeLife     = 5 * time.Minute
-	maxPasskeyNameLen = 60
-	fieldChallengeID  = "challengeId"
-	fieldCredential   = "credential"
+	challengeLife       = 5 * time.Minute
+	maxPasskeyNameLen   = 60
+	maxChallengesAnHour = 120
+	fieldChallengeID    = "challengeId"
+	fieldCredential     = "credential"
 )
 
 const (
@@ -208,6 +210,12 @@ func usePasskey(ctx context.Context, tx *sql.Tx, rp *webauthn.WebAuthn, answer p
 		return operator{}, "", fmt.Errorf("mark passkey used: %w", err)
 	}
 	return op, name, nil
+}
+
+// passkeyChallengeLimit bounds the one write ops takes from a caller with no
+// session. Every sign-in and every confirmed act asks once.
+func passkeyChallengeLimit(db *sql.DB) func(http.Handler) http.Handler {
+	return ratelimit.Wrap(db, "ops_passkey_challenge", []ratelimit.Rule{ratelimit.IPRule(maxChallengesAnHour, time.Hour)})
 }
 
 // passkeyChallenge serves a sign-in and a step-up alike: it names no operator,

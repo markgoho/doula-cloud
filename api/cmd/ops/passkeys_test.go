@@ -413,3 +413,17 @@ func TestPasskeys_NeedAnOriginToBelongTo(t *testing.T) {
 		}
 	}
 }
+
+func TestPasskeyChallenge_IsLimitedByAddress(t *testing.T) {
+	s := newOpsStack(t, false)
+	for range maxChallengesAnHour {
+		s.challenge()
+	}
+
+	w := s.send(http.MethodPost, touchChallengesPath, "", http.Header{}, nil)
+
+	requireStatus(t, w, http.StatusTooManyRequests, "")
+	if n := s.count(`SELECT count(*) FROM rate_limit_refusals WHERE endpoint = 'ops_passkey_challenge'`); n != 1 {
+		t.Errorf("refusals recorded = %d, want 1", n)
+	}
+}

@@ -351,6 +351,9 @@ func TestOpsRuntime_HoldsNoTableGrantButTheOperatorsOwnTables(t *testing.T) {
 		"operator_passkeys DELETE", "operator_passkeys INSERT", "operator_passkeys SELECT",
 		"operator_sessions DELETE", "operator_sessions INSERT", "operator_sessions SELECT", "operator_sessions UPDATE",
 		"operators SELECT",
+		// The limit on asking for a passkey challenge (#2426).
+		"rate_limit_buckets INSERT", "rate_limit_buckets SELECT", "rate_limit_buckets UPDATE",
+		"rate_limit_refusals INSERT",
 	}
 	slices.Sort(got)
 	if !slices.Equal(got, want) {

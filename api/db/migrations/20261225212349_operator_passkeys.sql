@@ -30,6 +30,11 @@ CREATE INDEX operator_passkey_challenges_expires_at_idx ON operator_passkey_chal
 
 GRANT SELECT, INSERT, DELETE ON operator_passkey_challenges TO ops_runtime;
 
+-- Asking for a challenge is ops' one write with no session, so it is limited
+-- by address, in doula-api's own tables (00060).
+GRANT SELECT, INSERT, UPDATE ON rate_limit_buckets TO ops_runtime;
+GRANT INSERT ON rate_limit_refusals TO ops_runtime;
+
 ALTER TABLE operator_acts DROP CONSTRAINT operator_acts_action_check;
 ALTER TABLE operator_acts ADD CONSTRAINT operator_acts_action_check
     CHECK (action IN ('sign_in', 'sign_out', 'step_up_refused', 'refund', 'founding_grant', 'second_factor_cleared', 'owner_contact_read', 'feedback_read', 'signup_address_added', 'signup_gate_opened', 'legal_version_published', 'staff_lookup', 'practice_marked_for_testing', 'practice_unmarked_for_testing', 'practice_deletion_requested', 'cost_line_recorded', 'clearinghouse_notice_sent', 'flag_everyone_changed', 'flag_practice_changed', 'flag_segment_changed', 'segment_created', 'segment_renamed', 'segment_practice_changed', 'segment_deleted', 'connector_key_made', 'connector_key_turned_off', 'question_marked', 'question_unmarked', 'question_deleted', 'outbox_row_requeued', 'passkey_added', 'passkey_removed'));
@@ -38,5 +43,7 @@ ALTER TABLE operator_acts ADD CONSTRAINT operator_acts_action_check
 ALTER TABLE operator_acts DROP CONSTRAINT operator_acts_action_check;
 ALTER TABLE operator_acts ADD CONSTRAINT operator_acts_action_check
     CHECK (action IN ('sign_in', 'sign_out', 'step_up_refused', 'refund', 'founding_grant', 'second_factor_cleared', 'owner_contact_read', 'feedback_read', 'signup_address_added', 'signup_gate_opened', 'legal_version_published', 'staff_lookup', 'practice_marked_for_testing', 'practice_unmarked_for_testing', 'practice_deletion_requested', 'cost_line_recorded', 'clearinghouse_notice_sent', 'flag_everyone_changed', 'flag_practice_changed', 'flag_segment_changed', 'segment_created', 'segment_renamed', 'segment_practice_changed', 'segment_deleted', 'connector_key_made', 'connector_key_turned_off', 'question_marked', 'question_unmarked', 'question_deleted', 'outbox_row_requeued')) NOT VALID;
+REVOKE INSERT ON rate_limit_refusals FROM ops_runtime;
+REVOKE SELECT, INSERT, UPDATE ON rate_limit_buckets FROM ops_runtime;
 DROP TABLE operator_passkey_challenges;
 DROP TABLE operator_passkeys;

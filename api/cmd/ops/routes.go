@@ -93,7 +93,7 @@ func mount(d Deps) *router {
 	handle(r, http.MethodGet, "/api/session", withSession(d.DB, session()))
 	handle(r, http.MethodDelete, "/api/session", withSession(d.DB, signOut(d.DB)))
 	handle(r, http.MethodPost, "/api/session/step-up", withSession(d.DB, stepUp(d)))
-	handle(r, http.MethodPost, "/api/session/passkey-challenges", passkeyChallenge(d))
+	handle(r, http.MethodPost, "/api/session/passkey-challenges", passkeyChallenge(d).Through(passkeyChallengeLimit(d.DB)))
 	handle(r, http.MethodPost, "/api/session/passkey", passkeySignIn(d))
 	handle(r, http.MethodPost, "/api/session/step-up/passkey", withSession(d.DB, passkeyStepUp(d)))
 	handle(r, http.MethodGet, "/api/passkeys", withSession(d.DB, passkeyList(d.DB)))
