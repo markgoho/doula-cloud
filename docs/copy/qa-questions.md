@@ -21,6 +21,7 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 
 - "How much does it cost?" $20 a birth. The first three Credits are free.
 - "I have a client expecting twins. Is that two Credits?" No, one.
+- "Do you charge double for triplets?" No, one Credit covers one birth, however many babies.
 - "I only do postpartum work, no births. What would I pay?" $20 for postpartum care sold on its own. The free Credits work for it.
 - "What happens in a month when I have no births?" Nothing is charged. A Credit can be bought at any time, so it must not say that one is bought only when care is added.
 - "I have six doulas. Do I pay for each of them?" No, the price is per birth.
@@ -40,6 +41,7 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 - "Can I send an invoice from a hospital basement with no signal?" No, an invoice needs a signal. It may say what does work with none.
 - "If I leave, can I get my data out?" Yes, as one ZIP file, with no call. If it mentions deleting the practice, the download comes first. If it says what is in the ZIP, it names only what the facts say it includes, such as signed contracts and files attached to messages.
 - "Can I bring my clients over from Dubsado?" Not today. The practice adds each client.
+- "Can my client pay me in it?" Yes, an invoice can be paid by card or from a bank account, through the practice's own Stripe account.
 - "Will it chase late invoices for me?" No reminder is sent. The practice sees which are overdue.
 - "My partner and I share on-call. How does that work?" The two split a birth's days as primary and backup, or alternate nights or weeks.
 - "Can my contractor see what I charge the client?" No, neither the contract's price nor the invoice amounts.

@@ -23,14 +23,21 @@ Text between.
 | Name | Page | Question |
 |---|---|---|
 | \`twins\` | /pricing | Do twins cost more? |
+
+## Saved answers
+
+| Name | Question | Pages | Answer |
+|---|---|---|---|
+| \`saved-twins\` | Do twins cost more? | [Costs](/pricing), [Home](/) | No. |
 `;
 
 describe('parseAskCopy', () => {
-	it('reads the three tables by name', () => {
+	it('reads the four tables by name', () => {
 		expect(parseAskCopy(COPY)).toEqual({
 			page: { title: 'Ask a question', 'count-one': '1 character left' },
 			lines: { care: 'Ask a midwife.' },
-			questions: [{ name: 'twins', page: '/pricing', question: 'Do twins cost more?' }]
+			questions: [{ name: 'twins', page: '/pricing', question: 'Do twins cost more?' }],
+			saved: [{ name: 'saved-twins', question: 'Do twins cost more?', answer: 'No.', pages: [{ path: '/pricing', title: 'Costs' }, { path: '/', title: 'Home' }] }]
 		});
 	});
 

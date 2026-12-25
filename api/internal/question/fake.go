@@ -54,6 +54,11 @@ func (f *FakeModel) Sort(ctx context.Context, in SortInput) (Sorted, error) {
 			got.Place = key
 		}
 	}
+	for name, asked := range in.Saved {
+		if in.Question == asked {
+			got.Saved = name
+		}
+	}
 	for _, k := range fakeKinds {
 		if strings.Contains(in.Question, k.word) {
 			got.Kind = k.kind

@@ -1,12 +1,12 @@
 # `/ask` — the Q&A's own words
 
-**Draft of 2026-12-25, written on [#4570](https://github.com/markgoho/doula-cloud/issues/4570), under [ADR-0085](../adr/0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md).** This is every line of the Q&A that a model doesn't write. An answer comes from [`qa-facts.md`](qa-facts.md) and the site's pages, and is the one thing here that no person reads first.
+**Draft of 2026-12-25, written on [#4570](https://github.com/markgoho/doula-cloud/issues/4570), under [ADR-0085](../adr/0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md).** This is every line of the Q&A that a model doesn't write as it is asked. Any other answer comes from [`qa-facts.md`](qa-facts.md) and the site's pages, and is the one thing here that no person reads first.
 
 **Pass two, the founder's read-aloud, is not yet done.** It is one sitting with `qa-facts.md`. The founder turned the Flag on first, on 2026-12-25.
 
 ## How this file is read
 
-The site build reads the three tables below, one row to a line, so a line's words are written here and nowhere else. A name is in backticks, lowercase with hyphens, and is used once in this file. Text outside the tables is for the people building the page. The page fills in `{guide}` with the title of the guide it links to. In `unknown` the word "Help" links to `/help`, and in `person` the words "Signing in" link to `/help/signing-in`; `api/internal/question` holds both titles.
+The site build reads the four tables below, one row to a line, so a line's words are written here and nowhere else. A name is in backticks, lowercase with hyphens, and is used once in this file. Text outside the tables is for the people building the page. The page fills in `{guide}` with the title of the guide it links to. In `unknown` the word "Help" links to `/help`, and in `person` the words "Signing in" link to `/help/signing-in`; `api/internal/question` holds both titles.
 
 The line for a mixed question is the fixed line of the part that was turned away, added after the answer.
 
@@ -88,3 +88,32 @@ Three to a page. A page without three of its own in this table shows three that 
 | `doulado-year` | /compare/doulado | What would six births a year cost me? |
 | `doulado-team` | /compare/doulado | Does adding a doula change the price? |
 | `doulado-backup` | /compare/doulado | What does my backup see? |
+
+## Saved answers
+
+Each question to press has its answer here, found by the question's exact words, and `/ask` shows it at once, with no model. The rest are for typed questions: the model that sorts a question also says whether it asks the same thing as one of these, and if so this answer is shown. Only a question that none of these answers goes to the model that writes. The founder asked for both on 2026-12-25.
+
+A line here is true or it is changed: the daily check (`docs/agents/qa-daily-check.md`) reads these with the Facts file. "Pages" is where to read more, each by its page's own title. A detail that is only in the Facts file is on none of them. The build fails when a question to press has no answer, or a page or its title is gone.
+
+| Name | Question | Pages | Answer |
+|---|---|---|---|
+| `saved-cost` | What does it cost? | [What DoulaCloud costs](/pricing) | It's $20 for each birth you take on, and your first three are free. There's no monthly fee, and adding another doula doesn't change the price. Sales tax is added where it applies. |
+| `saved-share-on-call` | Can my second doula and I share on-call days? | [On-call schedules and backup for doulas](/doula-on-call-schedule) | Yes. When you're both on a birth, you can set which days each of you is on call, or alternate nights or weeks. You can each see who's on call tonight and whose days come next. |
+| `saved-data-out` | Can I get my data out if I leave? | [Software for running a doula practice](/), [DoulaCloud or a spreadsheet for doulas](/compare/spreadsheets) | Yes. If you own the practice, you can download its records as one ZIP file, without a call. It has spreadsheets, your signed contracts as PDFs, and the files attached to messages. |
+| `saved-quiet-month` | What do I pay in a month when I don't take anyone on? | [What DoulaCloud costs](/pricing) | You won't be charged. There's no monthly fee. You buy a Credit, which is $20 and covers one birth, only when you want one, and Credits don't expire. |
+| `saved-client-side` | What does my client see? | [Software for running a doula practice](/) | Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices. Your client can sign the contract, pay an invoice and write to you there. |
+| `saved-book-visit` | Can my client book a visit? | [Software for running a doula practice](/) | No. Your client can ask for a visit, and you add it to the schedule. |
+| `saved-twins` | Do twins cost more than one baby? | [What DoulaCloud costs](/pricing) | No. Twins are one birth, so they're $20. |
+| `saved-postpartum-only` | What does postpartum care cost on its own? | [What DoulaCloud costs](/pricing), [Tracking hours as a postpartum doula](/postpartum-doula-hours) | Postpartum care you sell on its own is $20, however many weeks or hours it runs, and it can be one of your first three free. If you took on the birth too, keep the postpartum visits on that birth and there's nothing more to pay. |
+| `saved-refund` | Can I get a refund for Credits I bought and haven't used? | [Support and billing](/support), [What DoulaCloud costs](/pricing) | Yes. A Credit pays for one birth, and you can get the price you paid for it back for up to three years after the day you bought it. Just email hello@doula.cloud. You don't need a reason. Free Credits and used Credits can't be refunded. If you're deleting your practice, ask for the refund first. |
+| `saved-contractor-sees` | What can a contractor see? | [Software for agencies with contractor doulas](/contractor-doulas) | A contractor sees only the births that contractor has said yes to: the client, the visits, the messages and the birth plan. A contractor sees the fee you agreed on, but not the price on the contract or the amounts on the invoices. A contractor who is also an owner or an admin sees everything. |
+| `saved-bill-medicaid` | Can I bill Medicaid with DoulaCloud? | [Medicaid billing software for doulas in New York](/doula-medicaid-billing) | In New York you can, once it's turned on for your practice. It isn't on yet. Mark, who built DoulaCloud, will turn it on for one practice at a time after DoulaCloud opens, and you can email hello@doula.cloud to ask for it. You'll start a claim from the visits you've already written down, and see whether it was paid. It's included in the $20 for a birth. Each doula has to be enrolled in New York Medicaid. DoulaCloud doesn't send claims to Medicaid in another state. |
+| `saved-six-births` | What would six births a year cost me? | [What DoulaCloud costs](/pricing) | Your first year is $60, because your first three births are free. After that, six births a year is $120. Sales tax is added where it applies. |
+| `saved-backup` | What does my backup see? | [On-call schedules and backup for doulas](/doula-on-call-schedule) | On a phone, your backup sees your client's phone number, new messages, your notes from the last visit, and the birth plan. A backup from outside your practice sees only the births you've both agreed on. |
+| `saved-team` | Does adding a doula change the price? | [What DoulaCloud costs](/pricing) | No. It's $20 for each birth, however many doulas are in your practice. |
+| `saved-trial` | Is there a free trial? | [What DoulaCloud costs](/pricing) | Your first three births are free, and you don't need a card for them. There's no time limit on using them. |
+| `saved-contracts` | Can clients sign contracts in it? | [Software for running a doula practice](/) | Yes. You write your contract once, and each client signs it online. |
+| `saved-app` | Is there an app for my phone? | [Software for running a doula practice](/), [Support and billing](/support) | There's no app in an app store. DoulaCloud runs in the browser on your phone or computer, and you can add it to your phone's Home Screen. |
+| `saved-texts` | Does it send text messages? | [Software for running a doula practice](/) | No. Your client gets emails, and can turn on browser notifications for new messages. |
+| `saved-calendar` | Does it sync with Google Calendar? | [Software for running a doula practice](/) | No, and it doesn't sync with any other calendar. Your visits are on DoulaCloud's own Schedule screen. |
+| `saved-import` | Can I import my clients from another tool or a spreadsheet? | [DoulaCloud or a spreadsheet for doulas](/compare/spreadsheets) | No. You add each client yourself. You can start with your next client, and keep the births you have now in the tool you use today. |

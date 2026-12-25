@@ -68,7 +68,7 @@ func wantPinned(t *testing.T, sent map[string]any, hosts ...string) {
 const sortedReply = `{"model":"google/gemini-decision-2-20261215","provider":"Google","usage":{"cost":0.0000132},"answers":{
 	"kind":{"type":"choice","choice":"product","confidence":0.93},"place":{"type":"choice","choice":"ohio","confidence":0.97}}}`
 
-func TestSortAsksBothQuestionsOnGoogleAlone(t *testing.T) {
+func TestSortAsksEverythingOnGoogleAlone(t *testing.T) {
 	s := &stub{body: sortedReply}
 	m := question.LoadModel(env0("QA_OPENROUTER_API_KEY", " k\n", "K_SERVICE", "doula-api"), s)
 	got, err := m.Sort(t.Context(), question.SortInput{
@@ -104,6 +104,13 @@ func TestSortEndsWithAPersonWheneverItIsNotSure(t *testing.T) {
 		got, err := question.OpenRouter{Client: &stub{body: tc.body}}.Sort(t.Context(), question.SortInput{Question: "?"})
 		if !errors.Is(err, tc.want) || got.Usage.NanoUSD != 10_000 {
 			t.Errorf("%s: %v at %d, want %v and its cost", name, err, got.Usage.NanoUSD, tc.want)
+		}
+	}
+	for confidence, want := range map[string]string{"0.8": savedCostName, "0.79": ""} {
+		body := strings.Replace(sortedReply, `"answers":{`, `"answers":{"saved":{"type":"choice","choice":"saved-cost","confidence":`+confidence+`},`, 1)
+		got, err := question.OpenRouter{Client: &stub{body: body}}.Sort(t.Context(), question.SortInput{Saved: map[string]string{savedCostName: priceAsked}})
+		if err != nil || got.Saved != want {
+			t.Errorf("a saved question at %s = %q, %v, want %q", confidence, got.Saved, err, want)
 		}
 	}
 	unplaced := strings.Replace(sortedReply, "0.97", "0.4", 1)

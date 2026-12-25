@@ -7,6 +7,8 @@ const html = (title: string, main: string) => `<html><head><title>${formatPageTi
 
 const bill = (words: string) => `<li class="bill s-1"><span aria-hidden="true">HB1</span><a href="/x">HB1: ${words}</a></li>`;
 
+const SAVED = { name: 'saved-twins', question: 'Do twins cost more?', answer: 'No.', pages: [{ path: '/pricing', title: 'Pricing' }] };
+
 function build(changes: Partial<SiteBuild> = {}): SiteBuild {
 	return {
 		pages: new Map([
@@ -25,7 +27,7 @@ function build(changes: Partial<SiteBuild> = {}): SiteBuild {
 		]),
 		listed: new Set(['/', '/pricing', '/ask', '/help', '/help/invoices', '/p/rochester-doulas', '/doula-legislation/ohio', '/doula-legislation/ohio/hb1']),
 		facts: '# Facts\n\n<!-- a note\nover two lines -->\n\n- One Credit is $20. <!-- source: api/x.go -->\n',
-		copy: { page: { title: 'Ask' }, lines: { care: 'Ask a midwife.' }, questions: [{ name: 'twins', page: '/pricing', question: 'Do twins cost more?' }] },
+		copy: { page: { title: 'Ask' }, lines: { care: 'Ask a midwife.' }, questions: [{ name: 'twins', page: '/pricing', question: 'Do twins cost more?' }], saved: [SAVED] },
 		warn: () => {},
 		digest: (text) => createHash('sha256').update(text).digest('hex'),
 		...changes
@@ -61,6 +63,7 @@ describe('buildAskSource', () => {
 		});
 		expect(source.lines).toEqual({ care: 'Ask a midwife.' });
 		expect(source.questions).toHaveLength(1);
+		expect(source.saved).toEqual([SAVED]);
 	});
 
 	it('has one version for one content, and a new one for any change', () => {
@@ -69,7 +72,7 @@ describe('buildAskSource', () => {
 		expect(buildAskSource(build()).version).toBe(version);
 		const { copy } = build();
 		const pages = new Map([...build().pages, ['/tools/medicaid-doula-fees/ohio', html('What Ohio pays', '<p>$700</p>')] as const]);
-		for (const changed of [{ facts: '- New.' }, { pages }, { copy: { ...copy, lines: { care: 'New.' } } }, { copy: { ...copy, questions: [] } }]) {
+		for (const changed of [{ facts: '- New.' }, { pages }, { copy: { ...copy, lines: { care: 'New.' } } }, { copy: { ...copy, questions: [] } }, { copy: { ...copy, saved: [{ ...SAVED, answer: 'New.' }] } }]) {
 			expect(buildAskSource(build(changed)).version).not.toBe(version);
 		}
 	});
@@ -88,7 +91,10 @@ describe('buildAskSource', () => {
 		['more than a question can carry', { facts: 'x'.repeat(MAX_SHARED) }, 'over 150000'],
 		['a page with no words', { pages: new Map([['/pricing', html('Pricing', '')]]) }, '/pricing has no title or no words'],
 		['a place nobody can name', { pages: new Map([['/pricing', html('Pricing', '$20')], ['/doula-legislation/narnia', html('Bills', 'Bills')]]) }, 'narnia is not a place'],
-		['a question on a page that is gone', { pages: new Map() }, '"twins" stands on /pricing']
+		['a question on a page that is gone', { pages: new Map() }, '"twins" stands on /pricing'],
+		['a question to press with no answer', { copy: { ...build().copy, saved: [] } }, '"twins" has no saved answer'],
+		['an answer from no page', { copy: { ...build().copy, saved: [{ ...SAVED, pages: [] }] } }, '"saved-twins" names no page'],
+		['an answer from a page with another title', { copy: { ...build().copy, saved: [{ ...SAVED, pages: [{ path: '/pricing', title: 'Old' }] }] } }, '"saved-twins" names no page']
 	])('fails on %s', (_, changes, message) => {
 		expect(() => buildAskSource(build(changes))).toThrow(message);
 	});
