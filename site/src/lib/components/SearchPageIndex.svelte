@@ -13,6 +13,7 @@ and linked.
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
 	import { formatPageTitle } from '#lib/product.js';
 	import PageCards from '#lib/components/PageCards.svelte';
+	import WaysIn from '#lib/components/WaysIn.svelte';
 	import {
 		pagesIn,
 		SEARCH_PAGE_INDEX_PATH,
@@ -67,4 +68,5 @@ and linked.
 	{:else}
 		<PageCards {pages} hasKind={false} />
 	{/if}
+	<WaysIn page={path} isPlain />
 </ReadingPage>

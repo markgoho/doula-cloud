@@ -35,7 +35,7 @@ function build(changes: Partial<SiteBuild> = {}): SiteBuild {
 describe('readPage', () => {
 	it('keeps the words a reader sees, one block to a line', () => {
 		const page = readPage('/x', html('A &amp; B', `
-			<nav>Crumbs</nav><h1>It&#39;s <em>one</em> line</h1><svg><title>No</title></svg>
+			<nav>Crumbs</nav><div data-ways-in><h2>Questions</h2></div><h1>It&#39;s <em>one</em> line</h1><svg><title>No</title></svg>
 			<table><tr><th>Birth</th><td>$20</td></tr></table>
 			<form><label>Name</label><input></form><script>let a = 1;</script><ul><li class="bill">Fish &copy; chips</li></ul>
 			<details><summary>More</summary><p>Folded</p></details>`));

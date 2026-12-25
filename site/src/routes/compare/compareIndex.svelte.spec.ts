@@ -15,7 +15,8 @@ describe('/compare (#3070)', () => {
 			.getByRole('main')
 			.getByRole('link')
 			.elements()
-			.map((link) => link.getAttribute('href'));
+			.map((link) => link.getAttribute('href'))
+			.filter((href) => !href?.startsWith('/ask'));
 		expect(hrefs.filter((href) => href !== '/').length).toBeGreaterThan(0);
 		expect(hrefs.every((href) => href === '/' || href?.startsWith('/compare/'))).toBe(true);
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');

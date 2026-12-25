@@ -10,7 +10,7 @@ This document is the copy for the day DoulaCloud opens. Until then the live page
 
 | Here | Before DoulaCloud opens |
 |---|---|
-| Header: Pricing · Sign in · Start | The mark and the name, then Pricing and the site's sections. No Sign in, no Start |
+| Header: Pricing · Sign in · Start | The mark and the name, then Pricing, the site's sections and Ask. No Sign in, no Start |
 | Footer | Adds the site's sections and keeps Pricing · Ask a question · Help · Support · Terms of Service · Privacy Policy · hello@doula.cloud |
 | The first screen | Adds "Coming January 2027" above the headline, as the waitlist page has it |
 | **Take my first three births free** on `/`, and **Start** on `/pricing` | **Join the waitlist**, going to the one waitlist form on `/` (the form's own heading) |
@@ -84,7 +84,7 @@ DoulaCloud is software for running a doula practice, on your phone or your compu
 
 **[Take my first three births free]**
 
-Or write to me at hello@doula.cloud.
+Or [ask a question](/ask), or write to me at hello@doula.cloud.
 
 Beside it, the bill:
 

@@ -24,6 +24,23 @@ export function listedQuestions(questions: PressQuestion[]): PressQuestion[] {
 	];
 }
 
+// The questions on a page that has none of its own in the copy document.
+const WAYS_IN: Record<string, string[]> = {
+	'/compare/spreadsheets': ['honeybook-year', 'data-out', 'client-side'],
+	'/contractor-doulas': ['honeybook-team', 'share-on-call', 'cost'],
+	'/doula-on-call-schedule': ['share-on-call', 'honeybook-backup', 'honeybook-team'],
+	'/doula-payment-schedule': ['cost', 'client-side', 'data-out'],
+	'/pay-per-birth': ['quiet-month', 'twins', 'refund'],
+	'/postpartum-doula-hours': ['postpartum-only', 'client-side', 'data-out']
+};
+const ANY_PAGE = ['cost', 'client-side', 'data-out'];
+
+export function waysInQuestions(path: string, questions: PressQuestion[]): PressQuestion[] {
+	const own = questions.filter(({ page }) => page === path);
+	if (own.length > 0) return own;
+	return (WAYS_IN[path] ?? ANY_PAGE).flatMap((name) => questions.find((question) => question.name === name) ?? []);
+}
+
 // Words that say nothing about which question is meant.
 const COMMON = new Set(['about', 'does', 'from', 'have', 'more', 'than', 'that', 'this', 'what', 'when', 'will', 'with', 'your', 'doulacloud']);
 

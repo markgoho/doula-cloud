@@ -14,7 +14,6 @@ The price of a Credit is printed from the Terms in force (#1841).
 	import MedicaidBilling from '#lib/components/MedicaidBilling.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
 	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
-	import WaysIn from '#lib/components/WaysIn.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { formatUpdated } from '#lib/practicePage.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
@@ -86,8 +85,6 @@ The price of a Credit is printed from the Terms in force (#1841).
 			you delete. <a href="/pay-per-birth">What {PRODUCT_NAME} does and doesn't do</a>
 		</p>
 	</EntrySection>
-
-	<WaysIn page={page.path} />
 
 	<p class="read">
 		What this page says about {comparison.tool} is from its own website, checked on

@@ -91,7 +91,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 			<p class="lead">{priceLine}</p>
 			<p>{PRODUCT_NAME} is software for running a doula practice, on your phone or your computer.</p>
 			<a class="start" href="#waitlist">Join the waitlist</a>
-			<p>Or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
+			<p>Or <a href="/ask">ask a question</a>, or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
 		</stack-l>
 		<div class="bill">
 			<PriceBill {price} {nothing} />
