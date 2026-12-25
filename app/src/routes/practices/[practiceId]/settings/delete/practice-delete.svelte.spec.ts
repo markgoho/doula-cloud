@@ -74,13 +74,45 @@ describe('Delete-this-Practice settings screen', () => {
 		const button = testPage.getByRole('button', { name: 'Delete this Practice' });
 		await expect.element(button).toBeVisible();
 		const warning = testPage.getByText(
-			"Deleting starts a 30-day countdown. After it, every Client's personal details are erased and cannot be recovered."
+			"Deleting starts a 30-day countdown. After it, what's erased can't be recovered and what stays can't be opened."
 		);
 		await expect.element(warning).toBeVisible();
 		const exportLink = testPage.getByRole('link', { name: "Download this Practice's data first" });
 		await expect.element(exportLink).toHaveAttribute('href', 'https://api.example.test/api/practices/practice-1/export');
 		expect(warning.element().getBoundingClientRect().top).toBeLessThan(button.element().getBoundingClientRect().top);
 		expect(exportLink.element().getBoundingClientRect().top).toBeLessThan(button.element().getBoundingClientRect().top);
+	});
+
+	// #4623: what stays is said before the button and again in the dialog, and
+	// both say what the Privacy Policy says: records held for a Medicaid Claim
+	// are erased with the rest, so they are downloaded first.
+	it('says what is erased, what stays and who can open it, before the button and in the dialog', async () => {
+		await setup();
+
+		const button = testPage.getByRole('button', { name: 'Delete this Practice' });
+		await expect.element(button).toBeVisible();
+		const facts = [...document.querySelectorAll('dl > div')].map((row) => [
+			row.querySelector('dt')?.textContent.trim(),
+			row.querySelector('dd')?.textContent.trim()
+		]);
+		expect(facts).toEqual([
+			['Erased', "Every Client's name, contact details, address, date of birth, answers to your questions and the notes on the Client's page"],
+			['Medicaid Claim records', 'Erased. The law requires your Practice to keep these, so download them first.'],
+			[
+				'Stays with DoulaCloud',
+				'Visits and Visit notes, plans, Messages and files, Contracts, Invoices and Payments, as they were written, even where they name a Client'
+			],
+			['Who can open what stays', 'Nobody at this Practice']
+		]);
+		expect(document.querySelector('dl')!.getBoundingClientRect().bottom).toBeLessThan(
+			button.element().getBoundingClientRect().top
+		);
+
+		await button.click();
+
+		const dialog = testPage.getByRole('dialog');
+		await expect.element(dialog.getByText(/everything kept for Medicaid Claims and any unspent Credits are gone for good/)).toBeVisible();
+		await expect.element(dialog.getByText(/nobody at this Practice can open them/)).toBeVisible();
 	});
 
 	// #2020: a region whose snippet renders nothing draws no blank band;

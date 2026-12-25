@@ -33,6 +33,7 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
+	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import SecondFactorNeeded from '#lib/components/molecules/SecondFactorNeeded.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { LOADED_PAGE, PageRead } from '#lib/pageRead.svelte.js';
@@ -99,16 +100,31 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 		}
 	}
 
-	// ADR-0031's own wording: what is destroyed, what survives, and the
-	// window before either happens. Names two of DoulaCloud's own
-	// business records -- the Credit ledger and the Stripe Connect
-	// account -- as kept, the plain-language stand-ins for the full
-	// AC #4 list (which also includes Stripe webhook events, too far
-	// into implementation detail for an Owner-facing confirmation to
-	// name by that word). They are DoulaCloud's own obligation to
-	// retain, not the Practice's to delete out from under.
+	// #4623: the Privacy Policy and this screen say the same thing about
+	// what a Deletion leaves. ADR-0031 lists it; practicedeletion/outbox.go
+	// does it, and erases what was held for a Medicaid Claim with the rest.
+	const AFTER_DELETION = [
+		{
+			label: 'Erased',
+			value: "Every Client's name, contact details, address, date of birth, answers to your questions and the notes on the Client's page"
+		},
+		{
+			label: 'Medicaid Claim records',
+			value: 'Erased. The law requires your Practice to keep these, so download them first.'
+		},
+		{
+			label: 'Stays with DoulaCloud',
+			value:
+				'Visits and Visit notes, plans, Messages and files, Contracts, Invoices and Payments, as they were written, even where they name a Client'
+		},
+		{ label: 'Who can open what stays', value: 'Nobody at this Practice' }
+	];
+
+	// ADR-0031: the confirmation says what is destroyed, what survives, and
+	// the window before either happens. DoulaCloud's own business records are
+	// in it because they are not the Practice's to delete.
 	let deleteConsequence = $derived(
-		`This starts a 30-day countdown to delete ${session.practiceName}. During it, no Staff member or Client can sign in to this Practice, except that any Owner can return here to restore it. If the countdown finishes, every Client's personal data is erased the same way a single Client's own erasure works, any unspent Credit balance is forfeited, and this cannot be undone. DoulaCloud's own billing records (the Credit ledger, the Stripe Connect account and its payouts) are kept regardless.`
+		`This starts a 30-day countdown to delete ${session.practiceName}. Nobody can use this Practice during it, but any Owner can come back here to restore it. After it, every Client's personal details, everything kept for Medicaid Claims and any unspent Credits are gone for good. The rest of this Practice's records and DoulaCloud's own billing records stay with DoulaCloud, and nobody at this Practice can open them.`
 	);
 
 	// #288: a download the browser fetches on its own, so the BFF's own
@@ -138,8 +154,9 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 			without one, the notice below says what deleting needs.
 		-->
 		<WarningText
-			message="Deleting starts a 30-day countdown. After it, every Client's personal details are erased and cannot be recovered."
+			message="Deleting starts a 30-day countdown. After it, what's erased can't be recovered and what stays can't be opened."
 		/>
+		<SummaryList rows={AFTER_DELETION} />
 		{#if hasSecondFactor}
 			<Link href={exportHref} label="Download this Practice's data first" />
 		{/if}
