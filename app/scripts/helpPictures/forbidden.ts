@@ -12,8 +12,7 @@ const NEVER_SHOWN: readonly { what: string; pattern: RegExp }[] = [
 ];
 
 // What only shows with each Flag on. Help says nothing about work behind a Flag. Settings' "Medicaid billing, Off" is what everyone has with that one off, so it is no sign of it.
-const FLAGGED: Readonly<Record<FlagKey, RegExp | undefined>> = {
-	example: undefined,
+const FLAGGED: Readonly<Partial<Record<FlagKey, RegExp>>> = {
 	'medicaid-billing': /^Claims$|\bclaim (?:payments|charges)\b|\bprogram enrollments?\b/i,
 	assistants: /\bAI assistants?\b/i
 };
@@ -28,7 +27,7 @@ export function forbiddenLines(text: string): string[] {
 			if (pattern.test(line)) found.push(`${what}: "${line.trim()}"`);
 		}
 		for (const [flag, pattern] of Object.entries(FLAGGED)) {
-			if (pattern?.test(line)) found.push(`work behind the ${flag} Flag: "${line.trim()}"`);
+			if (pattern.test(line)) found.push(`work behind the ${flag} Flag: "${line.trim()}"`);
 		}
 	}
 	return found;
