@@ -53,7 +53,10 @@ type claimsRule struct {
 	Quote  string   `json:"quote,omitempty"`
 	Tag    string   `json:"tag"`
 	Scope  string   `json:"scope"`
-	Note   string   `json:"note,omitempty"`
+	// Stays is the issue that takes a hardcoded rule out of the code, or why it
+	// stays there.
+	Stays string `json:"stays,omitempty"`
+	Note  string `json:"note,omitempty"`
 	// Allowed is why a rule nobody has confirmed may still act on a Claim.
 	Allowed *allowance `json:"allowed,omitzero"`
 	// Shown is the rule in the words a Practice reads beside an amount.
@@ -448,6 +451,9 @@ func TestEveryRuleSaysWhatBacksIt(t *testing.T) {
 		seen[r.ID] = true
 		if !slices.Contains([]string{"generic", "data", "hardcoded"}, r.Scope) {
 			t.Errorf("%s has the scope %q", r.ID, r.Scope)
+		}
+		if (r.Scope == "hardcoded") != (r.Stays != "") {
+			t.Errorf("%s is %s and says in stays %q: a hardcoded rule, and no other, names the issue that takes it out of the code or why it stays", r.ID, r.Scope, r.Stays)
 		}
 		var backing []writtenAnswer
 		for _, key := range cited(r.Source) {

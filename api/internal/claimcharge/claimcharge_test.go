@@ -198,14 +198,17 @@ func TestFor_IsTheChargeOfTheSameCodeModifiersAndUnit(t *testing.T) {
 }
 
 func TestOffered_IsEachServiceOfAPayerAClaimCanReachOnce(t *testing.T) {
-	reached := &payerrates.Clearinghouse{Claims: "X"}
+	reached, codes, first := &payerrates.Clearinghouse{Claims: "X"}, &payerrates.Diagnoses{}, &payerrates.Sourced{}
 	file := payerrates.File{Payers: []payerrates.Payer{
-		{ID: "a", Clearinghouse: reached, Services: []payerrates.Service{
-			{ID: "prenatal", Codes: []string{codeVisit}, Modifiers: []string{"U7"}, Unit: unitVisit},
+		{ID: "a", Clearinghouse: reached, Diagnoses: codes, BilledFirst: first, Services: []payerrates.Service{
+			{ID: "perinatal", Codes: []string{codeVisit}, Modifiers: []string{"U7"}, Unit: unitVisit},
 			{ID: "postpartum", Codes: []string{codeVisit}, Modifiers: []string{"U8"}, Unit: unitVisit},
 			{ID: "birth", Codes: []string{"59409", "59514"}, Unit: unitBirth},
 		}},
-		{ID: "b", Clearinghouse: reached, Services: []payerrates.Service{{ID: "visit", Codes: []string{codeVisit}, Modifiers: []string{"U7"}, Unit: unitVisit}}},
+		{ID: "b", Clearinghouse: reached, Diagnoses: codes, BilledFirst: first, Services: []payerrates.Service{
+			{ID: "perinatal", Codes: []string{codeVisit}, Modifiers: []string{"U7"}, Unit: unitVisit},
+			{ID: "birth", Codes: []string{"59409"}, Unit: unitBirth},
+		}},
 		{ID: "c", Services: []payerrates.Service{{ID: "visit", Codes: []string{"S9445"}, Unit: unitVisit}}},
 	}}
 

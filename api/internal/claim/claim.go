@@ -32,9 +32,6 @@ const (
 	serviceBirth ServiceID = "birth"
 	serviceVisit ServiceID = "perinatal"
 
-	diagnosisPrenatal   = "Z32.2"
-	diagnosisPostpartum = "Z32.3"
-
 	diffClaimID   = "claimId"
 	diffLineCount = "lineCount"
 	diffPayerID   = "payerId"
@@ -69,7 +66,8 @@ const (
 	MsgTwoPayers        = "The Visits you chose were paid for by different Payers. Draft a Claim for each"
 	MsgClaimNotFound    = "Claim not found"
 	MsgNotADraft        = "This Claim has been sent, so its lines cannot be changed"
-	MsgNotNewYorkBirth  = "Only a birth line carries the attestation"
+	MsgNotABirthLine    = "Only a birth line carries the attestation"
+	MsgNoAttestation    = "This Payer does not ask for an attestation that a licensed practitioner attended the birth"
 	MsgNoLines          = "This Claim has no Visits on it, so nothing can be sent"
 	MsgVisitStillPaid   = "The payer has not accepted the withdrawal of an earlier Claim for this Visit"
 	MsgOnlyRenderer     = "Only the Doula who rendered this care can attest to it"
@@ -118,8 +116,11 @@ type Line struct {
 	ExpectedCents     *int               `json:"expectedCents,omitempty"`
 	RateEffectiveFrom *string            `json:"rateEffectiveFrom,omitempty"`
 	Limits            []payerrates.Limit `json:"limits"`
-	AttestedAt        *time.Time         `json:"practitionerAttestedAt,omitzero"`
-	AttestedByName    *string            `json:"practitionerAttestedByName,omitempty"`
+	// AsksAttestation is true on a birth line whose Payer asks the Doula to
+	// attest that a licensed practitioner attended.
+	AsksAttestation bool       `json:"asksAttestation,omitzero"`
+	AttestedAt      *time.Time `json:"practitionerAttestedAt,omitzero"`
+	AttestedByName  *string    `json:"practitionerAttestedByName,omitempty"`
 	// ExceptionOptions is what a person can state on a draft line the Payer
 	// wants in person, and Exception what was stated.
 	ExceptionOptions []payerrates.Exception `json:"exceptionOptions,omitempty"`

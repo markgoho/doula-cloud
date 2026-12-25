@@ -12,19 +12,24 @@
 	interface Properties {
 		step: keyof typeof reviewForms;
 		isAgain: boolean;
+		/**
+		The ways the payer takes a request. The answer has none.
+		*/
+		askBy?: readonly string[];
 		reference: ClaimReference;
 		onChange: (claim: ClaimDraft) => void;
 	}
 
-	let { step, isAgain, reference, onChange }: Properties = $props();
+	let { step, isAgain, askBy, reference, onChange }: Properties = $props();
 
 	const form = $derived(reviewForms[step]);
+	const choices = $derived(form.choices.filter(({ value }) => !askBy || askBy.includes(value)));
 
 	let choice = $state<string>();
 	let day = $state('');
 	const submission = new FormSubmission();
 
-	const choiceId = $derived(radioFieldId(step, form.choices[0]!.value));
+	const choiceId = $derived(radioFieldId(step, choices[0]!.value));
 	const dayId = $derived(`${step}-day`);
 
 	function missing(): FormError[] {
@@ -57,7 +62,7 @@
 		<RadioGroup
 			name={step}
 			legend={form.legend}
-			options={form.choices}
+			options={choices}
 			value={choice}
 			onChange={(value) => (choice = value)}
 			error={submission.errorFor(choiceId)}

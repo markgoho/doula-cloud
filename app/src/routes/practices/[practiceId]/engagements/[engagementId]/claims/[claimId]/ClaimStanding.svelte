@@ -109,7 +109,7 @@
 			<RecordReview step="review-answer" isAgain={claim.reviewSteps?.[0]?.step !== 'asked'} {reference} {onChange} />
 		{/if}
 		{#if standing.review?.canRecordRequest}
-			<RecordReview step="review-request" isAgain={standing.review.canRecordAnswer === true} {reference} {onChange} />
+			<RecordReview step="review-request" isAgain={standing.review.canRecordAnswer === true} askBy={standing.review.askBy} {reference} {onChange} />
 		{/if}
 	{/key}
 	{#each claim.reviewSteps ?? [] as recorded, index (index)}

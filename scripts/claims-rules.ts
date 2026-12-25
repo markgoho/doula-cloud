@@ -19,6 +19,7 @@ export type Rule = {
   quote?: string;
   tag: string;
   scope: string;
+  stays?: string;
   note?: string;
   allowed?: { because: string; until: string };
 };
@@ -129,7 +130,7 @@ function ruleTable(group: string, rules: Rule[]): string {
       r.quote ?? 'none',
       r.tag,
       r.scope,
-      r.note ?? '',
+      [r.stays, r.note].filter(Boolean).join('. '),
     ])
   );
 }

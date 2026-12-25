@@ -87,6 +87,8 @@ type Review struct {
 	Days      int      `json:"days"`
 	RequestBy string   `json:"requestBy,omitempty"`
 	SendTo    []string `json:"sendTo"`
+	// AskBy is the ways the payer takes the request.
+	AskBy []ReviewChannel `json:"askBy"`
 	// Form is what the payer wants sent with the request, and FormURL where it
 	// is.
 	Form    string `json:"form"`
@@ -195,7 +197,6 @@ SELECT EXISTS (
 // window. It takes no care billed again after its Claim was withdrawn.
 func reviewTakes(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in statusInput) (bool, error) {
 	if payer.LateReview == nil {
-		// coverage:ignore reason: New York is the only payer with a final window, and it has a review
 		return false, nil
 	}
 	var wasWithdrawn bool
@@ -448,6 +449,9 @@ func reviewOf(payer payerrates.Payer, lines []Line, today string, got returned) 
 		return nil
 	}
 	review := &Review{Name: route.Name, For: route.For, Needs: route.Needs, Days: route.Days, SendTo: route.SendTo, Form: route.Form, FormURL: route.FormURL}
+	for _, by := range route.AskBy {
+		review.AskBy = append(review.AskBy, ReviewChannel(by))
+	}
 	deniedAsOver := payer.LateClaims != nil && slices.ContainsFunc(got.adjustments, func(a adjustment) bool { return a.Code == payer.LateClaims.TimelinessCode })
 	deniedAsOver = deniedAsOver || (got.paper != nil && got.paper.answer == AnswerDeniedTooLate)
 	if day, err := time.Parse(time.DateOnly, got.paidOn); err == nil && got.paidOn > final && deniedAsOver {

@@ -50,6 +50,7 @@ export const grid: Grid = {
 	today: '2027-03-10',
 	biller: { billsAs: 'group', npi: '1234567893', name: '' },
 	groupCertification: { signedOn: '2027-01-20', dueOn: '2028-01-19', dates: ['2027-01-20', '2026-02-02'] },
+	certificationAsked: { name: 'New York Certification Statement', asks: 'New York Medicaid fee-for-service asks for a new notarized statement every year.' },
 	columns: [
 		{ payerId: 'medicaid-ny', name: 'New York Medicaid fee-for-service', plan: false, needsGroup: true },
 		{ payerId: 'mmc-ny-highmark-wny', name: 'Highmark Blue Cross Blue Shield of Western New York', plan: true, needsGroup: true }
@@ -102,6 +103,7 @@ export const individualGrid: Grid = {
 	...grid,
 	biller: { billsAs: 'individual', npi: '1245319599', name: 'Anne-Marie Ochieng-Whitfield' },
 	groupCertification: undefined,
+	certificationAsked: undefined,
 	rows: grid.rows.map((row, index) =>
 		index === 0
 			? row
