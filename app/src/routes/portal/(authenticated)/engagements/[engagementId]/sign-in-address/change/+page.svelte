@@ -47,7 +47,7 @@
 	// mistakes never cost a round trip. The BFF still makes them: this is
 	// a convenience, not the enforcement.
 	function localError(address: string): string {
-		if (address.trim() === '') return 'Enter your new sign-in address';
+		if (address.trim() === '') return 'Enter your new email address';
 		return emailFormatError(address.trim()) ?? '';
 	}
 
@@ -92,11 +92,11 @@
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` renders the controls and the actions as two separate regions of one column and stacks each itself, so the `<form>` here exists to put the submit button inside the form that owns the input, not to arrange anything. -->
 <form onsubmit={handleSubmit} novalidate>
 	<QuestionPage
-		journey="Changing your sign-in address"
+		journey="Changing the email you sign in with"
 		serviceName={page.data.practiceName}
 		steps={[]}
 		backHref={addressHref}
-		question={{ as: 'label', text: 'What is your new sign-in address?', for: fieldId }}
+		question={{ as: 'label', text: 'What is your new email address?', for: fieldId }}
 		hint="We will send a link to it. Your current address keeps signing you in until you open the link."
 		error={fieldError}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}

@@ -276,6 +276,9 @@ export async function withdrawRequest(fetcher: Fetcher, practiceId: string, requ
  * access is wrapped, because sessionStorage throws in a private window
  * with site data blocked and losing the shortcut is far smaller than
  * losing the screen.
+ *
+ * Outside ADR-0059's guard (#1934), because it is an address of ours with two
+ * ids in it and no Client field: `typedForms.ts` is for what a person typed.
  */
 const APPROVAL_RETURN_KEY = 'engagement-request-approval-return';
 

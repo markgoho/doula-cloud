@@ -99,10 +99,10 @@ export const visits = [
  * Three rows, because three things about this column can be worst-case:
  * the longest phrase the Client register holds (`invoice_payment_failed`,
  * pinned in `activityPhrases.usage.spec.ts`), the longest Who a Client
- * reads ("Your practice", on `payment_reversed`), and the longest single
+ * reads ("Your doula's practice", on `payment_reversed`), and the longest single
  * unbreakable word among them, which is what a 320px track actually
  * cannot split -- "notifications", on a row whose actor is her own name
- * rather than "Your practice", so the Who column is swept under a real
+ * rather than "Your doula's practice", so the Who column is swept under a real
  * Client's name too.
  */
 export const activity = [
@@ -119,7 +119,7 @@ export const activity = [
 		subjectId: detail.engagementId,
 		action: 'payment_reversed',
 		actorKind: 'staff',
-		actorName: 'Your practice',
+		actorName: "Your doula's practice",
 		createdAt: '2026-08-30T15:00:00Z'
 	},
 	{

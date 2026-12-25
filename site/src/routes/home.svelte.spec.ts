@@ -7,7 +7,8 @@ import Page from './+page.svelte';
 import { expectTheSiteFooter } from './siteFooter.expect.js';
 
 const price = creditPriceForCopy(versionInForce(TERMS, new Date()));
-const headline = 'I built software for running a doula practice. You pay for each birth, not each month.';
+const priceLine = `The contract, the birth plan, your visit notes, the messages and the invoices. ${price} for each birth you take on. Your first three are free.`;
+const headline = 'One place for every birth you take on';
 
 async function setup() {
 	return render(Page);
@@ -19,11 +20,11 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 		await expect.element(testPage.getByRole('heading', { level: 1, name: headline })).toBeVisible();
 		await expect
 			.element(
-				testPage.getByText(`${price} for each birth you take on. Your first three are free. I don't ask for a card until you buy.`)
+				testPage.getByText(priceLine)
 			)
 			.toBeVisible();
 		await expect
-			.element(testPage.getByText("It keeps each client's contract, birth plan, visits, messages and invoices."))
+			.element(testPage.getByText('DoulaCloud is software for running a doula practice, on your phone or your computer.'))
 			.toBeVisible();
 		await expect.element(testPage.getByText('Coming January 2027')).toBeVisible();
 	});
@@ -94,16 +95,29 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 		await expect.element(testPage.getByRole('row', { name: `Each birth after that ${price}` })).toBeVisible();
 	});
 
+	it('sends each reader on to the page that starts with what that reader came to fix (ADR-0088)', async () => {
+		await setup();
+		for (const [name, href] of [
+			['I need to know who covers me', '/doula-on-call-schedule'],
+			["I'm tired of monthly fees", '/pay-per-birth'],
+			['I send births to contractors', '/contractor-doulas']
+		]) {
+			await expect.element(testPage.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
+		}
+	});
+
 	it('lists what DoulaCloud does, each as a label and one sentence', async () => {
 		await setup();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'What DoulaCloud does', exact: true })).toBeVisible();
 		for (const label of [
 			'Contracts',
+			'Getting paid',
 			'Birth plans',
 			'Visits',
 			'On call',
 			'Messages',
-			'Invoices',
+			'Handing over a birth',
+			'Postpartum care by the hour',
 			"Your client's side",
 			'Working with other doulas'
 		]) {
@@ -117,25 +131,26 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Pricing', exact: true })).toHaveAttribute('href', '/pricing');
 	});
 
-	it('has each section the copy document names, in order, and the waitlist form after the first screen', async () => {
+	it('has each section the copy document names, in order, and the waitlist form after the problem', async () => {
 		await setup();
 		const headings = testPage.getByRole('heading', { level: 2 }).elements().map((heading) => heading.textContent);
 		expect(headings).toEqual([
+			"It's 3 a.m. and your client is in labor",
+			'What do you want to fix first?',
 			'Join the waitlist',
 			'What DoulaCloud does',
 			'What DoulaCloud costs',
 			'Refunds',
-			'How you start',
 			"What DoulaCloud doesn't have",
 			'Beta',
 			'Who built DoulaCloud',
-			'If you leave'
+			'If you leave',
+			'How you start'
 		]);
 	});
 
 	it('says DoulaCloud opens in January 2027, and never that it has opened', async () => {
 		await setup();
-		expect(document.body.textContent).toContain('It opens in January 2027.');
 		expect(document.body.textContent).toContain('opens in January 2027 as a beta');
 		expect(document.body.textContent).not.toMatch(/opened in January/);
 	});
@@ -148,13 +163,13 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 
 	it('is found and shared: a title, a description, a canonical and the social card (#368, #3066)', async () => {
 		await setup();
-		expect(document.title).toBe('DoulaCloud: software for running a doula practice');
+		expect(document.title).toBe('Software for running a doula practice — DoulaCloud');
 		expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
 			`DoulaCloud is software for running a doula practice. ${price} for each birth you take on. If you don't take on anyone in a month, you won't be charged.`
 		);
 		expect(document.head.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(headline);
 		expect(document.head.querySelector('meta[property="og:description"]')?.getAttribute('content')).toBe(
-			`${price} for each birth you take on. Your first three are free. I don't ask for a card until you buy.`
+			priceLine
 		);
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://doula.cloud/');
 		expect(document.head.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(

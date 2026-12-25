@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from './formErrors.js';
 import { describe, expect, it, vi } from 'vitest';
 import { defined } from '#testing/defined.js';
 import {
@@ -176,7 +177,7 @@ describe('the reads and writes', () => {
 		const fetcher = vi.fn<Fetcher>(async (path) =>
 			path.includes('/staff') ? ok({ members: [], invitations: { items: [], hasMore: false } }) : new Response('{"message":"no"}', { status: 500 })
 		);
-		await expect(loadAvailableDoulas(fetcher, target)).rejects.toThrow('no');
+		await expect(loadAvailableDoulas(fetcher, target)).rejects.toThrow(SERVICE_PROBLEM);
 	});
 
 	it.each([

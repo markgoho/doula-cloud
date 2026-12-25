@@ -1,3 +1,4 @@
+import { forgetTypedForms } from '#lib/typedForms.js';
 import { createRawSnippet } from 'svelte';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -42,7 +43,7 @@ async function setup(body: unknown = record, status = 200) {
 beforeEach(() => {
 	goto.mockReset();
 	apiFetchWithSession.mockReset();
-	sessionStorage.clear();
+	forgetTypedForms();
 	// The Practice's template is already read; only her record is not.
 	seedDetails();
 });

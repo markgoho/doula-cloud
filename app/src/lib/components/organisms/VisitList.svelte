@@ -39,9 +39,13 @@
 		Reads the list again after an act found it had moved on.
 		*/
 		onMovedOn: () => Promise<void>;
+		/**
+		Which form this is, for `keepsTyped`; left out where nothing typed is kept on the device.
+		*/
+		keeps?: string;
 	}
 
-	let { items, level, note, canAdd, canChange = true, onAdd, onChange, onRemove, onMarkDone, onMovedOn }: Properties = $props();
+	let { items, level, note, canAdd, canChange = true, onAdd, onChange, onRemove, onMarkDone, onMovedOn, keeps }: Properties = $props();
 
 	const uid = $props.id();
 	const headingId = `${uid}-heading`;
@@ -150,7 +154,7 @@
 </script>
 
 {#snippet itemForm(label: string, action: string, hint?: string)}
-	<StackedForm onSubmit={save} onCancel={close}>
+	<StackedForm onSubmit={save} onCancel={close} keeps={keeps && `${keeps}:${openForm}`}>
 		<div {@attach takeFocus}>
 			<LabeledField id={fieldId} {label} {hint} error={submission.errorFor(fieldId)}>
 				{#snippet children({ id, describedBy, invalid })}

@@ -437,7 +437,7 @@
 		to the write. #909: the Doula it is for now is not offered. #911: the
 		rest are marked the way the add picker marks them.
 	-->
-	<StackedForm onSubmit={(event) => handleReassignVisit(event, visit)} onCancel={() => cancelVisitChange(visit, 'reassign')}>
+	<StackedForm onSubmit={(event) => handleReassignVisit(event, visit)} onCancel={() => cancelVisitChange(visit, 'reassign')} keeps="reassign-visit:{visit.visitId}">
 		<Heading level={4} text="Reassign the Visit" focusOnAppearing />
 		<!-- The same gate the add form's summary carries, for #1228's reason. -->
 		{#if hasAttemptedReassign && reassignBlock}
@@ -482,7 +482,7 @@
 {/snippet}
 
 {#snippet changeVisitForm(visit: Visit)}
-	<StackedForm onSubmit={(event) => handleChangeVisit(event, visit)} onCancel={() => cancelVisitChange(visit)}>
+	<StackedForm onSubmit={(event) => handleChangeVisit(event, visit)} onCancel={() => cancelVisitChange(visit)} keeps="change-visit:{visit.visitId}">
 		{@const fieldIds = changeFieldIds(visit)}
 		<Heading level={4} text="Change the Visit" />
 		{#if changeSubmission.errors.length > 0}
@@ -610,7 +610,7 @@
 				<p class="visit-note">{visit.notes}</p>
 			{/if}
 			{#if (visit.takesListItems && !section.isOutOfDate) || visit.listItems?.length}
-				{@render visitList(visit.listItems ?? [], Boolean(visit.takesListItems) && !isClientErased)}
+				{@render visitList(visit.listItems ?? [], Boolean(visit.takesListItems) && !isClientErased, `visit-list:${visit.visitId}`)}
 			{/if}
 		{/snippet}
 		{#snippet form()}
@@ -623,7 +623,7 @@
 	</SwapEntry>
 {/snippet}
 
-{#snippet visitList(items: NonNullable<Visit['listItems']>, canAdd: boolean, note?: string)}
+{#snippet visitList(items: NonNullable<Visit['listItems']>, canAdd: boolean, keeps: string, note?: string)}
 	{@const listed = staffItems(items, timeZone, callerStaffId)}
 	<VisitList
 		items={section.isOutOfDate ? listed.map((item) => ({ ...item, canChange: false, canMarkDone: false })) : listed}
@@ -631,6 +631,7 @@
 		{note}
 		canAdd={canAdd && !section.isOutOfDate}
 		canChange={!isCareEnded}
+		{keeps}
 		{...section.listActs}
 	/>
 {/snippet}
@@ -704,7 +705,7 @@
 			<Text text="No Visit scheduled." />
 		{/if}
 		{#if section.waitingListItems.length > 0}
-			{@render visitList(section.waitingListItems, false, 'Kept for the next Visit')}
+			{@render visitList(section.waitingListItems, false, 'next-visit-list', 'Kept for the next Visit')}
 		{/if}
 		{#if earlierVisits.length > 0 || section.earlier.hasMore}
 			<Heading level={3} text="Earlier" />

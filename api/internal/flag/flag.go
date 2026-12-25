@@ -20,6 +20,7 @@ const (
 	KeyExample         Key = "example"
 	KeyMedicaidBilling Key = "medicaid-billing"
 	KeyAssistants      Key = "assistants"
+	KeyQA              Key = "qa"
 )
 
 // Flag is work that can be turned on or off without a deploy. Its fields are
@@ -52,7 +53,12 @@ var MedicaidBilling = Flag{key: KeyMedicaidBilling, description: "Medicaid billi
 // asks (ADR-0086).
 var Assistants = Flag{key: KeyAssistants, description: "AI assistants: an Owner or Admin connects Claude or ChatGPT to their Practice.", issue: 4636}
 
-var registered = []Flag{Example, MedicaidBilling, Assistants}
+// QA opens the Q&A at doula.cloud/ask (ADR-0085). Nobody who asks there has a
+// Practice, so it is read with EnabledForEveryone alone, and it stays after
+// launch as the switch that stops the Q&A with no deploy (docs/flags.md).
+var QA = Flag{key: KeyQA, description: "The Q&A at doula.cloud/ask. Only On for everyone opens it: a Practice or a Segment changes nothing.", issue: 4568}
+
+var registered = []Flag{Example, MedicaidBilling, Assistants, QA}
 
 // Registered is every Flag, in the order ops lists them.
 func Registered() []Flag { return slices.Clone(registered) }

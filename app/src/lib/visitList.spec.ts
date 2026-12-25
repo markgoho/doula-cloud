@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { RefusalError } from './formErrors.js';
+import { SERVICE_PROBLEM, RefusalError } from './formErrors.js';
 import { jsonResponse } from './testResponse.js';
 import {
 	ListMovedOn,
@@ -67,7 +67,7 @@ describe('the acts', () => {
 
 	it('throws any other refusal, and a refused read, as they are', async () => {
 		await expect(addPortalItem(busy, 'e1', 'x')).rejects.not.toBeInstanceOf(ListMovedOn);
-		await expect(loadVisitList(busy, 'e1')).rejects.toThrow('The service is busy');
+		await expect(loadVisitList(busy, 'e1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 

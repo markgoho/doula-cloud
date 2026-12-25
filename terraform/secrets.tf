@@ -195,9 +195,13 @@ resource "google_secret_manager_secret_iam_member" "openrouter_api_key_deploy_ac
 # The Q&A's own OpenRouter key, for `QA_OPENROUTER_API_KEY` on `doula-api`
 # (ADR-0085, #4572). A second key, so that its spending limit holds the Q&A
 # and nothing else; the one above is the bill summaries'. `doula-api` alone
-# reads it, so it has no deploy accessor. Nothing mounts it yet: a revision
-# that mounts a secret with no version fails to start, so the founder adds
-# the version first (#4582).
+# reads it, so it has no deploy accessor. The founder had it created on Google
+# Cloud's website with its first version (#4582); the import adopts it.
+import {
+  to = google_secret_manager_secret.qa_openrouter_api_key
+  id = "projects/doula-cloud/secrets/doula-cloud-qa-openrouter-api-key"
+}
+
 resource "google_secret_manager_secret" "qa_openrouter_api_key" {
   annotations         = {}
   deletion_policy     = "DELETE"
@@ -217,6 +221,11 @@ resource "google_secret_manager_secret" "qa_openrouter_api_key" {
   lifecycle {
     prevent_destroy = true
   }
+}
+
+import {
+  to = google_secret_manager_secret_iam_member.qa_openrouter_api_key_runtime_accessor
+  id = "projects/doula-cloud/secrets/doula-cloud-qa-openrouter-api-key roles/secretmanager.secretAccessor serviceAccount:doula-api-runtime@doula-cloud.iam.gserviceaccount.com"
 }
 
 resource "google_secret_manager_secret_iam_member" "qa_openrouter_api_key_runtime_accessor" {
@@ -703,6 +712,29 @@ resource "google_secret_manager_secret_iam_member" "stripe_sandbox_plan_key_plan
   project   = "doula-cloud"
   role      = "roles/secretmanager.secretAccessor"
   secret_id = google_secret_manager_secret.stripe_sandbox_plan_key.id
+}
+
+# The live account's read-only restricted key, for the same plan (#2463).
+# Its first version is added after the live root's first apply: before it,
+# every live resource reads as one still to create.
+resource "google_secret_manager_secret" "stripe_live_plan_key" {
+  project   = "doula-cloud"
+  secret_id = "doula-cloud-stripe-live-plan-key"
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "google_secret_manager_secret_iam_member" "stripe_live_plan_key_plan_accessor" {
+  member    = google_service_account.terraform_plan.member
+  project   = "doula-cloud"
+  role      = "roles/secretmanager.secretAccessor"
+  secret_id = google_secret_manager_secret.stripe_live_plan_key.id
 }
 
 resource "google_secret_manager_secret" "vapid_private_key" {

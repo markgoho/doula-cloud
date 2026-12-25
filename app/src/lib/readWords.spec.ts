@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ClientReadError } from './clientDetail.js';
-import { isOffline, PAGE_OFFLINE_WORDS, PAGE_UNREAD_WORDS, pageReadWords } from './readWords.js';
+import { CONNECTION_PROBLEM } from './formErrors.js';
+import { isOffline, PAGE_UNREAD_WORDS, pageReadWords } from './readWords.js';
 
 describe('pageReadWords', () => {
 	afterEach(() => {
@@ -8,14 +9,14 @@ describe('pageReadWords', () => {
 	});
 
 	it('says the page needs a connection when the request never arrived', () => {
-		expect(pageReadWords(new TypeError('Failed to fetch'))).toBe(PAGE_OFFLINE_WORDS);
+		expect(pageReadWords(new TypeError('Failed to fetch'))).toBe(CONNECTION_PROBLEM);
 	});
 
 	it('says the page needs a connection when the browser says it is offline', () => {
 		vi.stubGlobal('navigator', { onLine: false });
 
 		expect(isOffline(new Error('500'))).toBe(true);
-		expect(pageReadWords(new Error('500'))).toBe(PAGE_OFFLINE_WORDS);
+		expect(pageReadWords(new Error('500'))).toBe(CONNECTION_PROBLEM);
 	});
 
 	it('never reads an answer from the service, whatever its status, as no connection', () => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { connectionOr } from '#lib/formErrors.js';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -192,8 +193,8 @@
 				signedContractFilename(contract.clientName)
 			);
 			done = signedPdfDownloadedWords(contract.clientName);
-		} catch {
-			refusal = PDF_FAILED;
+		} catch (error) {
+			refusal = connectionOr(error, PDF_FAILED);
 		} finally {
 			isDownloading = false;
 		}

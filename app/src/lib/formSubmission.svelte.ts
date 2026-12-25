@@ -49,7 +49,7 @@
 
 export type { FormError } from './formErrors.js';
 
-import { errorsFromCause, isFormErrors, SERVICE_PROBLEM } from './formErrors.js';
+import { connectionOr, errorsFromCause, isFormErrors, SERVICE_PROBLEM } from './formErrors.js';
 import type { ErrorLink, FormError } from './formErrors.js';
 
 /**
@@ -60,12 +60,12 @@ export type RefusalMapper = (refusal: unknown) => FormError[] | Promise<FormErro
 
 /**
  * The common `mapRefusal`: `fn` already built the `FormError[]` itself, so
- * pass it through, and read anything else -- a network failure, an
- * unreadable response -- as {@link SERVICE_PROBLEM}, since neither carries
- * a message a reader could act on.
+ * pass it through, say a request that never reached the service as a lost
+ * connection, and read anything else, such as an unreadable response, as
+ * {@link SERVICE_PROBLEM}, since it carries no message a reader could act on.
  */
 export function orServiceProblem(refusal: unknown): FormError[] {
-	return isFormErrors(refusal) ? refusal : [{ message: SERVICE_PROBLEM }];
+	return isFormErrors(refusal) ? refusal : [{ message: connectionOr(refusal, SERVICE_PROBLEM) }];
 }
 
 /**
@@ -75,7 +75,7 @@ export function orServiceProblem(refusal: unknown): FormError[] {
  */
 export function orThrownMessage(refusal: unknown): FormError[] {
 	if (isFormErrors(refusal)) return refusal;
-	return [{ message: refusal instanceof Error && refusal.message ? refusal.message : SERVICE_PROBLEM }];
+	return [{ message: connectionOr(refusal, refusal instanceof Error && refusal.message ? refusal.message : SERVICE_PROBLEM) }];
 }
 
 /**

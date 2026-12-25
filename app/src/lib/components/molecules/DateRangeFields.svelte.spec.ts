@@ -106,6 +106,16 @@ describe('DateRangeFields', () => {
 		await expect.element(page.getByLabelText('To')).toHaveAttribute('max', '2027-01-25');
 	});
 
+	it('starts the To box from the From day once From holds one', async () => {
+		await render(DateRangeFields, { from: '2026-10-26', to: '2026-11-25', earliest: '2026-10-26' });
+
+		await page.getByLabelText('From').fill('2026-11-02');
+		await expect.element(page.getByLabelText('To')).toHaveAttribute('min', '2026-11-02');
+
+		await page.getByLabelText('From').fill('');
+		await expect.element(page.getByLabelText('To')).toHaveAttribute('min', '2026-10-26');
+	});
+
 	it('limits no day unless it is given an earliest or a latest', async () => {
 		await setup();
 

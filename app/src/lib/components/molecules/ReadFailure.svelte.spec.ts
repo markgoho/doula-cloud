@@ -1,6 +1,8 @@
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { describe, expect, it, vi } from 'vitest';
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
+import { signalState } from '#lib/signalState.svelte.js';
 import ReadFailure from './ReadFailure.svelte';
 
 async function setup(onRetry = vi.fn(() => Promise.resolve())) {
@@ -14,6 +16,18 @@ describe('ReadFailure', () => {
 
 		await expect.element(page.getByText('Who is on call did not load.')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+	});
+
+	it('says the connection sentence instead while the signal is lost', async () => {
+		signalState.isLost = true;
+		try {
+			await setup();
+
+			await expect.element(page.getByText(CONNECTION_PROBLEM)).toBeVisible();
+			await expect.element(page.getByText('Who is on call did not load.')).not.toBeInTheDocument();
+		} finally {
+			signalState.isLost = false;
+		}
 	});
 
 	it('runs the read that failed when "Try again" is pressed', async () => {

@@ -22,16 +22,16 @@ import (
 const (
 	// msgClientInvoiceByHand is the refusal for a by-hand Invoice: it has
 	// no PaymentIntent, so there is nothing to pay in the browser by
-	// construction (#980). It is the same sentence the Invoice page
-	// shows in place of a pay control (#983).
-	msgClientInvoiceByHand = "Your Practice collects this Invoice directly."
+	// construction (#980). The Invoice page names the
+	// Practice to pay in place of a pay control (#983).
+	msgClientInvoiceByHand = "This invoice is paid directly, not online."
 	// msgClientInvoiceNotOpen is the refusal for an Invoice that is paid,
 	// void or written off. Nothing is waiting on her.
-	msgClientInvoiceNotOpen = "This Invoice is not waiting for a payment."
+	msgClientInvoiceNotOpen = "This invoice isn't waiting for a payment."
 	// msgClientCannotPayYet is the refusal when the Practice's Stripe
 	// account is not connected or cannot take a card, which the Practice
 	// can fix and she cannot.
-	msgClientCannotPayYet = "Your Practice cannot take this payment yet."
+	msgClientCannotPayYet = "Online payment isn't set up yet."
 	// msgClientPaymentUnavailable is the answer when Stripe itself could not
 	// be reached or would not give the Invoice a payment. She can try again.
 	msgClientPaymentUnavailable = "We could not start this payment. Try again."

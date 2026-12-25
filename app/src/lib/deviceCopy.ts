@@ -13,6 +13,7 @@ import {
 } from './deviceStore.js';
 import { leaveEndedSession } from './sessionTabs.js';
 import { noteSignal } from './signalState.svelte.js';
+import { settleTypedForms } from './typedForms.js';
 
 const DEVICE_COPY = 'GET /api/practices/{practiceId}/device-copy' as const;
 const RECORDS = 'GET /api/practices/{practiceId}/device-copy/records' as const;
@@ -58,11 +59,27 @@ async function didSyncPractice(practiceId: string): Promise<boolean> {
 		const allowed = await readRoute(DEVICE_COPY, response);
 		await replaceCopy(practiceId, secret, allowed);
 		await keepWaiting();
+		await settleTypedForms();
 		if (allowed.engagements.length > 0) {
 			await readAhead(practiceId, secret, allowed.engagements.map(({ engagementId }) => engagementId).join(' '));
 		}
 	}
 	return true;
+}
+
+/**
+Makes the live session the one that holds the device, and reads nothing ahead: for
+what has to be opened before a page draws.
+*/
+export async function holdDevice(practiceId: string): Promise<void> {
+	const secret = deviceSecret();
+	if (secret === undefined) return;
+	try {
+		const response = await apiFetch(...routeRequest(DEVICE_COPY, { practiceId }));
+		if (response.ok) await replaceCopy(practiceId, secret, await readRoute(DEVICE_COPY, response));
+	} catch {
+		// The next sync does it.
+	}
 }
 
 /**

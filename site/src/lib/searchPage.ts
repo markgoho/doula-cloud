@@ -22,6 +22,9 @@ export interface SearchPageSource {
 export interface SearchPage {
 	path: string;
 	title: string;
+	// The h1, when it isn't the title: a page that sells opens on its reader's
+	// problem, and keeps the plain title for search (ADR-0088).
+	headline?: string;
 	// The title's opening words, when the h1 sets them apart (ReadingPage).
 	titleLead?: string;
 	description: string;

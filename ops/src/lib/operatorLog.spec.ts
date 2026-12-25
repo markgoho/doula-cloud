@@ -59,6 +59,12 @@ describe('logDetail', () => {
 		expect(logDetail(row('connector_key_turned_off', { requestKey: 'k' }))).toBeUndefined();
 	});
 
+	it('names the mark a question was given or lost, and nothing more once it is deleted', () => {
+		expect(logDetail(row('question_marked', { requestKey: 'k', mark: 'fix_this' }))).toBe('Fix this');
+		expect(logDetail(row('question_unmarked', { requestKey: 'k', mark: 'write_about_this' }))).toBe('Write about this');
+		expect(logDetail(row('question_deleted', { requestKey: 'k' }))).toBeUndefined();
+	});
+
 	it('names the Owner who asked for a refund and the day she asked', () => {
 		const refund = row('refund', {
 			requestKey: 'k',

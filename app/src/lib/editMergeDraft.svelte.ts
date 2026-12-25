@@ -5,14 +5,13 @@
  * "module state a whole sequence shares" idiom `intakeDraft.svelte.ts`
  * uses, scoped to one edit act rather than to a multi-step sequence.
  *
- * Mirrored to plain sessionStorage per tab and per Client, the way intake's
- * draft is today, so a reader who reloads the duplicate page reads the same
- * question again rather than being sent away (#3229). Cleared with the
- * draft. ADR-0059's guard (encrypted, deleted at sign-out) reaches this
- * mirror with the others when #1934 lands.
+ * Mirrored per tab and per Client in `typedForms.ts` (encrypted, deleted at
+ * sign-out), so a reader who reloads the duplicate page reads the same
+ * question again rather than being sent away (#3229). Cleared with the draft.
  */
 
 import { blankClientFields, type ClientEditFields, type CollisionMatch } from './client.js';
+import { forgetTyped, keepTyped, typed } from './typedForms.js';
 
 interface Stored {
 	fields: ClientEditFields;
@@ -20,25 +19,7 @@ interface Stored {
 	backHref?: string;
 }
 
-const storageKey = (clientId: string) => `doula-cloud:edit-merge:${clientId}`;
-
-function readMirror(clientId: string): Partial<Stored> | undefined {
-	try {
-		const raw = sessionStorage.getItem(storageKey(clientId));
-		return raw === null ? undefined : (JSON.parse(raw) as Partial<Stored>);
-	} catch {
-		return undefined;
-	}
-}
-
-function writeMirror(clientId: string, stored: Stored | undefined): void {
-	try {
-		if (stored) sessionStorage.setItem(storageKey(clientId), JSON.stringify(stored));
-		else sessionStorage.removeItem(storageKey(clientId));
-	} catch {
-		// The draft still lives in module state.
-	}
-}
+const storageKey = (clientId: string) => `edit-merge:${clientId}`;
 
 export class EditMergeDraft {
 	/**
@@ -77,14 +58,14 @@ export class EditMergeDraft {
 		this.fields = fields;
 		this.matches = matches;
 		this.backHref = backHref;
-		writeMirror(clientId, { fields, matches, backHref });
+		keepTyped(storageKey(clientId), { fields, matches, backHref } satisfies Stored);
 	}
 
 	/** The draft a reload left in this tab for `clientId`, if the module
 	 * holds none. */
 	restore(clientId: string): void {
 		if (this.matches.length > 0) return;
-		const stored = readMirror(clientId);
+		const stored = typed<Partial<Stored>>(storageKey(clientId));
 		const matches = stored?.matches ?? [];
 		if (stored === undefined || matches.length === 0) return;
 		this.clientId = clientId;
@@ -96,7 +77,7 @@ export class EditMergeDraft {
 	/** Everything the draft holds, gone -- what a save that went through,
 	 * in either direction, leaves behind. */
 	clear(): void {
-		if (this.clientId) writeMirror(this.clientId, undefined);
+		if (this.clientId) forgetTyped(storageKey(this.clientId));
 		this.clientId = '';
 		this.fields = blankClientFields();
 		this.matches = [];
@@ -113,7 +94,7 @@ export class EditMergeDraft {
 	/** Only the tab's copy, for a record opened again: a reload has left
 	 * nothing in memory for `clear` to find. */
 	forgetStored(clientId: string): void {
-		writeMirror(clientId, undefined);
+		forgetTyped(storageKey(clientId));
 	}
 }
 

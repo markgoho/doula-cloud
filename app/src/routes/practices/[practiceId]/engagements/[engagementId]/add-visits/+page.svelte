@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsAnswers } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -73,6 +74,8 @@
 			'We could not load who can go.'
 		);
 	});
+
+	keepsAnswers('several-visits', () => (isClientErased ? undefined : answers), (kept) => (answers = kept));
 
 	async function check(event: SubmitEvent) {
 		event.preventDefault();
@@ -156,6 +159,7 @@
 {#if isClientErased}
 	<FormPage title={TITLE} backHref={visitsHref} backLabel={data.clientName} fieldsets={[{ content: erased }]} />
 {:else}
+	<!-- typed-work:ignore: `keepsAnswers` keeps the answers, whose Doula questions follow the days chosen. -->
 	<!-- stacked-form:ignore: this form wraps a Template, which stacks its own fieldsets and actions; the <form> puts the submit button inside the form that owns the fields. -->
 	<form onsubmit={check} novalidate>
 		<FormPage

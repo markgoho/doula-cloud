@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from './formErrors.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	assigneeBlock,
@@ -64,9 +65,7 @@ describe('loadStaff', () => {
 	it('throws with the response body text on a non-ok response', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response('Server rejected the Staff list request', 500));
 
-		await expect(loadStaff(fetcher, 'practice-1')).rejects.toThrow(
-			'Server rejected the Staff list request'
-		);
+		await expect(loadStaff(fetcher, 'practice-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 
@@ -147,9 +146,7 @@ describe('loadWorkStateHistory', () => {
 	it('throws with the response body text on a non-ok response', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response('Failed to load work state history', 500));
 
-		await expect(loadWorkStateHistory(fetcher, 'practice-1', 'staff-1')).rejects.toThrow(
-			'Failed to load work state history'
-		);
+		await expect(loadWorkStateHistory(fetcher, 'practice-1', 'staff-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 
@@ -191,9 +188,7 @@ describe('loadMembershipHistory', () => {
 	it('throws with the response body text on a non-ok response', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response('Failed to load membership history', 500));
 
-		await expect(loadMembershipHistory(fetcher, 'practice-1', 'staff-1')).rejects.toThrow(
-			'Failed to load membership history'
-		);
+		await expect(loadMembershipHistory(fetcher, 'practice-1', 'staff-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 
@@ -282,9 +277,7 @@ describe('endSessions', () => {
 	it('throws with the response body text on a non-ok response', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response('Failed to end sessions', 500));
 
-		await expect(endSessions(fetcher, 'practice-1', 'staff-1')).rejects.toThrow(
-			'Failed to end sessions'
-		);
+		await expect(endSessions(fetcher, 'practice-1', 'staff-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 
@@ -446,9 +439,7 @@ describe('loadVisitAssignees', () => {
 		expect(await loadVisitAssigneesOrNone(refused, 'practice-1', 'engagement-1')).toBeUndefined();
 
 		const broken = vi.fn().mockResolvedValue(response('the database is down', 500));
-		await expect(loadVisitAssigneesOrNone(broken, 'practice-1', 'engagement-1')).rejects.toThrow(
-			'the database is down'
-		);
+		await expect(loadVisitAssigneesOrNone(broken, 'practice-1', 'engagement-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 
 	it('throws a 403 that is not about a role', async () => {

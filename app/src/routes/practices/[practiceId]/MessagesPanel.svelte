@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { connectionOr } from '#lib/formErrors.js';
 	import { onDestroy, untrack } from 'svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -78,8 +79,8 @@
 	async function download(messageId: string, filename: string) {
 		try {
 			triggerBlobDownload(await downloadAttachment(apiFetchWithSession, reference, messageId), filename);
-		} catch {
-			downloadError = 'We could not download the attachment.';
+		} catch (error_) {
+			downloadError = connectionOr(error_, 'We could not download the attachment.');
 		}
 	}
 </script>
@@ -95,6 +96,7 @@
 		<Notice variant="error" message={error} />
 	{:else}
 		<MessageThread
+			keeps="message:{engagementId}"
 			{timeZone}
 			messages={sinceLastReply}
 			{error}

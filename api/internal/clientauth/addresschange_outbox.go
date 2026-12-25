@@ -75,7 +75,7 @@ func composeAddressChange(mailer outbox.Mailer) func(context.Context, *sql.Tx, a
 // rides in the fragment, as the password reset link's does (#1827).
 func addressChangeCopy(appBaseURL, token, toAddress string) (subject, text string) {
 	link := appBaseURL + "/portal/confirm-sign-in-address#token=" + token + "&email=" + url.QueryEscape(toAddress)
-	return "Confirm your DoulaCloud sign-in address", "Hello,\n\n" +
+	return "Confirm your new email address for DoulaCloud", "Hello,\n\n" +
 		"Someone asked to use this address to sign in to DoulaCloud. Confirm it here:\n\n" +
 		link + "\n\n" +
 		"This link expires in 24 hours. Until you use it, the old address keeps signing in. " +

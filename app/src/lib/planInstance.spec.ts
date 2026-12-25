@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from './formErrors.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	isAnswerChecked,
@@ -36,10 +37,10 @@ describe('loadInstance', () => {
 		expect(result).toBeUndefined();
 	});
 
-	it('throws with the response body text on any other non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('server error', 500));
 
-		await expect(loadInstance(fetcher, 'practice-1', 'eng-1', 'care_plan')).rejects.toThrow('server error');
+		await expect(loadInstance(fetcher, 'practice-1', 'eng-1', 'care_plan')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 
@@ -62,7 +63,7 @@ describe('loadClientBirthPlan', () => {
 		expect(result).toBeNull();
 	});
 
-	it('throws with the response body text on any other non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('engagement not linked to this client', 403));
 
 		await expect(loadClientBirthPlan(fetcher, 'eng-1')).rejects.toThrow('engagement not linked to this client');
@@ -86,7 +87,7 @@ describe('acknowledgeClientBirthPlan', () => {
 		expect(result).toEqual(instance);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('no birth plan found for this engagement', 404));
 
 		await expect(acknowledgeClientBirthPlan(fetcher, 'eng-1')).rejects.toThrow('no birth plan found for this engagement');
@@ -106,7 +107,7 @@ describe('createInstance', () => {
 		expect(result).toEqual(instance);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('no plan template found for this practice and plan type', 404));
 
 		await expect(createInstance(fetcher, 'practice-1', 'eng-1', 'care_plan')).rejects.toThrow(

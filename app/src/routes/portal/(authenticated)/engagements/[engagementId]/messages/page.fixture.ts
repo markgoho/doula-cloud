@@ -5,7 +5,7 @@
  * `RecordDetail`'s title ("Messages") is static across load states (see
  * the route's own markup), so `readyText` does not gate on the fetch the
  * way the approval screen's own does -- `mountInFrame`'s webfont wait
- * (`ensureFontLoaded`, `style-guide/continuum.ts`) is what lets the
+ * (`ensureFontLoaded`, `lib/continuum.ts`) is what lets the
  * thread's own `onMount` load resolve before the sweep measures anyway.
  * A message body is exactly the free text #530's URL was found in: a
  * Practice paste-able referral link, this time typed by the Client

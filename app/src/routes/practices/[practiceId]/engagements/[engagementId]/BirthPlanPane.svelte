@@ -73,7 +73,7 @@
 		{@render loadFailure('the Birth Plan', () => section.load())}
 	{:else if instance && section.isFormOpen}
 		<div class="plan-form">
-			<StackedForm onSubmit={section.save} onCancel={section.cancelForm}>
+			<StackedForm onSubmit={section.save} onCancel={section.cancelForm} keeps="birth-plan:{reference.engagementId}">
 				<Heading level={3} text="Change the Birth Plan" focusOnAppearing />
 				<ErrorSummary errors={refused.errors} />
 				{#if section.error}

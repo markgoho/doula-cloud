@@ -75,7 +75,7 @@ const REFUSED: readonly { pattern: RegExp; say: string }[] = [
 	{ pattern: /\bGive (?:a|an|the|your|this) \b/, say: 'Add' },
 	{ pattern: /\bTime off call\b/i, say: 'Time away' },
 	{ pattern: /\bPut on this work\b/, say: 'Doula added' },
-	{ pattern: /\bSign-in email\b/i, say: 'Sign-in address' },
+	{ pattern: /\bSign-in email\b/i, say: 'Sign-in address, or Email you sign in with on the portal' },
 	{ pattern: /\bDoula taken off\b/, say: 'Doula removed' },
 	{ pattern: /\bBirth plan, not written yet\b/i, say: 'No birth plan yet' },
 	{ pattern: /\bhas been created for (?:your care|this work)\b/, say: 'No birth plan yet' },

@@ -3,6 +3,7 @@
  * clearinghouse signing consent in one act, and may take the consent back.
  */
 // jscpd:ignore-start -- the route spec header and setup every settings screen spec repeats over its own fixture
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -200,7 +201,7 @@ describe('Claims', () => {
 	it('says a failed load', async () => {
 		await setup(jsonResponse({ code: 'INTERNAL_ERROR', message: 'internal error' }, 500));
 
-		await expect.element(testPage.getByText('internal error')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 });
 

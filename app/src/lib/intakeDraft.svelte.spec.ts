@@ -1,18 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { blankAnswers, IntakeDraft, intakeDraft } from './intakeDraft.svelte.js';
-
-/* What a browser configured to refuse site data does on every one of the
-   three calls: it throws, rather than returning null. */
-function denied(): never {
-	throw new Error('denied');
-}
+import { forgetTypedForms, keepTyped, typed } from './typedForms.js';
 
 beforeEach(() => {
-	sessionStorage.clear();
-});
-
-afterEach(() => {
-	vi.restoreAllMocks();
+	forgetTypedForms();
 });
 
 describe('IntakeDraft', () => {
@@ -103,26 +94,17 @@ describe('IntakeDraft', () => {
 	 * typed words, not what the name question has made of them since.
 	 */
 	it('keeps the four values the search typed, as typed, across a reload', () => {
-		const typed = { name: 'Yar Pell', dateOfBirth: '1990-01-02', email: 'yar@example.com', phone: '' };
+		const search = { name: 'Yar Pell', dateOfBirth: '1990-01-02', email: 'yar@example.com', phone: '' };
 		const draft = new IntakeDraft();
 		draft.start('p1');
-		draft.carry(typed);
+		draft.carry(search);
 
 		draft.update({ givenName: 'Yara', email: 'yara@example.com' });
 
-		expect(draft.searched).toEqual(typed);
+		expect(draft.searched).toEqual(search);
 		const reloaded = new IntakeDraft();
 		reloaded.start('p1');
-		expect(reloaded.searched).toEqual(typed);
-	});
-
-	it('reads a stored search that is not four strings as no search', () => {
-		sessionStorage.setItem('doula-cloud:intake:p1:searched', JSON.stringify({ name: 'Yar Pell' }));
-
-		const draft = new IntakeDraft();
-		draft.start('p1');
-
-		expect(draft.searched).toBeUndefined();
+		expect(reloaded.searched).toEqual(search);
 	});
 
 	it('carries nothing when the search handed nothing over', () => {
@@ -132,7 +114,7 @@ describe('IntakeDraft', () => {
 		draft.carry(undefined);
 
 		expect(draft.answers).toEqual(blankAnswers());
-		expect(sessionStorage.getItem('doula-cloud:intake:p1')).toBeNull();
+		expect(typed('intake:p1')).toBeUndefined();
 	});
 
 	it('drops the draft when the Practice changes', () => {
@@ -181,8 +163,8 @@ describe('IntakeDraft', () => {
 		expect(draft.origin).toBeUndefined();
 		expect(draft.searchedName).toBeUndefined();
 		expect(draft.searched).toBeUndefined();
-		expect(sessionStorage.getItem('doula-cloud:intake:p1')).toBeNull();
-		expect(sessionStorage.getItem('doula-cloud:intake:p1:searched')).toBeNull();
+		expect(typed('intake:p1')).toBeUndefined();
+		expect(typed('intake:p1:searched')).toBeUndefined();
 	});
 
 	it('exports one draft the whole flow shares', () => {
@@ -217,29 +199,12 @@ describe('IntakeDraft and the browser it runs in', () => {
 	});
 
 	it('fills in anything an older stored draft did not carry', () => {
-		sessionStorage.setItem('doula-cloud:intake:p1', JSON.stringify({ givenName: 'Sarah' }));
+		keepTyped('intake:p1', { givenName: 'Sarah' });
 
 		const draft = new IntakeDraft();
 		draft.start('p1');
 
 		expect(draft.answers).toEqual({ ...blankAnswers(), givenName: 'Sarah' });
-	});
-
-	// A browser with site data refused throws on access rather than
-	// returning null, on every one of the three calls.
-	it('works when the browser refuses to store anything', () => {
-		vi.spyOn(Storage.prototype, 'getItem').mockImplementation(denied);
-		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(denied);
-		vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(denied);
-
-		const draft = new IntakeDraft();
-		draft.start('p1', { givenName: 'Sarah' });
-		draft.update({ email: 'sarah@example.com' });
-		draft.carry({ name: 'Sarah Lee', dateOfBirth: '', email: '', phone: '' });
-		expect(draft.searchedName).toBe('Sarah Lee');
-		draft.clear();
-
-		expect(draft.answers).toEqual(blankAnswers());
 	});
 
 	// #3177
@@ -259,25 +224,5 @@ describe('IntakeDraft and the browser it runs in', () => {
 		const again = new IntakeDraft();
 		again.start('p1');
 		expect(again.requestId).toBeUndefined();
-	});
-
-	it('works with storage refused when it carries a request', () => {
-		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(denied);
-		vi.spyOn(Storage.prototype, 'getItem').mockImplementation(denied);
-		const draft = new IntakeDraft();
-		draft.start('p1');
-
-		draft.carryRequest('request-1');
-
-		expect(draft.requestId).toBe('request-1');
-	});
-
-	it('ignores a stored draft that is not readable', () => {
-		sessionStorage.setItem('doula-cloud:intake:p1', 'not json');
-
-		const draft = new IntakeDraft();
-		draft.start('p1');
-
-		expect(draft.answers).toEqual(blankAnswers());
 	});
 });

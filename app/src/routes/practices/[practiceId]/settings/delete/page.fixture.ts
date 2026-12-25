@@ -12,7 +12,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import Page from './+page.svelte';
 
-export const status = { pending: false, hasUnsettledInvoices: false };
+export const status = { pending: false, hasUnsettledInvoices: false, needsExport: true };
 
 /*
  * Everyone who is not an Owner, Admin included -- one Notice, no Badge,
@@ -41,6 +41,23 @@ export const ownerWithoutSecondFactor: RouteVariant = {
 	pageData: practiceSession(['owner'], { secondFactor: false })
 };
 
+/*
+ * An Owner whose archive holds everything there is now, so the page asks for
+ * nothing before Delete.
+ */
+export const exported: RouteVariant = {
+	name: 'The Delete-this-Practice settings screen, with a current download',
+	respond: () => jsonResponse({ ...status, needsExport: false })
+};
+
+/*
+ * The 30-day window, open: the restore screen.
+ */
+export const pending: RouteVariant = {
+	name: 'The Delete-this-Practice settings screen, with a deletion pending',
+	respond: () => jsonResponse({ ...status, pending: true, finalizeAt: '2027-02-01T00:00:00Z' })
+};
+
 export const fixture: RouteFixture = {
 	name: 'The Delete-this-Practice settings screen, as an Owner',
 	component: Page,
@@ -49,5 +66,5 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['owner']),
 	respond: () => jsonResponse(status),
 	readyText: 'Delete this Practice',
-	variants: [nonOwner, ownerWithoutSecondFactor]
+	variants: [nonOwner, ownerWithoutSecondFactor, exported, pending]
 };

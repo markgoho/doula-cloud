@@ -379,7 +379,7 @@ const SIGNED_OUT_ROUTES: Route[] = [
 		key: 'portal/confirm-sign-in-address',
 		archetype: 'A',
 		url: `/portal/confirm-sign-in-address#token=${LINK_TOKEN}`,
-		h1: 'Confirm your sign-in address',
+		h1: 'Confirm your new email address',
 		reach: (page) => expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
 	}
 ];
@@ -1618,13 +1618,13 @@ const PORTAL_ROUTES: SeededRoute<PortalSeed>[] = [
 		key: 'portal/engagements/[engagementId]/sign-in-address',
 		archetype: 'D',
 		url: (s) => `/portal/engagements/${s.engagementId}/sign-in-address`,
-		h1: 'Sign-in address'
+		h1: 'Email you sign in with'
 	},
 	{
 		key: 'portal/engagements/[engagementId]/sign-in-address/change',
 		archetype: 'E',
 		url: (s) => `/portal/engagements/${s.engagementId}/sign-in-address/change`,
-		h1: 'What is your new sign-in address?'
+		h1: 'What is your new email address?'
 	},
 	// #1564: the Client's money -- an index of Invoices (archetype D,
 	// like the hub) and a page per Invoice (archetype G, like the

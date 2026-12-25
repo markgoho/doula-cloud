@@ -20,6 +20,15 @@
               "value": "strict-origin-when-cross-origin"
             }
           ]
+        },
+        {
+          "source": "/ask-source.json",
+          "headers": [
+            {
+              "key": "X-Robots-Tag",
+              "value": "noindex"
+            }
+          ]
         }
       ],
       "redirects": [

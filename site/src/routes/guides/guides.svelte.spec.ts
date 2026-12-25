@@ -10,7 +10,7 @@ describe('/guides (#3255)', () => {
 		await render(PageInLayout, { page: Page });
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Guides for doulas' })).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: 'Working with contractor doulas' }))
+			.element(testPage.getByRole('link', { name: 'Software for agencies with contractor doulas' }))
 			.toHaveAttribute('href', '/contractor-doulas');
 		expect(
 			testPage
@@ -23,7 +23,7 @@ describe('/guides (#3255)', () => {
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			'https://doula.cloud/guides'
 		);
-		expect(document.title).toBe('Guides for doulas | DoulaCloud');
+		expect(document.title).toBe('Guides for doulas — DoulaCloud');
 		await expectTheSiteFooter();
 	});
 });

@@ -41,6 +41,7 @@
 	}
 </script>
 
+<!-- typed-work:ignore: two dates; Done puts them with the days that on-call-days/+page.svelte keeps. -->
 <StackedForm onSubmit={done}>
 	{#if errors.length > 0}
 		<ErrorSummary {errors} />

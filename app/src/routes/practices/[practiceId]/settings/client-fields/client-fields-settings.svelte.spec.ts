@@ -7,6 +7,7 @@
  *
  * Read is every Staff member (ADR-0017), write is Owner or Admin (#460).
  */
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -117,7 +118,7 @@ describe('client fields settings screen (#2193)', () => {
 		pageState.data = { session: practiceSession(['owner']).session };
 		await render(Page, {});
 
-		await expect.element(testPage.getByText('The Client Field Template could not be read.')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 
 	it('warns once the template asks more than 20 questions', async () => {

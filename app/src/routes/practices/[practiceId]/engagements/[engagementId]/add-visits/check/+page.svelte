@@ -161,7 +161,7 @@
 {/snippet}
 
 {#snippet changeForm(visit: ListedVisit)}
-	<StackedForm onSubmit={saveChange}>
+	<StackedForm onSubmit={saveChange} keeps="listed-visit:{engagementId}:{visit.key}">
 		<Heading level={3} variant="card" text="Change {listedVisitText(visit, timeZone)}" focusOnAppearing />
 		<ErrorSummary errors={changeSubmission.errors} />
 		<VisitWhenFields

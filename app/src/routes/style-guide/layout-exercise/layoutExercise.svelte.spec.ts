@@ -1,6 +1,6 @@
 /*
  * Marks the layout exercise (#534) with the continuum check's own sweep,
- * imported from `../continuum.js` rather than reimplemented -- so START
+ * imported from `lib/continuum.ts` rather than reimplemented -- so START
  * fails and FINISHED passes by the same instrument that will mark the
  * session's real work, and there is no way for the exercise to be graded
  * more kindly than the gate.
@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
-import { CONFORMANCE_COMMITMENT, sweep, type Break } from '../continuum.js';
+import { CONFORMANCE_COMMITMENT, sweep, type Break } from '#lib/continuum.js';
 import ExercisePage from './+page.svelte';
 import ContactCardFinished from './ContactCardFinished.svelte';
 import ContactCardStart from './ContactCardStart.svelte';

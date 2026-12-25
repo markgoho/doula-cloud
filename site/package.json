@@ -5,7 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
-		"build": "vite build && bun scripts/checkBuiltLayout.ts && bun scripts/checkBuiltHelp.ts",
+		"build": "vite build && bun scripts/checkBuiltLayout.ts && bun scripts/checkBuiltHelp.ts && bun scripts/writeAskSource.ts",
 		"build:help": "HELP_TEST_BUILD=true vite build && HELP_TEST_BUILD=true bun scripts/checkBuiltLayout.ts && HELP_TEST_BUILD=true bun scripts/checkBuiltHelp.ts",
 		"preview": "vite preview",
 		"prepare": "bunx --bun svelte-kit sync || echo ''",

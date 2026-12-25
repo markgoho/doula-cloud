@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -126,7 +127,7 @@ describe('the pending-Request inbox', () => {
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('service problem');
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent(SERVICE_PROBLEM);
 	});
 });
 

@@ -40,6 +40,9 @@ const (
 	ActSegmentDeleted          LogAction = "segment_deleted"
 	ActConnectorKeyMade        LogAction = "connector_key_made"
 	ActConnectorKeyTurnedOff   LogAction = "connector_key_turned_off"
+	ActQuestionMarked          LogAction = "question_marked"
+	ActQuestionUnmarked        LogAction = "question_unmarked"
+	ActQuestionDeleted         LogAction = "question_deleted"
 )
 
 // SubjectKind is what an operator act's subject is.
@@ -49,6 +52,7 @@ const (
 	SubjectPractice SubjectKind = "practice"
 	SubjectStaff    SubjectKind = "staff"
 	SubjectFeedback SubjectKind = "feedback"
+	SubjectQuestion SubjectKind = "question"
 )
 
 // StepUpRefusalReason is why a step-up code was refused.
@@ -193,6 +197,7 @@ func ActVariants() []ActDetails {
 		FlagSegmentChangedDetails{}, SegmentCreatedDetails{}, SegmentRenamedDetails{},
 		SegmentPracticeChangedDetails{}, SegmentDeletedDetails{},
 		ConnectorKeyMadeDetails{}, ConnectorKeyTurnedOffDetails{},
+		QuestionMarkedDetails{}, QuestionUnmarkedDetails{}, QuestionDeletedDetails{},
 	}
 }
 

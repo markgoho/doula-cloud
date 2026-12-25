@@ -83,6 +83,7 @@
 	<ErrorSummary errors={submission.errors} />
 {/snippet}
 
+<!-- typed-work:ignore: `IntakeDraft` keeps every step. -->
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` renders the controls and the actions as two separate regions of one column and stacks each itself, so the `<form>` here exists to put the submit button inside the form that owns the inputs (see the note above), not to arrange anything. -->
 <form onsubmit={handleSave} novalidate>
 	<QuestionPage

@@ -46,6 +46,12 @@ export default defineConfig({
 				// hand because no page links to it for the crawler to find.
 				entries: ['*', '/sitemap.xml'],
 
+				// /ask#twins names a question to press, which that page's
+				// script asks (#4578), and not an element on it.
+				handleMissingId: ({ path, message }) => {
+					if (path !== '/ask') throw new Error(message);
+				},
+
 				// A build with no Practice pages is a correct build: a local
 				// one has no database credential, and the
 				// sync script leaves practice-pages/ empty on purpose
@@ -70,6 +76,14 @@ export default defineConfig({
 		})
 	],
 	server: {
+		// The local BFF, which `bun run --cwd app dev:full` starts, so that a
+		// page that posts to it can be walked. Hosting's rewrite does this in
+		// production, and the BFF answers doula.cloud's pages alone. The port is
+		// the stack's own with no offset: importing it would run the site's CI
+		// for every change to that stack.
+		proxy: {
+			'/api/public': { target: 'http://127.0.0.1:18080', headers: { origin: 'https://doula.cloud' } }
+		},
 		fs: {
 			// The site's stylesheet and its atoms and molecules ($ui) are
 			// app/'s own (src/routes/+layout.svelte imports
@@ -77,8 +91,9 @@ export default defineConfig({
 			// the sibling tree they live in. A build reads it
 			// through Vite's module graph and needs no permission. The
 			// version history of the Terms and the Privacy Policy is the
-			// BFF's file (src/lib/legal.ts).
-			allow: ['../app/src/lib', '../api/internal/legal'].map((tree) => fileURLToPath(new URL(tree, import.meta.url)))
+			// BFF's file (src/lib/legal.ts), and /ask's words are read from
+			// its copy document.
+			allow: ['../app/src/lib', '../api/internal/legal', '../docs/copy'].map((tree) => fileURLToPath(new URL(tree, import.meta.url)))
 		}
 	},
 	test: {

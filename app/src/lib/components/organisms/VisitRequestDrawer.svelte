@@ -118,6 +118,7 @@
 
 <Drawer bind:open heading={request ? 'Change the request' : 'Ask for a visit'} initialFocus="first-field">
 	{#if open}
+		<!-- typed-work:ignore: only the portal draws it, where nothing typed is kept on the device. -->
 		<StackedForm onSubmit={save}>
 			<span class="who">
 				<Avatar personId={who.isPerson ? who.name : undefined} pictureOf={who.picture} size="md" />

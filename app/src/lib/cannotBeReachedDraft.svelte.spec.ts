@@ -1,9 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { CannotBeReachedDraft } from './cannotBeReachedDraft.svelte.js';
+import { forgetTypedForms, typed } from './typedForms.js';
 
 afterEach(() => {
-	vi.restoreAllMocks();
-	sessionStorage.clear();
+	forgetTypedForms();
 });
 
 describe('the act’s draft', () => {
@@ -24,7 +24,7 @@ describe('the act’s draft', () => {
 		expect(draft.answers.cover).toEqual({});
 
 		draft.clear();
-		expect(sessionStorage.getItem('doula-cloud:cannot-be-reached:p1')).toBeNull();
+		expect(typed('cannot-be-reached:p1')).toBeUndefined();
 		expect(draft.answers.staffId).toBe('');
 	});
 
@@ -36,25 +36,5 @@ describe('the act’s draft', () => {
 		draft.start('p1');
 
 		expect(draft.answers.reason).toBe('kept');
-	});
-
-	it('works with the browser’s storage refused', () => {
-		vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-			throw new Error('denied');
-		});
-		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-			throw new Error('denied');
-		});
-		vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
-			throw new Error('denied');
-		});
-		const draft = new CannotBeReachedDraft();
-
-		draft.start('p1');
-		draft.update({ reason: 'still here' });
-		expect(draft.answers.reason).toBe('still here');
-		draft.clear();
-
-		expect(draft.answers.reason).toBe('');
 	});
 });

@@ -20,6 +20,7 @@ A check of every vendor that touches Client data other than Google Cloud, with i
 | V-6 | GitHub (Feedback issues, source, CI) | No ePHI by rule | None claimed | Content rule; verify |
 | V-7 | OpenRouter and LegiScan | No | None | Public bill text only |
 | V-8 | Squarespace (DNS), Buttondown (waitlist), Anthropic and other agent tools | No | None | See rows |
+| V-9 | OpenRouter, Google, Cloudflare and Fireworks (the Q&A at `/ask`) | No, by design. A visitor could type a person's details | None | Off until the `qa` Flag is on |
 
 The only agreement DoulaCloud must still sign for the claims route is V-1. Google Cloud's (accepted 2026-10-05 by Elephantine LLC, project `elephantine-baa`, #546) is not checked here.
 
@@ -91,6 +92,16 @@ Google Cloud is out of this check, but its BAA covers only listed services, and 
 - **The makers of an AI assistant a Practice connects**, Anthropic (Claude) and OpenAI (ChatGPT) ([#4636](https://github.com/markgoho/doula-cloud/issues/4636), ADR-0086): the Practice's vendor and not DoulaCloud's, since an Owner or Admin connects their own account. What goes there is a written list of lookups about the Practice, held to nothing about one Client by a test, so no ePHI and no BAA. The wording of the Contract terms and the plan questions goes as the Practice typed it, and the page that connects one says so. An assistant that reads a Client's record is a separate decision and needs a BAA first.
 - **Red Sift** (DMARC reports): declined to avoid a third-party data share (`docs/environment.md`, "Mailgun").
 - **Claim.MD** (named fallback clearinghouse): not built (#3461, Out of Scope). If it is ever used, it joins this register and needs its own BAA before any real data.
+
+## V-9. OpenRouter and the Q&A's models
+
+Added 2026-12-25 ([#4583](https://github.com/markgoho/doula-cloud/issues/4583), [ADR-0085](../adr/0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md)). Not the same path as V-7: another key, another caller, and a visitor's words.
+
+- **Does:** `doula-api` sends each question a visitor asks at `doula.cloud/ask` to OpenRouter, which passes it to Google (to sort it) and to Cloudflare, or Fireworks as the backup (to answer it) (`api/internal/question/openrouter.go`).
+- **Data:** the question, up to three the visitor asked before it with their answers, and DoulaCloud's published pages. No name, email address or IP address is sent with it, and nothing from a Practice's records: the package never reads them. Email addresses, phone numbers and long numbers are taken out before a question is sent or kept. A name, or a birth described in words, is not found and does go.
+- **Terms relied on:** each request names its hosts and asks for zero retention and no data collection (`zdr: true`, `data_collection: "deny"`), so OpenRouter refuses it when no named host agrees.
+- **BAA:** none. A visitor is deciding whether to sign up and is not a Practice's Client. The page asks people to leave out names and health details.
+- **Condition:** the Q&A stays outside the app. If it were ever shown to a signed-in person, or read a Practice's records, this row changes before it does.
 
 ## Review
 

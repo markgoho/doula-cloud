@@ -31,7 +31,7 @@ export type ContractGlance = ContractsClientGlance;
 export type BirthPlanGlance = PlansClientGlance;
 export type LastMessage = Message;
 
-export const NEEDS_HEADING = 'Needs you';
+export const NEEDS_HEADING = 'Waiting for you';
 export const NEXT_VISIT_HEADING = 'Next visit';
 export const MESSAGES_HEADING = 'Messages';
 const PRACTICE_HEADING = 'Practice';

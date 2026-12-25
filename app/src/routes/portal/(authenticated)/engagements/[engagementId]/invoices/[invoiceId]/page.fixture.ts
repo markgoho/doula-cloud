@@ -54,7 +54,7 @@ export const payment: ClientPayment = {
  */
 export const paymentRefusal = {
 	code: 'CARD_PAYMENTS_NOT_SET_UP',
-	message: 'Your Practice cannot take this payment yet.'
+	message: "Online payment isn't set up yet."
 };
 
 export const byHandInvoice: ClientInvoice = { ...invoice, billingMode: 'by_hand' };

@@ -182,8 +182,8 @@
 		holdError = '';
 		try {
 			hold = await loadErasureHold(apiFetchWithSession, practiceId, clientId);
-		} catch {
-			holdError = `We could not read the records kept for ${name}.`;
+		} catch (error) {
+			holdError = isOffline(error) ? CONNECTION_PROBLEM : `We could not read the records kept for ${name}.`;
 		}
 	}
 

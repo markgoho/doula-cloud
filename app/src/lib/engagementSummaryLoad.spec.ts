@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from './formErrors.js';
 import { forgetSessionHeld } from '#lib/sessionEnded.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from '#lib/testResponse.js';
@@ -68,12 +69,12 @@ describe('engagementSummaryLoad', () => {
 		});
 	});
 
-	it('throws the endpoint status and message on any other failure', async () => {
+	it('throws the endpoint status, and never the text of a server failure, on any other failure', async () => {
 		setup(500, 'internal error');
 
 		await expect(callLoad()).rejects.toMatchObject({
 			status: 500,
-			body: { message: 'internal error' }
+			body: { message: SERVICE_PROBLEM }
 		});
 	});
 });

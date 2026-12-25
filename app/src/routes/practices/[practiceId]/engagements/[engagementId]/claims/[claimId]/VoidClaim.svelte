@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Details from '#lib/components/atoms/Details.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -32,7 +33,7 @@
 </script>
 
 <Details summary="Withdraw this Claim">
-	<div class="void">
+	<div class="void" {@attach keepsTyped(() => `void-claim:${reference.claimId}`)}>
 		<Text text="The payer is told you are withdrawing it. Its Visits can be billed again once the payer accepts the withdrawal." />
 		<LabeledField label="Why are you withdrawing it?">
 			{#snippet children(control)}

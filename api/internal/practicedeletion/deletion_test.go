@@ -21,6 +21,7 @@ func pendingCount(t *testing.T, e *env, act string) int {
 
 func TestInitiateHandler_StartsThirtyDayWindow(t *testing.T) {
 	e := newEnv(t, fixture.Owner())
+	testdb.SeedExport(t, e.DB, e.Practice.ID)
 
 	before := time.Now().UTC()
 	out := callJSON[practicedeletion.InitiateResponse](e, http.MethodPost, true, http.StatusOK)
@@ -52,7 +53,7 @@ func TestInitiateHandler_StartsThirtyDayWindow(t *testing.T) {
 
 	var action, actorKind string
 	if err := e.DB.Admin.QueryRowContext(t.Context(),
-		`SELECT action, actor_kind::text FROM activity WHERE subject_kind = 'practice' AND subject_id = $1 ORDER BY created_at`,
+		`SELECT action, actor_kind::text FROM activity WHERE subject_kind = 'practice' AND subject_id = $1 AND action <> 'practice_data_exported'`,
 		e.Practice.ID,
 	).Scan(&action, &actorKind); err != nil {
 		t.Fatalf("query activity: %v", err)

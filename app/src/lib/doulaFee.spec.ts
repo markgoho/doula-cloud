@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { doulasWithoutFee, feePaidLine, loadDoulaFees, recordDoulaFeePaid, removeDoulaFeePaid, type DoulaFee } from './doulaFee.js';
-import { RefusalError } from './formErrors.js';
+import { SERVICE_PROBLEM, RefusalError } from './formErrors.js';
 import { jsonResponse } from './testResponse.js';
 
 const base = '/api/practices/practice-1/engagements/eng-1/doula-fees';
@@ -47,7 +47,7 @@ describe('loadDoulaFees', () => {
 	it('throws any other failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ message: 'Something went wrong' }, 500));
 
-		await expect(loadDoulaFees(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('Something went wrong');
+		await expect(loadDoulaFees(fetcher, 'practice-1', 'eng-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 

@@ -1,3 +1,5 @@
+import { typed } from '#lib/typedForms.js';
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -400,9 +402,7 @@ describe('a refused save', () => {
 
 		await testPage.getByRole('button', { name: 'Join the two records' }).click();
 
-		await expect
-			.element(testPage.getByText('We could not join the two records. Check your connection, then try again.'))
-			.toBeVisible();
+		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
 	});
 
 	it('says the save could not be done when a different person is refused with a 500', async () => {
@@ -513,7 +513,7 @@ describe('a draft left unanswered', () => {
 		leave({});
 
 		expect(editMergeDraft.matches).toEqual([]);
-		expect(sessionStorage.getItem(`doula-cloud:edit-merge:${clientId}`)).toBeNull();
+		expect(typed(`edit-merge:${clientId}`)).toBeUndefined();
 
 		await setup();
 		await expect.poll(() => goto.mock.calls.length).toBe(1);

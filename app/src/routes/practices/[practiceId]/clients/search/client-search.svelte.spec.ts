@@ -1,3 +1,4 @@
+import { forgetTypedForms } from '#lib/typedForms.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -80,7 +81,7 @@ function answer({ search = { matches: [], moreCount: 0 }, detail = () => jsonRes
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
 	answer();
-	sessionStorage.clear();
+	forgetTypedForms();
 });
 
 async function setup(answers?: Answers) {
@@ -109,6 +110,10 @@ function request(callIndex = 0): { url: string; method: string; body: unknown } 
 
 async function searchWithNoSignal(): Promise<void> {
 	await setup();
+	await failSearch();
+}
+
+async function failSearch(): Promise<void> {
 	apiFetchWithSession.mockRejectedValue(new TypeError('Failed to fetch'));
 	await testPage.getByLabelText('Name').fill('Ada');
 	await testPage.getByRole('button', { name: 'Search' }).click();
@@ -454,37 +459,16 @@ describe('a result and its failures (#2754)', () => {
 		await expect.element(testPage.getByText('We could not reach the service. Check your connection and try again.')).toBeVisible();
 	});
 
-	it('says the service cannot be reached while the device is offline, in the record words', async () => {
-		await setup();
-
-		dispatchEvent(new Event('offline'));
-		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
-
-		dispatchEvent(new Event('online'));
-		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).not.toBeInTheDocument();
-	});
-
-	it('says the connection words once when a search fails while the device is offline', async () => {
-		const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-		try {
-			await searchWithNoSignal();
-
-			await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
-			expect(testPage.getByText(CONNECTION_PROBLEM).elements()).toHaveLength(1);
-		} finally {
-			onLine.mockRestore();
-		}
-	});
-
-	it('says so before anything is typed when the page opens with no connection, and keeps the form usable', async () => {
+	it('draws no notice for a browser that says it is offline, only for a search that did not arrive (ADR-0059)', async () => {
 		const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
 		try {
 			await setup();
-
-			await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
-			await testPage.getByLabelText('Name').fill('Ada');
-			await expect.element(testPage.getByLabelText('Name')).toHaveValue('Ada');
 			await expect.element(testPage.getByRole('button', { name: 'Search' })).toBeEnabled();
+			expect(testPage.getByText(CONNECTION_PROBLEM).elements()).toEqual([]);
+
+			await failSearch();
+			await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
+			expect(testPage.getByText(CONNECTION_PROBLEM).elements()).toHaveLength(1);
 		} finally {
 			onLine.mockRestore();
 		}

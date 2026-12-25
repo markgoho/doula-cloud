@@ -12,13 +12,13 @@ password, no cookie and no JavaScript.
 <script lang="ts">
 	import PageSection from '#lib/components/PageSection.svelte';
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
-	import { PRODUCT_NAME } from '#lib/product.js';
+	import { formatPageTitle, PRODUCT_NAME } from '#lib/product.js';
 
 	const title = 'Support and billing';
 </script>
 
 <svelte:head>
-	<title>{title} | {PRODUCT_NAME}</title>
+	<title>{formatPageTitle(title)}</title>
 	<meta
 		name="description"
 		content="What {PRODUCT_NAME} is, what it sells, how refunds work, and how to reach a person."

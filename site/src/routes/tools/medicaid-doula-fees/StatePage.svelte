@@ -73,7 +73,7 @@ which is the only part that needs a script, and [state] passes nothing.
 					{#each fees.services as service (service.id)}
 						<tr>
 							<th scope="row">
-								{service.label}{#if service.code !== undefined}&nbsp;({service.code}){/if}
+								{service.code === undefined ? service.label : `${service.label} (${service.code})`}
 								{#if service.detail !== undefined}
 									<span class="detail">{service.detail}</span>
 								{/if}

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
+	import { connectionOr } from '#lib/formErrors.js';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -67,8 +69,8 @@
 			pickError = '';
 			isOpenerRefocused = false;
 			isPicking = true;
-		} catch {
-			error = 'We could not load the Visits.';
+		} catch (error_) {
+			error = connectionOr(error_, 'We could not load the Visits.');
 		} finally {
 			isLoadingVisits = false;
 		}
@@ -136,7 +138,7 @@
 			<Notice variant="error" message={error} />
 		{/if}
 		{#if isPicking}
-			<stack-l space="var(--space-3)" {@attach cancelOnEscape(cancel)}>
+			<stack-l space="var(--space-3)" {@attach cancelOnEscape(cancel)} {@attach keepsTyped(() => 'start-claim')}>
 				<Heading level={3} text="Start a Claim" focusOnAppearing />
 				{#if offered.length === 0}
 					<Text text="No Visit can go on a Claim yet." />

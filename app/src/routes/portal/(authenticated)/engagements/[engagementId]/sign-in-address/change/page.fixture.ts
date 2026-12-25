@@ -12,5 +12,5 @@ export const fixture: RouteFixture = {
 	params: { engagementId: 'engagement-1' },
 	url: 'https://example.test/portal/engagements/engagement-1/sign-in-address/change',
 	pageData: { practiceName: 'Riverside Doula Collective' },
-	readyText: 'What is your new sign-in address?'
+	readyText: 'What is your new email address?'
 };

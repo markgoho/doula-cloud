@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from './formErrors.js';
 import { defined } from '#testing/defined.js';
 import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import { describe, expect, it, vi } from 'vitest';
@@ -42,7 +43,7 @@ describe('claim charges', () => {
 	])('%s throws the refusal on a non-2xx answer', async (_name, call) => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ message: 'internal error' }, 500));
 
-		await expect(call(fetcher, 'practice-1')).rejects.toThrow('internal error');
+		await expect(call(fetcher, 'practice-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 
 	it('names a service by its code, modifiers and unit', () => {

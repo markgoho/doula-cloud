@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import type { Snippet } from 'svelte';
 	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
@@ -338,7 +339,7 @@
 					/>
 				{:else if isDeclineFormShown}
 					<p class="measure">{voidHref ? VOID_CONSEQUENCE_WITH_INVOICES : VOID_CONSEQUENCE}</p>
-					<div class="decline" {@attach takeFocusInField} {@attach cancelOnEscape(cancelDeclineForm)}>
+					<div class="decline" {@attach takeFocusInField} {@attach cancelOnEscape(cancelDeclineForm)} {@attach keepsTyped(() => `decline-void:${openRequest.id}`)}>
 						<LabeledField label="Reason for declining">
 							{#snippet children({ id, describedBy, invalid })}
 								<Textarea

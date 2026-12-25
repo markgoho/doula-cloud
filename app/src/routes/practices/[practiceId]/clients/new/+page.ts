@@ -13,7 +13,7 @@
  * through this one.
  *
  * Without this, the second Client of the day was the first one again:
- * the draft is mirrored to sessionStorage, so adding Anne after Sarah
+ * the draft outlives a reload, so adding Anne after Sarah
  * reopened Sarah's half-typed record.
  *
  * ## Why a Consultation Request's values are not read here

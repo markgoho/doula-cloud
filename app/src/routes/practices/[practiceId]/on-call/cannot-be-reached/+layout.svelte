@@ -1,11 +1,19 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { cannotBeReachedDraft } from '#lib/cannotBeReachedDraft.svelte.js';
 
 	let { children }: { children: Snippet } = $props();
 
-	cannotBeReachedDraft.start(page.params.practiceId!);
+	const practiceId = $derived(page.params.practiceId!);
+
+	// Before the pages below draw, and again when the address moves to another Practice.
+	$effect.pre(() => {
+		const scope = practiceId;
+		untrack(() => cannotBeReachedDraft.start(scope));
+	});
 </script>
 
-{@render children()}
+{#key practiceId}
+	{@render children()}
+{/key}

@@ -14,12 +14,14 @@
 		coverAnswer,
 		coverFor,
 		isAsked,
+		isPartlyAdded,
 		isWritable,
 		nobodyElseOn,
 		previewGaps,
 		recordGaps,
 		recordButton,
 		recordedMessage,
+		timesWords,
 		type GapPreview,
 		type PreviewBirth
 	} from '#lib/cannotBeReached.js';
@@ -88,7 +90,7 @@
 			},
 			{ label: 'Reason', value: draft.answers.reason.trim() || 'Not given', changeHref: journey.href('when'), changes: 'reason' }
 		);
-		if (writable.length > 0 && writable.every((birth) => !isAsked(birth))) {
+		if (writable.length > 0 && writable.every((birth) => !isAsked(birth) && !isPartlyAdded(birth))) {
 			answers.push({
 				label: 'Cover',
 				value: nobodyElseOn(writable.length),
@@ -98,9 +100,10 @@
 		} else for (const birth of writable) {
 			answers.push({
 				label: birth.clientName,
-				value: coverAnswer(coveringName(birth)),
-				changeHref: journey.href('cover'),
-				changes: `who is covering ${birth.clientName}'s birth`
+				value: [coverAnswer(coveringName(birth)), isPartlyAdded(birth) && timesWords(birth.times, timeZone, now)].filter(Boolean).join(', '),
+				...(isAsked(birth)
+					? { changeHref: journey.href('cover'), changes: `who is covering ${birth.clientName}'s birth` }
+					: { changeHref: journey.href('when'), changes: `the time for ${birth.clientName}'s birth` })
 			});
 		}
 		return [{ answers }];
@@ -127,7 +130,8 @@
 					births: chosen.map((entry) => ({ engagementId: entry.birth.engagementId, coveringStaffId: entry.cover || undefined }))
 				});
 				const subject = journey.isAboutReader ? 'you' : firstWord(draft.answers.staffName);
-				const message = recordedMessage(subject, gaps.length, gaps.filter((gap) => !gap.coveringStaffId).length, journey.isTold);
+				const birthsOf = (some: typeof gaps) => new Set(some.map((gap) => gap.engagementId)).size;
+				const message = recordedMessage(subject, birthsOf(gaps), birthsOf(gaps.filter((gap) => !gap.coveringStaffId)), journey.isTold);
 				await gotoWithOutcome(journey.rosterHref, message, [ON_CALL_READ]);
 				draft.clear();
 			} catch (error) {

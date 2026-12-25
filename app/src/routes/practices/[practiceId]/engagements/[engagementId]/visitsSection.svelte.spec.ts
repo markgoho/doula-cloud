@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import type { VisitOverlapError } from '#lib/engagementDetail.js';
@@ -65,7 +66,7 @@ describe('VisitsSection reads', () => {
 
 		await section.load();
 
-		expect(section.error).toBe('the Visits are down');
+		expect(section.error).toBe(SERVICE_PROBLEM);
 		expect(section.isOutOfDate).toBe(false);
 		expect(section.line).toMatchObject({ words: 'Could not be read', tone: 'error' });
 	});
@@ -137,7 +138,7 @@ describe('VisitsSection reads', () => {
 		});
 
 		await section.earlier.loadMore();
-		expect(section.earlier.loadMoreError).toBe('the page is down');
+		expect(section.earlier.loadMoreError).toBe(SERVICE_PROBLEM);
 		expect(ids(section.earlier.items)).toEqual(['earlier']);
 
 		isDown = false;
@@ -230,7 +231,7 @@ describe('VisitsSection changes a Visit', () => {
 
 		const { hasWritten, refusal } = await change(section, { durationMinutes: 45, notes: 'Typed' });
 
-		expect(refusal).toMatchObject({ message: 'notes are down' });
+		expect(refusal).toMatchObject({ message: SERVICE_PROBLEM });
 		expect(hasWritten).toBe(true);
 		expect(changed).toHaveBeenCalledExactlyOnceWith('visitChanged');
 		expect(sent().at(-1)).toEqual(['GET', visitsPath, undefined]);
@@ -319,7 +320,7 @@ describe('VisitsSection writes the rest', () => {
 			answer: (_path, init) => (init?.method ? jsonResponse('down', 500) : undefined)
 		});
 
-		await expect(section.listActs.onAdd('Car seat')).rejects.toThrow('down');
+		await expect(section.listActs.onAdd('Car seat')).rejects.toThrow(SERVICE_PROBLEM);
 
 		expect(changed).not.toHaveBeenCalled();
 	});

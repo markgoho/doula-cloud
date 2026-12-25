@@ -39,8 +39,7 @@ func newEnv(t *testing.T, role fixture.StaffOption) *env {
 }
 
 // call issues method against the Practice's deletion route as the Staff
-// member at the screen. Every route this package tests takes no request
-// body.
+// member at the screen, with no request body.
 func (e *env) call(method string, confirmed bool) *http.Response {
 	e.T.Helper()
 	return reqtest.Do(e.T, method, e.PracticeURL("/deletion"), e.SignedIn,
@@ -62,9 +61,15 @@ func (e *env) expect(method string, confirmed bool, want int) {
 	reqtest.RequireStatus(e.T, resp, want)
 }
 
-// initiate and restore are the two writes, each expected to succeed.
-func (e *env) initiate() { e.T.Helper(); e.expect(http.MethodPost, true, http.StatusOK) }
-func (e *env) restore()  { e.T.Helper(); e.expect(http.MethodDelete, false, http.StatusNoContent) }
+// initiate and restore are the two writes, each expected to succeed. A
+// deletion starts only behind a current archive (#1462), so initiate records
+// one first.
+func (e *env) initiate() {
+	e.T.Helper()
+	testdb.SeedExport(e.T, e.DB, e.Practice.ID)
+	e.expect(http.MethodPost, true, http.StatusOK)
+}
+func (e *env) restore() { e.T.Helper(); e.expect(http.MethodDelete, false, http.StatusNoContent) }
 
 // practiceDeletionState reads back the columns 00088_practice_deletion.sql
 // added to practices, for assertions the JSON response doesn't need to

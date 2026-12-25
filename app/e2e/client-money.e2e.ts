@@ -61,7 +61,7 @@ test('a Client downloads the payment receipt of a paid Invoice, and her record s
 	const pdf = await readFile(await file.path());
 	expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
 	await page.goto(`/portal/engagements/${engagementId}`);
-	await page.getByText('Everything that has happened').click();
+	await page.getByText('History').click();
 	await expect(page.getByText('Your payment receipt was downloaded.')).toBeVisible();
 });
 

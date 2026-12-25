@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
 /*
@@ -203,6 +204,6 @@ describe('Payer enrollments', () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ code: 'INTERNAL_ERROR', message: 'Something went wrong' }, 500));
 		await render(PayerEnrollments, { practiceId: 'practice-1', timezone: 'America/New_York' });
 
-		await expect.element(testPage.getByText('Something went wrong')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 });

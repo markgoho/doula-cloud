@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { failedAs } from '#lib/formErrors.js';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -117,8 +118,8 @@
 		loadPage: async (cursor) => {
 			try {
 				return await loadPracticeVoidRequests(apiFetchWithSession, page.params.practiceId!, landedQueue ?? EVERY_DOULA, cursor, book.shownSearch);
-			} catch {
-				throw new Error(QUEUE_MORE_FAILED);
+			} catch (error) {
+				throw failedAs(error, QUEUE_MORE_FAILED);
 			}
 		},
 		failureMessage: QUEUE_MORE_FAILED

@@ -130,7 +130,7 @@ export function contractSignedNotice(practiceName: string): string {
  * say what to do next rather than repeating the heading. */
 export const CARE_HEADING = 'Your care';
 export const NO_CARE_HEADING = "You don't have care set up yet";
-export const NO_CARE_MESSAGE = 'Ask your Practice to set it up. It shows up here once that happens.';
+export const NO_CARE_MESSAGE = "Ask your doula to set it up. You'll see it here once it's ready.";
 
 /** The second half of the same empty-state instruction (#1116). Two
  * people read `NO_CARE_HEADING`, and only one of them is waiting on a
@@ -139,7 +139,7 @@ export const NO_CARE_MESSAGE = 'Ask your Practice to set it up. It shows up here
  * sentence. Fixed wording, so it lives here beside its twin rather than
  * inline on the one screen that renders it (ADR-0005). */
 export const NO_CARE_WRONG_ADDRESS_MESSAGE =
-	'If your Practice has already set up your care, you may have signed in with a different email address from the one your Practice has. Sign out, then sign in with that address.';
+	'If your doula has already set up your care, you may have signed in with a different email address from the one your doula has. Sign out, then sign in with that address.';
 
 /**
  * The one label a Client reads for an Engagement wherever more than one of
@@ -198,7 +198,7 @@ export function engagementWhen(engagement: EngagementWhenInput, timeZone: string
  * removed, or left unphrased fails the type check.
  *
  * No phrase names a person: the ledger's own "Who" column already carries
- * the actor (a Client's own name, "Your practice", or "DoulaCloud"), so
+ * the actor (a Client's own name, "Your doula's practice", or "DoulaCloud"), so
  * a phrase naming one would say it twice. A phrase opens with "You" only
  * where the write side admits one actor kind and it is hers -- an
  * acknowledged Birth Plan, her own notification switch, an invitation
@@ -211,10 +211,9 @@ export function engagementWhen(engagement: EngagementWhenInput, timeZone: string
 const CLIENT_ACTIVITY_PHRASES = {
 	// The Engagement, in the register's own word for it: "my care".
 	// `care_phase_changed` is the intake -> active move and only that, so
-	// its phrase can name where the care landed rather than hedge; the
-	// word is `active`'s own fixed label above, "Ongoing".
+	// its phrase can say the care started rather than hedge.
 	engagement_created: 'Your care was set up.',
-	care_phase_changed: 'Your care is now ongoing.',
+	care_phase_changed: 'Your care started.',
 	engagement_completed: 'Your care ended.',
 
 	// The Contract entity's own lifecycle. `contract_voided` reads as
@@ -259,7 +258,7 @@ const CLIENT_ACTIVITY_PHRASES = {
 	// ADR-0006 keeps a Visit's notes staff-only, and a phrase promising her
 	// a reading of them would be the same defect from the other side.
 	visit_logged: 'A visit was added to your care.',
-	visit_scheduled: "A visit's timing was updated.",
+	visit_scheduled: 'The day or time of a visit was updated.',
 	visit_notes_edited: 'Notes on a visit were updated.',
 	visit_timing_recorded: "A visit's start and length were recorded.",
 
@@ -416,8 +415,8 @@ export function returnedToYouSentence(money: string): string {
 
 /** What stands where a pay button would be on the by-hand rail (#983):
  * nothing to click, and the one thing she can act on. */
-export function byHandPaymentNotice(reference: string): string {
-	return `Your Practice collects this invoice directly. Quote invoice ${reference} when you pay.`;
+export function byHandPaymentNotice(practiceName: string, reference: string): string {
+	return `Pay ${practiceName} directly, and mention invoice ${reference}.`;
 }
 
 /** What stands where a pay button would be when the Practice cannot take a
@@ -426,7 +425,7 @@ export function byHandPaymentNotice(reference: string): string {
  * rule-5 row). The Practice is named for the way out, not "them": the
  * brief's Voice rule allows no third-person pronoun. */
 export function cardPaymentsNotSetUpNotice(practiceName: string): string {
-	return `Your Practice is not set up to take card payments yet. Contact ${practiceName} to pay another way.`;
+	return `Online payment isn't set up yet. Contact ${practiceName} to pay another way.`;
 }
 
 /** The primary action on a payable Invoice (#983): the figure is in the

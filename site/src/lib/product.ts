@@ -8,3 +8,6 @@ export const PRODUCT_NAME = 'DoulaCloud';
 
 // The site's own origin, as `api/internal/website.SiteBaseURL` has it.
 export const SITE_ORIGIN = 'https://doula.cloud';
+
+// Every page's tab title, in the app's own format (docs/design/govuk-alignment.md, "Page titles").
+export { formatPageTitle } from '../../../app/src/lib/pageTitle.js';

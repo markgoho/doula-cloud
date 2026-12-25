@@ -11,6 +11,7 @@ export default defineSearchPage({
 	path: '/pay-per-birth',
 	related: ['/compare/honeybook', '/compare/dubsado'],
 	title: 'Doula software you pay for by the birth',
+	headline: "Stop paying for doula software in the months you don't take on a birth",
 	description: `${PRODUCT_NAME} is software for running a doula practice, and it opens in January 2027. ${price} for each birth you take on. Your first three are free.`,
-	updated: '2026-12-23'
+	updated: '2026-12-25'
 });

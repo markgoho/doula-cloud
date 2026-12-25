@@ -18,7 +18,7 @@ The page inventory, the header, the footer and how the price is printed are in [
 
 | Where | Words |
 |---|---|
-| `<title>` | What DoulaCloud costs |
+| `<title>` | What DoulaCloud costs — DoulaCloud |
 | Meta description | $20 for each birth you take on. Your first three are free. There's no monthly fee. |
 | `og:title` | What DoulaCloud costs |
 | `og:description` | The meta description |

@@ -1,7 +1,7 @@
 /*
  * The continuum check, over shipped routes (#570).
  *
- * `style-guide/continuum.svelte.spec.ts` sweeps the component demo
+ * `lib/continuum.svelte.spec.ts` sweeps the component demo
  * registry, which is every `.svelte` file under `src/lib/components`. A
  * route is not in that registry, so no screen this repo has ever shipped
  * had been swept by the repo's own check. The reach trial on
@@ -18,7 +18,7 @@
  * `GLOSSARY.md` defines the continuum check and the drag surface as one
  * artifact seen two ways, and #550 is what happens when the two halves
  * drift. So this file imports `sweep`, `mountInFrame` and
- * `overflowReport` from `style-guide/continuum.js` and adds nothing of its
+ * `overflowReport` from `lib/continuum.js` and adds nothing of its
  * own to any of them: the same 320px start, the same 4px resolution, the
  * same `Math.max(availableSpace, CONFORMANCE_COMMITMENT)` ceiling read off
  * an unconstrained run, the same wait for the real webfont, the same
@@ -125,7 +125,7 @@ import {
 	sweep,
 	TOLERANCE,
 	type Mounted,
-} from './style-guide/continuum.js';
+} from '#lib/continuum.js';
 import {
 	atConditionWidth,
 	conditionContainer,

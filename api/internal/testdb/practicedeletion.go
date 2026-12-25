@@ -38,3 +38,14 @@ func SeedPendingDeletion(t *testing.T, db *DB, practiceID string) {
 	now := clock.Now(t.Context())
 	SeedPracticeDeletion(t, db, practiceID, now, now.AddDate(0, 0, 30), nil)
 }
+
+// SeedExport records that practiceID's archive was downloaded just now, which
+// starting a Deletion asks for (#1462), and returns the Activity row's id.
+func SeedExport(t *testing.T, db *DB, practiceID string) string {
+	t.Helper()
+	return Scalar[string](t, db.Admin,
+		`INSERT INTO activity (practice_id, subject_kind, subject_id, action, diff, actor_kind)
+		 VALUES ($1, 'practice', $1, 'practice_data_exported', '{"entities": []}', 'system')
+		 RETURNING id::text`,
+		practiceID)
+}

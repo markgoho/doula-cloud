@@ -576,8 +576,59 @@ func doulaIDs(entries []Entry, work []pending, facts map[string]engagementFacts,
 				ids = append(ids, id)
 			}
 		}
+		if work[i].kind.Detail == activity.DetailGap {
+			for _, key := range work[i].kind.Values {
+				ids = append(ids, gapDoulaIDs(work[i].diff[key])...)
+			}
+		}
 	}
 	return ids
+}
+
+// gapDoulaKeys are the staff ids on each side of a coverage gap's diff: who is
+// away, and who covers.
+var gapDoulaKeys = []string{"staffId", "coveringStaffId"}
+
+func gapSide(raw jsontext.Value) map[string]jsontext.Value {
+	var side map[string]jsontext.Value
+	if len(raw) == 0 || json.Unmarshal(raw, &side) != nil {
+		return nil
+	}
+	return side
+}
+
+func gapDoulaIDs(raw jsontext.Value) []string {
+	side := gapSide(raw)
+	var ids []string
+	for _, key := range gapDoulaKeys {
+		if id := diffString(side, key); id != "" {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
+// namedGapSide is one side of a coverage gap's diff with each Doula's name
+// beside her id.
+func namedGapSide(raw jsontext.Value, names map[string]string) map[string]activitypage.Value {
+	side := gapSide(raw)
+	named := map[string]activitypage.Value{}
+	for key, value := range side {
+		named[key] = value
+	}
+	for _, key := range gapDoulaKeys {
+		if id := diffString(side, key); id != "" {
+			named[nameKey(key)] = nameOr(names, id)
+		}
+	}
+	return named
+}
+
+func nameOr(names map[string]string, id string) string {
+	if name, ok := names[id]; ok {
+		return name
+	}
+	return activity.DepartedStaffName
 }
 
 func readNames(ctx context.Context, tx *sql.Tx, ids []string) (map[string]string, error) {
@@ -604,6 +655,9 @@ func detail(kind activity.Kind, diff map[string]jsontext.Value, names map[string
 	for _, key := range kind.Values {
 		if v, ok := diff[key]; ok && string(v) != "null" {
 			values[key] = v
+			if kind.Detail == activity.DetailGap {
+				values[key] = namedGapSide(v, names)
+			}
 		}
 	}
 	for _, key := range kind.Doulas {
@@ -611,12 +665,8 @@ func detail(kind activity.Kind, diff map[string]jsontext.Value, names map[string
 		if id == "" {
 			continue
 		}
-		name, ok := names[id]
-		if !ok {
-			name = activity.DepartedStaffName
-		}
 		values[key] = diff[key]
-		values[nameKey(key)] = name
+		values[nameKey(key)] = nameOr(names, id)
 	}
 	if len(values) == 0 {
 		return nil

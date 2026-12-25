@@ -185,7 +185,7 @@
 						<Notice variant="error" message={paymentError} />
 					{/if}
 				{:else}
-					<Text text={byHandPaymentNotice(invoice.reference)} />
+					<Text text={byHandPaymentNotice(page.data.practiceName, invoice.reference)} />
 				{/if}
 			{/if}
 		{/if}

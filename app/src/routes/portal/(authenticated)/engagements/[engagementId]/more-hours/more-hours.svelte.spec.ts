@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -90,7 +91,7 @@ describe('More hours, in the portal (#4284)', () => {
 		await fillIn();
 		await button('Agree').click();
 
-		await expect.element(page.getByText('There is a problem')).toBeVisible();
+		await expect.element(page.getByText(SERVICE_PROBLEM)).toBeVisible();
 		await expect.element(page.getByLabelText('Full legal name')).toHaveValue('Anne-Marie Ochieng-Whitfield');
 	});
 

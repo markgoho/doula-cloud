@@ -16,7 +16,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { readRoute, routePath } from '#lib/bffRoute.js';
-	import { SERVICE_PROBLEM } from '#lib/formErrors.js';
+	import { connectionOr, SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import { SIGN_OUT_OF_EVERY_DEVICE } from '#lib/signOut.js';
 	import { signOutTo } from '#lib/signOutTo.js';
@@ -43,15 +43,14 @@
 
 	// onMount, not $effect: this reads once, and an effect would re-run
 	// every time the read changed state -- the sibling Notifications
-	// screen loads its own state the same way. Every failure, refused or
-	// unreached, is worded as the service's.
+	// screen loads its own state the same way.
 	onMount(() =>
 		address.load(async () => {
 			const response = await apiFetchWithSession(routePath('GET /api/portal/session', {}));
 			if (!response.ok) throw Object.assign(new Error(SERVICE_PROBLEM), { status: response.status });
 			const session = await readRoute('GET /api/portal/session', response);
 			return session.signInAddress;
-		}, () => SERVICE_PROBLEM)
+		}, (error) => connectionOr(error, SERVICE_PROBLEM))
 	);
 
 	function askToSignOutEverywhere() {
@@ -85,9 +84,9 @@
 			isBordered
 			rows={[
 				{
-					label: 'Sign-in address',
+					label: 'Email you sign in with',
 					value: address.value ?? '',
-					changes: 'sign-in address',
+					changes: 'email you sign in with',
 					href: resolve('/portal/(authenticated)/engagements/[engagementId]/sign-in-address/change', {
 						engagementId: page.params.engagementId!
 					})
@@ -100,7 +99,7 @@
 		</SummaryList>
 		{#if !page.data.supportAccess}
 			<Text
-				text="This is your own address. It is separate from the contact details your Practice holds for you."
+				text="This is only for signing in. The contact details your doula has for you are separate."
 				step="body-sm"
 				tone="muted"
 			/>
@@ -110,7 +109,7 @@
 
 {#snippet signOutEverywhere()}
 	<WarningText
-		message="This ends every session on every device, including this one. You will need to sign in again afterwards."
+		message="You'll be signed out everywhere, including here. You can sign back in at any time."
 	/>
 	<Button
 		type="button"
@@ -132,10 +131,10 @@
 {/snippet}
 
 <RecordDetail
-	title="Sign-in address"
+	title="Email you sign in with"
 	serviceName={page.data.practiceName}
 	{outcome}
 	{summary}
 	sections={[{ heading: 'Sign out of every device', content: signOutEverywhere }]}
-	read={address.frame('Loading your sign-in address')}
+	read={address.frame('Loading your email address')}
 />

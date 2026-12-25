@@ -65,7 +65,7 @@
 	<Notice variant="status" message="Reason saved for line {position}." isFocusedOnAppear />
 {/if}
 {#if isAsking}
-	<StackedForm onSubmit={save}>
+	<StackedForm onSubmit={save} keeps="line-exception:{line.lineId}">
 		<RadioGroup
 			name="exception-{line.lineId}"
 			legend="Why was this birth by video or phone?"

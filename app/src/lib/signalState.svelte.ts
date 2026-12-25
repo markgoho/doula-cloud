@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from './formErrors.js';
 import { whenAtRest } from './heldReads.svelte.js';
 
 /*
@@ -28,6 +29,14 @@ export function noteNoSignal(savedAt?: number): void {
 	last.lostAt = Date.now();
 	signalState.isLost = true;
 	if (savedAt !== undefined) signalState.savedAt = Math.min(savedAt, signalState.savedAt ?? savedAt);
+}
+
+/**
+What stands in place of a list that did not load: `words`, or the connection's
+own while the signal is lost (ADR-0059, position 5).
+*/
+export function unreadWords(words: string): string {
+	return signalState.isLost ? CONNECTION_PROBLEM : words;
 }
 
 const deviceAnswers = new WeakSet<Response>();

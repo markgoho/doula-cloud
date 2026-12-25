@@ -12,16 +12,8 @@ import {
 } from './noteWords.js';
 
 describe('noteFailureWords', () => {
-	it('says the act needs a connection when the request never arrived', () => {
-		expect(noteFailureWords(new TypeError('Failed to fetch'), 'add')).toBe(
-			'Adding a note needs a connection. Check your connection, then try again.'
-		);
-		expect(noteFailureWords(new TypeError('Failed to fetch'), 'change')).toBe(
-			'Changing a note needs a connection. Check your connection, then try again.'
-		);
-		expect(noteFailureWords(new TypeError('Failed to fetch'), 'remove')).toBe(
-			'Removing a note needs a connection. Check your connection, then try again.'
-		);
+	it.each(['add', 'change', 'remove'] as const)('says the service was not reached when the request to %s never arrived', (act) => {
+		expect(noteFailureWords(new TypeError('Failed to fetch'), act)).toBe(CONNECTION_PROBLEM);
 	});
 
 	it('says the BFF sentence for a refusal a person can act on', () => {

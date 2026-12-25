@@ -48,7 +48,7 @@
 	{#if submission.errors.length > 0}
 		<ErrorSummary errors={submission.errors} />
 	{/if}
-	<StackedForm onSubmit={record}>
+	<StackedForm onSubmit={record} keeps="claim-review:{reference.claimId}">
 		<LabeledField id={dayId} label={form.dayLabel} error={submission.errorFor(dayId)}>
 			{#snippet children(control)}
 				<TextInput {...control} type="date" value={day} onInput={(value) => (day = value)} />

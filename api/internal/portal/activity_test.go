@@ -108,8 +108,8 @@ func TestActivityHandler_RedactsStaffActorNames(t *testing.T) {
 	for _, entry := range e.activityPage("").Items {
 		byAction[entry.Action] = entry
 	}
-	if got := byAction[string(activity.ActionContractSent)]; got.ActorName != "Your practice" {
-		t.Fatalf("staff actor name = %q, want the redacted \"Your practice\", not the Staff member's own name", got.ActorName)
+	if got := byAction[string(activity.ActionContractSent)]; got.ActorName != "Your doula's practice" {
+		t.Fatalf("staff actor name = %q, want the redacted \"Your doula's practice\", not the Staff member's own name", got.ActorName)
 	}
 	if got := byAction[string(activity.ActionPortalInviteSent)]; got.ActorName != activity.SystemActorName {
 		t.Fatalf("system actor name = %q, want %q unredacted", got.ActorName, activity.SystemActorName)

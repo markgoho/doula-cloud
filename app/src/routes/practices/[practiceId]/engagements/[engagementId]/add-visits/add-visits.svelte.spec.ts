@@ -1,4 +1,5 @@
 // jscpd:ignore-start -- the route spec's own imports, mocks of the page state, the API and navigation, and its setup(), which a spec file must declare itself
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -137,6 +138,6 @@ describe('The several Visits screen (#3936)', () => {
 	it('says so when who can go cannot be read', async () => {
 		await setup({ respond: () => Response.json({ code: 'INTERNAL', message: 'roster read failed' }, { status: 500 }) });
 
-		await expect.element(page.getByText('roster read failed')).toBeVisible();
+		await expect.element(page.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 });

@@ -18,7 +18,13 @@ const config = JSON.parse(readFileSync(path, 'utf8')) as { hosting: HostingSite[
  */
 it('every page of the site keeps its path and query from another origin', () => {
 	expect(config.hosting.map(({ target }) => target)).toEqual(['site']);
-	expect(config.hosting[0]?.headers).toEqual([
+	expect(config.hosting[0]?.headers).toContainEqual(
 		{ source: '**', headers: [{ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }] }
-	]);
+	);
+});
+
+it('keeps the file the Q&A reads out of search results', () => {
+	expect(config.hosting[0]?.headers).toContainEqual(
+		{ source: '/ask-source.json', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] }
+	);
 });

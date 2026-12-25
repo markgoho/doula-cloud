@@ -13,6 +13,7 @@
 	 * them alone, but a URL typed by anyone else lands on the name as a
 	 * fact, not on a Save button that exists only to be refused.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { page } from '#lib/appState.svelte.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -94,7 +95,7 @@
 	<LabeledField
 		id={nameId}
 		label="Practice name"
-		hint="Clients see this on the portal, your page, emails and new Contracts"
+		hint="Clients see this on the portal, your page and new Contracts"
 		isLabelHidden
 		error={submission.errorFor(nameId)}
 	>
@@ -129,7 +130,7 @@
 {/snippet}
 
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks each fieldset's content itself, so the `<form>` here owns the submit and arranges nothing; a `StackedForm` would put a second, empty stack around one child. -->
-<form onsubmit={save} novalidate>
+<form onsubmit={save} novalidate {@attach keepsTyped(() => 'practice-name')}>
 	<FormPage
 		title="Practice name"
 		fieldsets={[{ content: canChangeName ? fields : readOnlyFields }]}

@@ -32,6 +32,7 @@
 	 * 2026-12-11). The review lists the result and names each value that
 	 * is not kept.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { portalEnd } from '#lib/portalEndConsent.svelte.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
@@ -301,7 +302,7 @@
 	</QuestionPage>
 {:else if editMergeDraft.matches.length > 0}
 	<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` renders the controls and the actions as two separate regions of one column and stacks each itself, so the `<form>` here exists to put the submit button inside the form that owns the inputs, not to arrange anything. -->
-	<form onsubmit={handleContinue} novalidate>
+	<form onsubmit={handleContinue} novalidate {@attach keepsTyped(() => `details-duplicate:${clientId}`)}>
 		<QuestionPage
 			journey={detailsQuestions.label}
 			{steps}

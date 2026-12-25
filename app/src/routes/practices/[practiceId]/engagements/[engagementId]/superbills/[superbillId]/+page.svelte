@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsAnswers } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -154,6 +155,12 @@
 		}, 'We could not load this Superbill.')
 	);
 
+	const kept = keepsAnswers(
+		`superbill:${page.params.superbillId}`,
+		() => (options ? { lines, isContractPriceIncluded, isHoursIncluded, isBirthDateIncluded } : undefined),
+		(answers) => ({ lines, isContractPriceIncluded, isHoursIncluded, isBirthDateIncluded } = answers)
+	);
+
 	function doulaChoices(line: EditableLine) {
 		const named = options?.doulas.map((doula) => ({ value: doula.staffId, label: doula.name })) ?? [];
 		if (line.staffId && named.every((choice) => choice.value !== line.staffId)) {
@@ -249,6 +256,7 @@
 				const body = request();
 				if (Array.isArray(body)) return body;
 				take(await saveSuperbillLines(practiceId, engagementId, superbillId, body));
+				kept.sent();
 				saved = 'Lines saved.';
 			},
 			(refusal) => orThrownErrors(fieldIds)(refusal)
@@ -288,6 +296,7 @@
 					<Notice variant="status" message={saved} />
 				{/if}
 
+				<!-- typed-work:ignore: `keepsAnswers` keeps the lines, which a person adds and removes. -->
 				<StackedForm onSubmit={handleSubmit}>
 						<stack-l space="var(--space-4)">
 							{#if lines.length === 0}

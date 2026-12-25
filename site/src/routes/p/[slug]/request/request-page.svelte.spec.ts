@@ -70,6 +70,8 @@ describe('the page after a request is sent, at /p/<slug>/request/sent (#3178)', 
 	it('says the four things, and no more', async () => {
 		await renderSent();
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Request sent' })).toBeVisible();
+		// The Practice's name stands where the service's does (docs/design/govuk-alignment.md, "Page titles").
+		expect(document.title).toBe('Request sent — River Birth <b>& Co</b>');
 		await expect.element(testPage.getByText('River Birth <b>& Co</b> has your request.')).toBeVisible();
 		await expect
 			.element(testPage.getByText('A person at the practice will reply by email, or by phone if you gave a number.'))

@@ -259,11 +259,16 @@ func (w IssueWorker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worke
 // findIssueByMarker returns the number of the issue whose body carries
 // feedbackID's marker, or 0 when there is none.
 func (w IssueWorker) findIssueByMarker(ctx context.Context, feedbackID string, since time.Time) (int, error) {
-	existing, err := w.Creator.ListIssues(ctx, since)
+	return FindIssueByMarker(ctx, w.Creator, issueMarker(feedbackID), since)
+}
+
+// FindIssueByMarker returns the number of the issue touched since since whose
+// body carries marker, or 0 when there is none.
+func FindIssueByMarker(ctx context.Context, issues IssueCreator, marker string, since time.Time) (int, error) {
+	existing, err := issues.ListIssues(ctx, since)
 	if err != nil {
 		return 0, fmt.Errorf("feedback: list issues: %w", err)
 	}
-	marker := issueMarker(feedbackID)
 	for _, issue := range existing {
 		if strings.Contains(issue.Body, marker) {
 			return issue.Number, nil

@@ -97,7 +97,7 @@ import {
 	revealDisclosures,
 	rowMarkup,
 	TOLERANCE
-} from './continuum.js';
+} from '#lib/continuum.js';
 import { toDemos, type PageModule } from './drag-surface/dragSurface.js';
 import {
 	atConditionWidth,

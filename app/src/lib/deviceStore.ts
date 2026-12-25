@@ -434,9 +434,7 @@ async function unsentKeyOf({ key, holder }: CurrentHolder): Promise<CryptoKey> {
 
 /**
 Keeps something this person wrote until it is sent, and says whether it was kept.
-It outlives a session that times out, and opens only for the same person. The
-queue itself is #1933's.
-@knipignore the caller is #1933's
+It outlives a session that times out, and opens only for the same person.
 */
 export async function didKeepUnsent(id: string, value: unknown): Promise<boolean> {
 	const isKept = await orNothing(async () => {
@@ -456,7 +454,6 @@ export async function didKeepUnsent(id: string, value: unknown): Promise<boolean
 
 /**
 What this person kept unsent under that id.
-@knipignore the caller is #1933's
 */
 export async function readUnsent<T>(id: string): Promise<{ value: T } | undefined> {
 	return orNothing(async () => {
@@ -468,6 +465,29 @@ export async function readUnsent<T>(id: string): Promise<{ value: T } | undefine
 			answerTo<UnsentRow | undefined>(unsent.get([staffId, id]))
 		);
 		return row && unseal<T>(key, unsentPlace(staffId, id), row);
+	});
+}
+
+/**
+The ids that start so, of everyone's unsent rows: those that do not open too.
+*/
+export async function unsentIds(start: string): Promise<string[]> {
+	const keys = await orNothing(() =>
+		inOneTransaction({ isMade: false }, ({ unsent }) => answerTo<string[][]>(unsent.getAllKeys()))
+	);
+	return (keys ?? []).map(([, id]) => id!).filter((id) => id.startsWith(start));
+}
+
+/**
+Deletes what this person kept unsent under those ids.
+*/
+export async function forgetUnsent(ids: readonly string[]): Promise<void> {
+	await orNothing(async () => {
+		const current = await currentHolder();
+		if (current === undefined) return;
+		await inOneTransaction({ isMade: false }, async ({ unsent }) => {
+			for (const id of ids) unsent.delete([current.holder.staffId, id]);
+		});
 	});
 }
 

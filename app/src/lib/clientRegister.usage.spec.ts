@@ -13,7 +13,8 @@ import { QUOTED, regionLines, regionLinesInFile, type Region } from './quotedCop
  * ## What it bans, and how
  *
  * "Engagement" -- the noun the register replaces with "care"/"my care" --
- * is checked the way the pronoun gate checks a pronoun: the whole line of
+ * and "your Practice", where a Client says "your doula" (Voice rule 13), are
+ * checked the way the pronoun gate checks a pronoun: the whole line of
  * a markup region (real rendered text has no reason to quote itself), and
  * only a quoted script-string (so a `type Engagement` import is not an
  * offense).
@@ -44,7 +45,7 @@ import { QUOTED, regionLines, regionLinesInFile, type Region } from './quotedCop
  * cases, not a detector for that class of bug.
  */
 
-const NOUNS = ['Engagement'];
+const NOUNS = ['Engagement', 'your Practice', 'Your Practice'];
 const STATUS_VALUES = new Set(['intake', 'active', 'completed', 'draft', 'sent', 'signed', 'voided']);
 const COMPARISON_BEFORE = /[=!]==?$/;
 
@@ -129,6 +130,14 @@ describe('findOffensesInLines', () => {
 
 		expect(offenses).toEqual([
 			{ file: 'fixture.svelte', line: 1, found: 'Engagement', text: '<h2>Choose an Engagement</h2>' }
+		]);
+	});
+
+	it('flags "your Practice", where a Client says "your doula"', () => {
+		const offenses = findOffensesInLines('fixture.svelte', regionLines('<p>Ask your Practice.</p>'));
+
+		expect(offenses).toEqual([
+			{ file: 'fixture.svelte', line: 1, found: 'your Practice', text: '<p>Ask your Practice.</p>' }
 		]);
 	});
 

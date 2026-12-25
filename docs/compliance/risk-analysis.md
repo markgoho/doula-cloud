@@ -27,13 +27,14 @@ For each system: what ePHI it holds, how it gets there, how it is protected toda
 | S2 | Cloud Storage `doula-cloud-attachments` | Signed Contract PDFs, Message attachments, claim and remittance files when #3461 ships | `terraform/storage.tf`; `docs/environment.md` "Attachments bucket" (uniform access, public-access prevention enforced, no versioning, 7-day soft delete) |
 | S3 | Cloud SQL backups and transaction logs of S1 | A copy of S1, up to 7 days of every change | `docs/infrastructure.md` "Recovery point"; `retain_backups_on_delete = true` |
 | S4 | Identity Platform (tenant per population; operators in tenant `operators-fj5ur`) | Staff and operator email addresses, password hashes, TOTP secrets. A Client has no Identity Platform account (ADR-0026) | `terraform/identity_platform.tf`; ADR-0004, ADR-0026 |
-| S5 | Secret Manager | No ePHI. Holds the keys that open S1, S2 and the vendors: 4 Postgres DSNs, the Stripe keys and webhook secrets, the Mailgun key, the VAPID private key, the GitHub tokens, the OpenRouter and LegiScan keys | `terraform/secrets.tf` |
+| S5 | Secret Manager | No ePHI. Holds the keys that open S1, S2 and the vendors: 4 Postgres DSNs, the Stripe keys and webhook secrets, the Mailgun key, the VAPID private key, the GitHub tokens, the two OpenRouter keys and the LegiScan key | `terraform/secrets.tf` |
 | S6 | Firestore `(default)` | Nothing. `firestore.rules` denies all reads and writes, and no Go code uses it | `firebase.json`, `firestore.rules` |
 | S7 | Cloud Storage for Firebase default bucket `doula-cloud.firebasestorage.app` | Nothing by intent; the bucket exists live (2026-12-17). Not owned by Terraform; decided to delete | `docs/infrastructure.md` inventory; see R-2 |
 | S8 | Cloud Storage `doula-cloud-site-data` | The public Practice-page bundle: what a Practice chose to publish. Private bucket, no versioning, no soft delete | `terraform/storage.tf` (#3341) |
 | S9 | Stedi (from the production upgrade) | Eligibility requests and responses, claims, acknowledgments, remittances, for the transactions it translates. Retention is Stedi's, not read here | `docs/research/hipaa-role-on-the-claims-route.md` |
 | S10 | The founder's workstation (WSL on `garoffice-wsl`, a Mac) and any worktree | `.env.local` holds a real account-level Mailgun key (`docs/environment.md`, "Mailgun"); gcloud and Cloud SQL credentials; local Postgres with synthetic data only | `docs/environment.md`; ADR-0034 (apply runs from the laptop) |
 | S11 | The browser of each Staff member who is a Doula on an Engagement | An encrypted copy, for the Clients of their granted Attachments, of the Client's details and notes, the Engagement, its Visits and Visit notes, Messages, on-call days, handoff notes, Birth Plan and Care Plan (#1930, #1931). No amount of money, attachment or picture. Beside them, the Staff member's own name and roles and the Practice's name and settings. Nothing on a Client's own device | ADR-0059 as amended 2026-12-23; `app/src/lib/deviceStore.ts`, and `keptRoutes.ts`, which names every answer that is kept |
+| S12 | OpenRouter, and the hosts it passes a question to: Google, Cloudflare and Fireworks | Nothing kept, by the terms each request asks for. In passing: what a visitor typed at `/ask`. The kept copy of a question is in S1, for 24 months | [Vendor check](vendor-check.md), V-9; ADR-0085 |
 
 ### In motion
 
@@ -49,6 +50,7 @@ For each system: what ePHI it holds, how it gets there, how it is protected toda
 | T8 | Cloud Scheduler and Cloud Tasks to `doula-api` | Triggers carrying no ePHI; an OIDC token for `internal-caller@` (ADR-0037) | `terraform/scheduler.tf`; ADR-0013 |
 | T9 | GitHub Actions to Cloud Run, Cloud SQL (migrate) and Firebase Hosting | Code and, for migrations, a connection to S1 as `github-action-733741680@`, which holds `roles/cloudsql.client` | `terraform/iam.tf`; ADR-0064 (CI on our own machines) |
 | T10 | `doula-api` to OpenRouter and LegiScan | Public bill text only. No Client data (`docs/environment.md`, "The summaries"). The script runs by hand | `scripts/legislationSummaries.ts` |
+| T11 | `doula-api` to OpenRouter, for the Q&A at `/ask` | A visitor's question, up to three before it with their answers, and published pages. No Practice or Client record | Email addresses, phone numbers and long numbers are removed first; zero-retention hosts named in each request (`api/internal/question`). Off until the `qa` Flag is on |
 
 ## Findings
 
