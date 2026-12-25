@@ -3,8 +3,8 @@
  * medicaidFeeStates.ts. Where each fact was read: docs/copy/doula-reimbursement.md.
  */
 
-// The year each paying state's Medicaid started. `undefined` is a year no source settled, and the page says so.
-export const MEDICAID_SINCE: Record<string, number | undefined> = {
+// The year each paying state's Medicaid started.
+export const MEDICAID_SINCE: Record<string, number> = {
 	AZ: 2024,
 	AR: 2026,
 	CA: 2023,
@@ -18,7 +18,7 @@ export const MEDICAID_SINCE: Record<string, number | undefined> = {
 	MD: 2022,
 	MA: 2023,
 	MI: 2023,
-	MN: undefined,
+	MN: 2014,
 	MO: 2024,
 	MT: 2026,
 	NV: 2022,
@@ -60,7 +60,7 @@ export const INSURANCE_LAWS: InsuranceLaw[] = [
 	{
 		code: 'RI',
 		since: 2022,
-		text: 'Plans that start or renew on or after July 1, 2022 have to cover a doula. The law sets no dollar amount.',
+		text: 'Plans that start or renew on or after July 1, 2022 have to pay a doula for care they already pay someone else to give. The law sets no dollar amount.',
 		url: `https://webserver.rilegislature.gov/Statutes/TITLE27/27-18/27-18-87.htm?${UTM}`
 	},
 	{

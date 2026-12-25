@@ -5,7 +5,7 @@ import { searchPages } from '#lib/searchPages.js';
 import PageInLayout from '../../PageInLayout.svelte';
 import { expectTheSiteFooter } from '../../siteFooter.expect.js';
 import Page from './+page.svelte';
-import { across, allCounts, directoryCounts, down, linePoints } from './counts.js';
+import { allCounts, directoryCounts, scale } from './counts.js';
 import definition from './search.js';
 
 describe('/doula-reimbursement/new-york', () => {
@@ -76,10 +76,10 @@ describe('the counts', () => {
 	});
 
 	it('are placed by date and by size', () => {
-		expect(across('2023-01-01')).toBe(0);
-		expect(across('2027-02-01')).toBe(100);
-		expect(down(0)).toBe(100);
-		expect(down(500)).toBe(0);
-		expect(linePoints(directoryCounts.slice(0, 1))).toBe('90.88,10.20');
+		expect(scale.across('2023-01-01')).toBe(0);
+		expect(scale.across('2027-02-01')).toBe(100);
+		expect(scale.down(0)).toBe(100);
+		expect(scale.down(500)).toBe(0);
+		expect(scale.linePoints(directoryCounts.slice(0, 1))).toBe('90.88,10.20');
 	});
 });

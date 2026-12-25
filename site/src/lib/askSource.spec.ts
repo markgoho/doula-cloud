@@ -19,6 +19,7 @@ function build(changes: Partial<SiteBuild> = {}): SiteBuild {
 			['/doula-legislation/ohio', html('Bills in Ohio', `<ul>${bill('One')}${bill('Two')}</ul>`)],
 			['/doula-legislation/ohio/hb1', html('HB1', '<h1>HB1</h1>')],
 			['/doula-legislation/federal', html('Bills in Congress', '<h1>Congress</h1>')],
+			['/doula-reimbursement/ohio', html('Who pays in Ohio', '<p>Medicaid</p>')],
 			['/tools/medicaid-doula-fees/ohio', html('What Ohio pays', '<p>$600</p>')]
 		]),
 		listed: new Set(['/', '/pricing', '/ask', '/help', '/help/invoices', '/p/rochester-doulas', '/doula-legislation/ohio', '/doula-legislation/ohio/hb1']),
@@ -52,6 +53,7 @@ describe('buildAskSource', () => {
 				name: 'Ohio',
 				pages: [
 					{ path: '/doula-legislation/ohio', title: 'Bills in Ohio', text: 'HB1: One\nHB1: Two' },
+					{ path: '/doula-reimbursement/ohio', title: 'Who pays in Ohio', text: 'Medicaid' },
 					{ path: '/tools/medicaid-doula-fees/ohio', title: 'What Ohio pays', text: '$600' }
 				]
 			}

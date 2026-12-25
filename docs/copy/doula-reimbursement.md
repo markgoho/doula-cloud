@@ -19,7 +19,7 @@ It says who pays. How much Medicaid pays belongs to [`/tools/medicaid-doula-fees
 | California, 2023 | [National Health Law Program](https://healthlaw.org/private-insurance-coverage-of-doula-care-spring-2024-state-of-the-states/), "as of January 2023" |
 | Oregon, 2014 | [Oregon legislative staff summary of SB 692](https://olis.oregonlegislature.gov/liz/2025r1/Downloads/CommitteeMeetingDocument/300774): "In 2014, Oregon began to cover doula services" |
 | Virginia, 2022 | the same research file's summary, "since spring 2022" |
-| Minnesota | Not found. The page says so. |
+| Minnesota, 2014 | [National Health Law Program, February 2024](https://healthlaw.org/doula-medicaid-project-february-2024-state-roundup/): "the doula Medicaid benefit formally began in 2014" |
 | The most a pregnancy pays | worked out by `maximumCents`, the same sum as the state's own page |
 | Florida and Kentucky health plans | the fee pages' own copy |
 | The six insurance laws, Arkansas and Virginia | [Doula reimbursement beyond Medicaid, section 3](../research/doula-reimbursement-beyond-medicaid.md) |
