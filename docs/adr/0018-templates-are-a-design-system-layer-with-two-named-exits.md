@@ -415,6 +415,7 @@ Filed as [#3113](https://github.com/markgoho/doula-cloud/issues/3113), which ask
 
 - **`InvoiceSection` draws a contractor's Invoices as the Owner's cards**, without the money and without the acts, and no longer uses `DataTable`. A contractor's Invoices are read one by one, so they are cards and not a table, by DESIGN.md's "A table compares; an entry is read on its own" ([#3035](https://github.com/markgoho/doula-cloud/issues/3035)).
 - **Removed from `DataTable`, each with no consumer left:** `recordLayout` and its `compact` card, `besideTitle`, `recordLabel`, `namedByRowLink`, `columnWidths="one-line"` with `grows` and `track`, `rowActions.isAtEnd`, `rowDetail` and `rowId`. `rowPress` in `rowTarget.ts` goes with `rowDetail`. The amendments above that added them stand as a record of their dates.
+- **Removed the same day ([#4734](https://github.com/markgoho/doula-cloud/issues/4734)), for the same reason:** `emptyAction`, `isEmptyMessageSpoken` (with `EmptyState`'s `isMessageSpoken`), `isFilling`, `recordColumns`, `describedBy`, `hasRowHeader`, `isBusy`, `rowGroup`, `groupHeadingLevel`, `orderedBy`, `sortOrders`, `onSort` (with `headingOrder.ts`) and `columnWidths`.
 
 ## Amendment, 2026-12-25: three components are renamed and two become one
 

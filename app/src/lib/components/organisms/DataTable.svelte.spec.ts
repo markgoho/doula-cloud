@@ -2,7 +2,7 @@ import { createRawSnippet, type Snippet } from 'svelte';
 import type { CDPSession } from '@vitest/browser-playwright';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render } from 'vitest-browser-svelte';
+import { render } from 'vitest-browser-svelte';
 import DataTable, { type DataTableView } from './DataTable.svelte';
 import type { NonEmpty } from '#lib/nonEmpty.js';
 import { findDuplicateIds } from '#lib/duplicateIds.js';
@@ -146,10 +146,6 @@ interface SetupOptions {
 	loadMoreError?: string;
 	emptyMessage?: string;
 	caption?: string;
-	describedBy?: string;
-	hasRowHeader?: boolean;
-	isBusy?: boolean;
-	recordColumns?: 'auto' | 'fill' | 'one';
 }
 
 /*
@@ -174,11 +170,7 @@ async function setup({
 	isLoadingMore = false,
 	loadMoreError,
 	emptyMessage = 'No records yet.',
-	caption,
-	describedBy,
-	hasRowHeader,
-	isBusy,
-	recordColumns
+	caption
 }: SetupOptions = {}) {
 	await page.viewport(...WIDE);
 	const { container } = await render(DataTable<Row>, {
@@ -195,22 +187,9 @@ async function setup({
 		isLoadingMore,
 		loadMoreError,
 		emptyMessage,
-		caption,
-		describedBy,
-		hasRowHeader,
-		isBusy,
-		recordColumns
+		caption
 	});
 	return { container };
-}
-
-async function cardsAcross(recordColumns: 'one' | 'fill') {
-	await setup({ recordColumns, caption: 'People' });
-	await page.viewport(850, 900);
-	const cards = [...document.querySelectorAll('.record-view .record')].map((card) => card.getBoundingClientRect());
-	expect(defined(cards[0]).width).toBeGreaterThan(0);
-	cleanup();
-	return cards.filter((card) => Math.abs(card.top - defined(cards[0]).top) <= 1).length;
 }
 
 describe('DataTable.svelte', () => {
@@ -248,51 +227,11 @@ describe('DataTable.svelte', () => {
 		);
 	});
 
-	it('draws the first column as plain cells when asked not to name rows by it', async () => {
-		await setup({ hasRowHeader: false });
-
-		await expect.element(page.getByRole('rowheader')).not.toBeInTheDocument();
-		await expect.element(page.getByRole('cell', { name: 'Ada Lovelace' })).toBeVisible();
-	});
-
 	it('draws no caption when none is given', async () => {
 		const { container } = await setup();
 
 		expect(container.querySelector('caption')).toBeNull();
 		expect(container.querySelector('.record-view')!.getAttribute('aria-label')).toBeNull();
-	});
-
-	it('describes the table, and the record view, by the element it is pointed at', async () => {
-		const status = document.createElement('p');
-		status.id = 'result-line';
-		status.textContent = 'Showing 2 Clients, soonest due first.';
-		document.body.append(status);
-		try {
-			await setup({ caption: 'Clients', describedBy: 'result-line' });
-
-			await expect
-				.element(page.getByRole('table', { name: 'Clients' }))
-				.toHaveAccessibleDescription('Showing 2 Clients, soonest due first.');
-			await page.viewport(...NARROW);
-			await expect
-				.element(page.getByRole('group', { name: 'Clients' }))
-				.toHaveAccessibleDescription('Showing 2 Clients, soonest due first.');
-		} finally {
-			status.remove();
-		}
-	});
-
-	it('draws one card to a line at every width when recordColumns is one, and two where the frame holds two when it is fill', async () => {
-		expect(await cardsAcross('one')).toBe(1);
-		expect(await cardsAcross('fill')).toBeGreaterThan(1);
-	});
-
-	it('marks the table and the record view busy while a newer page is on its way', async () => {
-		await setup({ caption: 'Clients', isBusy: true });
-
-		await expect.element(page.getByRole('table', { name: 'Clients' })).toHaveAttribute('aria-busy', 'true');
-		await page.viewport(...NARROW);
-		await expect.element(page.getByRole('group', { name: 'Clients' })).toHaveAttribute('aria-busy', 'true');
 	});
 
 	it('gives the record view the caption as its accessible name', async () => {
@@ -330,20 +269,6 @@ describe('DataTable.svelte', () => {
 
 		expect(page.getByRole('table').elements()).toHaveLength(0);
 		expect(page.getByRole('paragraph').elements()).toHaveLength(0);
-	});
-
-	it('offers the empty action that makes the first row', async () => {
-		await page.viewport(...WIDE);
-		await render(DataTable<Row>, {
-			columns,
-			rows: [],
-			emptyMessage: 'No records yet.',
-			emptyAction: { label: 'Add a record', href: '/records/new' }
-		});
-
-		await expect
-			.element(page.getByRole('link', { name: 'Add a record' }))
-			.toHaveAttribute('href', '/records/new');
 	});
 
 	it('renders the first cell as a link to rowHref when provided', async () => {
@@ -1201,197 +1126,6 @@ describe('the record view (#508, ADR-0024)', () => {
 	});
 });
 
-describe('rows grouped under a heading (#2867)', () => {
-	const grouped: Row[] = [
-		{ name: 'Ada Lovelace', status: 'Active' },
-		{ name: 'Grace Hopper', status: 'Active' },
-		{ name: 'Katherine Johnson', status: 'Inactive' },
-		{ name: 'Dorothy Vaughan', status: 'Active' }
-	];
-	const rowGroup = (row: Row) => ({ key: row.status, label: `${row.status} Clients` });
-
-	async function setupGrouped(properties: Record<string, unknown> = {}) {
-		await page.viewport(...WIDE);
-		return render(DataTable<Row>, { columns, rows: grouped, emptyMessage: 'None.', rowGroup, ...properties });
-	}
-
-	it('draws one tbody per run of rows, opened by a row group header across every column', async () => {
-		const { container } = await setupGrouped();
-
-		const bodies = [...container.querySelectorAll(':scope .table-view > tbody')];
-		expect(bodies.map((body) => body.querySelectorAll('tr').length)).toEqual([3, 2, 2]);
-		const headings = [...container.querySelectorAll(':scope .table-view th[scope="rowgroup"]')];
-		expect(headings.map((heading) => heading.textContent)).toEqual([
-			'Active Clients',
-			'Inactive Clients',
-			'Active Clients'
-		]);
-		expect(headings.every((heading) => heading.getAttribute('colspan') === '2')).toBe(true);
-		await expect.element(page.elementLocator(defined(headings[1]))).toBeVisible();
-	});
-
-	it('marks the ordering column, and only it, with aria-sort', async () => {
-		await setupGrouped({ rowGroup: undefined, orderedBy: { column: 'Status', direction: 'descending' } });
-
-		await expect.element(page.getByRole('columnheader', { name: 'Status' })).toHaveAttribute('aria-sort', 'descending');
-		await expect.element(page.getByRole('columnheader', { name: 'Name' })).not.toHaveAttribute('aria-sort');
-	});
-
-	it('marks no column when the table has no orderedBy', async () => {
-		await setupGrouped({ rowGroup: undefined });
-
-		await expect.element(page.getByRole('columnheader', { name: 'Status' })).not.toHaveAttribute('aria-sort');
-	});
-
-	describe('sortable headings (#2955)', () => {
-		const sortOrders = [
-			{ order: '', column: 'Name', direction: 'ascending' as const },
-			{ order: 'status', column: 'Status', direction: 'ascending' as const },
-			{ order: 'status-desc', column: 'Status', direction: 'descending' as const }
-		];
-
-		it('draws a button in the heading of a column that has an order, and none for one that has not', async () => {
-			await setupGrouped({
-				rowGroup: undefined,
-				sortOrders: sortOrders.slice(1),
-				onSort: vi.fn(),
-				orderedBy: { column: 'Name', direction: 'ascending' }
-			});
-
-			await expect.element(page.getByRole('columnheader', { name: 'Status' }).getByRole('button')).toBeVisible();
-			await expect.element(page.getByRole('columnheader', { name: 'Name' }).getByRole('button')).not.toBeInTheDocument();
-		});
-
-		it('keeps the sorted column’s button, unavailable, when it has no order to move to', async () => {
-			const onSort = vi.fn();
-			await setupGrouped({ rowGroup: undefined, sortOrders, onSort, orderedBy: { column: 'Name', direction: 'ascending' } });
-
-			const button = page.getByRole('columnheader', { name: 'Name' }).getByRole('button');
-			await expect.element(button).toHaveAttribute('aria-disabled', 'true');
-			await button.click({ force: true });
-			expect(onSort).not.toHaveBeenCalled();
-		});
-
-		it('does nothing while the list is busy', async () => {
-			const onSort = vi.fn();
-			await setupGrouped({
-				rowGroup: undefined,
-				sortOrders,
-				onSort,
-				isBusy: true,
-				orderedBy: { column: 'Name', direction: 'ascending' }
-			});
-
-			await page.getByRole('columnheader', { name: 'Status' }).getByRole('button').click({ force: true });
-			expect(onSort).not.toHaveBeenCalled();
-		});
-
-		it('asks for the order the press leads to, and the opposite once the rows are in order by the column', async () => {
-			const onSort = vi.fn();
-			const { rerender } = await setupGrouped({
-				rowGroup: undefined,
-				sortOrders,
-				onSort,
-				orderedBy: { column: 'Name', direction: 'ascending' }
-			});
-
-			await page.getByRole('columnheader', { name: 'Status' }).getByRole('button').click();
-			expect(onSort).toHaveBeenLastCalledWith('status');
-
-			await rerender({ orderedBy: { column: 'Status', direction: 'ascending' } });
-			await page.getByRole('columnheader', { name: 'Status' }).getByRole('button').click();
-			expect(onSort).toHaveBeenLastCalledWith('status-desc');
-		});
-
-		it('draws no buttons without an onSort', async () => {
-			await setupGrouped({ rowGroup: undefined, sortOrders });
-
-			await expect.element(page.getByRole('button', { name: 'Status' })).not.toBeInTheDocument();
-		});
-
-		it('does not open the row when a heading is pressed', async () => {
-			const onSort = vi.fn();
-			await setupGrouped({
-				rowGroup: undefined,
-				sortOrders,
-				onSort,
-				rowHref: () => '#row',
-				orderedBy: { column: 'Name', direction: 'ascending' }
-			});
-
-			await page.getByRole('columnheader', { name: 'Status' }).getByRole('button').click();
-
-			expect(location.hash).not.toBe('#row');
-		});
-	});
-
-	it('spans the actions column too', async () => {
-		const { container } = await setupGrouped({
-			rowActions: { label: 'Actions', content: removeActionSnippet(() => {}) }
-		});
-
-		expect(container.querySelector(':scope .table-view th[scope="rowgroup"]')).toHaveAttribute('colspan', '3');
-	});
-
-	it('draws no heading and one tbody when no rowGroup is given', async () => {
-		const { container } = await setupGrouped({ rowGroup: undefined });
-
-		expect(container.querySelectorAll(':scope .table-view > tbody')).toHaveLength(1);
-		expect(container.querySelector(':scope .group-heading')).toBeNull();
-		expect(container.querySelector(':scope .group-title')).toBeNull();
-	});
-
-	it('keeps a run under its one heading when a later page continues it, and moves focus to the first new row', async () => {
-		const added: Row = { name: 'Mary Jackson', status: 'Active' };
-		const onLoadMore = vi.fn();
-		const first = grouped.slice(0, 2);
-		const { rerender, container } = await setupGrouped({ rows: first, hasMore: true, onLoadMore });
-		onLoadMore.mockImplementation(() => void rerender({ rows: [...first, added], hasMore: false }));
-
-		await page.getByRole('button', { name: 'Load more' }).click();
-
-		await expect.poll(() => document.activeElement?.textContent).toContain('Mary Jackson');
-		expect(container.querySelectorAll(':scope .table-view .group-heading')).toHaveLength(1);
-		expect(document.activeElement).toHaveAttribute('data-row-index', '2');
-	});
-
-	it('moves focus to a new row that opens a group', async () => {
-		const added: Row = { name: 'Mary Jackson', status: 'Inactive' };
-		const onLoadMore = vi.fn();
-		const first = grouped.slice(0, 2);
-		const { rerender, container } = await setupGrouped({ rows: first, hasMore: true, onLoadMore });
-		onLoadMore.mockImplementation(() => void rerender({ rows: [...first, added], hasMore: false }));
-
-		await page.getByRole('button', { name: 'Load more' }).click();
-
-		await expect.poll(() => document.activeElement?.textContent).toContain('Mary Jackson');
-		expect(container.querySelectorAll(':scope .table-view .group-heading')).toHaveLength(2);
-		expect(document.activeElement).toHaveClass('opens-group');
-	});
-
-	it('draws each heading above its cards in the record view at the level the page passes', async () => {
-		const { container } = await setupGrouped({ groupHeadingLevel: 3 });
-		await page.viewport(...NARROW);
-
-		const recordView = container.querySelector('.record-view')!;
-		const headings = [...recordView.querySelectorAll(':scope > h3')];
-		expect(headings.map((heading) => heading.textContent)).toEqual([
-			'Active Clients',
-			'Inactive Clients',
-			'Active Clients'
-		]);
-		expect(recordView.querySelectorAll(':scope > .record')).toHaveLength(4);
-		await expect.element(page.getByRole('heading', { level: 3, name: 'Inactive Clients' })).toBeVisible();
-	});
-
-	it('draws the record view headings as level 2 by default', async () => {
-		await setupGrouped();
-		await page.viewport(...NARROW);
-
-		await expect.element(page.getByRole('heading', { level: 2, name: 'Inactive Clients' })).toBeVisible();
-	});
-});
-
 /*
  * #2888: a click anywhere on a row follows the row's one link. The link is
  * still the only control: a click that lands on it, on a control inside the
@@ -1667,15 +1401,4 @@ describe('DataTable.svelte row link name is the caller’s (#2864)', () => {
 		await expect.element(cellOf('Mon 9am')).toBeVisible();
 	});
 
-});
-
-describe('a table that fills its frame (#3034)', () => {
-	it('takes the frame’s whole width when asked to fill it', async () => {
-		await page.viewport(...WIDE);
-		const { container } = await render(DataTable<Row>, { columns, rows, emptyMessage: 'No records yet.', isFilling: true });
-		const table = container.querySelector('table.table-view') as HTMLElement;
-		const frame = container.querySelector('.frame') as HTMLElement;
-
-		expect(Math.round(table.getBoundingClientRect().width)).toBe(Math.round(frame.getBoundingClientRect().width));
-	});
 });
