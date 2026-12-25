@@ -266,6 +266,19 @@ const UNDERIVABLE: Readonly<Record<string, string>> = {
 		'the cells wrap onto further rows. Permanent.'
 	),
 	'templates/RecordDetail.svelte#1': (
+		'34rem is the same decided floor as molecules/RecordFacts.svelte#1 (#3040, the founder\'s choice on #3026), ' +
+		'read here by the loading placeholder so its bars stand where the landed facts will: below it each fact is a ' +
+		'ruled row with its extra words hidden, from it the cells carry them in a row. A placeholder has no words of ' +
+		'its own to overflow, wrap or lose a cap, and the same bars sit in both layouts, so no criterion kind has a ' +
+		'failure to find just under it. Permanent, for as long as RecordFacts holds that floor.'
+	),
+	'templates/RecordDetail.svelte#2': (
+		'40rem is a decided floor (ADR-0089, #4791), the width that holds a Client\'s seven tabs by their own names on one ' +
+		'line. The query swaps which of two navigations is drawn, the row of tabs or the list of rows that opens a part, ' +
+		'two trees with one always display:none, which no intrinsic mechanism does. Just under it the names would take a ' +
+		'second line inside their own tabs and the page would still fit, so no criterion kind has a failure to find there. Permanent.'
+	),
+	'templates/RecordDetail.svelte#3': (
 		"50rem is a decided floor (#3022, #3042), the sum of the section list's 13rem (an icon, a name and a mark stay on " +
 		'one row), the gap, and a pane of about 34rem, so an 800px window draws the list beside the ' +
 		'pane. The query swaps which of two displayed trees is drawn, the list alone or the list beside ' +
@@ -273,26 +286,6 @@ const UNDERIVABLE: Readonly<Record<string, string>> = {
 		'flexible track, so the record does not overflow, wrap or lose a cap 48px under the floor, and ' +
 		'no criterion kind has a failure to find there. What the width protects, a table in the pane ' +
 		"staying a table, is each table's own floor in route-continuum. Permanent."
-	),
-	'templates/RecordDetail.svelte#2': (
-		'34rem is the same decided floor as molecules/RecordFacts.svelte#1 (#3040, the founder\'s choice on #3026), ' +
-		'read here by the loading placeholder so its bars stand where the landed facts will: below it each fact is a ' +
-		'ruled row with its extra words hidden, from it the cells carry them in a row. A placeholder has no words of ' +
-		'its own to overflow, wrap or lose a cap, and the same bars sit in both layouts, so no criterion kind has a ' +
-		'failure to find just under it. Permanent, for as long as RecordFacts holds that floor.'
-	),
-	'molecules/RecordPanels.svelte#1': (
-		'36rem is a decided floor (ADR-0077, #3665), two panels side by side: each an icon, a name and a value of a few ' +
-		'words, with the gap between. Below it each panel is one line that opens, a native <details> whose closed content is ' +
-		"shown by undoing the user agent's own content-visibility on ::details-content. Showing the " +
-		'rows or folding them behind a summary is a different presentation of the same markup, which no intrinsic ' +
-		'mechanism does: wrapping reflows the panels but never folds them. The rows wrap their words, so nothing ' +
-		'overflows or loses a cap just under it, and no criterion kind has a failure to find there. Permanent.'
-	),
-	'molecules/RecordPanels.svelte#2': (
-		'54rem is a decided floor (ADR-0077, #3665), three panels side by side, the floor of the two-panel query one panel ' +
-		'wider. It folds the third panel for the reason RecordPanels#1 gives, and a Practice with two panels never reads it. ' +
-		'The rows wrap their words, so nothing overflows or loses a cap just under it. Permanent.'
 	),
 	'organisms/StaffShell.svelte#1': (
 		"48rem is a decided floor (#3505), the left nav's 15rem and a panel of 33rem. The query swaps which of two " +

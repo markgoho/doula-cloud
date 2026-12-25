@@ -132,7 +132,7 @@
 				const subject = journey.isAboutReader ? 'you' : firstWord(draft.answers.staffName);
 				const birthsOf = (some: typeof gaps) => new Set(some.map((gap) => gap.engagementId)).size;
 				const message = recordedMessage(subject, birthsOf(gaps), birthsOf(gaps.filter((gap) => !gap.coveringStaffId)), journey.isTold);
-				await gotoWithOutcome(journey.rosterHref, message, [ON_CALL_READ]);
+				await gotoWithOutcome(journey.rosterHref, message, { invalidate: [ON_CALL_READ] });
 				draft.clear();
 			} catch (error) {
 				if (error instanceof RefusalError && error.code === ('FAILED_PRECONDITION' satisfies ApierrCode)) {

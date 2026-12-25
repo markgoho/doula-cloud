@@ -1,5 +1,4 @@
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
-import type { Panel } from '#lib/components/molecules/RecordPanels.types.js';
 import type { Snippet } from 'svelte';
 import type { PageReadState } from '#lib/pageRead.svelte.js';
 
@@ -187,20 +186,44 @@ export interface Section {
 	*/
 	capsCards?: boolean;
 	/**
-	With `recordPage`: the section stands on the record's own page, in the
-	order given, instead of being a pane its own address opens.
+	With `recordPage`: the section stands on the first tab, in the order given.
 	*/
 	isHome?: boolean;
+	/**
+	With `isHome`: above the rows that open the other tabs (`first`), or beside them where there is room (`beside`). Left out, it stands under both.
+	*/
+	place?: 'first' | 'beside';
+	/**
+	With `recordPage`: the id of the tab the section stands in. A section with neither this nor `isHome` is a page of its own under the first tab.
+	*/
+	tab?: string;
 	/**
 	A fact or a link on the heading's line, such as the time a gap in cover runs. With `recordPage` it stands at the line's end; on an open record, right after the heading.
 	*/
 	aside?: Snippet;
 }
 
+export interface RecordTab {
+	/**
+	The id of the section that leads the tab, which its address names.
+	*/
+	id: string;
+	label: string;
+	/**
+	A short fact on the tab's row of the first tab, or nothing where there is none yet.
+	*/
+	value?: string;
+	/**
+	`attention` is orange and `overdue` is red, in semibold.
+	*/
+	tone?: 'attention' | 'overdue';
+}
+
 /**
- * A record as one full page (ADR-0077): panels across the top, the sections
- * that are `isHome` under them, and every other section a pane the address
- * names, which the panels give way to. Opt-in.
+ * A record as one page whose parts are tabs (ADR-0089): the first tab holds
+ * the sections that are `isHome` beside a row for each other tab. Narrow, the
+ * rows are the way in, and each part is its own screen with a way back.
+ * Opt-in.
  */
 export interface RecordPage {
 	/**
@@ -208,25 +231,24 @@ export interface RecordPage {
 	*/
 	picked?: string;
 	/**
-	The panels across the top, each row a link to its own place where it has one.
+	The first tab's name.
 	*/
-	panels: readonly Panel[];
+	firstTab: string;
 	/**
-	The record's name, on the control that leaves a pane for the page.
+	Every tab after the first, in order.
+	*/
+	tabs: readonly RecordTab[];
+	/**
+	The record's name, on the narrow control that leaves a part.
 	*/
 	backLabel: string;
 	/**
-	How many panels the loading frame holds.
-	*/
-	pendingPanels: number;
-	/**
-	The home sections' headings, held while the record loads.
+	The headings beside the rows, held while the record loads.
 	*/
 	pendingHome: readonly string[];
 	/**
 	 * Called with a section the browser's find-in-page revealed, and with
-	 * `undefined` for the control that leaves a pane. Left out, the address
-	 * hash is set.
+	 * `undefined` for the first tab. Left out, the address hash is set.
 	 */
 	onPick?: (id: string | undefined) => void;
 }

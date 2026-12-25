@@ -90,7 +90,10 @@ export function feeFact(client: ClientListItem): { label: string; value: string;
 	return line ? { label: 'Your fee', value: formatMoney(line.feeCents!, 'USD'), icon: 'coins' } : undefined;
 }
 
-function primaryLine(lines: readonly OpenEngagement[]): OpenEngagement | undefined {
+/**
+The care a Client's name opens, of all that is under way: a birth still to come, then one that has happened, then the first there is.
+*/
+export function primaryLine<Care extends Pick<OpenEngagement, 'kind' | 'pregnancyEndedOn' | 'dueDate'>>(lines: readonly Care[]): Care | undefined {
 	return lines.find((line) => line.kind === 'birth' && !line.pregnancyEndedOn && Boolean(line.dueDate)) ?? lines.find((line) => line.pregnancyEndedOn) ?? lines[0];
 }
 

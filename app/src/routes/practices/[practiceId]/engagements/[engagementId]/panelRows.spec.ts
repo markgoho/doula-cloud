@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gistOf, lineWithNoSignal, rowWords, sharedCareRow, visitGist } from './panelRows.js';
+import { lineWithNoSignal, rowWords, sharedCareRow, tabWords } from './panelRows.js';
 
 describe('rowWords', () => {
 	it('holds a row still loading at its name alone', () => {
@@ -11,11 +11,12 @@ describe('rowWords', () => {
 		['Visits', 'Last Visit Dec 12', 'Last Dec 12'],
 		['Birth Plan', '13 of 15 answered', '13 of 15'],
 		['Care Plan', 'No questions', 'No questions'],
-		['Contract', 'Signed Oct 22', 'Signed'],
-		['Contract', 'Sent Dec 3, not signed', 'Sent'],
-		['Contract', 'Draft, not sent', 'Draft'],
-		['Contract', 'Voided', 'Voided'],
-		['Invoices', '$500.00 owed', '$500.00'],
+		['Contract', 'Signed Oct 22', 'Signed Oct 22'],
+		['Contract', 'Sent Dec 3, not signed', 'Sent Dec 3, not signed'],
+		['Contract', 'None yet', 'None yet'],
+		['Birth Plan', 'Not started', 'Not started'],
+		['Invoices', 'Nothing owed', 'Nothing owed'],
+		['Invoices', '$500.00 owed', '$500.00 owed'],
 		['Invoices', '2 open', '2 open'],
 		['Offers', '1 open, sent Dec 3', '1 open'],
 		['Doula fees', '1 of 2 paid', '1 of 2 paid'],
@@ -24,24 +25,6 @@ describe('rowWords', () => {
 		['Kind of care', 'Birth', 'Birth']
 	] as const)('%s, %s, says %s', (heading, words, value) => {
 		expect(rowWords(heading, { words })).toEqual({ value });
-	});
-
-	it.each([
-		['Visits', 'None yet'],
-		['Visits', 'None scheduled'],
-		['On call', 'No on-call days'],
-		['Birth Plan', 'Not started'],
-		['Care Plan', 'Not for postpartum care'],
-		['Birth outcome', 'Not recorded'],
-		['Contract', 'None yet'],
-		['Invoices', 'After the Contract is signed'],
-		['Invoices', 'Nothing owed'],
-		['Superbills', 'None yet'],
-		['Claims', 'None yet'],
-		['Offers', 'None open'],
-		['Doula fees', 'Nothing paid yet']
-	] as const)('%s, %s, is its name alone', (heading, words) => {
-		expect(rowWords(heading, { words })).toEqual({});
 	});
 
 	it('says Paid for an Invoice with nothing owed once there are Invoices', () => {
@@ -87,25 +70,25 @@ describe('lineWithNoSignal', () => {
 	});
 });
 
-describe('gistOf', () => {
-	it('says the late row first, in the row\'s own words for Invoices and On call', () => {
-		expect(
-			gistOf([
-				{ name: 'On call', value: 'Nobody on call tonight', tone: 'attention' },
-				{ name: 'Invoices', value: '$750.00 overdue', tone: 'overdue' }
-			])
-		).toEqual({ text: '$750.00 overdue', tone: 'overdue' });
+describe('tabWords', () => {
+	const invoices = { heading: 'Invoices', value: '$500.00' } as const;
+
+	it('says the late part first, in the tab\'s own words where it leads the tab', () => {
+		expect(tabWords([{ heading: 'Invoices', value: '$750.00 overdue', tone: 'overdue' }, { heading: 'Claims', value: '2 drafts', tone: 'attention' }])).toEqual({
+			value: '$750.00 overdue',
+			tone: 'overdue'
+		});
 	});
 
-	it('names another row that needs someone with its value', () => {
-		expect(gistOf([{ name: 'Claims', value: '2 drafts', tone: 'attention' }])).toEqual({ text: 'Claims 2 drafts', tone: 'attention' });
-		expect(gistOf([{ name: 'Hours', value: '2 hours over', tone: 'attention' }])).toEqual({ text: '2 hours over', tone: 'attention' });
-		expect(gistOf([{ name: 'Payer', tone: 'attention' }])).toEqual({ text: 'Payer', tone: 'attention' });
+	it('names another part that needs someone with its value', () => {
+		expect(tabWords([invoices, { heading: 'Claims', value: '2 drafts', tone: 'attention' }])).toEqual({ value: 'Claims 2 drafts', tone: 'attention' });
+		expect(tabWords([invoices, { heading: 'Payer', tone: 'attention' }])).toEqual({ value: 'Payer', tone: 'attention' });
+		expect(tabWords([{ heading: 'Visits', value: 'Dec 20' }, { heading: 'Hours', value: '2 hours over', tone: 'attention' }])).toEqual({ value: '2 hours over', tone: 'attention' });
 	});
 
-	it('falls back to the panel\'s own line, or says nothing', () => {
-		expect(gistOf([{ name: 'Visits' }], 'Visit Dec 20')).toEqual({ text: 'Visit Dec 20' });
-		expect(gistOf([{ name: 'Visits' }])).toBeUndefined();
+	it('is otherwise what the first part says, or nothing', () => {
+		expect(tabWords([invoices, { heading: 'Payer', value: 'Private pay' }])).toEqual({ value: '$500.00' });
+		expect(tabWords([{ heading: 'Contract' }])).toEqual({});
 	});
 });
 
@@ -116,15 +99,6 @@ describe('sharedCareRow', () => {
 		['accepted', true, 'Can see care and Messages'],
 		['accepted', false, 'Can see care']
 	] as const)('%s, Messages %s, says %s, with nothing to press', (state, seesMessages, value) => {
-		expect(sharedCareRow({ name: 'Alex Rivera', state, seesMessages })).toEqual({ name: 'Alex Rivera', icon: 'user', value });
-	});
-});
-
-describe('visitGist', () => {
-	it.each([
-		['Sun Dec 27', 'Visit Sun Dec 27'],
-		['Last Sat Dec 5', 'Last Visit Sat Dec 5']
-	])('says %s as a folded panel reads it', (value, said) => {
-		expect(visitGist(value)).toBe(said);
+		expect(sharedCareRow({ name: 'Alex Rivera', state, seesMessages })).toEqual({ label: 'Alex Rivera', value });
 	});
 });

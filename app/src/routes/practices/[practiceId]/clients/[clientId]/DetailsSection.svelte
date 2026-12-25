@@ -29,6 +29,7 @@
 		name: string;
 		practiceId: string;
 		clientId: string;
+		engagementId?: string;
 		isEditable: boolean;
 		canActOnInvite: boolean;
 		canOpenBlockedAddresses: boolean;
@@ -48,6 +49,7 @@
 		name,
 		practiceId,
 		clientId,
+		engagementId,
 		isEditable,
 		canActOnInvite,
 		canOpenBlockedAddresses,
@@ -71,12 +73,14 @@
 	const missing = $derived(counts.total - counts.given);
 	const isRunShown = $derived(isEditable && missing > 0);
 
+	const changeHref = (slug: string, field?: string) => detailsChangeHref({ practiceId, clientId, engagementId }, slug, field);
+
 	function row(label: string, value: string, slug: string, changes: string, add: string, field?: string): DetailRow {
 		if (detail.erasedAt) return { label, value: 'Erased' };
-		const href = detailsChangeHref(practiceId, clientId, slug);
+		const href = changeHref(slug);
 		if (!value) {
 			return isEditable
-				? { label, value: '', kind: 'blank', slug, href: detailsChangeHref(practiceId, clientId, slug, field), addLabel: add }
+				? { label, value: '', kind: 'blank', slug, href: changeHref(slug, field), addLabel: add }
 				: { label, value: blankWords };
 		}
 		return isEditable ? { label, value, changes, slug, href } : { label, value };
@@ -110,7 +114,7 @@
 	const onDay = (value: string) => formatInstantThisYear(value, zone);
 	const status = $derived(detail.portalInviteStatus);
 	const signIn = $derived(signInInvite({ ...detail, isErased: Boolean(detail.erasedAt), hasEmail: Boolean(detail.email) }));
-	const inviteHref = $derived(detailsChangeHref(practiceId, clientId, 'email'));
+	const inviteHref = $derived(changeHref('email'));
 	const canSend = $derived(canActOnInvite && hasCare && signIn.offer !== 'none' && signIn.state !== 'otherRecord');
 </script>
 
@@ -202,7 +206,7 @@
 
 {#if isRunShown}
 	<Text text="{counts.given} of {counts.total} details given." />
-	<div><Link href={detailsHref(practiceId, clientId)} label={runLabel} variant="outline" /></div>
+	<div><Link href={detailsHref(practiceId, clientId, engagementId)} label={runLabel} variant="outline" /></div>
 {/if}
 
 <Heading level={3} variant="card" text="Who {name} is" />

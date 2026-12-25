@@ -47,7 +47,6 @@
 		sentConfirmation = 'Message sent.',
 		aboveReply,
 		emptyMessage = 'No messages yet.',
-		composeRequest = 0,
 		landsOnNewest = true,
 		isDocked = true,
 		showsFaces = false,
@@ -127,16 +126,6 @@
 		if (!landsOnNewest || hasLanded || messages.length === 0) return;
 		hasLanded = true;
 		void tick().then(landOnNewest);
-	});
-
-	let handledRequest = untrack(() => composeRequest);
-	$effect(() => {
-		if (composeRequest === handledRequest) return;
-		handledRequest = composeRequest;
-		void tick().then(() => {
-			landOnNewest();
-			replyField()?.focus({ preventScroll: messages.length > 0 });
-		});
 	});
 
 	async function showEarlier() {

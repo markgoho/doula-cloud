@@ -25,7 +25,7 @@ describe('gotoWithOutcome and takeOutcome (#1710)', () => {
 	});
 
 	it('reads again the load dependencies the save names, on the same navigation (#2183)', async () => {
-		await gotoWithOutcome('/practices/p/clients/c', 'Sam saved.', ['practice:session']);
+		await gotoWithOutcome('/practices/p/clients/c', 'Sam saved.', { invalidate: ['practice:session'] });
 
 		expect(goto).toHaveBeenCalledWith('/practices/p/clients/c', { invalidate: ['practice:session'] });
 	});

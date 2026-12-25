@@ -51,7 +51,6 @@
 		ownSide="staff"
 		replyLabel={`Message ${clientName.split(' ', 1)[0]}`}
 		emptyMessage=""
-		composeRequest={section.composeRequest}
 		landsOnNewest={false}
 		isDocked={false}
 		cannotSendReason={invite.block}

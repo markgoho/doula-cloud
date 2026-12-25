@@ -8,13 +8,14 @@
 		loadClientNotes,
 		NOTE_BODY_MAX_CHARS,
 		removeClientNote,
-		type ClientNote
+		type ClientNote,
+		type ClientNotesPage
 	} from '#lib/clientNotes.js';
 	import { formatInstant, formatInstantWithClock } from '#lib/dates.js';
 	import { practiceZoneNote } from '#lib/practiceZone.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { isOffline } from '#lib/readWords.js';
-	import { readAgainWithSignal } from '#lib/signalState.svelte.js';
+	import { SectionState } from '#lib/sectionState.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -65,20 +66,30 @@
 		failureMessage: "We couldn't load more notes."
 	});
 
-	let isLoaded = $state(false);
-	let readError = $state('');
+	const read = new SectionState<ClientNotesPage | undefined>(undefined);
+	const isUnread = $derived(!read.hasSettled || (read.isBusy && notes.items.length === 0));
 
 	async function load() {
-		readError = '';
-		isLoaded &&= notes.items.length > 0;
-		try {
-			notes.reset(await loadClientNotes(apiFetchWithSession, practiceId, clientId));
-		} catch (error) {
-			readError = noteReadWords(error);
-		} finally {
-			isLoaded = true;
-			readAgainWithSignal(notes, () => void load());
-		}
+		let drawn = 0;
+		await read.load(
+			async () => {
+				try {
+					return await loadClientNotes(apiFetchWithSession, practiceId, clientId);
+				} catch (error) {
+					if (isOffline(error)) throw new TypeError('No connection.', { cause: error });
+					throw Object.assign(new Error(noteReadWords(error), { cause: error }), { status: (error as { status?: number }).status });
+				}
+			},
+			'',
+			{
+				hold: 'client-notes',
+				apply: (first) => {
+					notes.reset(first);
+					drawn = first.items.length;
+				},
+				canRedraw: () => !isFormOpen && !editingId && !removing && !notes.isLoadingMore && notes.items.length <= drawn
+			}
+		);
 	}
 
 	onMount(() => {
@@ -258,7 +269,7 @@
 </div>
 
 {#if canAdd && isFormOpen}
-<StackedForm onSubmit={add} keeps="client-note:{clientId}">
+<StackedForm onSubmit={add} onCancel={() => closeForm()} keeps="client-note:{clientId}">
 		<LabeledField
 			id={ADD_FIELD}
 			label="Add a note"
@@ -291,10 +302,10 @@
 	{/key}
 {/if}
 
-{#if !isLoaded}
+{#if isUnread}
 	<Skeleton label="Loading the notes" />
-{:else if readError}
-	<Notice variant="error" message={readError} />
+{:else if read.errorInPlace}
+	<Notice variant="error" message={read.errorInPlace} />
 	<div><Button label="Try again" variant="secondary" onClick={load} /></div>
 {:else if notes.items.length === 0}
 	{#if !canAdd}
@@ -310,7 +321,7 @@
 		{#each notes.items as note (note.id)}
 			<li data-note={note.id}>
 				{#if editingId === note.id}
-					<StackedForm onSubmit={(event) => saveChange(event, note)} keeps="change-note:{note.id}">
+					<StackedForm onSubmit={(event) => saveChange(event, note)} onCancel={cancelChange} keeps="change-note:{note.id}">
 							<LabeledField id={EDIT_FIELD} label="Change note" error={editError}>
 								{#snippet children({ id, describedBy, invalid })}
 									<Textarea

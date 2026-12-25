@@ -103,7 +103,7 @@ describe('the Engagement record on a return visit (#3611)', () => {
 });
 
 const isBilling = (path: string) => /contract|invoice|payer|superbill|claim|billing/.test(path);
-const billing = () => testPage.getByRole('group').filter({ has: testPage.getByRole('heading', { name: 'Billing' }) });
+const billing = () => testPage.getByRole('listitem').filter({ has: testPage.getByRole('link', { name: /^(Contract|Invoices) \S/ }) });
 
 async function setupBillingUnread() {
 	forgetHeldReads();
@@ -113,20 +113,19 @@ async function setupBillingUnread() {
 	);
 }
 
-describe('the Billing panel (#1931)', () => {
+describe('the Contract and Invoices rows (#1931)', () => {
 	it('says No signal on every row of a record drawn from the device, and what is there once the signal is back', async () => {
 		await setupBillingUnread();
 		noteNoSignal(Date.now());
 		await visit();
 
-		await expect.element(billing().getByText('No signal').nth(5)).toBeInTheDocument();
+		await expect.element(billing().getByText('No signal').nth(1)).toBeInTheDocument();
 		await expect.element(billing().getByText("Couldn't be read")).not.toBeInTheDocument();
 
 		apiFetchWithSession.mockImplementation((path: string) =>
 			path.endsWith('/payer-periods') ? Promise.resolve(jsonResponse({ items: [] })) : respond(path)
 		);
 		noteSignal();
-		await expect.element(billing().getByText('Private pay')).toBeVisible();
 		await expect.element(billing().getByText('No signal')).not.toBeInTheDocument();
 		forgetSignal();
 	});

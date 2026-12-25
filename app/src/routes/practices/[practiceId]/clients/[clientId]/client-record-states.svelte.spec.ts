@@ -8,7 +8,7 @@ import { holdChangeFocus } from '#lib/changeFocus.js';
 import Page from './+page.svelte';
 import { installRecordPage } from './clientRecord.testing.js';
 import { apiFetchWithSession, goto, pageState } from '#testing/routePage.js';
-import { activityPage, detail as baseDetail, lastActivityPage, notesPage } from './clientRecord.fixture.js';
+import { activityPage, lastActivityPage, notesPage, withNoCare } from './clientRecord.fixture.js';
 import { fixture } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 
@@ -28,51 +28,7 @@ const session = {
 	onCallChangesAt: '08:00'
 };
 
-const TOP_BAR = 60;
-
-const underWayAndEnded: Partial<ClientDetail> = {
-	engagements: [{ ...defined(baseDetail.engagements[0]), doulas: [{ name: 'Dana Whitfield' }] }, defined(baseDetail.engagements[2])],
-	requests: { waiting: [], refused: [] }
-};
-
-const alma: Partial<ClientDetail> = {
-	engagements: [
-		{
-			engagementId: 'alma-postpartum',
-			kind: 'postpartum',
-			status: 'intake',
-			createdAt: '2026-11-29T15:00:00Z',
-			doulas: [{ name: 'Charlene Boateng' }],
-			contract: { state: 'sent', sentAt: '2026-11-30T15:00:00Z' },
-			owedCents: 0,
-			overdueCents: 0,
-			newMessages: 0
-		},
-		{
-			engagementId: 'alma-birth',
-			kind: 'birth',
-			status: 'completed',
-			createdAt: '2025-06-01T15:00:00Z',
-			endedAt: '2025-12-06T15:00:00Z',
-			birthOutcome: 'live_birth',
-			pregnancyEndedOn: '2025-11-26',
-			doulas: [{ name: 'Aditi Sundaram' }],
-			contract: { state: 'signed', signedAt: '2025-10-17T15:00:00Z' },
-			owedCents: 25_000,
-			overdueCents: 25_000,
-			oldestOverdueDays: 339,
-			newMessages: 0
-		}
-	],
-	owed: { cents: 25_000, overdueCents: 25_000, oldestOverdueDays: 339 },
-	requests: { waiting: [], refused: [] }
-};
-
-const oneInGoodStanding: Partial<ClientDetail> = {
-	engagements: [{ ...defined(baseDetail.engagements[0]), overdueCents: 0, oldestOverdueDays: undefined }],
-	owed: { cents: 75_000, overdueCents: 0, oldestOverdueDays: 0 },
-	requests: { waiting: [], refused: [] }
-};
+const nothingAsked: Partial<ClientDetail> = { requests: { waiting: [], refused: [] } };
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
@@ -91,7 +47,7 @@ interface SetupOptions {
 }
 
 async function setupRecord({
-	overrides = underWayAndEnded,
+	overrides = {},
 	width = 1280,
 	height = 800,
 	activity = activityPage,
@@ -107,7 +63,7 @@ async function setupRecord({
 		if (path.includes('/activity?cursor=')) return Promise.resolve(jsonResponse(more));
 		if (path.endsWith('/activity')) return Promise.resolve(jsonResponse(activity));
 		if (detailError) return Promise.reject(detailError);
-		return detailRead ?? Promise.resolve(jsonResponse({ ...baseDetail, ...overrides }));
+		return detailRead ?? Promise.resolve(jsonResponse({ ...withNoCare, ...overrides }));
 	});
 	pageState.data = { session };
 	return render(Page, { data: { isContractor: false, isOwner: false, hasSecondFactor: true, session } });
@@ -122,107 +78,33 @@ function pendingRead() {
 	return { promise, land: resolve };
 }
 
-const twoUnderWay: Partial<ClientDetail> = {
-	engagements: [
-		{ ...defined(baseDetail.engagements[0]), doulas: [{ name: 'Dana Whitfield' }] },
-		{ ...defined(baseDetail.engagements[1]), doulas: [{ name: 'Bethany Kroll' }] }
-	],
-	requests: { waiting: [], refused: [] }
-};
-
-const cardNamed = (name: string) => testPage.getByRole('article', { name });
-const boxOf = (name: string) => cardNamed(name).element().getBoundingClientRect();
 const careTop = () => testPage.getByRole('heading', { level: 2, name: 'Care' }).element().getBoundingClientRect().top;
-
-describe('Care cards', () => {
-	it('sit side by side where the page has room, both on the first screen', async () => {
-		await setupRecord({ overrides: twoUnderWay });
-		await expect.element(cardNamed('Postpartum')).toBeVisible();
-
-		const [birth, postpartum] = [boxOf('Birth'), boxOf('Postpartum')];
-
-		expect(postpartum.top).toBe(birth.top);
-		expect(Math.abs(postpartum.left - birth.right)).toBeGreaterThan(0);
-		expect(Math.max(birth.bottom, postpartum.bottom) + TOP_BAR).toBeLessThanOrEqual(800);
-	});
-
-	it.each([375, 320])('stack in one column at %ipx, with nothing past the edge', async (width) => {
-		await setupRecord({ overrides: twoUnderWay, width });
-		await expect.element(cardNamed('Postpartum')).toBeVisible();
-
-		const sorted = [boxOf('Postpartum'), boxOf('Birth')].toSorted((a, b) => a.top - b.top);
-		const first = defined(sorted[0]);
-		const second = defined(sorted[1]);
-
-		expect(second.left).toBe(first.left);
-		expect(second.top).toBeGreaterThanOrEqual(first.bottom);
-		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
-	});
-
-	it('puts care that ended in Past, one line, and leaves only what is under way as cards', async () => {
-		await setupRecord();
-		await expect.element(cardNamed('Birth')).toBeVisible();
-
-		expect(testPage.getByRole('article').elements()).toHaveLength(1);
-		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Past' })).toBeVisible();
-	});
-});
-
-describe("Alma's record, at 1280 by 800", () => {
-	it('shows the postpartum card on the first screen and the birth that ended, with its overdue money, in Past', async () => {
-		await setupRecord({ overrides: alma });
-		await expect.element(cardNamed('Postpartum')).toBeVisible();
-
-		expect(boxOf('Postpartum').bottom + TOP_BAR).toBeLessThanOrEqual(800);
-		const past = testPage.getByRole('link', { name: /^Birth/ });
-		await expect.element(past).toBeVisible();
-		expect(past.element().textContent).toContain('$250.00, 339 days overdue');
-		expect(past.element().textContent).not.toMatch(/weeks postpartum/);
-	});
-});
-
-describe('money that is part late (#4600)', () => {
-	it('says the late part with its days, and what is owed in all as its own labeled value', async () => {
-		await setupRecord();
-
-		await expect.element(cardNamed('Birth')).toHaveTextContent('$400.00, 12 days overdue');
-		await expect.element(testPage.getByText('Owed in all', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByRole('definition').filter({ hasText: '$750.00' })).toHaveTextContent(/^\s*\$750\.00\s*$/);
-	});
-
-	it('leaves the total out where nothing is late', async () => {
-		await setupRecord({ overrides: oneInGoodStanding });
-
-		await expect.element(cardNamed('Birth')).toHaveTextContent('$750.00 owed');
-		await expect.element(testPage.getByText('Owed in all')).not.toBeInTheDocument();
-	});
-});
 
 describe('the record while it reads', () => {
 	it('draws no act before the Client is read, and keeps Care where it was when the read lands', async () => {
 		const { promise, land } = pendingRead();
-		await setupRecord({ overrides: oneInGoodStanding, detailRead: promise });
+		await setupRecord({ overrides: nothingAsked, detailRead: promise });
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
 
 		await expect.element(testPage.getByRole('link', { name: 'Add care' })).not.toBeInTheDocument();
 		const before = careTop();
 
-		land(jsonResponse({ ...baseDetail, ...oneInGoodStanding }));
+		land(jsonResponse({ ...withNoCare, ...nothingAsked }));
 		await expect.element(testPage.getByRole('link', { name: 'Add care' })).toBeVisible();
 
 		expect(Math.abs(careTop() - before)).toBeLessThanOrEqual(4);
 	});
 
 	it.each([
-		['two pieces under way', twoUnderWay],
-		["Alma's two pieces, the money on the ended one", alma]
-	])('keeps Care where it was when the read lands: %s', async (_name, overrides) => {
+		['nothing asked for', nothingAsked],
+		['two requests waiting and one declined', {}]
+	] as [string, Partial<ClientDetail>][])('keeps Care where it was when the read lands: %s', async (_name, overrides) => {
 		const { promise, land } = pendingRead();
 		await setupRecord({ overrides, detailRead: promise });
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
 		const before = careTop();
 
-		land(jsonResponse({ ...baseDetail, ...overrides }));
+		land(jsonResponse({ ...withNoCare, ...overrides }));
 		await expect.element(testPage.getByRole('link', { name: 'Add care' })).toBeVisible();
 
 		expect(Math.abs(careTop() - before)).toBeLessThanOrEqual(4);
@@ -236,7 +118,6 @@ describe('the record while it reads', () => {
 		expect(document.title).toBe('Client record — DoulaCloud');
 		expect(testPage.getByRole('heading', { level: 1 }).elements()).toHaveLength(0);
 		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Notes' })).toBeVisible();
-		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Practice questions' })).toBeVisible();
 	});
 });
 
@@ -308,23 +189,19 @@ describe('coming from a Claim that needs a written recommendation (#4201)', () =
 describe('coming back from a question page', () => {
 	afterEach(() => history.replaceState(undefined, '', location.pathname + location.search));
 
-	it('keeps the outcome line, which takes focus, in view', async () => {
+	it('leaves the drawer closed when what was saved is about the whole record, so the line is not covered', async () => {
 		atSection('details');
-		history.replaceState(undefined, '', '#details');
 		goto.mockImplementationOnce(async () => {
 			await setupRecord();
 		});
-		await gotoWithOutcome(fixture.url, 'Phone number saved.');
+		await gotoWithOutcome(fixture.url, 'The two records are joined.');
 
-		const message = testPage.getByRole('status').filter({ hasText: 'Phone number saved.' });
+		const message = testPage.getByRole('status').filter({ hasText: 'The two records are joined.' });
 		await expect.element(message).toHaveFocus();
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Details' })).toBeVisible();
-		await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
-
+		await expect.element(testPage.getByRole('dialog', { name: 'Details' })).not.toBeInTheDocument();
 		const box = message.element().getBoundingClientRect();
 		expect(box.top).toBeGreaterThanOrEqual(0);
 		expect(box.bottom).toBeLessThanOrEqual(800);
-		expect(testPage.getByRole('heading', { level: 2, name: 'Details' }).element().getBoundingClientRect().top).toBeLessThan(800);
 	});
 
 	it('brings the row that was changed into view, with the saved line still holding focus', async () => {

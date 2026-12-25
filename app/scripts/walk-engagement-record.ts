@@ -8,17 +8,18 @@ import { defined } from '../src/testing/defined';
 // IMAGE_WIDTHS), in both themes. Loading and a refused read are shot once per
 // pane, at 375 dark. Its product is overflow.json and those images. It exits 1
 // and names each section it expected and did not find; what it expects is the
-// app's own sectionOrder, given what each reader's Engagement read answers.
+// app's own recordHeadings, given what each reader's Engagement read answers.
 //
 // Not a Playwright test: the e2e and unit runs never match this file.
 import { chromium, request, type Browser, type Page, type Route } from '@playwright/test';
 import { signIn } from '../e2e/auth';
 import { API_URL } from '../e2e/ports';
 import { CAMILLE_LISTED_NAME } from './demo-practice';
-import { clientIdsByName, installRecordReaders, openSection, sectionIdOf, sectionIds, waitForPanels } from './recordScreen';
+import { openSectionById } from '../e2e/recordSection';
+import { clientIdsByName, sectionIdOf, sectionIds, waitForSummary } from './recordScreen';
 import { send, signInWithPassword } from './seedThroughBff';
 import type { EngagementDetail } from '../src/lib/bff.generated';
-import { sectionOrder, type SectionOrderInput } from '../src/routes/practices/[practiceId]/engagements/[engagementId]/sectionOrder';
+import { recordHeadings, type RecordHeadingsInput } from '../src/routes/practices/[practiceId]/engagements/[engagementId]/sectionOrder';
 
 const [baseUrl, outputDirectory, only] = process.argv.slice(2);
 if (!baseUrl || !outputDirectory) {
@@ -109,48 +110,39 @@ interface Reach {
 	engagements: Map<string, { engagementId: string; expected: string[] }>;
 }
 
-const EVERY_SECTION: SectionOrderInput = {
-	status: 'active',
-	kind: 'birth',
-	today: '',
-	onCallToday: '',
-	hasDoula: true,
-	isDoulaWanted: false,
-	hasVisits: true,
+const EVERY_SECTION: RecordHeadingsInput = {
+	isOnCallShown: true,
 	hasHours: true,
-	hasMessages: true,
-	hasInvoices: true,
-	hasOffers: true,
-	hasContract: true,
-	hasCarePlan: true,
-	hasBirthPlan: true,
 	isOffersVisible: true,
 	isDoulaFeesVisible: true,
 	isSuperbillsVisible: true,
 	isClaimsVisible: true
 };
 
+function hasOnCallEnded(detail: EngagementDetail): boolean {
+	return detail.status === 'completed' || detail.birthOutcome !== undefined || detail.kind === 'postpartum';
+}
+
 // The gap in cover the page puts above its own sections, while nobody is on call.
 function gapSections(detail: EngagementDetail): string[] {
-	const isEnded = detail.status === 'completed' || detail.birthOutcome !== undefined || detail.kind === 'postpartum';
-	if (isEnded) return [];
+	if (hasOnCallEnded(detail)) return [];
 	if (detail.doulas.length === 0) return detail.canAddDoulas || detail.tonight?.isNobody ? ['no-doula'] : [];
 	return detail.tonight?.isNobody ? ['nobody-on-call'] : [];
 }
 
 function expectedSections(reader: Reader, detail: EngagementDetail, hasVisitRequest: boolean): string[] {
-	const headings = sectionOrder({
+	const headings = recordHeadings({
 		...EVERY_SECTION,
+		isOnCallShown: !hasOnCallEnded(detail),
 		hasHours: detail.hasHours,
 		isOffersVisible: reader.isManager,
 		isDoulaFeesVisible: reader.isManager && detail.hasDoulaFees,
 		isSuperbillsVisible: reader.isManager
 	});
-	const hasBirthPlanRow = detail.hasBirthPlan || detail.offersBirthPlanToStart;
 	return [
 		...(hasVisitRequest ? ['visit-requests'] : []),
 		...gapSections(detail),
-		...headings.filter((heading) => heading !== 'Birth Plan' || hasBirthPlanRow).map((heading) => sectionIdOf(heading))
+		...headings.map((heading) => sectionIdOf(heading))
 	];
 }
 
@@ -255,18 +247,18 @@ async function shoot(page: Page, where: Where) {
 
 async function openRecord(page: Page, reach: Reach, engagementId: string) {
 	await page.goto(`${baseUrl}/practices/${reach.practiceId}/engagements/${engagementId}`);
-	await waitForPanels(page);
+	await waitForSummary(page);
 	await settle(page);
 }
 
 async function walkPane(page: Page, reach: Reach, engagementId: string, where: Where, pane: string) {
 	for (const attempt of [1, 2]) {
 		try {
-			await openSection(page, pane, 10_000);
+			await openSectionById(page, pane);
 			await settle(page);
 			await shoot(page, { ...where, pane });
 			if (new URL(page.url()).hash !== '') await page.goBack();
-			await waitForPanels(page);
+			await waitForSummary(page);
 			await page.waitForTimeout(100);
 			return;
 		} catch (error) {
@@ -303,7 +295,6 @@ async function walkState(page: Page, reader: Reader, reach: Reach, where: Where,
 
 async function walkReader(browser: Browser, reader: Reader, reach: Reach, theme: (typeof THEMES)[number], width: number) {
 	const context = await browser.newContext({ viewport: { width, height: HEIGHT }, colorScheme: theme });
-	await installRecordReaders(context);
 	await context.addCookies([{ name: '__session', value: reach.cookie, url: baseUrl, httpOnly: true, secure: false, sameSite: 'Lax' }]);
 	const page = await context.newPage();
 	for (const { state, client } of STATES) {
@@ -371,7 +362,7 @@ try {
 	await runPool(jobs);
 	if (!only) {
 		const walked = new Set(shots.map((shot) => shot.pane));
-		for (const heading of sectionOrder(EVERY_SECTION)) {
+		for (const heading of recordHeadings(EVERY_SECTION)) {
 			if (!walked.has(sectionIdOf(heading))) fail({ reader: 'every reader', state: 'every state' }, 'whole walk', `section "${sectionIdOf(heading)}" was not found`);
 		}
 	}

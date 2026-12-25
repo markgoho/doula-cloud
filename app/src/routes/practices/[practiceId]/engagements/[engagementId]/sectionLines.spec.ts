@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	FAILED_WORDS,
-	SECTION_ICONS,
 	activityLine,
 	birthOutcomeLine,
 	contractLine,
@@ -25,34 +24,8 @@ import {
 	type SuperbillsInput,
 	type ClaimsInput
 } from './sectionLines.js';
-import type { SectionHeading } from './sectionOrder.js';
 
 const failed = { words: FAILED_WORDS, label: "couldn't be read", tone: 'error' };
-
-describe('the icons', () => {
-	const headings: SectionHeading[] = [
-		'On call',
-		'Birth outcome',
-		'Birth Plan',
-		'Visits',
-		'Hours',
-		'Messages',
-		'Care Plan',
-		'Contract',
-		'Payer',
-		'Invoices',
-		'Superbills',
-		'Claims',
-		'Offers',
-		'Doula fees',
-		'Activity',
-		'Kind of care'
-	];
-
-	it('gives every section an icon', () => {
-		expect(Object.keys(SECTION_ICONS).toSorted(compare)).toEqual(headings.toSorted(compare));
-	});
-});
 
 describe('hoursLine', () => {
 	const daytime = { kind: 'daytime' as const, boughtMinutes: 1200, usedMinutes: 630, leftMinutes: 570, overMinutes: 0 };
@@ -222,7 +195,6 @@ describe('contractLine', () => {
 	});
 });
 
-const compare = (a: string, b: string) => a.localeCompare(b);
 const formatDay = (day: string) => `on ${day}`;
 
 describe('invoicesLine', () => {

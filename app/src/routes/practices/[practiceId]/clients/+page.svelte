@@ -5,7 +5,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { clientsCareOf, loadClients, UNKNOWN_DOULA, type ClientListItem, type ClientsCare } from '#lib/client.js';
 	import { showFilterLabel } from '#lib/emptyFilter.js';
-	import { careLine, careRuns, cardDoulas, feeFact, nextVisitLine, owedLine, statusOf } from '#lib/clientCard.js';
+	import { primaryLine, careLine, careRuns, cardDoulas, feeFact, nextVisitLine, owedLine, statusOf } from '#lib/clientCard.js';
 	import {
 		ANY_DUE,
 		CHOOSE_DAYS,
@@ -254,10 +254,10 @@
 		});
 	}
 
-	const CLIENT_HUB_ROUTE = '/practices/[practiceId]/clients/[clientId]' satisfies RouteId;
+	const CLIENT_ROUTES: readonly unknown[] = ['/practices/[practiceId]/clients/[clientId]', '/practices/[practiceId]/engagements/[engagementId]'] satisfies RouteId[];
 	const filterKey = $derived(JSON.stringify(appliedView()));
 	let loadedKey = $state('');
-	let pendingFocus = $state<{ clientId?: string }>();
+	let pendingFocus = $state<{ opened?: string }>();
 	let lastFilterKey: string | undefined;
 	let resultLine = $state<HTMLElement>();
 
@@ -267,13 +267,20 @@
 		if (isDueRefused) {
 			pendingFocus = undefined;
 			if (changeApplies === 0) void focusDayAtFault(refusedDays);
-		} else if (from?.route.id === CLIENT_HUB_ROUTE) {
-			pendingFocus = { clientId: from.params!.clientId };
+		} else if (CLIENT_ROUTES.includes(from?.route.id)) {
+			pendingFocus = { opened: from!.url.pathname };
 		} else if (changeApplies === 0 && lastFilterKey !== undefined && lastFilterKey !== filterKey) {
 			pendingFocus = {};
 		}
 		lastFilterKey = filterKey;
 	});
+
+	// A Client's page is at the address of the care it is open on, or the Client's own with none.
+	function clientOpenedAt(pathname: string): string | undefined {
+		const [place, id] = pathname.split('/', 5).slice(3);
+		if (place === 'clients') return id;
+		return clients.items.find((client) => client.openEngagements?.some((care) => care.engagementId === id))?.clientId;
+	}
 
 	const linkDomId = (clientId: string) => `client-link-${clientId}`;
 	const rowLink = (clientId: string): HTMLElement | undefined => document.querySelector<HTMLElement>(`#${linkDomId(clientId)}`) ?? undefined;
@@ -281,16 +288,17 @@
 	// Back from a Client also puts her where she was (`keepListReturn`, #2840). The pages come back
 	// through `loadFirstPage`, so the place is held until that read lands and dropped if it fails.
 	let heldReturn: ListReturn | undefined;
+	let leftForClient: string | undefined;
 	keepListReturn({
 		id: 'clients-list',
 		pagesLoaded: () => pagesLoaded,
 		rowOf: (to) => {
-			const base = `${page.url.pathname}/`;
-			return to.pathname.startsWith(base) ? to.pathname.slice(base.length).split('/', 1)[0] : undefined;
+			return clientOpenedAt(to.pathname);
 		},
 		restore: (back) => {
 			if (error) return;
 			heldReturn = back;
+			leftForClient = back.rowId;
 			if (isLoaded && !isRefreshing && loadedKey === filterKey) void restorePlace();
 		}
 	});
@@ -304,7 +312,7 @@
 
 	$effect(() => {
 		if (!pendingFocus || !isReady || loadedKey !== filterKey) return;
-		const { clientId } = pendingFocus;
+		const clientId = pendingFocus.opened && (clientOpenedAt(pendingFocus.opened) ?? leftForClient);
 		pendingFocus = undefined;
 		const link = clientId === undefined ? undefined : rowLink(clientId);
 		if (link) link.focus();
@@ -542,10 +550,11 @@
 	}
 
 	function clientHref(client: ClientListItem): string {
-		return resolve('/practices/[practiceId]/clients/[clientId]', {
-			practiceId: page.params.practiceId!,
-			clientId: client.clientId
-		});
+		const practiceId = page.params.practiceId!;
+		const care = primaryLine(client.openEngagements ?? []);
+		return care
+			? resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId: care.engagementId })
+			: resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId: client.clientId });
 	}
 
 	// Reloads page one when the view the address names changes. Keyed on the view's text, so a

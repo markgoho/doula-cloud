@@ -28,8 +28,8 @@
 			props: { isSectionList: true, pickedSection: 'contract' }
 		},
 		{ name: 'Record detail, section list, loading', props: { isSectionList: true, isLoading: true } },
-		{ name: 'Record detail, one page with its panels', props: { isRecordPage: true } },
-		{ name: 'Record detail, one page, a pane picked', props: { isRecordPage: true, pickedSection: 'contract' } },
+		{ name: 'Record detail, one page with its tabs', props: { isRecordPage: true } },
+		{ name: 'Record detail, one page, a tab picked', props: { isRecordPage: true, pickedSection: 'contract' } },
 		{ name: 'Record detail, one page, loading', props: { isRecordPage: true, isLoading: true } }
 	];
 </script>
@@ -39,7 +39,7 @@
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
-	import type { Panel } from '#lib/components/molecules/RecordPanels.svelte';
+	import type { RecordTab } from '#lib/components/templates/RecordDetail.types.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import DataTable, { type DataTableColumns } from '#lib/components/organisms/DataTable.svelte';
@@ -96,36 +96,13 @@
 		return undefined;
 	});
 
-	const panels = $derived<Panel[]>([
-		{
-			id: 'care',
-			heading: 'Care',
-			status: 'Active',
-			act: panelAct,
-			gist: { text: 'Visit Fri Mar 4' },
-			rows: [
-				{ name: 'Visits', icon: 'calendar-blank', href: '#visits', value: 'Fri Mar 4' },
-				{ name: 'Birth Plan', icon: 'clipboard-text', href: '#birth-plan' }
-			]
-		},
-		{
-			id: 'billing',
-			heading: 'Billing',
-			gist: { text: '$4,250.00 overdue', tone: 'overdue' },
-			rows: [
-				{ name: 'Contract', icon: 'signature', href: '#contract', value: 'Draft', tone: 'attention' },
-				{ name: 'Invoices', icon: 'receipt', href: '#invoices', value: '$4,250.00 overdue', tone: 'overdue' }
-			]
-		},
-		{
-			id: 'doulas',
-			heading: 'Doulas',
-			act: panelAct,
-			gist: { text: 'Persephone Adeyemi-Wollstonecraft' },
-			rows: [{ name: 'Persephone Adeyemi-Wollstonecraft', avatar: { personId: 'persephone' } }]
-		}
-	]);
-	const sectionIds = ['visits', 'birth-plan', 'contract', 'invoices'];
+	const tabs: readonly RecordTab[] = [
+		{ id: 'visits', label: 'Visits', value: 'Fri Mar 4' },
+		{ id: 'birth-plan', label: 'Birth plan' },
+		{ id: 'contract', label: 'Contract', value: 'Draft', tone: 'attention' },
+		{ id: 'invoices', label: 'Invoices', value: '$4,250.00 overdue', tone: 'overdue' }
+	];
+	const sectionIds = ['visits', 'birth-plan', 'contract', 'invoices', 'doulas', 'activity'];
 	const idFromHash = () => sectionIds.find((id) => id === location.hash.slice(1)) ?? pickedSection;
 	let picked = $state(idFromHash());
 </script>
@@ -140,10 +117,17 @@
 	<span>37 weeks, due Mar 4</span>
 {/snippet}
 
-{#snippet panelAct()}
-	<Button label="Change" variant="secondary" size="sm" />
+{#snippet doulaAct()}
+	<Button label="Change" variant="link" />
 {/snippet}
 
+{#snippet doulasSection()}
+	<Text text="Persephone Adeyemi-Wollstonecraft" />
+{/snippet}
+
+{#snippet activitySection()}
+	<EmptyState message="No activity yet." />
+{/snippet}
 
 {#snippet summary()}
 	<SummaryList rows={summaryItems} isBordered />
@@ -240,31 +224,39 @@
 			}
 		: undefined}
 	recordPage={isRecordPage
-		? { picked, panels, backLabel: 'Anne-Marie Ochieng-Whitfield', pendingPanels: 3, pendingHome: ['Visits', 'Invoices'] }
+		? { picked, firstTab: 'Summary', tabs, backLabel: 'Anne-Marie Ochieng-Whitfield', pendingHome: ['Doulas', 'Activity'] }
 		: undefined}
 	sections={[
+		...(isRecordPage
+			? [
+					{ heading: 'Doulas', content: doulasSection, aside: doulaAct, isHome: true, place: 'beside' as const },
+					{ heading: 'Activity', content: activitySection, isHome: true }
+				]
+			: []),
 		{
 			heading: 'Visits',
-			isHome: true,
+			tab: 'visits',
 			content: visitsSection,
 			icon: 'calendar-blank',
 			state: { words: 'Visit Fri Mar 4, 11:00am' }
 		},
 		{
 			heading: 'Birth plan',
+			tab: 'birth-plan',
 			content: birthPlanSection,
 			icon: 'clipboard-text',
 			state: { words: '2 of 6 answered' }
 		},
 		{
 			heading: 'Contract',
+			tab: 'contract',
 			content: contractSection,
 			icon: 'signature',
 			state: { words: 'Draft, not sent', tone: 'warning' }
 		},
 		{
 			heading: 'Invoices',
-			isHome: true,
+			tab: 'invoices',
 			content: invoicesSection,
 			aside: invoicesAside,
 			icon: 'receipt',

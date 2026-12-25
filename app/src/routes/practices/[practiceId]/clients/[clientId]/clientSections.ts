@@ -1,4 +1,3 @@
-import { dayParts } from '#lib/dayParts.js';
 import { defined } from '#lib/defined.js';
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import type { RecordFact } from '#lib/components/molecules/RecordFacts.types.js';
@@ -9,6 +8,7 @@ import type {
 	RecordActivityEntry,
 	RecordEngagement
 } from '#lib/clientDetail.js';
+import { primaryLine } from '#lib/clientCard.js';
 import { movedWords } from '#lib/clientMergePreview.js';
 import { joinList } from '#lib/clientOutcomes.js';
 import { callHref, formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
@@ -17,42 +17,17 @@ import {
 	formatCalendarDayThisYear,
 	formatClientSince,
 	formatInstantThisYear,
-	formatNextVisit,
 	weeksAlong
 } from '#lib/dates.js';
-import { birthOutcomeLabel, engagementStatusText, someBornAlive } from '#lib/engagementDetail.js';
+import { birthOutcomeLabel, someBornAlive } from '#lib/engagementDetail.js';
 import { kindLabel } from '#lib/engagementRequest.js';
 import { formatAmount, lateMoneyWords } from '#lib/invoice.js';
 import { personWords } from '#lib/onCall.js';
 import { firstName } from '#lib/personName.js';
-import { partsIn } from '#lib/zonedTime.js';
 
 export interface CardRow {
 	label: string;
 	value: string;
-}
-
-export interface CareFact {
-	label: string;
-	icon: IconName;
-	value: string;
-	tone?: 'attention' | 'overdue';
-}
-
-export interface CareDoor {
-	label: string;
-	section: string;
-	icon: IconName;
-}
-
-export interface CareCardShape {
-	kind: string;
-	status: string;
-	line?: string;
-	due?: { month: string; day: number; datetime: string };
-	icon: IconName;
-	facts: CareFact[];
-	doors: CareDoor[];
 }
 
 export function isUnderWay(engagement: RecordEngagement): boolean {
@@ -63,15 +38,33 @@ function newestFirst(engagements: readonly RecordEngagement[]): RecordEngagement
 	return engagements.toSorted((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
 
-export function currentCare(engagements: readonly RecordEngagement[]): RecordEngagement[] {
-	return newestFirst(engagements).filter((piece) => isUnderWay(piece));
+/**
+The care a Client's page opens on where no address names one: what the Clients list says of what is under way, else the newest there was.
+*/
+export function careToOpen(engagements: readonly RecordEngagement[]): RecordEngagement | undefined {
+	const newest = newestFirst(engagements);
+	return primaryLine(newest.filter((piece) => isUnderWay(piece))) ?? newest[0];
 }
 
-export function pastCare(engagements: readonly RecordEngagement[]): RecordEngagement[] {
-	return newestFirst(engagements).filter((piece) => !isUnderWay(piece));
+/**
+Every other care the Client has had, what is under way first. A page open on ended care links to what is under way from its header, so it is not repeated here.
+*/
+export function otherCare(engagements: readonly RecordEngagement[], openId?: string): RecordEngagement[] {
+	const open = engagements.find((piece) => piece.engagementId === openId);
+	const others = newestFirst(engagements).filter((piece) => piece !== open);
+	const past = others.filter((piece) => !isUnderWay(piece));
+	return open && !isUnderWay(open) ? past : [...others.filter((piece) => isUnderWay(piece)), ...past];
 }
 
-function careLine(piece: RecordEngagement, zone: string, now: Date): string {
+/**
+Care under way while the page is open on care that has ended.
+*/
+export function careUnderWay(engagements: readonly RecordEngagement[], openId: string): RecordEngagement[] {
+	const open = engagements.find((piece) => piece.engagementId === openId);
+	return open && !isUnderWay(open) ? newestFirst(engagements).filter((piece) => isUnderWay(piece)) : [];
+}
+
+export function careLine(piece: RecordEngagement, zone: string, now: Date = new Date()): string {
 	if (piece.birthOutcome === 'live_birth' && piece.pregnancyEndedOn) {
 		return [`Born ${formatCalendarDayThisYear(piece.pregnancyEndedOn, zone, now)}`, someBornAlive(piece)].filter(Boolean).join(', ');
 	}
@@ -85,26 +78,6 @@ function careLine(piece: RecordEngagement, zone: string, now: Date): string {
 		return weeks === undefined ? `Due ${day}` : `${weeks} weeks, due ${day}`;
 	}
 	return `Since ${formatInstantThisYear(piece.createdAt, zone, now)}`;
-}
-
-function contractFact(piece: RecordEngagement, zone: string): CareFact {
-	const contract = piece.contract;
-	const fact = (value: string, tone?: CareFact['tone']): CareFact => ({ label: 'Contract', icon: 'signature', value, ...(tone && { tone }) });
-	if (!contract) return fact('No Contract yet');
-	switch (contract.state) {
-		case 'signed': {
-			return fact(`Contract signed ${formatInstantThisYear(contract.signedAt, zone)}`);
-		}
-		case 'sent': {
-			return fact(`Contract sent ${formatInstantThisYear(contract.sentAt, zone)}, not signed`);
-		}
-		case 'voided': {
-			return fact(contract.voidedByErasure ? 'Contract voided by erasure' : 'Contract voided');
-		}
-		default: {
-			return fact('Contract not sent', 'attention');
-		}
-	}
 }
 
 export function owedWords(piece: RecordEngagement, zone: string): { value: string; tone?: 'overdue' } | undefined {
@@ -128,43 +101,6 @@ export function owedInAll(detail: Pick<ClientDetail, 'owed' | 'engagements'>): R
 		...(latePieces.length > 1 ? [{ label: 'Late in all', value: late, tone: 'overdue' as const }] : []),
 		...(owed.cents > owed.overdueCents ? [{ label: 'Owed in all', value: formatAmount(owed.cents) }] : [])
 	];
-}
-
-function visitWords(piece: RecordEngagement, zone: string, now: Date): string {
-	if (!piece.nextVisitAt) return 'No Visit booked';
-	const when = formatNextVisit(piece.nextVisitAt, zone, now);
-	return `Visit ${/^(Today|Tomorrow)/.test(when) ? when.charAt(0).toLowerCase() + when.slice(1) : when}`;
-}
-
-export function careCard(piece: RecordEngagement, zone: string, options: { isDoulaShown: boolean }, now: Date = new Date()): CareCardShape {
-	const isBirthAhead = piece.kind === 'birth' && !piece.birthOutcome && piece.dueDate !== undefined;
-	const facts: CareFact[] = [];
-	if (options.isDoulaShown) {
-		facts.push({ label: 'Doula', icon: 'hand-heart', value: joinList(piece.doulas.map((doula) => doula.name)) || 'No Doula' });
-	}
-	facts.push({ label: 'Next Visit', icon: 'calendar-blank', value: visitWords(piece, zone, now) }, contractFact(piece, zone));
-	const owed = owedWords(piece, zone);
-	if (owed) facts.push({ label: 'Owed', icon: 'receipt', ...owed });
-	const newMessages = piece.newMessages;
-	const doors: CareDoor[] = [
-		{ label: newMessages > 0 ? `Messages, ${newMessages} new` : 'Messages', section: 'messages', icon: 'chat-circle' },
-		...(piece.kind === 'birth' ? [{ label: 'Birth Plan', section: 'birth-plan', icon: 'clipboard-text' as IconName }] : []),
-		{ label: 'Care Plan', section: 'care-plan', icon: 'notebook' }
-	];
-	let due: CareCardShape['due'];
-	if (isBirthAhead) {
-		const [year, month, day] = dayParts(piece.dueDate!);
-		due = { month: partsIn(new Date(Date.UTC(year, month - 1, day, 12)), 'UTC').month, day: day, datetime: piece.dueDate! };
-	}
-	return {
-		kind: kindLabel(piece.kind),
-		status: engagementStatusText(piece.status),
-		line: careLine(piece, zone, now),
-		due,
-		icon: piece.birthOutcome === 'loss' ? 'bookmark-simple' : 'hand-heart',
-		facts,
-		doors
-	};
 }
 
 function careSpan(piece: RecordEngagement, zone: string): string {

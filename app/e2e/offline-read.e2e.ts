@@ -23,6 +23,7 @@ test('with no signal a Doula opens the app and reads a Client never opened befor
 	await expect(page.getByRole('heading', { level: 1, name: /Orla Quillfeather/ })).toBeVisible();
 
 	await page.goto(record);
+	await openSection(page, 'Messages');
 	await expect(page.getByText(MESSAGES.at(-1)!, { exact: true })).toBeVisible();
 	await openSection(page, 'Visits');
 	await expect(page.getByRole('region', { name: 'Visits' }).getByText(VISIT_DAY).first()).toBeVisible();
@@ -45,6 +46,7 @@ test('what is half typed stays written, and the signal brings what is new under 
 	await signInOnce(page, account);
 	await context.setOffline(true);
 	await page.goto(`/practices/${account.practiceId}/engagements/${account.orla.engagementId}`);
+	await openSection(page, 'Messages');
 	await expect(page.getByText(MESSAGES.at(-1)!, { exact: true })).toBeVisible();
 
 	const reply = page.getByRole('textbox', { name: 'Message Orla' });
@@ -52,7 +54,10 @@ test('what is half typed stays written, and the signal brings what is new under 
 
 	await account.send('Written while the signal was gone');
 	await reply.blur();
+	// Short enough that the page scrolls: only then can it hold its place as the "No signal" line goes.
+	await page.setViewportSize({ width: 1280, height: 400 });
 	await page.evaluate(() => scrollTo(0, 120));
+	expect(await page.evaluate(() => scrollY)).toBe(120);
 	const placeOnScreen = async () => {
 		const box = await page.getByRole('heading', { level: 2, name: 'Messages' }).boundingBox();
 		return box!.y;

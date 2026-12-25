@@ -73,7 +73,7 @@
 			{#if submission.errors.length > 0}
 				<ErrorSummary errors={submission.errors} />
 			{/if}
-			<StackedForm onSubmit={save} keeps={id}>
+			<StackedForm onSubmit={save} onCancel={cancel} keeps={id}>
 				{#if told.items.length > 0}
 					<div class="told">
 						<p id="{id}-told">{told.lead}</p>

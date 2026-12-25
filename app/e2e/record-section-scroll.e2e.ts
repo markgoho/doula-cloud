@@ -1,13 +1,17 @@
 import { expect, test } from '@playwright/test';
-import { seedPortalClient } from './portalClient';
-import { enterPractice } from './auth';
+import { API_URL } from './ports';
+import { seedClient } from './portalClient';
+import { enterPractice, signIn } from './auth';
+import { seedFoundingOwner } from './staffSignup';
 
 test('Opening the details from the record header keeps the header on screen', async ({
 	page,
 	request,
 	context
 }) => {
-	const { practiceId, clientId, staffHeaders } = await seedPortalClient(request, 'Riverside Doulas');
+	const { idToken, practiceId } = await seedFoundingOwner(request);
+	const staffHeaders = await signIn(request, API_URL, idToken);
+	const clientId = await seedClient(request, practiceId, staffHeaders, { givenName: 'Ada', familyName: 'Client' });
 	await page.setViewportSize({ width: 1440, height: 600 });
 	await enterPractice(context, page, staffHeaders, practiceId);
 	await page.goto(`/practices/${practiceId}/clients/${clientId}`);

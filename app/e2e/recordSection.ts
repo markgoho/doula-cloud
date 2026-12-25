@@ -1,27 +1,32 @@
 import { expect, type Page } from '@playwright/test';
 
-// A record's sections other than its page are panes (ADR-0077, #3540): a spec
-// that acts in one opens it from a panel's row, which moves focus to its
-// heading. A panel that is folded is opened first. A section on the page
-// itself (Messages, On call, Activity) has no row, so its address is followed.
+// A part of a Client's page stands behind its tab, or behind its row where the
+// page is narrow or the part is a page under Summary (ADR-0089): a spec that
+// acts in one opens it from the link a person would press.
 export async function openSection(page: Page, name: string) {
 	const id = name
 		.toLowerCase()
 		.replaceAll(/[^a-z0-9]+/g, '-')
 		.replaceAll(/^-|-$/g, '');
-	const panels = page.locator('.record-panels');
-	await expect(panels.locator('details, nav').first()).toBeVisible();
-	const row = panels.locator(`a[href="#${id}"]`);
-	const back = page.locator('.split-back a');
-	if ((await back.count()) > 0 && !(await row.first().isVisible())) {
-		await back.click();
-		await expect(panels.locator('details').first()).toBeVisible();
+	await openSectionById(page, id);
+}
+
+export async function openSectionById(page: Page, id: string) {
+	const record = page.locator('.rp');
+	await expect(record.locator('[data-home]').first()).toBeAttached();
+	const section = page.locator(`[id="${id}"]`);
+	const link = record.locator(`a[href="#${id}"]`).filter({ visible: true }).first();
+	if (!(await link.isVisible()) && !(await section.isVisible())) {
+		// A page under Summary, read from another part: Summary comes first.
+		const summary = record.locator('.split-back a, .rp-tabs a').filter({ visible: true }).first();
+		if (await summary.isVisible()) await summary.click();
 	}
-	if ((await row.count()) > 0) {
-		await expect(async () => {
-			if (!(await row.isVisible())) await row.locator('xpath=ancestor::details/summary').click({ timeout: 2000 });
-			await row.click({ timeout: 2000 });
-		}).toPass();
-	} else await page.evaluate((hash) => (location.hash = hash), id);
-	await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeFocused();
+	if (await link.isVisible()) await link.click();
+	else if (!(await section.isVisible())) {
+		// A part inside a tab, such as Superbills in Invoices, has no link of its own.
+		await page.evaluate((hash) => {
+			location.hash = hash;
+		}, id);
+	}
+	await expect(section).toBeVisible();
 }

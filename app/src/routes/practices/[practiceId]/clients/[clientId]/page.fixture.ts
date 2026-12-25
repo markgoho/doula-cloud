@@ -2,9 +2,8 @@
  * The Client record, as the continuum check sees it (#595, #2754).
  *
  * `title` is `fullName(detail)`. The record holds every state a person's
- * pane draws differently, each once: three pieces of care (one under way
- * with an Invoice overdue and an unsent Contract, one in intake, one ended
- * with a live birth), a waiting request from the signed-in Staff member and
+ * pane draws differently, each once: no care, since a Client with care opens
+ * on the care, a waiting request from the signed-in Staff member and
  * one from somebody else, a refused one, an archived answer, a question
  * with no answer, a blocked invite and a joined record. The Activity read
  * is a separate answer, as the record reads it, and holds each kind of entry.
@@ -17,7 +16,7 @@ import { practiceSession, bindPage, type RouteFixture, type RouteVariant } from 
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS, TYPICAL_STAFF } from '../../../../typicalAgency.js';
 import type { ClientNotesPage } from '#lib/clientNotes.js';
 import type { SealedReadsPage } from '#lib/sealedReads.js';
-import { activityPage, detail, momentsPage, notesPage, otherNote } from './clientRecord.fixture.js';
+import { activityPage, momentsPage, notesPage, otherNote, withNoCare as detail } from './clientRecord.fixture.js';
 import Page from './+page.svelte';
 
 const eraseEligibility: EraseEligibility = {
@@ -84,26 +83,14 @@ export const asOwnerWithoutSecondFactor: RouteVariant = {
 	component: bindPage(Page, { data: { isContractor: false, isOwner: true, hasSecondFactor: false, session: ownerSession } })
 };
 
-function withoutMoney(record: ClientDetail): ClientDetail {
-	return {
-		...record,
-		owed: undefined,
-		engagements: record.engagements.map((piece) => ({
-			...piece,
-			owedCents: undefined,
-			overdueCents: undefined,
-			oldestOverdueDays: undefined
-		})),
-		requests: { waiting: [], refused: [] }
-	};
-}
+const nothingAsked: ClientDetail = { ...detail, requests: { waiting: [], refused: [] } };
 
 export const asContractor: RouteVariant = {
 	name: 'The Client record, as a contractor',
 	component: bindPage(Page, {
 		data: { isContractor: true, isOwner: false, hasSecondFactor: true, session: { ...practiceSession(['doula']).session, isContractor: true } }
 	}),
-	respond: (path) => answer(path, withoutMoney(detail))
+	respond: (path) => answer(path, nothingAsked)
 };
 
 export const erasedDetail: ClientDetail = {
@@ -157,14 +144,11 @@ export const erasedAndTold: RouteVariant = {
 			: answer(path, erasedDetail)
 };
 
-export const withNoCare: RouteVariant = {
-	name: 'The Client record, with no care yet',
+export const withNothingYet: RouteVariant = {
+	name: 'The Client record, with nothing on it yet',
 	respond: (path) =>
 		answer(path, {
-			...detail,
-			engagements: [],
-			owed: undefined,
-			requests: { waiting: [], refused: [] },
+			...nothingAsked,
 			resolvedFields: [],
 			portalInviteStatus: undefined,
 			portalInviteDelivery: undefined,
@@ -187,22 +171,6 @@ export const typicalDetail: ClientDetail = {
 	portalInviteStatus: 'accepted',
 	emailSuppressed: false,
 	resolvedFields: [],
-	engagements: [
-		{
-			engagementId: 'engagement-1',
-			kind: 'birth',
-			status: 'active',
-			createdAt: '2026-10-05T15:00:00Z',
-			dueDate: '2027-01-14',
-			doulas: [{ name: typicalDoula.name }],
-			contract: { state: 'signed', signedAt: '2026-10-07T15:00:00Z' },
-			owedCents: 75_000,
-			nextVisitAt: '2026-12-22T15:00:00Z',
-			newMessages: 2,
-			overdueCents: 0
-		}
-	],
-	owed: { cents: 75_000, overdueCents: 0, oldestOverdueDays: 0 },
 	requests: { waiting: [], refused: [] },
 	mergedFrom: []
 };
@@ -243,5 +211,5 @@ export const fixture: RouteFixture = {
 	component: bindPage(Page, { data: { isContractor: false, isOwner: false, hasSecondFactor: true, session: practiceSession(['doula']).session } }),
 	respond: (path) => answer(path, detail),
 	readyText: 'Persephone Ochieng-Whitfield',
-	variants: [asOwner, asOwnerWhoMayErase, asOwnerWithoutSecondFactor, asContractor, erased, erasedAndHeld, erasedAndTold, withNoCare, typical]
+	variants: [asOwner, asOwnerWhoMayErase, asOwnerWithoutSecondFactor, asContractor, erased, erasedAndHeld, erasedAndTold, withNothingYet, typical]
 };
