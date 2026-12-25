@@ -24,7 +24,7 @@ type FamilyPicksWaitingResponse struct {
 // (#4367). The mount holds it to an Owner or an Admin.
 func FamilyPicksWaitingHandler() apierr.Endpoint[FamilyPicksWaitingResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[FamilyPicksWaitingResponse], r *http.Request, c staffauth.Call) {
-		afterAt, afterID, ok := timeCursor(w, r, "That page of picks cannot be found. Load the list again.")
+		afterAt, afterID, ok := timeCursor(w, r, "That page of picks can't be found. Load the list again.")
 		if !ok {
 			return
 		}

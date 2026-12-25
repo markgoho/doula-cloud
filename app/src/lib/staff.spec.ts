@@ -88,7 +88,7 @@ describe('loadInvitation', () => {
 
 	it('throws when no page holds it', async () => {
 		await expect(loadInvitation(pages(), 'practice-1', 'invitation-3')).rejects.toThrow(
-			'This invitation has been accepted or revoked, so you cannot change it.'
+			"This invitation has been accepted or revoked, so you can't change it."
 		);
 	});
 });
@@ -144,7 +144,7 @@ describe('loadWorkStateHistory', () => {
 	});
 
 	it('throws with the response body text on a non-ok response', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('Failed to load work state history', 500));
+		const fetcher = vi.fn().mockResolvedValue(response("We couldn't load the work state history.", 500));
 
 		await expect(loadWorkStateHistory(fetcher, 'practice-1', 'staff-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
@@ -186,7 +186,7 @@ describe('loadMembershipHistory', () => {
 	});
 
 	it('throws with the response body text on a non-ok response', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('Failed to load membership history', 500));
+		const fetcher = vi.fn().mockResolvedValue(response("We couldn't load the membership history.", 500));
 
 		await expect(loadMembershipHistory(fetcher, 'practice-1', 'staff-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
@@ -275,7 +275,7 @@ describe('endSessions', () => {
 	});
 
 	it('throws with the response body text on a non-ok response', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('Failed to end sessions', 500));
+		const fetcher = vi.fn().mockResolvedValue(response("We couldn't end the sessions. Try again.", 500));
 
 		await expect(endSessions(fetcher, 'practice-1', 'staff-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
@@ -611,12 +611,12 @@ describe('assigneeBlock', () => {
 	// error says what is wrong and what to do about it.
 	it('refuses a person this Engagement cannot admit, naming the remedy', () => {
 		expect(assigneeBlock(assignees, 'staff-2')).toBe(
-			'Maya Oyelaran-Fitzgerald has no accepted Offer for this work. Select another Doula, or choose Maya once an Offer is accepted.'
+			'Maya Oyelaran-Fitzgerald has no accepted Offer for this care. Select another Doula, or choose Maya once an Offer is accepted.'
 		);
 	});
 
 	it.each([
-		{ reason: 'contractor_removed', block: 'Maya Oyelaran-Fitzgerald was removed from this work. Select another Doula, or choose Maya once a new Offer is accepted.' },
+		{ reason: 'contractor_removed', block: 'Maya Oyelaran-Fitzgerald was removed from this care. Select another Doula, or choose Maya once a new Offer is accepted.' },
 		{ reason: 'contractor_work_ended', block: "Maya Oyelaran-Fitzgerald's work here has ended. Select another Doula, or choose Maya once a new Offer is accepted." }
 	] as const)('says what is true of $reason', ({ reason, block }) => {
 		expect(assigneeBlock([{ ...unattachedContractor, reason, endedOn: '2026-12-22' }], 'staff-2')).toBe(block);
@@ -633,6 +633,6 @@ describe('assigneeBlock', () => {
 	it('still blocks, in plainer words, on a reason it does not recognize', () => {
 		expect(
 			assigneeBlock([{ ...unattachedContractor, reason: 'some_future_rule' as VisitAssignee['reason'] }], 'staff-2')
-		).toBe("Maya Oyelaran-Fitzgerald can't go on a Visit for this work yet. Select another Doula.");
+		).toBe("Maya Oyelaran-Fitzgerald can't go on a Visit for this care yet. Select another Doula.");
 	});
 });

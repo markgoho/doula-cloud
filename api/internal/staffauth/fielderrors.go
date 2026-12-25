@@ -44,7 +44,7 @@ const (
 	MsgNPIFailsCheck = "Check each digit of your NPI and try again"
 	// MsgNPINotListed is the npi field when the public NPI registry has no
 	// entry for the number (#4297).
-	MsgNPINotListed = "NPI is not listed in the NPI Registry. Check each digit and try again"
+	MsgNPINotListed = "NPI isn't listed in the NPI Registry. Check each digit and try again"
 	// MsgNPIDeactivated is the npi field when the registry lists the number as
 	// out of service.
 	MsgNPIDeactivated = "NPI is deactivated in the NPI Registry. Enter an active NPI"

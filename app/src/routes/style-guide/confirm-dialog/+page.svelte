@@ -49,7 +49,7 @@
 		<ConfirmDialog
 			bind:open={isOpenSucceeds}
 			title="Remove Anne-Marie Ochieng-Whitfield from the Practice"
-			consequence="This removes Anne-Marie from the Practice, ending every Engagement Anne-Marie is working on. This cannot be undone."
+			consequence="This removes Anne-Marie from the Practice, ending every Engagement Anne-Marie is working on. This can't be undone."
 			confirmLabel="Remove Anne-Marie Ochieng-Whitfield from the Practice"
 			onConfirm={succeeds}
 		/>

@@ -4,7 +4,7 @@ import { seedPortalClient, signInPortalClient } from './portalClient';
 // #3686: a Client asks for a visit from "Your care", changes the request and
 // cancels it, on the real stack. Asking needs a signal, so with none the form
 // says so and keeps what was typed.
-const UNREACHABLE = 'We could not reach the service. Check your connection and try again.';
+const UNREACHABLE = "We couldn't reach the service. Check your connection and try again.";
 
 test('A Client asks for a visit, changes the request and cancels it', async ({ page, request, context }) => {
 	const { engagementId, clientEmail } = await seedPortalClient(request, 'Riverside Doulas');

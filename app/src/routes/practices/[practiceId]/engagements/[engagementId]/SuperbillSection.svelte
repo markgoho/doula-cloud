@@ -57,7 +57,7 @@
 		pdf.start(
 			() => downloadSuperbillPdf(practiceId, engagementId, item.superbillId),
 			`superbill-${item.reference}.pdf`,
-			'We could not download the Superbill.'
+			"We couldn't download the Superbill. Try again."
 		);
 
 	let voidingId = $state('');
@@ -128,7 +128,7 @@
 		{#if list.outOfDate && !read.refreshError}
 			<Notice
 				variant="info"
-				message="A Refund or a reversed Payment left {formatMoney(list.amountPaidCents, 'usd')} paid, below the {formatMoney(list.issuedChargesCents, 'usd')} these Superbills charge. The Client cannot download them. Void each one, then issue a Superbill within {formatMoney(list.amountPaidCents, 'usd')}."
+				message="A Refund or a reversed Payment left {formatMoney(list.amountPaidCents, 'usd')} paid, below the {formatMoney(list.issuedChargesCents, 'usd')} these Superbills charge. The Client can't download them. Void each one, then issue a Superbill within {formatMoney(list.amountPaidCents, 'usd')}."
 			/>
 		{/if}
 		{#if list.items.length === 0}

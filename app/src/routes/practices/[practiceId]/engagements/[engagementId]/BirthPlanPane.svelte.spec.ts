@@ -75,7 +75,7 @@ describe('the Birth Plan pane', () => {
 	});
 
 	it.each([
-		['not read', {}, 'Millie Boyd has not read it yet'],
+		['not read', {}, "Millie Boyd hasn't read it yet"],
 		['read', { clientAcknowledgedAt: '2026-10-03T15:00:00Z' }, 'Millie Boyd read it on Oct 3']
 	])("says by the Client's name that it is %s", async (_name, overrides, words) => {
 		await setup({ stored: planOf('birth_plan', overrides) });
@@ -102,7 +102,7 @@ describe('the Birth Plan pane', () => {
 	it('offers to start one while the birth is still expected', async () => {
 		await setup();
 
-		await expect.element(page.getByText('The Birth Plan is not started yet.')).toBeVisible();
+		await expect.element(page.getByText("The Birth Plan isn't started yet.")).toBeVisible();
 		await expect.element(button('Start the Birth Plan')).toBeVisible();
 	});
 
@@ -122,7 +122,7 @@ describe('the Birth Plan pane', () => {
 			erasedBecause: (consequence) => `This Client was erased, so ${consequence}.`
 		});
 
-		await expect.element(page.getByText('This Client was erased, so the Birth Plan cannot be started.')).toBeVisible();
+		await expect.element(page.getByText("This Client was erased, so the Birth Plan can't be started.")).toBeVisible();
 		expect(page.getByRole('button').elements()).toHaveLength(0);
 	});
 
@@ -151,7 +151,7 @@ describe('the Birth Plan pane', () => {
 		await setup({ stored: birthPlan, onRead: () => answer });
 		answer = undefined;
 
-		await button('Could not load the Birth Plan').click();
+		await button("Couldn't load the Birth Plan").click();
 
 		await expect.element(page.getByText('1 of 2 questions answered')).toBeVisible();
 	});

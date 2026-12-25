@@ -191,7 +191,7 @@ func EraseHandler() apierr.Endpoint[ErasureResponse] {
 				ids[i] = s.reference
 			}
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition,
-				"cannot erase a client with unsettled invoices: settle or void "+strings.Join(ids, ", ")+" first",
+				"can't erase a client with unsettled invoices: settle or void "+strings.Join(ids, ", ")+" first",
 				nil)
 			return
 		}

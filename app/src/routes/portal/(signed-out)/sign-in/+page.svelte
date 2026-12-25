@@ -17,7 +17,7 @@ import { landInPortal, postContinue } from '#lib/portalContinue.js';
 	// is signing in.
 	const link = openEmailedLink();
 	const { token, address: signInAddress } = link;
-	const lede = signInAddress ? `You are signing in as ${signInAddress}.` : 'Continue to see your care.';
+	const lede = signInAddress ? `You're signing in as ${signInAddress}.` : 'Continue to see your care.';
 
 	const submission = new FormSubmission();
 

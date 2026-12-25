@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { globFiles } from './globFiles';
 import { QUOTED, quotedStringsInSource, regionLines } from './quotedCopy';
+import { hasLogIn } from '../copy/rules';
 
 /*
  * #2008's rule (`docs/design/brief.md`, Voice rule 9, and
@@ -36,7 +37,6 @@ import { QUOTED, quotedStringsInSource, regionLines } from './quotedCopy';
  * reads.
  */
 
-const LOG_IN = /\blog(?:ged|ging)?[ -](?:in|out)\b/i;
 const MARKER_WITH_REASON = /voice:ignore\W*\w/;
 
 const appRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -76,7 +76,7 @@ function findInSvelte(file: string, source: string): Offense[] {
 						.map((match) => (match.at(1) ?? match.at(2) ?? match.at(3))!)
 						.toArray()
 				: [text];
-		return candidates.filter((candidate) => LOG_IN.test(candidate)).map((candidate) => ({ file, line, text: candidate }));
+		return candidates.filter((candidate) => hasLogIn(candidate)).map((candidate) => ({ file, line, text: candidate }));
 	});
 }
 
@@ -85,7 +85,7 @@ The quoted strings of a `.ts` or `.go` source that say "log in".
 */
 function findInStrings(file: string, source: string): Offense[] {
 	return quotedStringsInSource(source)
-		.filter(({ line, text }) => LOG_IN.test(text) && !isMarked(source, line))
+		.filter(({ line, text }) => hasLogIn(text) && !isMarked(source, line))
 		.map(({ line, text }) => ({ file, line, text }));
 }
 

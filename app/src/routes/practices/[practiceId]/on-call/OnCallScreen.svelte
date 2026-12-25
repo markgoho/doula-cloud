@@ -105,7 +105,7 @@
 		onRetry?: () => Promise<void>;
 	} = $props();
 
-	const LOAD_FAILED = 'Who is on call did not load.';
+	const LOAD_FAILED = "Who is on call didn't load.";
 	const NO_DOULA = 'No Doula';
 	const UNKNOWN_DOULA = 'that Doula';
 

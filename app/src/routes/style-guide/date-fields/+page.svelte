@@ -41,7 +41,7 @@
 		<DateFields
 			name="style-guide-hinted"
 			legend="When did the pregnancy end?"
-			hint="The day the pregnancy ended, which is often not the day you are recording it. For example, 11 3 2026 for November 3, 2026."
+			hint="The day the pregnancy ended, which is often not the day you're recording it. For example, 11 3 2026 for November 3, 2026."
 			parts={grouped}
 			onChange={(next) => (grouped = next)}
 		/>

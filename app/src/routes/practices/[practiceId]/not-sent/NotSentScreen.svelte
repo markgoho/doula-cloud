@@ -70,7 +70,7 @@
 	<ConfirmDialog
 		open
 		title="Delete this {kindWords(write)}?"
-		consequence="It is only on this device."
+		consequence="It's only on this device."
 		confirmLabel="Delete {kindWords(write)}"
 		onConfirm={async () => {
 			await onDelete(write);

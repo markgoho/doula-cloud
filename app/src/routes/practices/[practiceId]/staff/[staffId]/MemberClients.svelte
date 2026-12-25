@@ -5,6 +5,7 @@
 	 */
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { doulaAdded } from '#lib/clientOutcomes.js';
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
@@ -40,8 +41,8 @@
 		if (isAddOpen) untrack(() => added.clear());
 	});
 
-	function sayAdded() {
-		added.say(isOwnRecord ? 'You are on this work.' : `${name} is on this work.`);
+	function sayAdded(clientName: string) {
+		added.say(doulaAdded(clientName, isOwnRecord ? undefined : name));
 		void clients.readAgain();
 	}
 </script>

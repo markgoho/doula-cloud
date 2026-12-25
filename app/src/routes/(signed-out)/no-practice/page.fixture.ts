@@ -18,5 +18,5 @@ export const fixture: RouteFixture = {
 	params: {},
 	url: 'https://example.test/(signed-out)/no-practice',
 	respond: () => jsonResponse('no matching staff account', 404),
-	readyText: 'Your account is not part of a Practice'
+	readyText: "Your account isn't part of a Practice"
 };

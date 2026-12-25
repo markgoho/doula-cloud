@@ -40,7 +40,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			{ name: 'Handoff notes', files: ['handoff_note.csv'] },
 			{ name: 'Visit requests', files: ['visit_request.csv'] },
 			{ name: 'On-call days', files: ['on_call_stretch.csv'] },
-			{ name: 'Times a Doula cannot be reached', files: ['coverage_gap.csv'] },
+			{ name: "Times a Doula can't be reached", files: ['coverage_gap.csv'] },
 			{ name: 'Lists for the next Visit', files: ['visit_list_item.csv'] },
 			{ name: 'Birth Plans', files: PLAN_FILES },
 			{ name: 'Care Plans', files: PLAN_FILES },

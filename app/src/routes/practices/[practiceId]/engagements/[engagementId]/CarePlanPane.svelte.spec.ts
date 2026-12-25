@@ -174,7 +174,7 @@ describe('the Care Plan pane', () => {
 	it('offers to start one, and refuses a failed start beside the button', async () => {
 		await setup({ onPost: () => jsonResponse('the Practice has no Care Plan template', 404) });
 
-		await expect.element(page.getByText('The Care Plan is not started yet.')).toBeVisible();
+		await expect.element(page.getByText("The Care Plan isn't started yet.")).toBeVisible();
 		await button('Start the Care Plan').click();
 
 		await expect.element(page.getByText('the Practice has no Care Plan template')).toBeVisible();
@@ -209,7 +209,7 @@ describe('the Care Plan pane', () => {
 		await setup({ stored: carePlan, onRead: () => answer });
 		answer = undefined;
 
-		await button('Could not load the Care Plan').click();
+		await button("Couldn't load the Care Plan").click();
 
 		await expect.element(page.getByRole('heading', { level: 3, name: 'Labor' })).toBeVisible();
 	});
@@ -220,7 +220,7 @@ describe('the Care Plan pane', () => {
 			erasedBecause: (consequence) => `This Client was erased, so ${consequence}.`
 		});
 
-		await expect.element(page.getByText('This Client was erased, so the Care Plan cannot be started.')).toBeVisible();
+		await expect.element(page.getByText("This Client was erased, so the Care Plan can't be started.")).toBeVisible();
 		expect(page.getByRole('button').elements()).toHaveLength(0);
 	});
 });

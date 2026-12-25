@@ -196,7 +196,7 @@
 								<InPlaceConfirm
 									heading="Remove this item?"
 									headingLevel={4}
-									consequence="You cannot undo this."
+									consequence="You can't undo this."
 									confirmLabel="Remove"
 									onConfirm={() => act(item.id, onRemove, 'Removed')}
 									onCancel={() => keepItem(item.id)}

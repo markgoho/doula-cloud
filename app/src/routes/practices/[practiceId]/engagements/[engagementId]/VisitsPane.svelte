@@ -329,7 +329,7 @@
 		if (!wasSaved) return;
 		const which = visit.scheduledAt
 			? `The Visit on ${formatPlannedVisit(visit, timeZone)}`
-			: 'The Visit that is not yet scheduled';
+			: "The Visit that isn't yet scheduled";
 		// #2436: who was emailed, never that anyone knows: an email can be
 		// sent and still not be read.
 		const emailedNames = emailed.map((id) => (id === newStaffId ? staffName(newStaffId) : visit.staffName));
@@ -507,7 +507,7 @@
 			label="Started at"
 			hint={visit.scheduledAt
 				? `Leave it empty if it started at ${formatVisitClock({ scheduledAt: visit.scheduledAt }, timeZone)}, as planned.`
-				: 'Leave it empty if you have not recorded it.'}
+				: "Leave it empty if you haven't recorded it."}
 			error={changeSubmission.errorFor(fieldIds.startedAt)}
 		>
 			{#snippet children({ id, describedBy, invalid })}

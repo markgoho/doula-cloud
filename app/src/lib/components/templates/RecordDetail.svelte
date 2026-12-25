@@ -13,6 +13,7 @@
 	 * `EmptyState` in its `content` (#2015), so the list of sections still
 	 * names it and the reader learns it is empty rather than missing.
 	 */
+	import { orReload } from '#lib/readWords.js';
 	import { createRawSnippet, tick, untrack, type Snippet } from 'svelte';
 	import { on } from 'svelte/events';
 	import { LOADED_PAGE, type PageReadState } from '#lib/pageRead.svelte.js';
@@ -580,7 +581,7 @@
 			{#if backHref}
 				<div class="back"><BackLink href={backHref} label={backLabel} onClick={onBack} /></div>
 			{/if}
-			<Notice variant="error" message={read.message} />
+			<Notice variant="error" message={onRetry ? read.message : orReload(read.message)} />
 			{#if onRetry}
 				<div class="retry"><Button label="Try again" variant="secondary" onClick={onRetry} /></div>
 			{/if}

@@ -178,7 +178,7 @@
 			{#if value === 'loading'}
 				<Skeleton variant="text" lines={1} label="Loading {entry.label}" />
 			{:else if value === 'unavailable'}
-				<span class="value">Could not load</span>
+				<span class="value">Couldn't load</span>
 			{:else if value !== undefined && value.text !== ''}
 				<span class="value">{value.text}</span>
 			{/if}
@@ -230,7 +230,7 @@
 <ConfirmDialog
 	bind:open={isLeaveAsked}
 	title="Leave without saving?"
-	consequence="What you changed here is not saved."
+	consequence="What you changed here isn't saved."
 	confirmLabel="Leave without saving"
 	cancelLabel="Keep editing"
 	onConfirm={leave}

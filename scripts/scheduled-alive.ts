@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // `bun scripts/scheduled-alive.ts`: exits 1 when a scheduled comparison of
-// rates.json with its source has stopped running (#3892, #3868, #3703). Run by the
-// `scheduled-alive` job in ci.yml each night.
+// rates.json with its source, or the Help alarm, has stopped running (#3892,
+// #3868, #3703, #4679). Run by the `scheduled-alive` job in ci.yml each night.
 import { runOrThrow } from '../.claude/hooks/run.ts';
 import { parseJson } from './parseJson.ts';
 
@@ -11,6 +11,7 @@ export const WATCHED = [
   { file: 'claims-sources.yml', maxDays: 15 },
   { file: 'claim-differences.yml', maxDays: 15 },
   { file: 'stedi-test-claims.yml', maxDays: 15 },
+  { file: 'help-alarm.yml', maxDays: 15 },
 ];
 const DAY = 86_400_000;
 

@@ -42,7 +42,7 @@ export interface InvoicesScreen {
 	contractStatus: () => string | undefined;
 }
 
-const LOAD_FAILURE = 'We could not load the Invoices.';
+const LOAD_FAILURE = "We couldn't load the Invoices.";
 
 export class InvoicesSection {
 	readonly #screen: InvoicesScreen;
@@ -165,7 +165,7 @@ export class InvoicesSection {
 
 	async #loadPaymentTerms(): Promise<void> {
 		const { practiceId } = this.#screen.reference();
-		await this.#paymentTerms.load(() => loadPaymentTerms(apiFetchWithSession, practiceId), 'We could not load the payment terms.', {
+		await this.#paymentTerms.load(() => loadPaymentTerms(apiFetchWithSession, practiceId), "We couldn't load the payment terms.", {
 			hold: 'payment-terms',
 			select: (terms) => terms.netDays
 		});
@@ -224,7 +224,7 @@ export class InvoicesSection {
 				}
 			});
 		}
-		await this.#billingMode.load(() => loadBillingMode(apiFetchWithSession, practiceId), 'We could not load how this Practice bills.', {
+		await this.#billingMode.load(() => loadBillingMode(apiFetchWithSession, practiceId), "We couldn't load how this Practice bills.", {
 			hold: 'billing-mode'
 		});
 		await this.#loadMedicaidBlock();

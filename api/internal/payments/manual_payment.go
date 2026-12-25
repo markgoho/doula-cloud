@@ -50,33 +50,33 @@ const paidOnLayout = "2006-01-02"
 // writing off an Invoice that is not currently 'open' -- a draft never
 // reached anybody, a void one was canceled, an uncollectible one was
 // already written off, and an already-paid one would double-count.
-const MsgInvoiceNotOpen = "This Invoice is not open, so nothing can be recorded or changed against it."
+const MsgInvoiceNotOpen = "This Invoice isn't open, so nothing can be recorded or changed against it."
 
 // MsgPaymentOnItsWay refuses recording a Payment by hand while a payment
 // on the Invoice is on its way (#2381): the bank debit may still clear,
 // and the Client would have paid twice.
-const MsgPaymentOnItsWay = "A payment on this Invoice is on its way, so you cannot record one by hand. It will read Paid once the bank payment clears, or you can record one if it does not go through."
+const MsgPaymentOnItsWay = "A payment on this Invoice is on its way, so you can't record one by hand. It will read Paid once the bank payment clears, or you can record one if it doesn't go through."
 
 // MsgPaymentOnItsWayCannotEnd is MsgPaymentOnItsWay for voiding and writing
 // off (#3426): the payment may still clear, and ending the Invoice would
 // leave the Client's money on it.
-const MsgPaymentOnItsWayCannotEnd = "A payment on this Invoice is on its way, so you cannot void or write it off. It will read Paid once the payment clears, or you can try again if it does not go through."
+const MsgPaymentOnItsWayCannotEnd = "A payment on this Invoice is on its way, so you can't void or write it off. It will read Paid once the payment clears, or you can try again if it doesn't go through."
 
 // MsgCardPaymentUnreachable is the refusal when Stripe could not be asked
 // about, or told to cancel, the Invoice's card payment (#3426): with it
 // unsettled a Client could still pay, so nothing is recorded.
-const MsgCardPaymentUnreachable = "We could not reach the card payment on this Invoice. Try again."
+const MsgCardPaymentUnreachable = "We couldn't reach the card payment on this Invoice. Try again."
 
 // MsgInvoiceNotPaid refuses reversing a Payment against an Invoice that is
 // not currently 'paid' (#945) -- there is nothing to undo.
-const MsgInvoiceNotPaid = "This Invoice is not paid, so there is nothing to reverse."
+const MsgInvoiceNotPaid = "This Invoice isn't paid, so there is nothing to reverse."
 
 // MsgPaymentNotReversible refuses a reversal target that is not a
 // manually recorded Payment belonging to :invoiceId -- either a Payment
 // this Invoice never had, a Stripe-collected one (out of scope: refunded
 // through Stripe's own refund object instead), or a reversal row itself
 // (a reversal cannot itself be reversed).
-const MsgPaymentNotReversible = "This Payment cannot be reversed."
+const MsgPaymentNotReversible = "This Payment can't be reversed."
 
 // MsgPaymentAlreadyReversed refuses reversing a Payment a second time --
 // a reversal row already targets it.
@@ -252,8 +252,8 @@ func ReadRecordPaymentRequest(w http.ResponseWriter, r *http.Request, tx *sql.Tx
 		// name for the field -- so it genuinely differs from the
 		// summary Message, which stays exactly as it was (#1189).
 		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			"paidOn cannot be in the future",
-			map[string]string{"paidOn": "The date cannot be in the future"})
+			"paidOn can't be in the future",
+			map[string]string{"paidOn": "The date can't be in the future"})
 		return req, time.Time{}, false
 	}
 	return req, paidOn, true
@@ -455,7 +455,7 @@ func PostWriteOffInvoiceHandler(clients stripemode.Pair[Client]) http.Handler {
 // money the Practice has since sent back to her would bill her again for
 // what she was just given. The Refund is the record to correct, if one
 // was wrong.
-const MsgRefundedPaymentCannotBeReversed = "Money has already been returned against this Payment, so it cannot be reversed."
+const MsgRefundedPaymentCannotBeReversed = "Money has already been returned against this Payment, so it can't be reversed."
 
 // ReversePaymentRequest is the body of a POST to
 // PostReversePaymentHandler. Reason is always required -- unlike a
@@ -501,7 +501,7 @@ func PostReversePaymentHandler() apierr.Endpoint[PaymentView] {
 			// name for the field -- so it genuinely differs from the
 			// summary Message, which stays exactly as it was (#1189).
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"reason cannot be blank",
+				"reason can't be blank",
 				map[string]string{"reason": "Enter a reason for reversing this payment"})
 			return
 		}

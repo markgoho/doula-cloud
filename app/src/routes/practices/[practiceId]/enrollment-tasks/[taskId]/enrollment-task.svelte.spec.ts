@@ -123,7 +123,7 @@ describe('the enrollment task screen', () => {
 	it('says a task it cannot complete is blocked, and offers support and nothing to send', async () => {
 		await setup(jsonResponse(blocked));
 
-		await expect.element(testPage.getByText('DoulaCloud cannot complete this task')).toBeVisible();
+		await expect.element(testPage.getByText("DoulaCloud can't complete this task")).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Contact DoulaCloud support (opens in new tab)' }))
 			.toHaveAttribute('href', 'https://doula.cloud/support');

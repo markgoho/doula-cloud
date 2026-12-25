@@ -102,7 +102,7 @@ describe('the blocked email addresses screen', () => {
 			.element(testPage.getByRole('rowheader', { name: bounced.address, exact: true }))
 			.toBeVisible();
 		await expect
-			.element(testPage.getByRole('cell', { name: 'The email could not be delivered' }))
+			.element(testPage.getByRole('cell', { name: "The email couldn't be delivered" }))
 			.toBeVisible();
 		await expect
 			.element(testPage.getByRole('cell', { name: 'The recipient marked the email as spam' }))
@@ -188,7 +188,7 @@ describe('the blocked email addresses screen', () => {
 	it("shows the provider failure's own words on the row that earned them", async () => {
 		await setup({
 			clearResponse: jsonResponse(
-				{ message: 'could not reach the email provider; nothing was changed' },
+				{ message: "couldn't reach the email provider; nothing was changed" },
 				502
 			)
 		});
@@ -197,7 +197,7 @@ describe('the blocked email addresses screen', () => {
 
 		await expect
 			.element(
-				testPage.getByText('could not reach the email provider; nothing was changed').first()
+				testPage.getByText("couldn't reach the email provider; nothing was changed").first()
 			)
 			.toBeVisible();
 	});

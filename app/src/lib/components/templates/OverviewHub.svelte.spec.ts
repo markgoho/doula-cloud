@@ -3,6 +3,7 @@ import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { expectPageFrame } from '#testing/pageFrame.js';
 import OverviewHub from './OverviewHub.svelte';
 // The loading Skeleton reserves space with `var(--text-body-size)`, which
 // only exists once the tokens are loaded -- the real app loads them in the
@@ -96,10 +97,7 @@ describe('OverviewHub.svelte', () => {
 	it('owns the page frame and renders no chrome', async () => {
 		const { container } = await setup();
 
-		expect(container.querySelector('center-l')).toHaveAttribute('max', 'none');
-		expect(container.querySelector('center-l')).toHaveAttribute('gutters', 'var(--page-gutter)');
-		expect(container.querySelector('nav')).toBeNull();
-		expect(container.querySelector('header')).toBeNull();
+		expectPageFrame(container, 'none');
 	});
 
 	it('requires isEmpty and empty at the type level', () => {
@@ -126,10 +124,10 @@ describe('OverviewHub.svelte', () => {
 	});
 
 	it('reserves the page frame for a Notice on a load failure, instead of rendering the title or content (#480)', async () => {
-		const { container } = await setup({ read: { status: 'failed', message: 'Failed to load your Practice' } });
+		const { container } = await setup({ read: { status: 'failed', message: "We couldn't load your Practice." } });
 
 		expect(container.querySelector('center-l')).toHaveAttribute('max', 'none');
-		await expect.element(page.getByText('Failed to load your Practice')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load your Practice.")).toBeVisible();
 		await expect
 			.element(page.getByRole('heading', { level: 1, name: 'Willow Birth Collective' }))
 			.not.toBeInTheDocument();

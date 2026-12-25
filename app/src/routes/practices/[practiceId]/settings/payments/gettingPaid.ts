@@ -21,7 +21,7 @@ export const billingModeOptions = [
 	{
 		value: 'by_hand' as const,
 		label: 'By hand',
-		description: 'DoulaCloud sends the bill and this Practice collects the payment itself, and records each payment on the work it is for.'
+		description: 'DoulaCloud sends the bill and this Practice collects the payment itself, and records each payment on the care it is for.'
 	}
 ];
 
@@ -30,7 +30,7 @@ export const billingModeOptions = [
  * Invoice has chosen nothing, and is asked on the first one (#1922).
  */
 export function billingModeValue(mode: BillingMode | undefined): string {
-	if (mode === undefined) return 'Not chosen yet. You are asked the first time an Invoice is raised.';
+	if (mode === undefined) return "Not chosen yet. You're asked the first time an Invoice is raised.";
 	return billingModeOptions.find((option) => option.value === mode)!.label;
 }
 

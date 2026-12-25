@@ -69,7 +69,7 @@ export class PlanSection {
 		const { practiceId, engagementId } = this.#screen.reference();
 		const isStarted = await this.#plan.mutate(
 			() => createInstance(apiFetchWithSession, practiceId, engagementId, this.#type),
-			'We could not start the plan.'
+			"We couldn't start the plan. Try again."
 		);
 		if (!isStarted) return;
 		if (this.#type === 'birth_plan') this.openForm();
@@ -80,7 +80,7 @@ export class PlanSection {
 	// it was opened (#4214). A refusal that is not a conflict is handed back.
 	saveAnswer = async (): Promise<boolean | RefusalError> => {
 		let refusal: RefusalError | undefined;
-		const isSaved = await this.#write('We could not save the answer.', (error) => {
+		const isSaved = await this.#write("We couldn't save the answer. Try again.", (error) => {
 			refusal = error;
 		});
 		if (refusal) {
@@ -134,7 +134,7 @@ export class PlanSection {
 
 	save = async (event: SubmitEvent): Promise<void> => {
 		event.preventDefault();
-		if (!(await this.#write('We could not save the plan.'))) return;
+		if (!(await this.#write("We couldn't save the plan. Try again."))) return;
 		this.#isFormOpen = false;
 		this.#screen.acted.say(`${this.heading} saved.`);
 		await this.#screen.facts.changed('planChanged');
@@ -197,7 +197,7 @@ export class PlanSection {
 			const { practiceId, engagementId } = this.#screen.reference();
 			await this.#plan.load(
 				() => loadInstance(apiFetchWithSession, practiceId, engagementId, this.#type),
-				'We could not load the plan.',
+				"We couldn't load the plan.",
 				{ hold: `plan ${this.#type}`, canRedraw: () => !this.#isFormOpen }
 			);
 		}

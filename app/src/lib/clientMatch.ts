@@ -71,7 +71,7 @@ export function matchHistory(match: MatchHistoryFields, timeZone: string): strin
 function matchCare(match: MatchHistoryFields, timeZone: string): string {
 	const added = `Added ${formatInstant(match.createdAt, timeZone)}`;
 	const { engagements } = match;
-	if (engagements.length === 0) return `${added} · No work started yet`;
+	if (engagements.length === 0) return `${added} · No care yet`;
 
 	const count = engagements.map((engagement) => kindLabel(engagement.kind)).join(', ');
 	const openCount = engagements.filter((engagement) => engagement.status !== COMPLETED).length;

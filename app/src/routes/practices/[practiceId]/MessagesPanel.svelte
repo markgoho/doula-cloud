@@ -57,7 +57,7 @@
 				const loaded = await loadMessagesPage(apiFetchWithSession, { practiceId, engagementId }, '');
 				return loaded.items;
 			},
-			'We could not load the Messages.',
+			"We couldn't load the Messages.",
 			`panel-messages ${practiceId} ${engagementId}`
 		);
 	});
@@ -83,7 +83,7 @@
 		try {
 			triggerBlobDownload(await downloadAttachment(apiFetchWithSession, reference, messageId), filename);
 		} catch (error_) {
-			downloadError = connectionOr(error_, 'We could not download the attachment.');
+			downloadError = connectionOr(error_, "We couldn't download the attachment. Try again.");
 		}
 	}
 </script>

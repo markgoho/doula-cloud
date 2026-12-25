@@ -59,5 +59,5 @@ export const fixture: RouteFixture = {
 	respond: () => jsonResponse(detail),
 	// The Template draws a Skeleton until the load returns, so the heading
 	// is what says the screen itself is on the page.
-	readyText: 'Approve work with Persephone Ochieng-Whitfield'
+	readyText: 'Approve care for Persephone Ochieng-Whitfield'
 };

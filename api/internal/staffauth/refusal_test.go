@@ -28,7 +28,7 @@ func TestGatedRouter_MountGatedRefusalNamesTheSeat(t *testing.T) {
 	for path, want := range map[string]string{
 		"owner-only":     "You need to be an owner of this Practice to do that.",
 		"owner-or-admin": "You need to be an owner or admin of this Practice to do that.",
-		"admin-only":     "Your role at this Practice does not let you do that.",
+		"admin-only":     "Your role at this Practice doesn't let you do that.",
 	} {
 		body := reqtest.Expect[struct {
 			Message string `json:"message"`

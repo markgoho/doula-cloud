@@ -145,7 +145,7 @@
 			// Rethrown so ConfirmDialog stays open and renders this inside
 			// itself (#804), rather than closing over a failure with no
 			// account to sign back into and try again from.
-			declineError = error_ instanceof Error ? error_.message : 'Could not decline this offer';
+			declineError = error_ instanceof Error ? error_.message : "We couldn't decline this offer. Try again.";
 			throw error_;
 		}
 	}

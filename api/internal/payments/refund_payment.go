@@ -52,13 +52,13 @@ const (
 // MsgInvoiceNotPaidForRefund refuses a Refund against an Invoice that is
 // not 'paid' (#1009): nothing was settled, so nothing can go back.
 // Separate from MsgInvoiceNotPaid, whose wording names reversing.
-const MsgInvoiceNotPaidForRefund = "This Invoice is not paid, so there is no money to refund."
+const MsgInvoiceNotPaidForRefund = "This Invoice isn't paid, so there is no money to refund."
 
 // MsgPaymentNotRefundable refuses a Refund target that is not a Payment
 // belonging to :invoiceId -- a Payment this Invoice never had, or a row
 // that is itself a reversal or a Refund. A Refund names the money that
 // arrived, never another record of money moving.
-const MsgPaymentNotRefundable = "This Payment cannot be refunded."
+const MsgPaymentNotRefundable = "This Payment can't be refunded."
 
 // MsgReversedPaymentCannotBeRefunded refuses a Refund against a Payment
 // that has been reversed (#945): a reversal says that money never
@@ -69,10 +69,14 @@ const MsgReversedPaymentCannotBeRefunded = "This Payment was reversed, so there 
 // Payment still covers after every earlier Refund against it.
 const MsgRefundExceedsPayment = "That is more than is left to refund on this Payment."
 
+// MsgRefundExceedsFailed refuses a by-hand Refund of a card Payment larger
+// than what the card refused.
+const MsgRefundExceedsFailed = "That is more than the card refused. Refund the rest to the card."
+
 // MsgStripeRefundFailed is what a caller sees when Stripe will not return a
 // card Payment, or cannot be reached: nothing was recorded, so trying again
 // is safe -- the same Refund asks Stripe under the same idempotency key.
-const MsgStripeRefundFailed = "Stripe would not return this payment, so nothing was recorded. Try again, or check this Practice's Stripe Dashboard."
+const MsgStripeRefundFailed = "Stripe wouldn't return this payment, so nothing was recorded. Try again, or check this Practice's Stripe Dashboard."
 
 // RefundPaymentRequest is the body of a POST to PostRefundPaymentHandler.
 // Unlike recording a Payment, the amount is supplied: a Practice that
@@ -82,9 +86,11 @@ type RefundPaymentRequest struct {
 	AmountCents int64 `json:"amountCents"`
 	// Method is how the Practice sent the money back. Required when the
 	// Payment being returned was recorded by hand, whichever rail its
-	// Invoice is on -- returning it is a by-hand act too. Refused when
-	// the Payment was a card Payment Stripe collected: Stripe sends that
-	// money back itself, and there is no method of the Practice's to name.
+	// Invoice is on -- returning it is a by-hand act too. On a card
+	// Payment Stripe collected it is left empty, and Stripe sends the
+	// money back to the card. It may name a method there only for money the
+	// card refused: a Refund that failed left the money with the Practice,
+	// and she returned it some other way (#4703). Stripe is not asked.
 	Method PaymentMethod `json:"method,omitempty"`
 	// Note is optional, and required when Method is PaymentMethodOther --
 	// RecordPaymentRequest's own rule.
@@ -112,15 +118,21 @@ func resolveRefundTarget(ctx context.Context, tx *sql.Tx, invoiceID, paymentID s
 // the target's kind is known. It returns false after writing the 400.
 // The database cannot hold this rule itself -- whether a Refund names a
 // method depends on another row's kind (00115's comment).
-func validateRefundMethod(w http.ResponseWriter, req RefundPaymentRequest, targetKind string) bool {
-	if targetKind == paymentKindStripe {
-		if req.Method != "" {
+func validateRefundMethod(w http.ResponseWriter, req RefundPaymentRequest, target lockedPayment) bool {
+	if target.kind == paymentKindStripe {
+		if req.Method == "" {
+			return true
+		}
+		if target.returnableByHandCents == 0 {
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"method must be empty when refunding a card payment",
+				"method must be empty when refunding a card payment none of whose Refunds failed",
 				map[string]string{fieldMethod: "Stripe returns a card payment itself, so there is no method to choose"})
 			return false
 		}
-		return true
+		if req.AmountCents > target.returnableByHandCents {
+			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgRefundExceedsFailed, nil)
+			return false
+		}
 	}
 	if !validPaymentMethods[req.Method] {
 		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
@@ -150,7 +162,8 @@ func validateRefundMethod(w http.ResponseWriter, req RefundPaymentRequest, targe
 // Refund fails closed. The Stripe Refund's id is stored as the row's
 // reference, which is what the refund.created echo is matched by. A Payment
 // recorded by hand, on either kind of Invoice, is returned in DoulaCloud
-// alone -- no Stripe call, because Stripe never held that money.
+// alone -- no Stripe call, because Stripe never held that money. So is what a
+// card refused, once a method is named for it (#4703).
 //
 // Holding the Invoice row lock across the Stripe call is deliberate, not
 // incidental: the Refund fires refund.created back at the Connect webhook,
@@ -199,11 +212,11 @@ func PostRefundPaymentHandler(clients stripemode.Pair[Client]) apierr.Endpoint[P
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if !validateRefundMethod(w, req, target.kind) {
+		if !validateRefundMethod(w, req, target) {
 			return
 		}
 		var stripeRefundID sql.NullString
-		if target.kind == paymentKindStripe {
+		if target.kind == paymentKindStripe && req.Method == "" {
 			id, ok := issueCardRefund(w, r, tx, clients, practiceID, paymentID, target, req.AmountCents)
 			if !ok {
 				return

@@ -77,7 +77,7 @@ describe('PlanSection reads', () => {
 
 		expect(section.isUnread).toBe(true);
 		expect(section.error).toBe(SERVICE_PROBLEM);
-		expect(JSON.stringify(section.line)).toMatch(/could not be read/i);
+		expect(JSON.stringify(section.line)).toMatch(/couldn't be read/i);
 
 		answer = retried.promise;
 		const retrying = section.load();

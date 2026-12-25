@@ -127,7 +127,7 @@ describe('the groups of her Offers', () => {
 		await expect.element(rows.getByText('Taken by someone else')).toBeVisible();
 		await expect.element(rows.getByText('Sent May 5, 2026')).toBeVisible();
 		await expect.element(rows.getByText('Closed May 5, 2026')).toBeVisible();
-		await expect.element(rows.getByText('No fee for this work')).toBeVisible();
+		await expect.element(rows.getByText('No fee')).toBeVisible();
 		await expect.element(rows.getByText('Declined')).not.toBeInTheDocument();
 
 		await rows.getByRole('button', { name: 'Show all' }).click();

@@ -82,7 +82,7 @@
 			templateRead.set(template.fields);
 			outcome = clientFieldsSavedMessage;
 		} catch (error_) {
-			saveError = error_ instanceof Error ? error_.message : "We couldn't save your questions";
+			saveError = error_ instanceof Error ? error_.message : "We couldn't save your questions. Try again.";
 		}
 	}
 
@@ -102,11 +102,11 @@
 		const said = takeOutcome(to.url);
 		if (said === undefined) return;
 		outcome = said;
-		void templateRead.refresh(readFields, "We couldn't load your questions");
+		void templateRead.refresh(readFields, "We couldn't load your questions.");
 	});
 
 	onMount(() => {
-		void templateRead.load(readFields, "We couldn't load your questions");
+		void templateRead.load(readFields, "We couldn't load your questions.");
 	});
 </script>
 

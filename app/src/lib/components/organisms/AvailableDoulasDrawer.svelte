@@ -203,7 +203,7 @@
 			{#if reading.state === 'reading'}
 				<Skeleton variant="row" lines={4} label="Loading who is available" />
 			{:else if reading.state === 'failed'}
-				<Notice message={unreadWords('Who is available did not load.')} variant="error" />
+				<Notice message={unreadWords("Who is available didn't load.")} variant="error" />
 			{:else if reading.doulas.length === 0}
 				<Text text="No Doula is available for these days." tone="muted" />
 			{:else}

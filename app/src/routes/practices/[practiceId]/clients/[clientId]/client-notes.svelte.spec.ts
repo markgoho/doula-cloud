@@ -220,14 +220,14 @@ describe('reading the notes', () => {
 		await button('Show more notes').click();
 
 		await expect
-			.element(testPage.getByText('We could not reach the service. Check your connection and try again.'))
+			.element(testPage.getByText("We couldn't reach the service. Check your connection and try again."))
 			.toBeVisible();
 	});
 
 	it('says the notes could not be read, and reads them again', async () => {
 		const { calls } = await setup({ readStatus: 500 });
 
-		await expect.element(testPage.getByText('We could not load the notes.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load the notes.")).toBeVisible();
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse(notesPage)));
 		await button('Try again').click();
 
@@ -239,7 +239,7 @@ describe('reading the notes', () => {
 		await setup({ readError: new TypeError('Failed to fetch') });
 
 		await expect
-			.element(testPage.getByText('We could not reach the service. Check your connection and try again.'))
+			.element(testPage.getByText("We couldn't reach the service. Check your connection and try again."))
 			.toBeVisible();
 	});
 
@@ -265,7 +265,7 @@ describe('reading the notes', () => {
 		await setup({ moreStatus: 500 });
 		await button('Show more notes').click();
 
-		await expect.element(testPage.getByText('We could not load more notes.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load more notes.")).toBeVisible();
 		await expect.element(testPage.getByText('Prefers calls after nine in the morning.')).toBeVisible();
 		await expect.element(button('Try again')).toBeVisible();
 	});
@@ -463,7 +463,7 @@ describe('adding a note', () => {
 		await setup({ write: () => Promise.resolve(jsonResponse({ error: 'internal' }, 500)) });
 		await addNote('Kept.');
 
-		await expect.element(testPage.getByText('We could not add the note. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't add the note. Try again.")).toBeVisible();
 		await expect.element(testPage.getByText(/needs a connection/)).not.toBeInTheDocument();
 	});
 
@@ -471,7 +471,7 @@ describe('adding a note', () => {
 		await setup({ write: () => Promise.resolve(jsonResponse('boom', 500)) });
 		await addNote('Kept.');
 
-		await expect.element(testPage.getByText('We could not add the note. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't add the note. Try again.")).toBeVisible();
 		await expect.element(field('Add a note')).toHaveValue('Kept.');
 	});
 });
@@ -570,7 +570,7 @@ describe('removing a note', () => {
 		await button('Remove').click();
 
 		await expect.element(testPage.getByRole('heading', { name: removeHeading })).toBeVisible();
-		await expect.element(testPage.getByText('It cannot be brought back.')).toBeVisible();
+		await expect.element(testPage.getByText("It can't be brought back.")).toBeVisible();
 		await button('Remove note').click();
 
 		const message = testPage.getByRole('status').filter({ hasText: 'Note removed.' });

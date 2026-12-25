@@ -38,7 +38,7 @@ const reachable: Properties['invite'] = {
 const never: Properties['invite'] = {
 	...reachable,
 	signIn: { state: 'neverInvited', offer: 'new' },
-	block: 'Camille Boyd has not set up Client sign-in yet.'
+	block: "Camille Boyd hasn't set up Client sign-in yet."
 };
 
 interface SetupOptions {
@@ -103,7 +103,7 @@ describe('the Messages pane', () => {
 		stored.isDown = true;
 		await section.load();
 
-		await page.getByRole('button', { name: 'Could not load the Messages' }).click();
+		await page.getByRole('button', { name: "Couldn't load the Messages" }).click();
 
 		await expect.poll(() => apiFetchWithSession.mock.calls.length).toBe(2);
 		expect(field().elements()).toHaveLength(0);
@@ -117,7 +117,7 @@ describe('the Messages pane', () => {
 		await section.load();
 
 		await expect
-			.element(page.getByText('The Messages may be out of date. They could not be refreshed.'))
+			.element(page.getByText("The Messages may be out of date. They couldn't be refreshed."))
 			.toBeVisible();
 		await expect.element(field()).toHaveValue('Not sent yet');
 		await expect.element(page.getByText('Thread message 1')).toBeVisible();
@@ -155,7 +155,7 @@ describe('the Messages pane', () => {
 		await setup({ thread: [], invite: { ...never, send } });
 
 		await expect
-			.element(page.getByText('No Messages yet. Camille Boyd has not set up Client sign-in yet.'))
+			.element(page.getByText("No Messages yet. Camille Boyd hasn't set up Client sign-in yet."))
 			.toBeVisible();
 		await page.getByRole('button', { name: 'Invite to sign in' }).click();
 		expect(send).toHaveBeenCalledOnce();
@@ -165,7 +165,7 @@ describe('the Messages pane', () => {
 	it('says why beside the invite when the Client has written and never been invited', async () => {
 		await setup({ invite: never });
 
-		await expect.element(page.getByText('Camille Boyd has not set up Client sign-in yet.')).toBeVisible();
+		await expect.element(page.getByText("Camille Boyd hasn't set up Client sign-in yet.")).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Invite beside the reason' })).toBeVisible();
 		expect(page.getByRole('textbox').elements()).toHaveLength(0);
 	});

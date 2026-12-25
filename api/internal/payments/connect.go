@@ -22,7 +22,7 @@ const MsgWebsiteRequired = "Tell us where Clients can find you online before you
 // does not answer. Named as a problem with the page rather than with
 // her, because it is ours: she wrote the words and we failed to put
 // them anywhere (#443).
-const MsgPageNotLive = "The page we publish for you is not loading, so Stripe would see nothing at your web address. Open your website settings and publish it again; if it keeps failing, tell us."
+const MsgPageNotLive = "The page we publish for you isn't loading, so Stripe would see nothing at your web address. Open your website settings and publish it again; if it keeps failing, tell us."
 
 // ConnectStatus is the single status GetConnectStatusHandler reports for
 // a Practice's Stripe Connect account, and the Payments settings screen

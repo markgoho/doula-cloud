@@ -66,7 +66,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	     each paragraph a section apart. -->
 	<stack-l space="var(--space-related)">
 		<p>
-			You are signed in, but this account does not belong to a Practice yet. That happens when
+			You're signed in, but this account doesn't belong to a Practice yet. That happens when
 			setting up a Practice stopped part-way through, or when your last Practice removed you.
 		</p>
 		<p>There are two ways on from here.</p>
@@ -90,4 +90,4 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	<SignOutButton signOut={() => signOutTo('/(signed-out)/login')} />
 {/snippet}
 
-<EntryPage title="Your account is not part of a Practice" {content} />
+<EntryPage title="Your account isn't part of a Practice" {content} />

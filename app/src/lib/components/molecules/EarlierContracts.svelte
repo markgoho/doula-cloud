@@ -33,7 +33,7 @@
 		try {
 			await onDownloadPdf!();
 		} catch (error_) {
-			error = error_ instanceof Error ? error_.message : 'We could not download the signed Contract.';
+			error = error_ instanceof Error ? error_.message : "We couldn't download the signed Contract. Try again.";
 		} finally {
 			isDownloading = false;
 		}

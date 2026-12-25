@@ -34,7 +34,7 @@
 		read: () => thread.value,
 		write: (next) => thread.set(next),
 		loadPage,
-		failureMessage: 'Failed to load older messages'
+		failureMessage: "We couldn't load older messages."
 	});
 	const messages = $derived(pages.items);
 	let downloadError = $state('');
@@ -113,14 +113,14 @@
 	});
 
 	onMount(async () => {
-		await thread.load(fetchThread, 'Failed to load messages');
+		await thread.load(fetchThread, "We couldn't load the messages.");
 
 		// #61: an open service worker push message ("a new Message arrived
 		// on this Engagement") triggers a refetch -- see push.ts's
 		// PUSH_MESSAGE_TYPE doc comment for why the service worker can't
 		// just fetch this itself.
 		unsubscribePushMessages = subscribeToThreadPushMessages(page.params.engagementId!, () => {
-			void pages.refresh(() => thread.refresh(fetchThread, 'Failed to load messages'));
+			void pages.refresh(() => thread.refresh(fetchThread, "We couldn't load the messages."));
 		});
 	});
 

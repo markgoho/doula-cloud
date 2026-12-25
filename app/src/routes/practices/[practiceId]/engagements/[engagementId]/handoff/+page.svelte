@@ -82,7 +82,7 @@
 			{#if read.isLoaded}
 				{@render body()}
 			{:else if read.state.status === 'failed'}
-				<Notice variant="error" message="We could not load this." />
+				<Notice variant="error" message="We couldn't load this." />
 				<div><Button label="Try again" ariaLabel="Try again: {title}" variant="secondary" onClick={retry} /></div>
 			{:else}
 				<Skeleton label="Loading {title}" />
@@ -134,7 +134,7 @@
 			{#if callAddress}
 				<Link href={callAddress} label={callNumber} ariaLabel="Call {data.clientName}, {callNumber}" variant="outline" icon="phone-call" />
 			{:else if clientRead.state.status === 'failed'}
-				<Notice variant="error" message="We could not load the phone number." />
+				<Notice variant="error" message="We couldn't load the phone number." />
 				<Button label="Try again" ariaLabel="Try again: phone number" variant="secondary" onClick={readClient} />
 			{:else if !isGone && !clientRead.isLoaded}
 				<span class="reserved" aria-hidden="true"><Link href="#handoff-notes" label="(585) 555-0142" variant="outline" icon="phone-call" /></span><!-- contact:ignore -- a hidden placeholder that holds the number's width -->

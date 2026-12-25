@@ -23,13 +23,15 @@ export const DEMO_PASSWORD = 'demo-password-local-only';
 
 // The domain the simulation already gives a simulated person's address
 // (docs/simulation/environment.md), so a log says at a glance that the
-// address is nobody's. Mail to it goes to the sandbox mailbox only.
-const DEMO_DOMAIN = 'sim.doula.cloud';
+// address is nobody's. Mail to it goes to the sandbox mailbox only. The
+// picture command gives another, because a public picture shows no test
+// address.
+export const SEED_DOMAIN = process.env.SEED_ADDRESS_DOMAIN ?? 'sim.doula.cloud';
 
 const EMULATOR_URL = `http://${E2E_EMULATOR_HOST}:${E2E_EMULATOR_PORT}`;
 
 export function demoAddress(givenName: string, familyName: string): string {
-	return `${givenName}.${familyName}@${DEMO_DOMAIN}`.toLowerCase();
+	return `${givenName}.${familyName}@${SEED_DOMAIN}`.toLowerCase();
 }
 
 export type Session = { Cookie: string };

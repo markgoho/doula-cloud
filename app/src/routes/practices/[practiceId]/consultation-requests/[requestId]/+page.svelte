@@ -32,14 +32,14 @@
 	onMount(async () => {
 		await detailRead.load(
 			() => loadConsultationRequest(apiFetchWithSession, practiceId, page.params.requestId!),
-			'Failed to load the consultation request'
+			"We couldn't load the consultation request."
 		);
 	});
 
 	async function replyChanged() {
 		await detailRead.refresh(
 			() => loadConsultationRequest(apiFetchWithSession, practiceId, page.params.requestId!),
-			'Failed to load the consultation request'
+			"We couldn't load the consultation request."
 		);
 	}
 

@@ -34,7 +34,7 @@ describe('DoulaPickCard', () => {
 	});
 
 	it.each([
-		['the refusal', new Error('This doula is not available.'), 'This doula is not available.'],
+		['the refusal', new Error("This doula isn't available."), "This doula isn't available."],
 		['a fallback', 'boom', "We couldn't save your pick. Try again."]
 	])('says %s when the pick is refused', async (_name, cause, words) => {
 		await render(DoulaPickCard, { pick: { doulas: [lena] }, onPick: vi.fn().mockRejectedValue(cause) });

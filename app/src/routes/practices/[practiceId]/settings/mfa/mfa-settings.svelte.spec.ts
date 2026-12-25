@@ -100,7 +100,7 @@ describe('MFA settings screen', () => {
 		await expect
 			.element(
 				dialog.getByText(
-					'6 Staff members have no two-factor authentication yet, and will not be able to sign in to this Practice without one.'
+					"6 Staff members have no two-factor authentication yet, and won't be able to sign in to this Practice without one."
 				)
 			)
 			.toBeVisible();
@@ -135,7 +135,7 @@ describe('MFA settings screen', () => {
 		await expect
 			.element(
 				dialog.getByText(
-					'1 Staff member has no two-factor authentication yet, and will not be able to sign in to this Practice without one.'
+					"1 Staff member has no two-factor authentication yet, and won't be able to sign in to this Practice without one."
 				)
 			)
 			.toBeVisible();

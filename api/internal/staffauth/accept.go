@@ -132,7 +132,7 @@ const msgInvitationUnusable = "invitation not found, already accepted, or revoke
 // nothing to compare against the invited one. It is the pair of
 // MsgNoAddressToCreateAPractice (#614) -- one rule, two bootstrap paths,
 // two sentences differing only in the step they name.
-const MsgNoAddressToAcceptAnInvitation = "your account has no verified email address, so it cannot accept an invitation"
+const MsgNoAddressToAcceptAnInvitation = "your account has no verified email address, so it can't accept an invitation"
 
 // refuseUnmatchedInvite answers an acceptance whose read or write matched
 // no Invitation as an unusable link, and anything else as our failure.

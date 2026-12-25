@@ -35,7 +35,7 @@ const (
 	msgClientCannotPayYet = "Online payment isn't set up yet."
 	// msgClientPaymentUnavailable is the answer when Stripe itself could not
 	// be reached or would not give the Invoice a payment. She can try again.
-	msgClientPaymentUnavailable = "We could not start this payment. Try again."
+	msgClientPaymentUnavailable = "We couldn't start this payment. Try again."
 	// msgClientPaymentOnItsWay is the refusal while her payment on an open
 	// Invoice is still settling (#2225): there is nothing more for her to
 	// pay, and Stripe would refuse to confirm a processing PaymentIntent

@@ -157,10 +157,10 @@ var InvoiceTransitions = []InvoiceTransition{
 // is wrong, which is asked first, then WrongStatus when the stage is.
 func (t InvoiceTransition) Check(current invoicestatus.Status, rail BillingMode) (ok bool, refusal string) {
 	if !slices.Contains(t.Rails, rail) {
-		return false, refusalOr(t.WrongRail, fmt.Sprintf("%s does not apply to a %s Invoice", t.Name, rail))
+		return false, refusalOr(t.WrongRail, fmt.Sprintf("%s doesn't apply to a %s Invoice", t.Name, rail))
 	}
 	if !slices.Contains(t.From, current) {
-		return false, refusalOr(t.WrongStatus, fmt.Sprintf("%s cannot move an Invoice that is %s", t.Name, current))
+		return false, refusalOr(t.WrongStatus, fmt.Sprintf("%s can't move an Invoice that is %s", t.Name, current))
 	}
 	return true, ""
 }

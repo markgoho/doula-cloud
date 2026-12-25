@@ -35,7 +35,7 @@
 	$effect(() => {
 		void read.load(
 			() => loadEngagementOnCall(apiFetchWithSession, practiceId, engagementId),
-			'Who is on call did not load.',
+			"We couldn't load who is on call. Reload the page to try again.",
 			`cover ${practiceId} ${engagementId}`
 		);
 	});
@@ -44,7 +44,7 @@
 </script>
 
 {#if isFailed}
-	<Notice variant="error" message="Who is on call did not load." />
+	<Notice variant="error" message="We couldn't load who is on call. Reload the page to try again." />
 {:else if !onCall}
 	<Skeleton variant="row" lines={2} label="Loading who is on call" />
 {:else if cover}

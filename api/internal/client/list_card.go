@@ -38,7 +38,7 @@ const (
 
 const msgInvalidCare = "The care must be empty, past or nowork."
 
-// careNoWork is ?care=nowork, "No work yet": the Clients who hold no
+// careNoWork is ?care=nowork, "No care yet": the Clients who hold no
 // Engagement, ended ones included, and no Request waiting (hasWorkExpr).
 const careNoWork = "nowork"
 

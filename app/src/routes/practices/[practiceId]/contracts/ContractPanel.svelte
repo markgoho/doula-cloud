@@ -79,8 +79,8 @@
 		onDecided: (message: string) => Promise<void>;
 	} = $props();
 
-	const REMIND_FAILED = 'The reminder did not send.';
-	const PDF_FAILED = 'The Signed PDF did not download.';
+	const REMIND_FAILED = "The reminder didn't send.";
+	const PDF_FAILED = "The Signed PDF didn't download.";
 
 	let isReminding = $state(false);
 	let isDownloading = $state(false);
@@ -217,7 +217,7 @@
 		try {
 			await voidContract(apiFetchWithSession, page.params.practiceId!, engagementId);
 		} catch (error_) {
-			answerError = error_ instanceof Error ? error_.message : 'We could not void the Contract.';
+			answerError = error_ instanceof Error ? error_.message : "We couldn't void the Contract. Try again.";
 			return;
 		}
 		answering = undefined;
@@ -237,7 +237,7 @@
 		try {
 			await declineContractVoidRequest(apiFetchWithSession, page.params.practiceId!, engagementId, request!.requestId, reason);
 		} catch (error_) {
-			answerError = error_ instanceof Error ? error_.message : 'We could not decline the request.';
+			answerError = error_ instanceof Error ? error_.message : "We couldn't decline the request. Try again.";
 			return;
 		}
 		answering = undefined;

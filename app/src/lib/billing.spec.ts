@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
 	creditCount,
+	creditPriceWords,
 	formatSignedQuantity,
 	ledgerHref,
 	ledgerTitle,
@@ -90,7 +91,7 @@ describe('originLabel', () => {
 
 	it('names the other three origins in words rather than enum values', () => {
 		expect(originLabel('purchase')).toBe('Purchase');
-		expect(originLabel('consumption')).toBe('Work started');
+		expect(originLabel('consumption')).toBe('Care added');
 		expect(originLabel('refund')).toBe('Refund');
 		expect(originLabel('forfeit')).toBe('Forfeited');
 	});
@@ -111,12 +112,12 @@ describe('ledgerTitle and ledgerHref', () => {
 	const erased: LedgerEntry = { origin: 'consumption', quantity: -1, createdAt: '2026-10-02T00:00:00Z' };
 
 	it('names whose care a spent Credit went to and opens that care', () => {
-		expect(ledgerTitle(named)).toBe('Work started, Nora Achebe');
+		expect(ledgerTitle(named)).toBe('Care added, Nora Achebe');
 		expect(ledgerHref('practice-1', named)).toBe('/practices/practice-1/engagements/eng-1');
 	});
 
 	it('says what happened with no name and no link where the Client is erased', () => {
-		expect(ledgerTitle(erased)).toBe('Work started');
+		expect(ledgerTitle(erased)).toBe('Care added');
 		expect(ledgerHref('practice-1', erased)).toBeUndefined();
 	});
 });
@@ -132,6 +133,13 @@ describe('formatSignedQuantity', () => {
 
 	it('adds no sign to zero', () => {
 		expect(formatSignedQuantity(0)).toBe('0');
+	});
+});
+
+describe('creditPriceWords', () => {
+	it('leaves off empty cents and keeps real ones', () => {
+		expect(creditPriceWords({ unitAmountCents: 2000, currency: 'usd' })).toBe('$20');
+		expect(creditPriceWords({ unitAmountCents: 2250, currency: 'usd' })).toBe('$22.50');
 	});
 });
 

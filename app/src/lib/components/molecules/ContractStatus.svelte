@@ -174,7 +174,7 @@
 		try {
 			await onDownloadPdf!();
 		} catch (error_) {
-			error = error_ instanceof Error ? error_.message : 'We could not download the signed Contract.';
+			error = error_ instanceof Error ? error_.message : "We couldn't download the signed Contract. Try again.";
 		} finally {
 			isDownloading = false;
 		}
@@ -222,7 +222,7 @@
 			isDeclineFormShown = false;
 			declineReason = '';
 		} catch (error_) {
-			declineError = error_ instanceof Error ? error_.message : 'We could not decline the request.';
+			declineError = error_ instanceof Error ? error_.message : "We couldn't decline the request. Try again.";
 		} finally {
 			isDeclining = false;
 		}
@@ -275,7 +275,7 @@
 			await onVoid!();
 			contractVoided.say('Contract voided');
 		} catch (error_) {
-			voidError = error_ instanceof Error ? error_.message : 'We could not void the Contract.';
+			voidError = error_ instanceof Error ? error_.message : "We couldn't void the Contract. Try again.";
 		}
 	}
 
@@ -294,7 +294,7 @@
 			justAnswered = 'asked';
 			isVoidingShown = false;
 		} catch (error_) {
-			voidError = error_ instanceof Error ? error_.message : 'We could not send the void request.';
+			voidError = error_ instanceof Error ? error_.message : "We couldn't send the void request. Try again.";
 		}
 	}
 

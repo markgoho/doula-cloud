@@ -37,11 +37,11 @@ async function setup(respond: (path: string, init?: RequestInit) => Promise<Resp
 }
 
 const readAgain = (read: PageRead<SuperbillList>) =>
-	read.refresh(() => loadSuperbills('practice-1', 'engagement-1'), 'We could not load the Superbills.');
+	read.refresh(() => loadSuperbills('practice-1', 'engagement-1'), "We couldn't load the Superbills.");
 
 const down = () => jsonResponse({ code: 'INTERNAL', message: 'list read failed' }, 500);
 
-const outOfDateNotice = () => page.getByText('The Superbills may be out of date. They could not be refreshed.');
+const outOfDateNotice = () => page.getByText("The Superbills may be out of date. They couldn't be refreshed.");
 
 async function setupWithFailedSecondRead() {
 	const { read } = await setup(() => jsonResponse(list));

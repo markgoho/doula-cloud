@@ -75,7 +75,7 @@ func decideAssignee(ctx context.Context, c staffauth.Call, engagementID string, 
 		if !c.Reader.Has(doulaRole) {
 			return assignee{}, &refusal{
 				status:  http.StatusForbidden,
-				message: "You do not hold the Doula role, so you cannot log a Visit for yourself. Name the colleague this Visit is for.",
+				message: "You don't hold the Doula role, so you can't log a Visit for yourself. Name the colleague this Visit is for.",
 			}, nil
 		}
 		return assignee{staffID: c.StaffID, grants: attachment.OfReader(c.Reader).WhyNotAttachable() == attachment.Attachable}, nil, nil

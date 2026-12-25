@@ -120,7 +120,7 @@ func TestAttachDoulaHandler_ContractorRefusalNamesTheOffer(t *testing.T) {
 
 	body := e.put(http.StatusUnprocessableEntity)
 
-	want := attachedDoulaName + " contracts for this Practice, so takes on work by accepting an Offer. Offer this work instead."
+	want := attachedDoulaName + " contracts for this Practice, so takes on work by accepting an Offer. Send an Offer instead."
 	if body.Message != want {
 		t.Fatalf("message = %q, want %q", body.Message, want)
 	}

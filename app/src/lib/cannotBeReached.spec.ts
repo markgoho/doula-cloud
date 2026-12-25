@@ -76,9 +76,9 @@ describe('the words', () => {
 	});
 
 	it('says whose time meets no birth', () => {
-		expect(notOnCallThen(true, 'Rowan Petrosyan')).toBe('You are not on call for any birth then.');
-		expect(notOnCallThen(false, '')).toBe('You are not on call for any birth then.');
-		expect(notOnCallThen(false, 'Rowan Petrosyan')).toBe('Rowan is not on call for any birth then.');
+		expect(notOnCallThen(true, 'Rowan Petrosyan')).toBe("You aren't on call for any birth then.");
+		expect(notOnCallThen(false, '')).toBe("You aren't on call for any birth then.");
+		expect(notOnCallThen(false, 'Rowan Petrosyan')).toBe("Rowan isn't on call for any birth then.");
 	});
 
 	it('says nobody yet when no other Doula is on one birth or on several', () => {

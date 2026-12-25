@@ -171,10 +171,10 @@ describe('the Hours read', () => {
 	it('says a first read that failed and reads again on request', async () => {
 		let isDown = true;
 		const { section } = await setup({ answer: () => (isDown ? jsonResponse('down', 500) : undefined) });
-		expect(section.line).toMatchObject({ words: 'Could not be read' });
+		expect(section.line).toMatchObject({ words: "Couldn't be read" });
 		isDown = false;
 
-		await button('Could not load the Hours').click();
+		await button("Couldn't load the Hours").click();
 
 		await expect.element(page.getByText('9.5 hours left')).toBeVisible();
 	});
@@ -186,7 +186,7 @@ describe('the Hours read', () => {
 
 		await facts.changed('visitHoursChanged');
 
-		await expect.element(page.getByText('The Hours may be out of date. They could not be refreshed.')).toBeVisible();
+		await expect.element(page.getByText("The Hours may be out of date. They couldn't be refreshed.")).toBeVisible();
 		await expect.element(page.getByText('9.5 hours left')).toBeVisible();
 		expect(button(/^(Save|More acts)/).elements()).toHaveLength(0);
 	});

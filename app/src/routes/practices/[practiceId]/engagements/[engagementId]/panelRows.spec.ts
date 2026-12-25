@@ -59,12 +59,12 @@ describe('rowWords', () => {
 	it('carries a tone, and a failed read says so on its own row', () => {
 		expect(rowWords('Invoices', { words: '$750.00 overdue', tone: 'error' })).toEqual({ value: '$750.00 overdue', tone: 'overdue' });
 		expect(rowWords('On call', { words: 'Nobody on call tonight', tone: 'warning' })).toEqual({ value: 'Nobody on call tonight', tone: 'attention' });
-		expect(rowWords('Visits', { words: 'Could not be read', tone: 'error' })).toEqual({ value: 'Could not be read', tone: 'overdue' });
+		expect(rowWords('Visits', { words: "Couldn't be read", tone: 'error' })).toEqual({ value: "Couldn't be read", tone: 'overdue' });
 	});
 });
 
 describe('lineWithNoSignal', () => {
-	const failed = { words: 'Could not be read', tone: 'error' } as const;
+	const failed = { words: "Couldn't be read", tone: 'error' } as const;
 
 	it.each([
 		['Contract', { words: 'None yet' }],

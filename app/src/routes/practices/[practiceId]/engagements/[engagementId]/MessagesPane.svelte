@@ -33,7 +33,7 @@
 {#if section.isShown && isInviteLead}
 	{@render inviteRefusal()}
 	<EmptyState
-		message={`No Messages yet. ${clientName} has not set up Client sign-in yet.`}
+		message={`No Messages yet. ${clientName} hasn't set up Client sign-in yet.`}
 		action={{ label: invite.label, onClick: invite.send }}
 	/>
 {:else if section.isShown}

@@ -185,7 +185,7 @@ describe('the pre-account Offer read refuses its own submit', () => {
 	])('still refuses a link with %s, before asking for a code', async (_, query) => {
 		await setup({ url: `https://example.test/(signed-out)/offers/offer-1${query}` });
 
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('This link is not complete.');
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent("This link isn't complete.");
 		await expect.element(testPage.getByText('Ask the practice to send the offer again.')).toBeVisible();
 		expect(openButton().elements()).toHaveLength(0);
 	});

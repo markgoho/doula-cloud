@@ -1213,6 +1213,10 @@ describe('.github/workflows/trunk-red.yml', () => {
     );
   });
 
+  test('watches the Help alarm (#4679)', () => {
+    expect(watched.map((name) => names.get(name))).toContain('help-alarm.yml');
+  });
+
   test('watches Terraform Plan (#2504)', () => {
     expect(watched.map((name) => names.get(name))).toContain(
       'terraform-plan.yml'

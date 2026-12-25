@@ -20,7 +20,7 @@ export interface MessagesScreen {
 	reference: () => { practiceId: string; engagementId: string };
 }
 
-const OLDER_FAILURE = 'We could not load the earlier Messages.';
+const OLDER_FAILURE = "We couldn't load the earlier Messages.";
 
 // From the last Message a Staff member sent, so the Client's are read with what they answer; the rest in place on request.
 const SHOWN_MESSAGES = 1;
@@ -91,7 +91,7 @@ export class MessagesSection {
 		await this.#download.mutate(async () => {
 			const blob = await downloadAttachment(apiFetchWithSession, this.#screen.reference(), messageId);
 			triggerBlobDownload(blob, filename);
-		}, 'We could not download the attachment.');
+		}, "We couldn't download the attachment. Try again.");
 	};
 
 	constructor(screen: MessagesScreen) {
@@ -118,7 +118,7 @@ export class MessagesSection {
 		return this.#pages.refresh(() =>
 			this.#read.load(
 				() => loadMessagesPage(apiFetchWithSession, this.#screen.reference(), ''),
-				'We could not load the Messages.',
+				"We couldn't load the Messages.",
 				{
 					hold: 'messages',
 					apply: async (page) => {

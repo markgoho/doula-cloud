@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import WarningText from './WarningText.svelte';
 
-async function setup({ message = 'This cannot be undone.' }: { message?: string } = {}) {
+async function setup({ message = "This can't be undone." }: { message?: string } = {}) {
 	return render(WarningText, { message });
 }
 
@@ -11,7 +11,7 @@ describe('WarningText', () => {
 	it('renders the message', async () => {
 		await setup();
 
-		await expect.element(page.getByText('This cannot be undone.')).toBeVisible();
+		await expect.element(page.getByText("This can't be undone.")).toBeVisible();
 	});
 
 	it('keeps its icon decorative', async () => {

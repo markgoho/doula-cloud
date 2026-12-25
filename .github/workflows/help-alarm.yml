@@ -1,0 +1,40 @@
+# Help alarm (#4679, ADR-0087).
+#
+# A scheduled task outside GitHub keeps doula.cloud/help true, and nothing here
+# would see it stop. Once a day, scripts/help-alarm.ts compares the last commit
+# Help covers, which one standing issue holds, with trunk. It fails when trunk
+# has new commits and that marker has not moved in three days. While Help is
+# closed (`HELP_IS_OPEN` in site/src/lib/help/open.ts) it passes.
+#
+# A failed run opens a trunk-red issue: trunk-red.yml watches this workflow by
+# its `name:`. Two weeks with no passing run at all fails the `scheduled-alive`
+# job in the nightly CI run.
+name: Help alarm
+
+on:
+  schedule:
+    # Daily, off the hour (terraform-plan.yml has the reason).
+    - cron: '23 12 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-bun
+
+      - uses: ./.github/actions/forbid-node
+
+      - name: Check that Help is following trunk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/help-alarm.ts

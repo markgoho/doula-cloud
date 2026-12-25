@@ -88,7 +88,7 @@
 	const day = (value: string) => formatCalendarDayThisYear(value, practiceTimezone);
 
 	const span = (fee: DoulaFee) =>
-		fee.endedOn ? `${day(fee.acceptedOn)} to ${day(fee.endedOn)}` : `on this work since ${day(fee.acceptedOn)}`;
+		fee.endedOn ? `${day(fee.acceptedOn)} to ${day(fee.endedOn)}` : `since ${day(fee.acceptedOn)}`;
 </script>
 
 {#if feeActed.message}
@@ -97,7 +97,7 @@
 
 <stack-l space="var(--space-4)">
 	{#if fees.length === 0}
-		<Text text="No Doula on this work has an agreed fee." />
+		<Text text="No Doula here has an agreed fee." />
 	{:else}
 		<StatusCardList>
 			{#each unpaidFirst as fee (fee.attachmentId)}

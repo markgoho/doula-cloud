@@ -7,6 +7,7 @@
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { SectionState } from '#lib/sectionState.svelte.js';
 	import { FormSubmission, orThrownErrors, orThrownMessage } from '#lib/formSubmission.svelte.js';
+	import { doulaAdded } from '#lib/clientOutcomes.js';
 	import {
 		attachDoula,
 		attachDoulaWords,
@@ -268,7 +269,7 @@
 		let moved: Partial<EngagementSummary> = {};
 		const hasMoved = await directMove.mutate(async () => {
 			moved = await changeEngagementStatus(apiFetchWithSession, reference, move);
-		}, 'We could not change the status.');
+		}, "We couldn't change the status. Try again.");
 		if (!hasMoved) return;
 		const reread = facts.changed('statusChanged', moved);
 		closeChange(`Care is now ${engagementStatusText(displayStatus)}.`);
@@ -377,7 +378,7 @@
 		let changed = { kind: detail.kind };
 		const isChanged = await kindChange.mutate(async () => {
 			changed = await changeEngagementKind(apiFetchWithSession, reference, target);
-		}, 'We could not change what the Practice sold.');
+		}, "We couldn't change what the Practice sold. Try again.");
 		if (!isChanged) return;
 		const reread = facts.changed('kindChanged', changed);
 		kindChanged.say(`Now set to ${kindLabel(changed.kind)}.`);
@@ -476,11 +477,11 @@
 		let whoIsOn: Partial<EngagementSummary> = {};
 		const isAttached = await selfAttach.mutate(async () => {
 			whoIsOn = await attachSelf(apiFetchWithSession, reference);
-		}, 'We could not put you on this work. Try again.');
+		}, "We couldn't add you as a Doula. Try again.");
 		if (!isAttached) return;
 		const reread = facts.changed('doulaAttached', whoIsOn);
 		openChange = undefined;
-		recordActed.say('You are on this work.');
+		recordActed.say(doulaAdded(clientFirstName ?? detail.clientName));
 		await reread;
 	}
 
@@ -494,7 +495,7 @@
 	const FACT_DUE_DAY_ID = 'fact-due-day';
 	const FACT_DOULAS_ID = 'panel-doulas-heading';
 	const endCareTitle = $derived(`End care for ${detail.clientDisplayName}?`);
-	const endCareHint = $derived(`Do this when your work with ${detail.clientDisplayName} is over, after the last postpartum Visit.`);
+	const endCareHint = $derived(`Do this when your care for ${detail.clientDisplayName} is over, after the last postpartum Visit.`);
 
 	function statusMoveLabel(move: string): string {
 		if (move === 'completed') return 'End care';
@@ -516,7 +517,7 @@
 	const activity = new PaginatedList<ActivityEntry>({
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) => loadActivityPage(apiFetchWithSession, reference.practiceId, careNarrowing(activityKind), cursor),
-		failureMessage: 'We could not load more Activity.'
+		failureMessage: "We couldn't load more Activity."
 	});
 	const activityLoad = new SectionState<Awaited<ReturnType<typeof loadActivityPage>> | undefined>(undefined);
 	const activityError = $derived(activityLoad.error);
@@ -566,7 +567,7 @@
 	// arrived holds Send back as never-invited does.
 	const canClientReachPortal = $derived(canReachPortal(clientPortalState));
 	const erasedBecause = (consequence: string) => (isClientErased ? `This Client was erased, so ${consequence}.` : undefined);
-	const lastInviteLapsed = 'The last invitation did not arrive or can no longer be accepted.';
+	const lastInviteLapsed = "The last invitation didn't arrive or can no longer be accepted.";
 	// #2004: a Client reads a Message only through her portal account, so
 	// until she has accepted an invite the thread offers no form and says
 	// why, and what opens it.
@@ -581,13 +582,13 @@
 				return 'This Client was erased, so no message can be sent.';
 			}
 			case 'noEmail': {
-				return `${name} has no email address on file, so cannot be invited to sign in to read a message. Add an email address first.`;
+				return `${name} has no email address on file, so can't be invited to sign in to read a message. Add an email address first.`;
 			}
 			case 'otherRecord': {
-				return `${name} signs in through another record, so cannot read a message sent from this one. ${refusedInviteWayOn}`;
+				return `${name} signs in through another record, so can't read a message sent from this one. ${refusedInviteWayOn}`;
 			}
 			case 'neverInvited': {
-				return `${name} has not set up Client sign-in yet. The thread opens once ${name} has.`;
+				return `${name} hasn't set up Client sign-in yet. The thread opens once ${name} has.`;
 			}
 			case 'lapsed': {
 				return `${lastInviteLapsed} ${opensOnceSignedIn}`;
@@ -615,7 +616,7 @@
 				return 'This Client has no email address on file. Add one before inviting this Client to sign in.';
 			}
 			case 'otherRecord': {
-				return `This Client signs in through another record, so cannot sign a Contract sent from this one. ${refusedInviteWayOn}`;
+				return `This Client signs in through another record, so can't sign a Contract sent from this one. ${refusedInviteWayOn}`;
 			}
 			case 'neverInvited': {
 				return 'Invite this Client to sign in before sending the Contract. The Contract can only be viewed and signed once Client sign-in is set up.';
@@ -782,7 +783,7 @@
 			whoIsOn = await attachDoula(apiFetchWithSession, reference, chosen.value);
 			openChange = undefined;
 			attachChoice = undefined;
-			recordActed.say(chosen.value === callerStaffId ? 'You are on this work.' : `${name} is on this work.`);
+			recordActed.say(doulaAdded(clientFirstName ?? detail.clientName, chosen.value === callerStaffId ? undefined : name));
 		}, orThrownMessage);
 		if (whoIsOn) await facts.changed('doulaAttached', whoIsOn);
 	}
@@ -835,7 +836,7 @@
 		try {
 			whoIsOn = await takeOffDoula(apiFetchWithSession, reference, doula.staffId);
 		} catch (error) {
-			takeOffError = error instanceof Error ? error.message : 'Could not remove the Doula';
+			takeOffError = error instanceof Error ? error.message : "We couldn't remove the Doula. Try again.";
 			return;
 		}
 		const isSelf = doula.staffId === callerStaffId;
@@ -896,7 +897,7 @@
 		let drawnActivity = 0;
 		await activityLoad.load(
 			() => loadActivityPage(apiFetchWithSession, reference.practiceId, careNarrowing(kind)),
-			'We could not load the Activity.',
+			"We couldn't load the Activity.",
 			{
 				hold: `activity ${kind}`,
 				apply: (loaded) => {
@@ -942,7 +943,7 @@
 		if (!isPracticeOwnerOrAdmin) return;
 		await doulaFeesState.load(
 			() => loadDoulaFees(apiFetchWithSession, reference.practiceId, reference.engagementId),
-			'We could not load the Doula fees.',
+			"We couldn't load the Doula fees.",
 			{ hold: 'doula-fees' }
 		);
 	}
@@ -1258,7 +1259,7 @@
 		if (!isPracticeOwnerOrAdmin) return;
 		await rosterState.load(
 			() => loadVisitAssigneesOrNone(apiFetchWithSession, reference.practiceId, reference.engagementId),
-			'We could not load the Practice roster, so there is nobody to pick from. Try again.',
+			"We couldn't load the Practice roster, so there is nobody to pick from. Reload the page to try again.",
 			{ hold: 'roster' }
 		);
 	}
@@ -1338,7 +1339,7 @@
 
 	async function refreshSuperbills() {
 		if (!isPracticeOwnerOrAdmin) return;
-		await superbillRead.refresh(() => loadSuperbills(page.params.practiceId!, page.params.engagementId!), 'We could not load the Superbills.');
+		await superbillRead.refresh(() => loadSuperbills(page.params.practiceId!, page.params.engagementId!), "We couldn't load the Superbills.");
 	}
 
 	async function loadRosterThenOffers() {
@@ -1389,7 +1390,7 @@
 		const isSent = await portalInvite.mutate(async () => {
 			const created = await sendPortalInvite(apiFetchWithSession, reference);
 			return `${location.origin}/portal/accept-invite#token=${created.inviteToken}`;
-		}, 'We could not send the invitation to sign in.');
+		}, "We couldn't send the invitation to sign in. Try again.");
 		if (!isSent) return;
 		// #255: a fresh invite is always pending, never suppressed, which
 		// lifts the Contract section's block right away.
@@ -1415,7 +1416,7 @@
 						value: kind,
 						label: kindLabel(kind),
 						isDisabled: kind === 'birth' && isBirthRefused,
-						description: kind === 'birth' && isBirthRefused ? 'Birth is not offered once a birth outcome is recorded.' : undefined
+						description: kind === 'birth' && isBirthRefused ? "Birth isn't offered once a birth outcome is recorded." : undefined
 					}))}
 					value={displayKind}
 					onChange={(kind) => void handleChangeKind(kind)}
@@ -1435,7 +1436,7 @@
 
 		{#if detail.startNote}
 			<figure class="quote">
-				<figcaption>Note when work started</figcaption>
+				<figcaption>Note when care was added</figcaption>
 				<blockquote class="start-note">{detail.startNote.text}</blockquote>
 				<p class="care-note">{detail.startNote.writtenBy}, {formatInstantDay(detail.startNote.writtenAt)}</p>
 			</figure>
@@ -1625,7 +1626,7 @@
 								id={ATTACH_GROUP}
 								label={attachWords.question}
 								hint={hasUnlistedContractor
-									? 'A contractor is not listed: a contractor takes on work by accepting an Offer.'
+									? "A contractor isn't listed: a contractor takes on work by accepting an Offer."
 									: undefined}
 								error={attachSubmission.errorFor(ATTACH_GROUP)}
 							>
@@ -1645,7 +1646,7 @@
 							<RadioGroup
 								legend={attachWords.question}
 								hint={hasUnlistedContractor
-									? 'A contractor is not listed: a contractor takes on work by accepting an Offer.'
+									? "A contractor isn't listed: a contractor takes on work by accepting an Offer."
 									: undefined}
 								name={ATTACH_GROUP}
 								options={attachOptions}
@@ -1753,7 +1754,7 @@
 
 {#snippet loadFailure(what: string, retry: () => void)}
 	<!-- #2755: a section that could not be read says so, and reads again on request; the other sections stand. -->
-	<Notice variant="error" message="We could not load {what}." />
+	<Notice variant="error" message="We couldn't load {what}." />
 	<div><Button label="Try again" variant="secondary" onClick={retry} /></div>
 {/snippet}
 
@@ -1932,8 +1933,8 @@
 		clientName={detail!.clientName}
 		dueDate={displayDueDate ?? ''}
 		{...offerActs}
-		createRefusal={erasedBecause('this work cannot be offered') ??
-			(displayStatus === 'completed' ? 'Care is complete, so this work cannot be offered.' : undefined)}
+		createRefusal={erasedBecause("this care can't be offered") ??
+			(displayStatus === 'completed' ? "Care has ended, so it can't be offered." : undefined)}
 	/>
 	{/if}
 {/snippet}
@@ -2110,7 +2111,7 @@
 	empty (#2015): Invoices before a Contract says what it waits for.
 -->
 <!-- #1611, #1710: a save that leads here says what it did, such as
-     "Work with Pat started." at the end of a new Client's flow. -->
+     "Birth care for Pat added." at the end of a new Client's flow. -->
 <RecordDetail
 	title={detail.clientDisplayName}
 	outcome={arrival.message}

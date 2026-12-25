@@ -69,13 +69,13 @@ describe('recordDoulaFeePaid', () => {
 		const fetcher = vi
 			.fn()
 			.mockResolvedValue(
-				jsonResponse({ message: 'paidOn cannot be in the future', details: { paidOn: 'The date cannot be in the future' } }, 400)
+				jsonResponse({ message: "paidOn can't be in the future", details: { paidOn: "The date can't be in the future" } }, 400)
 			);
 
 		await expect(
 			recordDoulaFeePaid(fetcher, 'practice-1', 'eng-1', 'att-1', { method: 'cash', paidOn: '2099-01-01' })
 		).rejects.toEqual(
-			expect.objectContaining({ name: RefusalError.name, details: { paidOn: 'The date cannot be in the future' } })
+			expect.objectContaining({ name: RefusalError.name, details: { paidOn: "The date can't be in the future" } })
 		);
 	});
 });

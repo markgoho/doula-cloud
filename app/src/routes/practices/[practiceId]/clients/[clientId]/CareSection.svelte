@@ -60,7 +60,7 @@
 			withdrawn = { ...withdrawn, [request.requestId]: { kind: kindLabel(request.kind), index: waiting.findIndex((candidate) => candidate.requestId === request.requestId) } };
 			onWithdrawn();
 		} catch (error) {
-			failed = { ...failed, [request.requestId]: connectionOr(error, `We could not withdraw the ${kindLabel(request.kind).toLowerCase()} request. Try again.`) };
+			failed = { ...failed, [request.requestId]: connectionOr(error, `We couldn't withdraw the ${kindLabel(request.kind).toLowerCase()} request. Try again.`) };
 		} finally {
 			busyId = '';
 		}
@@ -102,9 +102,9 @@
 												practiceId,
 												requestId: request.requestId
 											})}
-											label="Approve or refuse"
+											label="Approve or decline"
 											variant="outline"
-											ariaLabel="Approve or refuse the {kindLabel(request.kind).toLowerCase()} request"
+											ariaLabel="Approve or decline the {kindLabel(request.kind).toLowerCase()} request"
 										/>
 									{/if}
 									{#if request.requestedBy === staffId}
@@ -146,7 +146,7 @@
 				<li>
 					<CareCard
 						title={kindLabel(request.kind)}
-						badge={{ label: 'Refused', variant: 'neutral' }}
+						badge={{ label: 'Declined', variant: 'neutral' }}
 						line={request.decidedAt ? formatInstantThisYear(request.decidedAt, zone) : undefined}
 						icon="x"
 					>

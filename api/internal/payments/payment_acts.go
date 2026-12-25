@@ -122,7 +122,7 @@ func (a PaymentAct) Check(standing paymentstanding.Standing) (ok bool, refusal s
 	if slices.Contains(a.From, standing) {
 		return true, ""
 	}
-	return false, refusalOr(a.Refusals[standing], fmt.Sprintf("%s cannot start from a Payment that is %s", a.Name, standing))
+	return false, refusalOr(a.Refusals[standing], fmt.Sprintf("%s can't start from a Payment that is %s", a.Name, standing))
 }
 
 // admits reports whether a Payment of kind, at standing, may take a.
@@ -161,6 +161,9 @@ type lockedPayment struct {
 	amountCents   int64
 	standing      paymentstanding.Standing
 	refundedCents int64
+	// returnableByHandCents is how much of a card Payment its card refused
+	// and nobody has returned since (paymentstanding.ReturnableByHandExpr).
+	returnableByHandCents int64
 }
 
 // refundable is how much is left to refund on the Payment.
@@ -196,5 +199,11 @@ func lockPaymentFor(ctx context.Context, tx *sql.Tx, a PaymentAct, invoiceID, pa
 	if ok, refusal := a.Check(target.standing); !ok {
 		return lockedPayment{}, paymentActRefusedError{message: refusal}
 	}
+	byHand, err := paymentstanding.ReadReturnableByHand(ctx, tx, []string{paymentID})
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return lockedPayment{}, fmt.Errorf("payments: %s: %w", a.Name, err)
+	}
+	target.returnableByHandCents = byHand[paymentID]
 	return target, nil
 }

@@ -63,7 +63,7 @@ func AcceptInviteHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[Acc
 		// invite -- the same refusal as an unknown one, rather than a 500
 		// when Postgres will not read it as the uuid column it is matched to.
 		if _, err := uuid.Parse(req.InviteToken); err != nil {
-			apierr.Write(w, http.StatusNotFound, apierr.CodeLinkUnusable, "This invite was not found or was already accepted.", nil)
+			apierr.Write(w, http.StatusNotFound, apierr.CodeLinkUnusable, "This invite wasn't found or was already accepted.", nil)
 			return
 		}
 

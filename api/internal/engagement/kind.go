@@ -185,7 +185,7 @@ type kindRow struct {
 // Must be mounted behind staffauth.Middleware.
 func ChangeKindHandler() apierr.Endpoint[KindChangeResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[KindChangeResponse], r *http.Request, c staffauth.Call) {
-		if refuseFactWrite(w, c.Reader, "a contractor Doula cannot change the kind of this work") {
+		if refuseFactWrite(w, c.Reader, "a contractor Doula can't change the kind of this care") {
 			return
 		}
 
@@ -280,6 +280,6 @@ func refuseUpgradeAfterBirth(w http.ResponseWriter, current kindRow, target Kind
 		return false
 	}
 	apierr.Write(w, http.StatusConflict, apierr.CodeConflict,
-		"the birth outcome of this work is already recorded, so its kind can no longer be changed to 'birth'", nil)
+		"the birth outcome of this care is already recorded, so its kind can no longer be changed to 'birth'", nil)
 	return true
 }

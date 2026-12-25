@@ -25,7 +25,7 @@ const (
 	MsgMedicaidInvoiceRefused = "Medicaid pays for this Client's care, so no Invoice can be raised for it. Medicaid-covered care costs the Client nothing."
 	// MsgMedicaidOverrideRefused is what a Doula who names a service is
 	// told: an Owner or an Admin states that one is not covered (#4604).
-	MsgMedicaidOverrideRefused = "Only an Owner or Admin can say an Invoice is for a service Medicaid does not cover. Ask one of them to raise it."
+	MsgMedicaidOverrideRefused = "Only an Owner or Admin can say an Invoice is for a service Medicaid doesn't cover. Ask one of them to raise it."
 	// MsgMedicaidServiceTooLong is the service the caller wrote in, past the
 	// length one line of the record can hold.
 	MsgMedicaidServiceTooLong = "Write the service in 200 characters or fewer"

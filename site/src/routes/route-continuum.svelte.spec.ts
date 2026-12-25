@@ -14,7 +14,8 @@
  * data and is swept as it is, inside the site's layout. A page with a
  * parameter needs an entry in `SCREENS`, because only a fixture can say what
  * its `load` hands it, and a page with neither fails the first test. `/ask`
- * has an entry too, since its `load` hands it every word it shows. A
+ * and `/help` have entries too, since their `load` hands them every word they
+ * show. A
  * screen that cannot pass yet goes in `KNOWN_BROKEN` with its ticket.
  *
  * A page's own words are fixed, so what can be hostile is data: a
@@ -47,6 +48,8 @@ import {
 import '../../../app/src/lib/styles/app.css';
 import askMarkdown from '../../../docs/copy/ask-page.md?raw';
 import { parseAskCopy } from '#lib/askCopy.js';
+import { madeUpHelp } from '#lib/help/fixture.js';
+import { helpPages } from '#lib/help/pages.js';
 import { PRIVACY, TERMS } from '#lib/legal.js';
 import { versionsWithText } from '#lib/legalTexts.js';
 import {
@@ -193,11 +196,20 @@ function stateScreens(isCalculator: boolean): Screen[] {
 	return [...shipped, screen('long words and bills', longState, true), screen('long words, no bills', longState, false)];
 }
 
-// The one page with a plain address that draws nothing without its data.
-const READS_ITS_COPY = 'ask';
+// The pages with a plain address that draw nothing without their data.
+const READS_ITS_COPY = new Set(['ask', 'help']);
+
+// Help's own words change every day, so these are a made-up Help's (#4664).
+const helpScreens = (depth: number): Screen[] =>
+	helpPages(madeUpHelp)
+		.filter(({ path }) => path.split('/').length === depth + 2)
+		.map((page) => ({ name: page.path, data: { page } }));
 
 const SCREENS: Readonly<Record<string, Screen[]>> = {
-	[READS_ITS_COPY]: [{ name: '', data: { copy: parseAskCopy(askMarkdown) } }],
+	help: helpScreens(0),
+	'help/[name]': helpScreens(1),
+	'help/[name]/[section]': helpScreens(2),
+	ask: [{ name: '', data: { copy: parseAskCopy(askMarkdown) } }],
 	'p/[slug]': [{ name: 'long words', data: { page: practice } }],
 	'p/[slug]/request': requestScreens,
 	'p/[slug]/request/sent': requestScreens,
@@ -274,7 +286,7 @@ afterEach(() => {
 
 describe('the continuum check, over the site', () => {
 	it('has a screen for every page that needs data to draw, and for no other', () => {
-		expect(routes.filter((route) => route.includes('[') || route === READS_ITS_COPY)).toEqual(
+		expect(routes.filter((route) => route.includes('[') || READS_ITS_COPY.has(route))).toEqual(
 			Object.keys(SCREENS).toSorted((a, b) => a.localeCompare(b))
 		);
 		expect(Object.entries(SCREENS).filter(([, screens]) => screens.length === 0)).toEqual([]);

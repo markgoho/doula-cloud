@@ -18,9 +18,9 @@ import (
 )
 
 const (
-	msgVouchForSelf         = "You cannot send a recovery code for your own account. Ask an owner of this Practice, or use your saved recovery codes if you are the only Owner."
-	msgNothingToRecover     = "There is nothing to recover. This Staff member has not set up two-factor authentication, and can sign in with a password alone."
-	msgSecondFactorUnproven = "DoulaCloud could not check whether this Staff member has two-factor authentication, so no recovery code was sent. Try again."
+	msgVouchForSelf         = "You can't send a recovery code for your own account. Ask an owner of this Practice, or use your saved recovery codes if you're the only Owner."
+	msgNothingToRecover     = "There is nothing to recover. This Staff member hasn't set up two-factor authentication, and can sign in with a password alone."
+	msgSecondFactorUnproven = "DoulaCloud couldn't check whether this Staff member has two-factor authentication, so no recovery code was sent. Try again."
 )
 
 // holdsSecondFactor asks Identity Platform whether identityUID has a second

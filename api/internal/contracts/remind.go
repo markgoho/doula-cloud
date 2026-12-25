@@ -23,11 +23,11 @@ const msgRemindedToday = "This Client was already emailed about a Contract today
 // she cannot be brought to the Contract (portalRefusal's states, said for a
 // reminder rather than a send).
 const (
-	msgRemindNoInvite      = "This Client has not been invited to the portal yet, so a reminder has nowhere to go."
+	msgRemindNoInvite      = "This Client hasn't been invited to the portal yet, so a reminder has nowhere to go."
 	msgRemindRefused       = "This Client signs in through another record, so a reminder from this one has nowhere to go."
 	msgRemindExpired       = "This Client's portal invite has expired, so a reminder has nowhere to go. Send a new portal invite first."
 	msgRemindWithdrawn     = "This Client's portal invite was withdrawn, so a reminder has nowhere to go. Send a new portal invite first."
-	msgRemindNotDelivered  = "This Client's portal invite did not arrive, so a reminder has nowhere to go. Send a new portal invite first."
+	msgRemindNotDelivered  = "This Client's portal invite didn't arrive, so a reminder has nowhere to go. Send a new portal invite first."
 	msgRemindAccessRemoved = "This Client no longer has portal access, so a reminder has nowhere to go."
 )
 

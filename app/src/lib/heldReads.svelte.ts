@@ -34,7 +34,8 @@ const WRITES_THAT_CHANGE_NO_READ = [
 	/\/push-subscriptions(?:\/|$)/,
 	/\/seen$/,
 	/\/export$/,
-	/\/feedback$/
+	/\/feedback$/,
+	/\/client-drafts\/[^/]+$/
 ];
 
 /**

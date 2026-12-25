@@ -4,7 +4,7 @@
  * attached to (engagementrequest.go's RequestHandler refuses her with a
  * 403). This load decides that before the page ever mounts, the same
  * Membership read `clients/+page.ts` (#539) and `clients/search/+page.ts`
- * (#501) already share, so "Start new work with <name>" can stay hidden
+ * (#501) already share, so "Add care for <name>" can stay hidden
  * rather than render into a readable refusal on click.
  *
  * Editing her is *not* gated the same way -- ADR-0017's write table

@@ -800,7 +800,7 @@ describe('while the roster is read', () => {
 		const onRetry = vi.fn(async () => {});
 		await setup({ hasReadFailed: true, onRetry });
 
-		await expect.element(testPage.getByText('Who is on call did not load.')).toBeVisible();
+		await expect.element(testPage.getByText("Who is on call didn't load.")).toBeVisible();
 		await expect.element(daysSelect()).toHaveValue('7');
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 

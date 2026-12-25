@@ -158,7 +158,7 @@ func TestNotes_StayReadableOnAnErasedClientAndTakeNoNewOne(t *testing.T) {
 	fixture.EraseClient(t, e.DB, e.Engagement.Client.ID)
 
 	got := reqtest.ExpectBody(t, http.MethodPost, e.url(e.Engagement.ID), http.StatusConflict, e.SignedIn, reqtest.JSON(handoff.CreateRequest{Body: "More"}))
-	if !strings.Contains(string(got), "so you cannot add a handoff note.") {
+	if !strings.Contains(string(got), "so you can't add a handoff note.") {
 		t.Fatalf("answered %s", got)
 	}
 	if page := e.list(e.Staff, ""); len(page.Items) != 1 || page.Items[0].Body != words {

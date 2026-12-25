@@ -224,7 +224,7 @@ describe('ContractStatus.svelte', () => {
 
 		it('says why it is withheld for any other reason, and nothing for an unknown one', async () => {
 			await setup({ status: 'sent', sent: SENT, remindWithheld: 'not_invited' });
-			await expect.element(page.getByText('has not set up Client sign-in yet')).toBeVisible();
+			await expect.element(page.getByText("hasn't set up Client sign-in yet")).toBeVisible();
 		});
 
 		it.each(['emailed_today', 'reminded_today'] as const)('says nothing when it is %s and no day is known', async (remindWithheld) => {
@@ -272,7 +272,7 @@ describe('ContractStatus.svelte', () => {
 		it('says it plainly when a failed download carries no message', async () => {
 			await setup({ status: 'signed', hasSignedPdf: true, onDownloadPdf: vi.fn().mockRejectedValue('no') });
 			await page.getByRole('button', { name: 'Download signed PDF' }).click();
-			await expect.element(page.getByRole('alert')).toHaveTextContent('We could not download the signed Contract.');
+			await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't download the signed Contract. Try again.");
 		});
 
 		it('offers no PDF without onDownloadPdf, or when none exists', async () => {
@@ -342,7 +342,7 @@ describe('ContractStatus.svelte', () => {
 			await setup({ status: 'signed', signed: SIGNED, onVoid: vi.fn().mockRejectedValue('no') });
 			await page.getByRole('button', { name: 'Void this Contract' }).click();
 			await page.getByRole('button', { name: 'Void this Contract' }).click();
-			await expect.element(page.getByRole('alert')).toHaveTextContent('We could not void the Contract.');
+			await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't void the Contract. Try again.");
 		});
 
 		it('Cancel hides what it said, sends nothing, and hands focus back to the link', async () => {
@@ -410,7 +410,7 @@ describe('ContractStatus.svelte', () => {
 		});
 
 		it.each([
-			['no', 'We could not send the void request.'],
+			['no', "We couldn't send the void request. Try again."],
 			[new Error('A request is already open.'), 'A request is already open.']
 		])('shows a failed request in place, in its own words or a plain fallback', async (failure, shown) => {
 			await setup({ status: 'signed', signed: SIGNED, onRequestVoid: vi.fn().mockRejectedValue(failure) });
@@ -545,7 +545,7 @@ describe('ContractStatus.svelte', () => {
 			await page.getByRole('button', { name: 'Decline' }).click();
 			await expect.element(page.getByRole('alert')).toHaveTextContent('Already decided.');
 			await page.getByRole('button', { name: 'Decline' }).click();
-			await expect.element(page.getByRole('alert')).toHaveTextContent('We could not decline the request.');
+			await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't decline the request. Try again.");
 		});
 
 		it('Cancel closes the reason and hands focus back to Decline', async () => {

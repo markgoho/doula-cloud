@@ -24,7 +24,7 @@
 		},
 		kind: undefined,
 		load: async () => [],
-		loadFailure: 'Failed to load plan template',
+		loadFailure: "We couldn't load the plan template.",
 		notOnList: 'This question is not on the Birth Plan any more.',
 		toField: (draft) => ({ ...draft, order: 0 }),
 		onSave: async () => {},
