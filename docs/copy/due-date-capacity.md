@@ -79,11 +79,13 @@ A table of Month, Could give birth, and With 3 a month: February 2027 1 Room lef
 
 (10.41% from the Data Brief, rounded to "about 1 in 10" on the page, as pass one asked.)
 
-**Section: About DoulaCloud**
+**Section: See which days nobody is on call** (rewritten 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md); not read aloud yet)
 
-> I'm Mark, and I'm building DoulaCloud, where you set who is on call for each birth. DoulaCloud opens in January 2027, and you can put your name down below.
+> In DoulaCloud, each birth shows who's on call and which days nobody is, so you know where you need a backup. [On call and backups](doula-on-call-schedule.md)
+>
+> I'm Mark, and I'm building DoulaCloud. It's software for running a doula practice, and it opens in January 2027. Put your name down and I'll write to you when it opens.
 
-The on-call claim is the one on [`doula-on-call-schedule.md`](doula-on-call-schedule.md): "In DoulaCloud you set who is on call and who is the backup for each birth."
+The on-call claim is the one on [`doula-on-call-schedule.md`](doula-on-call-schedule.md).
 
 **The waitlist card** (`WaitlistCard`, unchanged)
 

@@ -65,8 +65,8 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 | | Some bills name doulas in their title or summary. Others, such as a budget, mention doulas only in their text. Each state's page lists those separately. |
 | | The last action comes from the legislature's own record. If something here disagrees with the legislature's page, the legislature's page is right. Please email me when you see that. |
 | Credit | Bill data comes from LegiScan, under the Creative Commons Attribution 4.0 license. The stage labels are mine. Software writes the line under each bill from the bill's text, unless I've written one. |
-| `h2` | About DoulaCloud |
-| | I'm Mark, and I'm building DoulaCloud, software for running a doula practice. DoulaCloud opens in January 2027. |
+| `h2` | Who keeps this page |
+| | I'm Mark, and I keep this page. I'm also building DoulaCloud, software for running a doula practice. It opens in January 2027. [What it does](home-page.md) |
 | Before the first check | The first weekly check hasn't run yet, so there are no bills to show. (noindexed) |
 
 ### A place's page, `/doula-legislation/<place>`
@@ -87,7 +87,7 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 | Under a bill with a live same-as companion | {The Assembly's \| The House's \| The Senate's} version is {number}. ({number} a link to its page; the chamber is the other bill's, from its number's letters; when they do not say a chamber: Same as {number}. The companion has no row of its own) |
 | Under a bill that replaced another | This bill replaced {number}, {the Assembly's \| the House's \| the Senate's} version, on {date}. When the number's letters do not say a chamber: This bill replaced {number} on {date}. With no date: "on {date}" is left out. The replaced bill has no row of its own, and no place in the hub's latest actions; its page stays |
 | `h2` | Where this comes from (the last-action paragraph and the credit, as on the hub) |
-| `h2` | About DoulaCloud (as on the hub) |
+| `h2` | Who keeps this page (as on the hub) |
 
 Bills are related by LegiScan's same-as and replaced-by links, never by title (#3315).
 
@@ -112,7 +112,7 @@ The address is the bill's number in lowercase and the session's first year (`s86
 | `h2` | History |
 | Each step | {date} "{what the legislature recorded}", a ruled row, newest first |
 | Part kept | These are the latest {n} of {total} actions. The legislature's page has the rest. |
-| `h2`s | Where this comes from; About DoulaCloud (as on a place's page) |
+| `h2`s | Where this comes from; Who keeps this page (as on a place's page) |
 
 ### Notes on bills
 

@@ -154,10 +154,15 @@ which is the only part that needs a script, and [state] passes nothing.
 
 	<p><a href={MEDICAID_FEES_PATH}>See what Medicaid pays a doula in another state</a></p>
 
-	<PageSection heading="About {PRODUCT_NAME}">
+	<PageSection heading="For the clients who pay you themselves">
 		<p>
-			I'm Mark, and I'm building {PRODUCT_NAME}, software for running a doula practice. {PRODUCT_NAME} opens
-			in January 2027. If you'd like an email from me when it opens, put your name down below.
+			In {PRODUCT_NAME}, you set every payment for a birth on the day the contract is signed. It doesn't bill
+			Medicaid.
+			<a href="/doula-payment-schedule">Getting paid by your clients</a>
+		</p>
+		<p>
+			I'm Mark, and I'm building {PRODUCT_NAME}. It's software for running a doula practice, and it opens in
+			January 2027. Put your name down and I'll write to you when it opens.
 		</p>
 	</PageSection>
 

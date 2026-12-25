@@ -214,10 +214,10 @@ scripts/doula-registers.ts writes. The page never calls the API.
 		</p>
 	</PageSection>
 
-	<PageSection heading="About {PRODUCT_NAME}">
+	<PageSection heading="Who keeps this page">
 		<p>
-			I'm Mark, and I'm building {PRODUCT_NAME}, software for running a doula practice. {PRODUCT_NAME}
-			opens in January 2027.
+			I'm Mark, and I keep this page. I'm also building {PRODUCT_NAME}, software for running a doula practice.
+			It opens in January 2027. <a href="/">What it does</a>
 		</p>
 	</PageSection>
 </SearchPageFrame>

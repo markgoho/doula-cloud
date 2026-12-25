@@ -72,10 +72,15 @@ calculator under it is added by script and reads the same pay.ts.
 		<Calculator />
 	</PageSection>
 
-	<PageSection heading="About {PRODUCT_NAME}">
+	<PageSection heading="Put the fee in writing first">
 		<p>
-			I'm Mark, and I'm building {PRODUCT_NAME}, software for running a doula practice. {PRODUCT_NAME} opens
-			in January 2027. If you'd like an email from me when it opens, put your name down below.
+			In {PRODUCT_NAME}, a contractor sees the fee before accepting a birth, and you record what you paid and
+			when. It doesn't send the money for you.
+			<a href="/contractor-doulas">Working with contractors</a>
+		</p>
+		<p>
+			I'm Mark, and I'm building {PRODUCT_NAME}. It's software for running a doula practice, and it opens in
+			January 2027. Put your name down and I'll write to you when it opens.
 		</p>
 	</PageSection>
 
