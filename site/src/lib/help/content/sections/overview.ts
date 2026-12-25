@@ -98,7 +98,7 @@ export default {
 				{
 					readers: ['on-a-team', 'contractor'],
 					question: 'Does it say **Nobody on call**?',
-					answer: 'Only an Owner or an Admin can put someone on, so let one of them know.'
+					answer: 'Only an Owner or an Admin can put someone on. Press the row to see if they have been told. If it doesn\'t say so, let one of them know.'
 				},
 				{
 					readers: ['work-alone', 'run-a-team'],
