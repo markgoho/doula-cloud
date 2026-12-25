@@ -263,9 +263,12 @@ type writtenAnswer struct {
 
 var alsoValues = []Also{AlsoNone, AlsoCare, AlsoLaw, AlsoAccount}
 
+// answerShape asks for why first and nothing reads it: written before the answer,
+// it keeps a yes-or-no answer the right way round.
 var answerShape = jsontext.Value(`{"type":"json_schema","json_schema":{"name":"answer","strict":true,"schema":{
-	"type":"object","additionalProperties":false,"required":["answered","answer","pages","also"],
+	"type":"object","additionalProperties":false,"required":["why","answered","answer","pages","also"],
 	"properties":{
+		"why":{"type":"string"},
 		"answered":{"type":"boolean"},
 		"answer":{"type":"string"},
 		"pages":{"type":"array","items":{"type":"string"}},
@@ -289,7 +292,7 @@ func (o OpenRouter) Answer(ctx context.Context, in AnswerInput) (Answered, error
 		Model:          answerModel,
 		Messages:       []chatMessage{{Role: "system", Content: fixed}, {Role: "user", Content: asked}},
 		MaxTokens:      answerTokens,
-		Temperature:    0.2,
+		Temperature:    0,
 		Reasoning:      map[string]any{"enabled": false},
 		ResponseFormat: answerShape,
 		Provider:       provider,

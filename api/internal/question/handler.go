@@ -102,7 +102,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	t := &trip{handler: h, src: src, rec: record{
+	t := &trip{handler: h, src: src, spend: h.spend, rec: record{
 		id: uuid.NewString(), question: scrub(words), askedAt: now, pressed: in.Pressed, sourceVersion: src.Version,
 	}}
 	resp, err := t.run(ctx, in.Earlier)
@@ -191,6 +191,12 @@ type trip struct {
 	*handler
 	src *Source
 	rec record
+	// spend counts what a call cost.
+	spend func(ctx context.Context, nanoUSD int64) error
+}
+
+func (h *handler) spend(ctx context.Context, nanoUSD int64) error {
+	return spend(context.WithoutCancel(ctx), h.db, clock.Now(ctx), nanoUSD)
 }
 
 // run sorts, answers, checks and records the question, and returns what to
@@ -211,17 +217,9 @@ func (t *trip) run(ctx context.Context, ids []string) (Response, error) {
 		turns = nil
 	}
 
-	pages, err := t.answer(ctx, turns)
-	if failure, failed := errors.AsType[NoAnswerError](err); failed {
-		log.Printf("question: failed: %s", failure)
-		t.rec.outcome, t.rec.failure, t.rec.answer, pages = OutcomeFailed, failure, t.src.Lines[lineFailed], []Page{}
-	} else if err != nil {
+	pages, err := t.settle(ctx, turns)
+	if err != nil {
 		return Response{}, err
-	}
-
-	t.rec.pages = []string{}
-	for _, p := range pages {
-		t.rec.pages = append(t.rec.pages, p.Path)
 	}
 	if err := t.rec.save(kept, t.db); err != nil {
 		return Response{}, err
@@ -232,6 +230,23 @@ func (t *trip) run(ctx context.Context, ids []string) (Response, error) {
 		resp.ID = ""
 	}
 	return resp, nil
+}
+
+// settle is answer with the line for a failure where the models gave no
+// answer.
+func (t *trip) settle(ctx context.Context, turns []Turn) ([]Page, error) {
+	pages, err := t.answer(ctx, turns)
+	if failure, failed := errors.AsType[NoAnswerError](err); failed {
+		log.Printf("question: failed: %s", failure)
+		t.rec.outcome, t.rec.failure, t.rec.answer, pages = OutcomeFailed, failure, t.src.Lines[lineFailed], []Page{}
+	} else if err != nil {
+		return nil, err
+	}
+	t.rec.pages = []string{}
+	for _, p := range pages {
+		t.rec.pages = append(t.rec.pages, p.Path)
+	}
+	return pages, nil
 }
 
 // answer fills the record's kind, outcome and words, and returns the pages to
@@ -346,7 +361,7 @@ func (t *trip) write(ctx context.Context, turns []Turn, place string) (Answered,
 // name. late is a call that ran out of time, and other anything unnamed.
 func (t *trip) paid(ctx context.Context, usage Usage, err error, late, other NoAnswerError) error {
 	if usage.NanoUSD > 0 {
-		if unrecorded := spend(context.WithoutCancel(ctx), t.db, clock.Now(ctx), usage.NanoUSD); unrecorded != nil {
+		if unrecorded := t.spend(ctx, usage.NanoUSD); unrecorded != nil {
 			return unrecorded
 		}
 	}
