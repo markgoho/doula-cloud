@@ -2,7 +2,7 @@
 	/*
 	 * The Feedback drawer, wired for the Staff shell (#1502, #1527, #3025):
 	 * every signed-in Staff screen gets the same drawer and send behavior
-	 * from `BetaFeedback`, with the words that are the Staff side's own.
+	 * from `FeedbackDrawer`, with the words that are the Staff side's own.
 	 * It draws no bar: the avatar menu's "Tell us what you think" row calls
 	 * `open()`.
 	 *
@@ -12,12 +12,12 @@
 	 */
 	import type { ClientInput } from '#lib/feedback.js';
 	import { rolesLabel } from '#lib/roles.js';
-	import BetaFeedback from '#lib/components/organisms/BetaFeedback.svelte';
+	import FeedbackDrawer from '#lib/components/organisms/FeedbackDrawer.svelte';
 	import type { Properties } from './StaffFeedback.types.js';
 
 	let { email, practiceName, roles, onSend }: Properties = $props();
 
-	let feedback = $state<BetaFeedback>();
+	let feedback = $state<FeedbackDrawer>();
 
 	export function open(): void {
 		feedback?.open();
@@ -30,7 +30,7 @@
 	);
 </script>
 
-<BetaFeedback
+<FeedbackDrawer
 	bind:this={feedback}
 	{email}
 	drawerHeading="Send feedback to DoulaCloud"

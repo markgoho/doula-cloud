@@ -4,8 +4,10 @@ import (
 	"net/http"
 	"testing"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/engagementrequest"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -138,7 +140,8 @@ func TestRequestHandler_ClientNotFound(t *testing.T) {
 
 // TestRequestHandler_RejectsABadAsk proves the ask is validated before any
 // write: a kind that is not one, a path segment that is no id, a body that is
-// no JSON, and a due date that is no date are each a 400.
+// no JSON, a birth with no due date, and a due date that is no date are each a
+// 400.
 func TestRequestHandler_RejectsABadAsk(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
@@ -148,6 +151,8 @@ func TestRequestHandler_RejectsABadAsk(t *testing.T) {
 		{"an invalid kind", "", engagementrequest.RequestBody{Kind: "adoption", DueDate: testDueDate}},
 		{"a malformed client id", notAUUID, birthAsk},
 		{"a malformed body", "", "not json"},
+		{"a birth with no due date", "", engagementrequest.RequestBody{Kind: testKindBirth}},
+		{"a birth with a blank due date", "", engagementrequest.RequestBody{Kind: testKindBirth, DueDate: "  "}},
 		{"a malformed due date", "", engagementrequest.RequestBody{Kind: testKindBirth, DueDate: "not-a-date"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -161,8 +166,20 @@ func TestRequestHandler_RejectsABadAsk(t *testing.T) {
 	}
 }
 
-// TestRequestHandler_NoDueDateAllowed proves dueDate is optional -- a
-// postpartum-only Engagement has none.
+// TestRequestHandler_NoDueDateOnABirthIsNamedAtTheField holds the words the
+// form shows at the field (#1614).
+func TestRequestHandler_NoDueDateOnABirthIsNamedAtTheField(t *testing.T) {
+	e := newEnv(t)
+	resp := reqtest.Expect[apierr.APIError](t, http.MethodPost, e.askURL(e.Client.ID), http.StatusBadRequest,
+		e.SignedIn, reqtest.JSON(engagementrequest.RequestBody{Kind: testKindBirth}))
+	if got := resp.Details["dueDate"]; got != engagementrequest.MsgDueDateNeeded {
+		t.Fatalf("details[dueDate] = %q, want %q", got, engagementrequest.MsgDueDateNeeded)
+	}
+}
+
+// TestRequestHandler_NoDueDateAllowed proves dueDate is optional on
+// postpartum care: a postpartum-only Client has none to give, and care that
+// starts after a loss is postpartum too.
 func TestRequestHandler_NoDueDateAllowed(t *testing.T) {
 	e := newEnv(t)
 	e.ask(engagementrequest.RequestBody{Kind: testKindPostpartum})

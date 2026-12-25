@@ -2,6 +2,34 @@ import { formatCalendarDay } from './dates.js';
 
 export type SentDays = { from: string; to: string };
 
+export interface PeriodPreset {
+	value: string;
+	label: string;
+	days: SentDays;
+}
+
+function monthDays(year: number, month: number): SentDays {
+	return { from: `${year}-${pad(month)}-01`, to: lastDayOfMonth(year, month) };
+}
+
+function yearDays(year: number): SentDays {
+	return { from: `${year}-01-01`, to: `${year}-12-31` };
+}
+
+/**
+ * The periods a book of money is asked about, on a given today: its year
+ * first, since that is the one taxes ask for (#2895).
+ */
+export function periodPresets(today: string): PeriodPreset[] {
+	const [year, month] = today.split('-', 2).map(Number) as [number, number];
+	return [
+		{ value: 'this-year', label: 'this year', days: yearDays(year) },
+		{ value: 'last-year', label: 'last year', days: yearDays(year - 1) },
+		{ value: 'this-month', label: 'this month', days: monthDays(year, month) },
+		{ value: 'last-month', label: 'last month', days: month === 1 ? monthDays(year - 1, 12) : monthDays(year, month - 1) }
+	];
+}
+
 const pad = (value: number) => String(value).padStart(2, '0');
 
 const lastDayOfMonth = (year: number, month: number) =>

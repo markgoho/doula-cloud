@@ -15,7 +15,7 @@ import (
 )
 
 var exportColumns = []string{
-	"Client", "Invoice", "Care", "Billed", "Amount", "Currency", "State",
+	"Client", "Invoice", "Care", "How paid", "Amount", "Currency", "State",
 	"Days overdue", "Sent", "Payment due", "Paid", "Refunded",
 }
 
@@ -162,23 +162,23 @@ func TestExportPracticeInvoices_HoldsTheViewSearchPeriodAndOrder(t *testing.T) {
 	e := newEnv(t)
 	_, contractID := e.contractWithStatus(invoiceStatusDraft)
 	in := time.Date(2026, 10, 25, 16, 0, 0, 0, time.UTC)
-	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-A1", invoiceStatusOpen, 300, in)
-	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-A2", invoiceStatusOpen, 100, in.Add(time.Hour))
-	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-A3", invoiceStatusPaid, 200, in.Add(2*time.Hour))
-	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-B1", invoiceStatusOpen, 400, in.Add(3*time.Hour))
-	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-A4", invoiceStatusOpen, 500, in.Add(48*time.Hour))
+	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-A1", invoiceStatusPaid, 300, in)
+	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-A2", invoiceStatusPaid, 100, in.Add(time.Hour))
+	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-A3", invoiceStatusOpen, 200, in.Add(2*time.Hour))
+	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-B1", invoiceStatusPaid, 400, in.Add(3*time.Hour))
+	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-A4", invoiceStatusPaid, 500, in.Add(48*time.Hour))
 
-	req := payments.PracticeInvoicesExportRequest{View: unpaidView, Search: "inv-a", SentFrom: dayOct25, SentTo: dayOct25, Order: orderLarge}
+	req := payments.PracticeInvoicesExportRequest{View: viewPaid, Search: "inv-a", PaidFrom: dayOct25, PaidTo: dayOct25, Order: orderLarge}
 	rows := e.exportRows(req)
 	var refs []string
 	for _, row := range rows[1:] {
 		refs = append(refs, row[1])
 	}
 	if strings.Join(refs, ",") != "INV-A1,INV-A2" {
-		t.Fatalf("references = %v, want INV-A1,INV-A2 -- unpaid, matching inv-a, sent on Oct 25, largest first", refs)
+		t.Fatalf("references = %v, want INV-A1,INV-A2 -- paid on Oct 25, matching inv-a, largest first", refs)
 	}
 
-	listed := e.searchInvoices(payments.PracticeInvoicesListRequest{View: req.View, Search: req.Search, SentFrom: req.SentFrom, SentTo: req.SentTo, Order: req.Order})
+	listed := e.searchInvoices(payments.PracticeInvoicesListRequest{View: req.View, Search: req.Search, PaidFrom: req.PaidFrom, PaidTo: req.PaidTo, Order: req.Order})
 	if strings.Join(rowRefs(listed.Items), ",") != strings.Join(refs, ",") {
 		t.Fatalf("list = %v, export = %v, want the same rows", rowRefs(listed.Items), refs)
 	}
@@ -213,12 +213,12 @@ func TestExportPracticeInvoices_RecordsWhoWhenWhatAndNeverTheSearch(t *testing.T
 	now := time.Date(2026, 11, 14, 17, 0, 0, 0, time.UTC)
 	e := newEnv(t, atInstant(now))
 	_, contractID := e.contractWithStatus(invoiceStatusDraft)
-	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-Quinn1", invoiceStatusOpen, 100, time.Date(2026, 10, 25, 16, 0, 0, 0, time.UTC))
-	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-Quinn2", invoiceStatusOpen, 100, time.Date(2026, 10, 25, 17, 0, 0, 0, time.UTC))
+	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-Quinn1", invoiceStatusPaid, 100, time.Date(2026, 10, 25, 16, 0, 0, 0, time.UTC))
+	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-Quinn2", invoiceStatusPaid, 100, time.Date(2026, 10, 25, 17, 0, 0, 0, time.UTC))
 
-	e.exportRows(payments.PracticeInvoicesExportRequest{View: unpaidView, Search: quinn, SentFrom: dayOct25, SentTo: dayOct25, Order: orderLarge})
+	e.exportRows(payments.PracticeInvoicesExportRequest{View: viewPaid, Search: quinn, PaidFrom: dayOct25, PaidTo: dayOct25, Order: orderLarge})
 
-	want := map[string]any{"view": unpaidView, "sentFrom": dayOct25, "sentTo": dayOct25, "order": orderLarge, "rows": 2.0, "searched": true}
+	want := map[string]any{"view": viewPaid, "paidFrom": dayOct25, "paidTo": dayOct25, "order": orderLarge, "rows": 2.0, "searched": true}
 	exporttest.RequireRecorded(t, e.DB, e.Practice.ID, e.Staff.ID, "invoices_exported", now, want, quinn)
 }
 
@@ -241,8 +241,8 @@ func TestExportPracticeInvoices_ARefusedRequestWritesNoRow(t *testing.T) {
 		"a view the list does not offer": {View: "late"},
 		"a search over 100 characters":   {Search: strings.Repeat("a", 101)},
 		"an order the list does not":     {Order: "random"},
-		"a period with only a From":      {SentFrom: dayOct25},
-		"a To before the From":           {SentFrom: "2026-10-26", SentTo: dayOct25},
+		"a period with only a From":      {PaidFrom: dayOct25},
+		"a To before the From":           {PaidFrom: "2026-10-26", PaidTo: dayOct25},
 	}
 	for name, req := range cases {
 		t.Run(name, func(t *testing.T) {

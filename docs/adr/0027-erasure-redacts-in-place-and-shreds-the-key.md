@@ -150,3 +150,9 @@ The founder confirmed on 2026-12-23 that erasure keeps handoff notes.
 **Erasing the whole Portal Account whatever else reaches it, and notifying the other Practices** ([#830](https://github.com/markgoho/doula-cloud/issues/830)'s second option). It would need ADR-0015 amended to say what one Practice's erasure request costs a Practice that made no request, and the notification is itself the cross-Practice disclosure the same ADR forbids — the notice cannot be written without naming a Client relationship the recipient never had cause to hear about. There is also nothing to gain: the login holds one fact about her, her sign-in address, and she is still using it.
 
 **A Client-facing erasure request in the portal.** This is the Practice-side act. Whether a Client can ask for it herself, and what the Practice owes her in response time, is a service-design question, not this one.
+
+## Amendment, 2026-12-25: the dialog is short, the page above it is complete, and neither names Stripe ([#4137](https://github.com/markgoho/doula-cloud/issues/4137))
+
+With a Medicaid claim on file the confirm dialog had grown past the height of a phone, so an Owner could not see the warning and the buttons together. The Erase section on the page now says everything: what is erased, what is voided, what stays, that Messages keep their words, and what a Medicaid claim holds back. The dialog says the short form of the same (what is erased, what stays, what a claim holds back) and that it cannot be undone. A test holds it to 320px by 740px with every optional sentence showing.
+
+Neither says anything about Stripe. The 2026-12-12 amendment's `stripeRedactionEligibleAt` date left the app and the API with [ADR-0076](0076-doulacloud-holds-every-invoice-and-stripe-takes-only-the-card-payment.md) ([#3422](https://github.com/markgoho/doula-cloud/issues/3422)), since a Client has no Stripe Customer and there is nothing at Stripe to erase.

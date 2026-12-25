@@ -4,24 +4,24 @@
 
 <script lang="ts">
 	import Button from '#lib/components/atoms/Button.svelte';
-	import BetaFeedback from '#lib/components/organisms/BetaFeedback.svelte';
+	import FeedbackDrawer from '#lib/components/organisms/FeedbackDrawer.svelte';
 
 	/*
 	 * Static wiring, no real send: `onSend` never reaches `#lib/api.js`, so a
 	 * click on Send here is harmless, as on the Staff feedback page. A button
 	 * stands in for the avatar menu's row that opens it in a shell.
 	 */
-	let withRole = $state<BetaFeedback>();
-	let withoutRole = $state<BetaFeedback>();
+	let withRole = $state<FeedbackDrawer>();
+	let withoutRole = $state<FeedbackDrawer>();
 </script>
 
 <stack-l space="var(--space-6)">
-	<h1>Beta feedback</h1>
+	<h1>Feedback drawer</h1>
 
 	<section>
 		<h2>With a role and Practice line</h2>
 		<Button label="Tell us what you think" variant="secondary" onClick={() => withRole?.open()} />
-		<BetaFeedback
+		<FeedbackDrawer
 			bind:this={withRole}
 			email="jordan@fingerlakesbirth.example"
 			drawerHeading="Send feedback about this portal"
@@ -36,7 +36,7 @@
 	<section>
 		<h2>With no role line</h2>
 		<Button label="Tell us what you think" variant="secondary" onClick={() => withoutRole?.open()} />
-		<BetaFeedback
+		<FeedbackDrawer
 			bind:this={withoutRole}
 			email="jordan@fingerlakesbirth.example"
 			drawerHeading="Send feedback to DoulaCloud"

@@ -12,6 +12,7 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ContractTemplate } from '#lib/contractTemplate.js';
+import type { RatesResponse } from '#lib/rates.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import Page from './+page.svelte';
 
@@ -27,6 +28,16 @@ const template: ContractTemplate = {
 	].join('\n\n'),
 	isStarting: false
 };
+
+/*
+ * #4625: the Rates say which care the Practice sells.
+ */
+const rates: RatesResponse = {
+	rates: [{ kind: 'birth', amountCents: 240_000 }, { kind: 'postpartum' }],
+	postpartumHours: {}
+};
+
+export const respondWith = (answer: ContractTemplate) => (path: string) => jsonResponse(path.endsWith('/rates') ? rates : answer);
 
 export const asDoula: RouteVariant = {
 	name: 'The Contract Template editor, as a Doula',
@@ -45,12 +56,12 @@ export const noClientYet: RouteVariant = {
 };
 
 /*
- * #4591: an Owner who has not written terms yet is first asked what the
- * Contract should cover.
+ * #4591: an Owner who has not written terms yet is first asked what
+ * care they offer, then what the Contract should cover.
  */
 export const starting: RouteVariant = {
 	name: 'The Contract Template editor, before the Practice has its own terms',
-	respond: () => jsonResponse({ ...template, isStarting: true })
+	respond: respondWith({ ...template, isStarting: true })
 };
 
 export const fixture: RouteFixture = {
@@ -58,7 +69,7 @@ export const fixture: RouteFixture = {
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/settings/contract-template',
-	respond: () => jsonResponse(template),
+	respond: respondWith(template),
 	pageData: practiceSession(['owner']),
 	readyText: 'Contract',
 	variants: [asDoula, noClientYet, starting]

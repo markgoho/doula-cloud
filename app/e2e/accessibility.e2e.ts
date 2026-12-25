@@ -45,7 +45,7 @@ import { WCAG_TAGS } from './wcag';
  *   the `(signed-out)` group to get one, closing the gap `/account` used
  *   to share until #484. The two picker states are not separately
  *   scanned because they render the same nodes as the state that is --
- *   an `<h1>` and a stack of `DoorLink`s, each line joined to its link
+ *   an `<h1>` and a stack of `BlockLink`s, each line joined to its link
  *   by `aria-describedby` (#2027) -- while costing a Staff member with
  *   two Memberships and a Portal Account with two Engagements to
  *   provision. What they add is a `<ul>` around the doors and

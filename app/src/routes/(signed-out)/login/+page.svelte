@@ -22,7 +22,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import SignOutConfirmation from '#lib/components/molecules/SignOutConfirmation.svelte';
+	import ContinueWithWarning from '#lib/components/molecules/ContinueWithWarning.svelte';
 	import PasswordField from '#lib/components/molecules/PasswordField.svelte';
 	import EmailAddressField from '#lib/components/molecules/EmailAddressField.svelte';
 	import PracticeChooser from '#lib/components/molecules/PracticeChooser.svelte';
@@ -412,10 +412,10 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 			it appears, or she is left on `<body>` (`Heading`'s
 			`focusOnAppearing`, #2018).
 		-->
-		<SignOutConfirmation
-			warning={signOutWarning ?? ''}
-			isSubmitting={submission.isSubmitting}
-			onConfirm={handleConfirmSignOut}
+		<ContinueWithWarning
+			warning={signOutWarning}
+			loading={submission.isSubmitting}
+			onClick={handleConfirmSignOut}
 			onCancel={handleCancelSignOut}
 		/>
 	{:else}

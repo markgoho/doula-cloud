@@ -386,6 +386,28 @@ describe('the pills', () => {
 		expect(goto).toHaveBeenCalledWith(`${base}?needs=true&doula=staff-2`, { state: { clientsName: 'Zelda' } });
 	});
 
+	// #2737: a name typed and not yet searched goes with whatever is pressed next.
+	it.each([
+		['Needs you', () => pill('Needs you').click()],
+		['No care yet', () => pill('No care yet').click()],
+		['Past', () => pill('Past').click()],
+		['Owes money', () => toggle('Owes money', false).click()],
+		['No Contract', () => toggle('No Contract', false).click()],
+		['a Doula', () => doulaSelect().selectOptions('staff-2')],
+		['a due month', () => dueSelect().selectOptions('2027-03')]
+	])('narrow by a name only typed so far when %s is picked, and keep it out of the address', async (_pick, choose) => {
+		await setup(undefined, { doulas });
+		await search().fill('Camille');
+
+		await choose();
+
+		expect(goto).toHaveBeenCalledOnce();
+		const [href, options] = goto.mock.calls[0] as [string, unknown];
+		expect(options).toMatchObject({ state: { clientsName: 'Camille' } });
+		expect(href).not.toContain('Camille');
+		await expect.element(search()).toHaveValue('Camille');
+	});
+
 	it('keep what narrows the list when one is pressed', async () => {
 		pageState.url.searchParams.set('owes', 'true');
 		pageState.url.searchParams.set('noContract', 'true');

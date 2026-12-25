@@ -69,7 +69,7 @@ func ExportContractsHandler() apierr.Endpoint[apierr.Blob] {
 		return csvexport.File{
 			Body: writeContractsCSV(items),
 			Diff: contractsExportScope{
-				View: view, Mine: req.Mine, DoulaID: req.Doula, SentFrom: q.period.SentFrom, SentTo: q.period.SentTo,
+				View: view, Mine: req.Mine, DoulaID: req.Doula, SentFrom: q.period.From, SentTo: q.period.To,
 				Order: req.Order, Rows: len(items), Searched: q.search != "",
 			},
 			Headers: map[string]string{"Contract-Count": strconv.Itoa(len(items))},

@@ -4,7 +4,7 @@
 	 * Practice, its name as the link and what she is there as the line
 	 * under it. Every account switcher in the #406 survey is a list of
 	 * cards or rows (Jakob's Law), and the signed-out landing beside it
-	 * already draws its doors as `DoorLink`s.
+	 * already draws its doors as `BlockLink`s.
 	 *
 	 * Two consumers that should change together (ADR-0018's 2026-10-25
 	 * bar): `/` for a Staff member with several Practices, and `/login`
@@ -18,7 +18,7 @@
 	 * (#2017). A Membership always carries at least one role (GLOSSARY.md),
 	 * so the line under each door is never empty.
 	 */
-	import DoorLink from '#lib/components/atoms/DoorLink.svelte';
+	import BlockLink from '#lib/components/atoms/BlockLink.svelte';
 	import { membershipSummary } from '#lib/roles.js';
 	import type { PracticeOption } from './PracticeSwitcher.svelte';
 
@@ -38,7 +38,7 @@
 <ul data-sveltekit-preload-data="false">
 	{#each practices as practice (practice.practiceId)}
 		<li>
-			<DoorLink href={practice.href} label={practice.practiceName} description={membershipSummary(practice.roles, practice.employmentType)} variant="row" />
+			<BlockLink href={practice.href} label={practice.practiceName} description={membershipSummary(practice.roles, practice.employmentType)} variant="row" />
 		</li>
 	{/each}
 </ul>

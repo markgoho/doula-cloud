@@ -30,7 +30,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import SignOutButton from '#lib/components/molecules/SignOutButton.svelte';
-	import SignOutConfirmation from '#lib/components/molecules/SignOutConfirmation.svelte';
+	import ContinueWithWarning from '#lib/components/molecules/ContinueWithWarning.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import UnusableLink from '#lib/components/molecules/UnusableLink.svelte';
 	import CheckAnswers, { type AnswerSection } from '#lib/components/templates/CheckAnswers.svelte';
@@ -384,10 +384,10 @@ import { routeRequest } from '#lib/bffRoute.js';
 			out of it. The button she pressed is gone, so the heading takes
 			focus.
 		-->
-		<SignOutConfirmation
-			warning={signOutWarning ?? ''}
-			isSubmitting={submission.isSubmitting}
-			onConfirm={handleConfirmSignOut}
+		<ContinueWithWarning
+			warning={signOutWarning}
+			loading={submission.isSubmitting}
+			onClick={handleConfirmSignOut}
 			onCancel={handleCancelSignOut}
 		/>
 	{:else if step === 'already-in-a-practice'}

@@ -30,7 +30,7 @@
 | Step | Action | Expected result | Mark |
 | --- | --- | --- | --- |
 | 2.1 | **Settings** → **Rates**: tick **By the hour** under "Postpartum care on its own (optional)", give $45 and $55, press **Save** | The first box reads "Daytime rate, per hour" once the overnight one is filled. "Rates saved", and the boxes hold what was stored. The empty birth rate is accepted | `manual` |
-| 2.2 | Open the Contract terms, answer "What should your Contract cover?", and save terms for postpartum care | Nine sections offered, six ticked. **What's included** asks for prenatal visits, **Paying** for weeks pregnant, and **On call** is ticked (GA-G1). She can untick them, add sections of her own, and save. A blank left in a section stops the save | `manual` |
+| 2.2 | Open the Contract terms, answer "What care do you offer?" and "What should your Contract cover?", type the numbers, and save | **Postpartum care** is already picked, from her Rates. Twelve sections offered, ten ticked, among them **Shifts**, **Changing a shift**, **Hours not used**, **If your baby comes early or late** and **If someone is sick**. None speaks of a prenatal visit, a birth or weeks pregnant. With each number typed, the terms save with no sentence written | `manual` |
 | 2.B-screens | Count the screens from the stage's entry to its end | **Screens**: 3 (Hick's Law, Flow) | `manual` |
 | 2.B-decisions | On each screen, count the decisions visible at once; record the largest | **Decisions**: 7 (Hick's Law, Miller's Law) | `manual` |
 | 2.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule) | `manual` |
@@ -70,7 +70,7 @@
 
 | Step | Action | Expected result | Mark |
 | --- | --- | --- | --- |
-| 5.1 | On the phone, open the Engagement and fill the Care Plan | The starting questions are support people, special requests, a backup doula, and getting in. There is no question for feeding, sleep or siblings (GA-G2); she has to add them in Settings first, or put it all under "Special requests or concerns" | `manual` |
+| 5.1 | On the phone, open the Engagement and fill the Care Plan | The starting questions are support people, special requests, a backup doula, getting in, allergies and pets, then **Once Baby Is Home**: feeding and bottles, who wakes, where baby sleeps, and older children | `manual` |
 | 5.2 | On a later night, press **Handoff** | One screen: the Client's number, handoff notes, the last Visit's note, new Messages, and the Care Plan's answers | `manual` |
 | 5.B-screens | Count the screens from the stage's entry to its end | **Screens**: 2 (Hick's Law, Flow) | `manual` |
 | 5.B-decisions | On each screen, count the decisions visible at once; record the largest | **Decisions**: 7 (Hick's Law, Miller's Law) | `manual` |
@@ -127,7 +127,7 @@
 | `manual` | 55 (31 of them [budget steps](README.md#budget-steps), and one the [Offline step](README.md#the-offline-step)) |
 | `missing-feature` | 0 |
 
-GA-G1 and GA-G2 are met inside steps that can be performed (2.2 and 5.1), so none of them takes a mark of its own.
+GA-G1 and GA-G2 are closed. Steps 2.2 and 5.1 say what replaced them.
 
 ## Run log
 

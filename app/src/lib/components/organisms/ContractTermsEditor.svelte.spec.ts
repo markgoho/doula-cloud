@@ -3,15 +3,16 @@ import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { readTerms, termsProblems, writeTerms, type Terms } from '#lib/contractProse.js';
-import { TOPICS } from '#lib/contractTopics.js';
-import ContractTemplateEditor from './ContractTemplateEditor.svelte';
+import { topicsFor, type CareSold } from '#lib/contractTopics.js';
+import ContractTermsEditor from './ContractTermsEditor.svelte';
 
 const PROSE = 'Between us.\n\n## Paying\n\nThe price is {{price}}.\n\n## Canceling\n\nTell us [days] days ahead.\n\n## Photos\n\nWe ask first.';
 
-async function setup(prose = PROSE) {
+async function setup(prose = PROSE, sold?: CareSold) {
 	let terms = $state(readTerms(prose));
 	const heard = vi.fn();
 	const properties = {
+		sold,
 		get terms() {
 			return terms;
 		},
@@ -19,7 +20,7 @@ async function setup(prose = PROSE) {
 			terms = next;
 		}
 	};
-	const screen = await render(ContractTemplateEditor, properties);
+	const screen = await render(ContractTermsEditor, properties);
 	screen.container.addEventListener('input', heard);
 	const save = () => screen.rerender({ problems: termsProblems(terms) });
 	return { heard, save, prose: () => writeTerms(terms), titles: () => terms.sections.map(({ title }) => title) };
@@ -28,7 +29,7 @@ async function setup(prose = PROSE) {
 const button = (name: string | RegExp) => page.getByRole('button', { name });
 const handle = (title: string) => button(new RegExp(`^Move ${title}, `));
 
-describe('ContractTemplateEditor: reading the sections', () => {
+describe('ContractTermsEditor: reading the sections', () => {
 	it('lists each section with its words, its details by name and its blanks counted', async () => {
 		await setup(`${PROSE}\n\n## Refunds\n\n[x] and [y]`);
 
@@ -39,7 +40,7 @@ describe('ContractTemplateEditor: reading the sections', () => {
 	});
 });
 
-describe('ContractTemplateEditor: writing', () => {
+describe('ContractTermsEditor: writing', () => {
 	it('opens a section on its name, takes both changes, and goes back to its row', async () => {
 		const { prose } = await setup();
 		await button(/^Photos/).click();
@@ -68,7 +69,7 @@ describe('ContractTemplateEditor: writing', () => {
 	});
 });
 
-describe('ContractTemplateEditor: moving', () => {
+describe('ContractTermsEditor: moving', () => {
 	it('moves with the arrow keys, says where to, and stops at each end', async () => {
 		const { titles, heard } = await setup();
 		(handle('Paying').element() as HTMLElement).focus();
@@ -125,7 +126,7 @@ describe('ContractTemplateEditor: moving', () => {
 	});
 });
 
-describe('ContractTemplateEditor: adding and removing', () => {
+describe('ContractTermsEditor: adding and removing', () => {
 	it('removes a section and puts it back where it was', async () => {
 		const { titles } = await setup();
 		await button(/^Canceling/).click();
@@ -144,12 +145,21 @@ describe('ContractTemplateEditor: adding and removing', () => {
 		const { titles } = await setup();
 		await button('Add a section').click();
 		const topics = page.getByRole('group', { name: 'Section to add' });
-		expect(topics.getByRole('button').elements()).toHaveLength(TOPICS.length - 3 + 1);
+		expect(topics.getByRole('button').elements()).toHaveLength(topicsFor('both').length - 3 + 1);
 
 		await topics.getByRole('button', { name: /^Privacy/ }).click();
 
 		expect(titles()).toEqual(['Paying', 'Canceling', 'Photos', 'Privacy']);
 		await expect.element(page.getByLabelText('Section name')).toHaveFocus();
+	});
+
+	it('offers only what fits a Practice that sells postpartum care alone (#4625)', async () => {
+		await setup(PROSE, 'postpartum');
+		await button('Add a section').click();
+
+		await expect.element(button(/^Shifts/)).toBeVisible();
+		expect(button(/^On call/).query()).toBeNull();
+		expect(button(/^Refunds/).query()).toBeNull();
 	});
 
 	it('adds above the signing', async () => {
@@ -172,7 +182,7 @@ describe('ContractTemplateEditor: adding and removing', () => {
 	});
 });
 
-describe('ContractTemplateEditor: a refused save', () => {
+describe('ContractTermsEditor: a refused save', () => {
 	it('opens each section with something to settle, and drops the error once it is', async () => {
 		const { save } = await setup('Between [name].\n\n## Canceling\n\n[days]\n\n## Photos\n\nWe ask.');
 		await save();

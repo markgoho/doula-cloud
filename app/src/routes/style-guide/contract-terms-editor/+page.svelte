@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { readTerms } from '#lib/contractProse.js';
-	import ContractTemplateEditor from '#lib/components/organisms/ContractTemplateEditor.svelte';
+	import ContractTermsEditor from '#lib/components/organisms/ContractTermsEditor.svelte';
 
 	/*
 	 * The longest realistic value, not a representative one (ADR-0025): the
@@ -13,10 +13,10 @@
 </script>
 
 <stack-l space="var(--space-6)">
-	<h1>Contract template editor</h1>
+	<h1>Contract terms editor</h1>
 
 	<section>
 		<h2>Default</h2>
-		<ContractTemplateEditor bind:terms />
+		<ContractTermsEditor bind:terms />
 	</section>
 </stack-l>
