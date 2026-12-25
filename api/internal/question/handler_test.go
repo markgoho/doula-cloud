@@ -78,13 +78,22 @@ func TestAQuestionTheFirstModelTurnsAwayGetsItsFixedLineAndNoSecondCall(t *testi
 	}
 }
 
+func TestAQuestionAboutAnAccountIsPointedToSigningIn(t *testing.T) {
+	e := newEnv(t)
+	e.model.SortFunc = sorts(question.Sorted{Kind: question.KindPerson}, nil)
+	got := e.ask("Why can't I get in?")
+	if pathsOf(got.Guides) != "/help/signing-in" || !strings.Contains(got.Answer, got.Guides[0].Title) {
+		t.Errorf("reply = %+v, want Signing in, named in the line", got.Response)
+	}
+}
+
 func TestALawQuestionAboutAPlaceIsPointedToThatPlacesGuide(t *testing.T) {
 	e := newEnv(t)
 	e.model.SortFunc = sorts(question.Sorted{Kind: question.KindLaw, Place: ohio}, nil)
 	got := e.ask("Do I have to register in Ohio?")
 	got.want(t, question.OutcomeTurnedAway, strings.ReplaceAll(line(t, "law-guide"), "{guide}", "Doula bills in Ohio"))
-	if len(got.Pages) != 0 || got.Guide == nil || got.Guide.Path != ohioGuide {
-		t.Errorf("pages = %v, guide = %v, want Ohio's guide", got.Pages, got.Guide)
+	if len(got.Pages) != 0 || len(got.Guides) != 1 || got.Guides[0].Path != ohioGuide {
+		t.Errorf("pages = %v, guides = %v, want Ohio's guide", got.Pages, got.Guides)
 	}
 }
 
@@ -92,29 +101,39 @@ func TestAQuestionThePagesDoNotAnswerSaysSo(t *testing.T) {
 	e := newEnv(t)
 	got := e.ask("Is it SOC 2 certified?")
 	got.want(t, question.OutcomeNotCovered, line(t, "unknown"))
+	if pathsOf(got.Guides) != "/help" || !strings.Contains(got.Answer, got.Guides[0].Title) {
+		t.Errorf("guides = %v, want Help, named in the line", got.Guides)
+	}
 	if got.ID == "" || e.kept() != 1 {
 		t.Errorf("id %q, kept %d, want it kept and open to a follow-up", got.ID, e.kept())
 	}
 }
 
+func pathsOf(pages []question.Page) string {
+	paths := []string{}
+	for _, p := range pages {
+		paths = append(paths, p.Path)
+	}
+	return strings.Join(paths, " ")
+}
+
 func TestAMixedQuestionGetsItsAnswerAndTheFixedLineForTheRest(t *testing.T) {
 	e := newEnv(t)
 	e.model.SortFunc = sorts(question.Sorted{Kind: question.KindProduct, Place: ohio}, nil)
-	for also, name := range map[question.Also]string{
-		question.AlsoCare: "care", question.AlsoAccount: "person", question.AlsoLaw: "law-guide",
+	for also, want := range map[question.Also]struct{ name, linked string }{
+		question.AlsoCare: {"care", ""}, question.AlsoAccount: {"person", "/help/signing-in"}, question.AlsoLaw: {"law-guide", ohioGuide},
 	} {
 		e.model.AnswerFunc = answers(question.Answered{Covered: true, Text: yes, Sources: []string{ohioGuide}, Also: also})
 		got := e.ask("Does it do that, and should I?")
-		want := "Yes.\n\n" + strings.ReplaceAll(line(t, name), "{guide}", "Doula bills in Ohio")
-		got.want(t, question.OutcomeAnswered, want)
-		if len(got.Pages) != 1 || (got.Guide != nil) != (also == question.AlsoLaw) {
-			t.Errorf("%s: pages = %v, guide = %v, want the page used, and the guide the line names", also, got.Pages, got.Guide)
+		got.want(t, question.OutcomeAnswered, "Yes.\n\n"+strings.ReplaceAll(line(t, want.name), "{guide}", "Doula bills in Ohio"))
+		if len(got.Pages) != 1 || pathsOf(got.Guides) != want.linked {
+			t.Errorf("%s: pages = %v, guides = %v, want the page used, and the one the line names", also, got.Pages, got.Guides)
 		}
 	}
 	e.model.AnswerFunc = answers(question.Answered{Also: question.AlsoLaw})
 	got := e.ask("Is it certified, and am I an employer?")
-	if got.Outcome != question.OutcomeNotCovered || !strings.HasPrefix(got.Answer, line(t, "unknown")+"\n\n") || len(got.Pages) != 0 || got.Guide == nil {
-		t.Errorf("reply = %+v, want both lines and the guide", got.Response)
+	if got.Outcome != question.OutcomeNotCovered || !strings.HasPrefix(got.Answer, line(t, "unknown")+"\n\n") || len(got.Pages) != 0 || pathsOf(got.Guides) != "/help "+ohioGuide {
+		t.Errorf("reply = %+v, want both lines and the page each names", got.Response)
 	}
 }
 

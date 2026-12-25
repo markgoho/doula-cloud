@@ -30,11 +30,11 @@ describe('SearchPageIndex (#3082)', () => {
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://doula.cloud/tools');
 	});
 
-	it('is noindexed, with nothing to list and no closing line, when there is no page', async () => {
+	it('is noindexed, with nothing to list but the way to /ask, and no closing line, when there is no page', async () => {
 		await render(SearchPageIndex, { pages: [] });
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Resources' })).toBeVisible();
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow');
-		expect(testPage.getByRole('link').elements().filter((link) => link.getAttribute('href') !== '/')).toHaveLength(0);
+		expect(testPage.getByRole('link').elements().filter((link) => !/^\/(?:ask.*)?$/.test(String(link.getAttribute('href'))))).toHaveLength(0);
 		expect(testPage.getByText('Last updated').elements()).toHaveLength(0);
 	});
 });

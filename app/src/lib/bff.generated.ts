@@ -3512,7 +3512,7 @@ export interface QuestionResponse {
 	outcome: QuestionOutcome;
 	answer: string;
 	pages: QuestionPage[];
-	guide?: QuestionPage;
+	guides: QuestionPage[];
 }
 
 export interface RequestlinkResponse {

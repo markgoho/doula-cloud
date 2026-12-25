@@ -87,8 +87,8 @@ func TestALawQuestionIsNotPointedToAPageAboutRates(t *testing.T) {
 	e.model.SortFunc = sorts(question.Sorted{Kind: question.KindLaw, Place: ohio}, nil)
 	got := e.ask("Do I have to register in Ohio?")
 	got.want(t, question.OutcomeTurnedAway, line(t, "law"))
-	if got.Guide != nil {
-		t.Errorf("guide = %v, want none", got.Guide)
+	if len(got.Guides) != 0 {
+		t.Errorf("guides = %v, want none", got.Guides)
 	}
 }
 

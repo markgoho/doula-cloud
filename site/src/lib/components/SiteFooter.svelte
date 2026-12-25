@@ -4,7 +4,7 @@ The foot of every page on the site, and its one `contentinfo` landmark.
 It is a tinted panel: the mark and the name on one side, the site's
 sections beside them (#3255), each once it has a page, so a reader and a
 crawler reach every search page from the home page. Under them, Pricing,
-Help (ADR-0087), the Terms of Service, the Privacy Policy, and /support, which Stripe reads (#390,
+/ask (ADR-0085), Help (ADR-0087), the Terms of Service, the Privacy Policy, and /support, which Stripe reads (#390,
 #358).
 
 It lives in the root layout rather than in ReadingPage because the home
@@ -31,6 +31,7 @@ here needs a media query (ADR-0024).
 	const sections = $derived(sectionsWithPages(pages));
 	const legal = [
 		{ name: 'Pricing', path: '/pricing' },
+		{ name: 'Ask a question', path: '/ask' },
 		{ name: 'Help', path: '/help' },
 		{ name: 'Support', path: '/support' },
 		TERMS,

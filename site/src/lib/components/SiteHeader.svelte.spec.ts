@@ -6,20 +6,21 @@ import SiteHeader from './SiteHeader.svelte';
 const page = (path: string) => ({ path, title: 'A title', description: 'A description.', updated: '2026-12-12' });
 
 describe('SiteHeader', () => {
-	it('links the mark and the name home, then Pricing and each section that has a page', async () => {
+	it('links the mark and the name home, then Pricing, each section that has a page, and Ask', async () => {
 		await render(SiteHeader, { pages: [page('/compare/a'), page('/tools/b'), page('/a-guide')] });
 		await expect.element(testPage.getByRole('link', { name: 'DoulaCloud' })).toHaveAttribute('href', '/');
 		const nav = testPage.getByRole('navigation', { name: 'Main' });
 		const names = nav.getByRole('link').elements().map((link) => link.textContent);
-		expect(names).toEqual(['Pricing', 'Guides', 'Tools', 'Compare']);
+		expect(names).toEqual(['Pricing', 'Guides', 'Tools', 'Compare', 'Ask']);
 		await expect.element(nav.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
 		await expect.element(nav.getByRole('link', { name: 'Tools' })).toHaveAttribute('href', '/tools');
+		await expect.element(nav.getByRole('link', { name: 'Ask' })).toHaveAttribute('href', '/ask');
 	});
 
-	it('names only Pricing while there is no search page', async () => {
+	it('names only Pricing and Ask while there is no search page', async () => {
 		await render(SiteHeader, { pages: [] });
 		const nav = testPage.getByRole('navigation', { name: 'Main' });
-		expect(nav.getByRole('link').elements().map((link) => link.textContent)).toEqual(['Pricing']);
+		expect(nav.getByRole('link').elements().map((link) => link.textContent)).toEqual(['Pricing', 'Ask']);
 	});
 
 	it('defaults to the site as built, which has guides', async () => {

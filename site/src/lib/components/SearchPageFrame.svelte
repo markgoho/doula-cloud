@@ -18,6 +18,7 @@ A page that explains or sells DoulaCloud passes `pitch`, and is drawn as
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PageCards from '#lib/components/PageCards.svelte';
+	import WaysIn from '#lib/components/WaysIn.svelte';
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
 	import { formatUpdated } from '#lib/practicePage.js';
 	import { formatPageTitle } from '#lib/product.js';
@@ -106,6 +107,7 @@ A page that explains or sells DoulaCloud passes `pitch`, and is drawn as
 			{/if}
 		</section>
 		{@render children()}
+		<WaysIn page={page.path} />
 		{#if sources.length > 0}
 			<EntrySection heading="Sources">{@render sourceList()}</EntrySection>
 		{/if}
@@ -121,6 +123,7 @@ A page that explains or sells DoulaCloud passes `pitch`, and is drawn as
 				{@render sourceList()}
 			</section>
 		{/if}
+		<WaysIn page={page.path} isPlain />
 		{@render readNext()}
 	</ReadingPage>
 {/if}

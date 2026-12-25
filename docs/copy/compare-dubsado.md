@@ -110,3 +110,7 @@ What this page says about Dubsado is from its own website, checked on December 2
 Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens, you can set up your practice without a credit card.
 
 [The waitlist card, headed "Join the waitlist"]
+
+## Questions about DoulaCloud
+
+Three questions to press and a link to ask another. The words are in [`ask-page.md`](ask-page.md), under "Questions to press" (#4586).

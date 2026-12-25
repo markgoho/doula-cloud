@@ -106,6 +106,10 @@ Free Credits can't be refunded, and neither can a Credit you've used. The rule i
 
 You can download everything and delete your practice yourself, without a call. If you want a refund, ask before you delete.
 
+## Questions about DoulaCloud
+
+Three questions to press and a link to ask another. The words are in [`ask-page.md`](ask-page.md), under "Questions to press" (#4586).
+
 Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens, you can set up your practice without a credit card.
 
 Or write to me at [hello@doula.cloud](mailto:hello@doula.cloud).

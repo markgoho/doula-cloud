@@ -10,11 +10,10 @@ a page links to it in place.
 	let { reply }: { reply: Shown } = $props();
 
 	const paragraphs = $derived(reply.answer.split(/\n+/));
-	const named = $derived(reply.guide ? [reply.guide] : []);
 </script>
 
 {#each paragraphs as words, index (index)}
-	<p><LinkedWords {words} pages={named} /></p>
+	<p><LinkedWords {words} pages={reply.guides} /></p>
 {/each}
 
 <style>

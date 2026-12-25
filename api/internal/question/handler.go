@@ -217,14 +217,14 @@ func (t *trip) run(ctx context.Context, ids []string) (Response, error) {
 		turns = nil
 	}
 
-	pages, guide, err := t.settle(ctx, turns)
+	pages, guides, err := t.settle(ctx, turns)
 	if err != nil {
 		return Response{}, err
 	}
 	if err := t.rec.save(kept, t.db); err != nil {
 		return Response{}, err
 	}
-	resp := Response{ID: t.rec.id, Outcome: t.rec.outcome, Answer: t.rec.answer, Pages: pages, Guide: guide}
+	resp := Response{ID: t.rec.id, Outcome: t.rec.outcome, Answer: t.rec.answer, Pages: pages, Guides: guides}
 	if resp.Outcome == OutcomeFailed {
 		// A question that failed can't be followed up.
 		resp.ID = ""
@@ -234,22 +234,22 @@ func (t *trip) run(ctx context.Context, ids []string) (Response, error) {
 
 // settle is answer with the line for a failure where the models gave no
 // answer.
-func (t *trip) settle(ctx context.Context, turns []Turn) ([]Page, *Page, error) {
-	pages, guide, err := t.answer(ctx, turns)
+func (t *trip) settle(ctx context.Context, turns []Turn) ([]Page, []Page, error) {
+	pages, guides, err := t.answer(ctx, turns)
 	if failure, failed := errors.AsType[NoAnswerError](err); failed {
 		log.Printf("question: failed: %s", failure)
 		t.rec.outcome, t.rec.failure, t.rec.answer = OutcomeFailed, failure, t.src.Lines[lineFailed]
-		t.rec.pages, pages, guide = nil, nil, nil
+		t.rec.pages, pages, guides = nil, nil, nil
 	} else if err != nil {
 		return nil, nil, err
 	}
 	t.rec.pages = append([]string{}, t.rec.pages...)
-	return pages, guide, nil
+	return pages, guides, nil
 }
 
 // answer fills the record's kind, outcome and words, and returns the pages to
-// link and the guide the fixed line names. A NoAnswerError is a question the models did not settle.
-func (t *trip) answer(ctx context.Context, turns []Turn) ([]Page, *Page, error) {
+// link and the ones the fixed lines name. A NoAnswerError is a question the models did not settle.
+func (t *trip) answer(ctx context.Context, turns []Turn) ([]Page, []Page, error) {
 	place := ""
 	t.rec.kind = KindProduct
 	if t.rec.pressed == "" {
@@ -262,9 +262,9 @@ func (t *trip) answer(ctx context.Context, turns []Turn) ([]Page, *Page, error) 
 	}
 	if t.rec.kind != KindProduct {
 		t.rec.outcome = OutcomeTurnedAway
-		line, guide := t.fixed(t.rec.kind, place)
+		line, named := t.fixed(t.rec.kind, place)
 		t.rec.answer = line
-		return nil, guide, nil
+		return nil, named, nil
 	}
 
 	got, err := t.write(ctx, turns, place)
@@ -272,7 +272,7 @@ func (t *trip) answer(ctx context.Context, turns []Turn) ([]Page, *Page, error) 
 		return nil, nil, err
 	}
 	var pages []Page
-	var guide *Page
+	var guides []Page
 	if got.Covered {
 		t.rec.outcome, t.rec.answer = OutcomeAnswered, got.Text
 		if pages, err = t.check(got, place); err != nil {
@@ -280,27 +280,35 @@ func (t *trip) answer(ctx context.Context, turns []Turn) ([]Page, *Page, error) 
 		}
 	} else {
 		t.rec.outcome, t.rec.answer = OutcomeNotCovered, t.src.Lines[lineUnknown]
+		guides = []Page{helpPage}
 	}
 	if kind, ok := alsoKind[got.Also]; ok {
-		var line string
-		line, guide = t.fixed(kind, place)
+		line, named := t.fixed(kind, place)
+		guides = append(guides, named...)
 		t.rec.answer += "\n\n" + line
 	}
-	return pages, guide, nil
+	return pages, guides, nil
 }
+
+// The Help pages two fixed lines name by title (#4678). The site's specs hold
+// docs/copy/ask-page.md to these words.
+var (
+	helpPage      = Page{Path: "/help", Title: "Help"}
+	signingInPage = Page{Path: "/help/signing-in", Title: "Signing in"}
+)
 
 // alsoKind is whose fixed line covers the part of a mixed question the model
 // left alone. The BFF adds it, so no model words the 911 line.
 var alsoKind = map[Also]Kind{AlsoCare: KindCare, AlsoLaw: KindLaw, AlsoAccount: KindPerson}
 
-func (t *trip) fixed(kind Kind, place string) (string, *Page) {
+func (t *trip) fixed(kind Kind, place string) (string, []Page) {
 	switch kind {
 	case KindCare:
 		return t.src.Lines[lineCare], nil
 	case KindLaw:
 		return t.src.lawLine(place)
 	case KindPerson:
-		return t.src.Lines[linePerson], nil
+		return t.src.Lines[linePerson], []Page{signingInPage}
 	case KindElse, KindProduct:
 	}
 	return t.src.Lines[lineElse], nil

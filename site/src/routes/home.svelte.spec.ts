@@ -149,7 +149,8 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 			'Beta',
 			'Who built DoulaCloud',
 			'If you leave',
-			'How you start'
+			'How you start',
+			'Questions about DoulaCloud'
 		]);
 	});
 

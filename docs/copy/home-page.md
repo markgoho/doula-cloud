@@ -10,8 +10,8 @@ This document is the copy for the day DoulaCloud opens. Until then the live page
 
 | Here | Before DoulaCloud opens |
 |---|---|
-| Header: Pricing · Sign in · Start | The mark and the name, then Pricing and the site's sections. No Sign in, no Start |
-| Footer | Adds the site's sections and keeps Pricing · Support · Terms of Service · Privacy Policy · hello@doula.cloud |
+| Header: Pricing · Ask · Sign in · Start | The mark and the name, then Pricing, the site's sections and Ask. No Sign in, no Start |
+| Footer | Adds the site's sections and keeps Pricing · Ask a question · Help · Support · Terms of Service · Privacy Policy · hello@doula.cloud |
 | The first screen | Adds "Coming January 2027" above the headline, as the waitlist page has it |
 | **Take my first three births free** on `/`, and **Start** on `/pricing` | **Join the waitlist**, going to the one waitlist form on `/` (the form's own heading) |
 | Beta: "DoulaCloud is in Beta. I'm still changing it, so if something breaks, email me." | "DoulaCloud opens in January 2027 as a beta. Things will change as I hear from doulas, so if something doesn't work the way you'd expect, email me." (the support page's sentence) |
@@ -50,15 +50,15 @@ The copy below says "$20". The page never types it: it prints the price of the v
 
 ## On every page
 
-**Header.** The mark and the name, which link to `/`. Then three links:
+**Header.** The mark and the name, which link to `/`. Then four links:
 
-> Pricing · Sign in · Start
+> Pricing · Ask · Sign in · Start
 
 "Start" is the design system's primary button. It is no brighter and no larger than the system makes it (ADR-0047).
 
 **Footer.**
 
-> Pricing · Support · Terms of Service · Privacy Policy · hello@doula.cloud
+> Pricing · Ask a question · Help · Support · Terms of Service · Privacy Policy · hello@doula.cloud
 
 No pop-up, no bar that follows the reader down the page, and no chat window (ADR-0047).
 
@@ -84,7 +84,7 @@ DoulaCloud is software for running a doula practice, on your phone or your compu
 
 **[Take my first three births free]**
 
-Or write to me at hello@doula.cloud.
+Or [ask a question](/ask), or write to me at hello@doula.cloud.
 
 Beside it, the bill:
 
@@ -178,6 +178,10 @@ You can download everything and delete your practice yourself, without a call. I
 3. Add that client's birth. Your first three births are free.
 
 **[Take my first three births free]**
+
+## Questions about DoulaCloud
+
+Three questions to press and a link to ask another. The words are in [`ask-page.md`](ask-page.md), under "Questions to press" (#4586).
 
 ## Set up your practice
 

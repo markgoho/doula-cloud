@@ -1,8 +1,9 @@
-import markdown from '../../../../docs/copy/ask-page.md?raw';
+import markdown from '../../../docs/copy/ask-page.md?raw';
 import { parseAskCopy } from '#lib/askCopy.js';
 
 /**
- * The Q&A's words, read once at build time.
+ * The Q&A's words, read once at build time. A page that ships JavaScript takes
+ * them from its server `load`, so the whole document is never sent.
  */
 export const askCopy = parseAskCopy(markdown);
 

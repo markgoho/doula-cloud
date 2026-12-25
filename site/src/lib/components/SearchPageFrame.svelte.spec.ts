@@ -71,7 +71,7 @@ describe('SearchPageFrame (#3082)', () => {
 
 	it('needs nothing beside the pitch, no sources and no related page', async () => {
 		await render(SearchPageFrame, { page: { ...fixture, sources: [] }, children: body, pitch: body });
-		expect(testPage.getByRole('heading', { level: 2 }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('heading', { level: 2 }).elements().map((heading) => heading.textContent)).toEqual(['Questions about DoulaCloud']);
 	});
 
 	it('names each source and the day it was checked', async () => {

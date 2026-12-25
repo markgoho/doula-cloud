@@ -13,6 +13,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
 	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
+	import WaysIn from '#lib/components/WaysIn.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { formatPageTitle, PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
 	import { homeStructuredData, structuredDataTag } from '#lib/structuredData.js';
@@ -90,7 +91,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 			<p class="lead">{priceLine}</p>
 			<p>{PRODUCT_NAME} is software for running a doula practice, on your phone or your computer.</p>
 			<a class="start" href="#waitlist">Join the waitlist</a>
-			<p>Or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
+			<p>Or <a href="/ask">ask a question</a>, or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
 		</stack-l>
 		<div class="bill">
 			<PriceBill {price} {nothing} />
@@ -257,6 +258,8 @@ agree, and the canonical folds UTM-tagged links into one URL.
 		</ol>
 		<a class="start" href="#waitlist">Join the waitlist</a>
 	</EntrySection>
+
+	<WaysIn page="/" />
 
 	<section class="last stack-l">
 		<p class="lead">
