@@ -31,8 +31,7 @@ the source of each fact: docs/copy/doula-reimbursement.md.
 
 	function medicaid({ code, status }: StateFees): string {
 		if (isPaying(status)) {
-			const since = MEDICAID_SINCE[code];
-			return since === undefined ? 'Yes' : `Yes, since ${since}`;
+			return `Yes, since ${String(MEDICAID_SINCE[code])}`;
 		}
 		if (status === 'not-yet-live') return 'Not yet, but a law says it will';
 		return status === 'no-benefit' ? 'No' : 'Not confirmed';
@@ -99,7 +98,7 @@ the source of each fact: docs/copy/doula-reimbursement.md.
 			"No law found" means I looked and didn't find one, but I haven't read every state's insurance laws.
 		</p>
 		<p>
-			I couldn't confirm the year Minnesota started. In Florida and Kentucky, Medicaid itself
+			In Florida and Kentucky, Medicaid itself
 			doesn't pay for a doula, but some of its health plans do.
 		</p>
 	</PageSection>
@@ -130,8 +129,8 @@ the source of each fact: docs/copy/doula-reimbursement.md.
 		<p>
 			Yes, <a href="https://tricare.mil/FAQs/General/GEN_Doula?utm_source=doula.cloud&amp;utm_medium=referral">in every
 			state</a>, for birth doulas. You have to meet its requirements and sign an agreement with it first, and it doesn't pay if
-			the birth is in a military hospital. It started as a trial on January 1, 2022, and now runs to December
-			31, 2031.
+			the birth is in a military hospital, or without a provider TRICARE has approved. It's a trial that started
+			on January 1, 2022 and runs until December 31, 2031.
 		</p>
 	</PageSection>
 

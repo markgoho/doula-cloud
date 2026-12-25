@@ -1,11 +1,11 @@
+import { scaleOf, type DatedCount } from '../graphScale.js';
+
 /**
  * Every dated count of doulas enrolled in New York Medicaid that the state
  * published and we found, oldest first. Where each was read is in
  * docs/copy/doula-reimbursement-new-york.md.
  */
-export interface EnrolledCount {
-	date: string;
-	doulas: number;
+export interface EnrolledCount extends DatedCount {
 	source: 'Senate testimony' | 'Meeting slides' | 'Doula directory';
 }
 
@@ -44,27 +44,6 @@ export const directoryCounts: EnrolledCount[] = [
 
 export const allCounts: EnrolledCount[] = [pilotCount, ...slideCounts, ...directoryCounts];
 
-const START = Date.parse('2023-01-01');
-const END = Date.parse('2027-02-01');
 export const CEILING = 500;
 
-/**
- * How far along the graph a date sits, in percent from its left edge.
- */
-export function across(date: string): number {
-	return ((Date.parse(date) - START) / (END - START)) * 100;
-}
-
-/**
- * How far down the graph a count sits, in percent from its top edge.
- */
-export function down(doulas: number): number {
-	return (1 - doulas / CEILING) * 100;
-}
-
-/**
- * The counts as the `points` of an SVG line, in a 100 by 100 box.
- */
-export function linePoints(counts: EnrolledCount[]): string {
-	return counts.map(({ date, doulas }) => `${across(date).toFixed(2)},${down(doulas).toFixed(2)}`).join(' ');
-}
+export const scale = scaleOf('2023-01-01', '2027-02-01', CEILING);

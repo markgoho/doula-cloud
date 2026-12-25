@@ -10,6 +10,7 @@ source of each fact: docs/copy/doula-reimbursement-new-york.md.
 	import { allCounts } from './counts.js';
 	import EnrolledGraph from './EnrolledGraph.svelte';
 	import hub from '../search.js';
+	import TricareSection from '../TricareSection.svelte';
 	import page from './search.js';
 </script>
 
@@ -42,14 +43,7 @@ source of each fact: docs/copy/doula-reimbursement-new-york.md.
 		</p>
 	</PageSection>
 
-	<PageSection heading="Does TRICARE pay for a doula in New York?">
-		<p>
-			Yes. TRICARE, the health plan for military families,
-			<a href="https://tricare.mil/FAQs/General/GEN_Doula?utm_source=doula.cloud&amp;utm_medium=referral">pays for birth doulas</a> in every state. You
-			have to meet its requirements and sign an agreement with it first, and it doesn't pay if the birth is in
-			a military hospital. It started as a trial on January 1, 2022, and now runs to December 31, 2031.
-		</p>
-	</PageSection>
+	<TricareSection state="New York" />
 
 	<PageSection heading="2018: New York plans a pilot">
 		<p>

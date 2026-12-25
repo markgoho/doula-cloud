@@ -41,7 +41,7 @@ interface Rewriter {
 declare const HTMLRewriter: new () => Rewriter;
 
 const LEGISLATION = '/doula-legislation/';
-const PLACE_PAGE = /^\/(?:doula-legislation|tools\/medicaid-doula-fees)\/(?<place>[a-z-]+)$/;
+const PLACE_PAGE = /^\/(?:doula-legislation|doula-reimbursement|tools\/medicaid-doula-fees)\/(?<place>[a-z-]+)$/;
 const BLOCKS = 'address, blockquote, caption, dd, details, div, dl, dt, figcaption, h1, h2, h3, h4, li, ol, p, section, summary, table, tr, ul, br';
 const UNREAD = 'script, style, svg, nav, form, button, input, select, textarea, label, output, noscript, [aria-hidden="true"]';
 const TITLE_END = ' | DoulaCloud';
