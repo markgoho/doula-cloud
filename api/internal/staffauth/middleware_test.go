@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
@@ -552,6 +553,32 @@ func TestMiddleware_MFAGate_BillingPractice(t *testing.T) {
 				t.Fatalf("code = %q, want MFA_REQUIRED", got)
 			}
 			reqtest.ExpectStatus(t, http.MethodGet, e.pingURL(), http.StatusOK, reqtest.Session(enrolled))
+		})
+	}
+}
+
+func TestParseUUIDs(t *testing.T) {
+	const first, second = "00000000-0000-0000-0000-000000000000", "00000000-0000-0000-0000-000000000001"
+	tests := []struct {
+		name, raw string
+		want      []string
+		ok        bool
+	}{
+		{"none", "", nil, true},
+		{"one", first, []string{first}, true},
+		{"several", first + "," + second, []string{first, second}, true},
+		{"one that is not an id", first + ",not-a-uuid", nil, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			got, ok := staffauth.ParseUUIDs(rec, "Doula", tt.raw)
+			if ok != tt.ok || !slices.Equal(got, tt.want) {
+				t.Errorf("ParseUUIDs(%q) = %v, %v; want %v, %v", tt.raw, got, ok, tt.want, tt.ok)
+			}
+			if wrote := rec.Code == http.StatusBadRequest; wrote == tt.ok {
+				t.Errorf("ParseUUIDs(%q) wrote %d", tt.raw, rec.Code)
+			}
 		})
 	}
 }
