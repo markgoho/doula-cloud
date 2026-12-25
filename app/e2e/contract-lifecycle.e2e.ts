@@ -48,7 +48,7 @@ test('A Contract can be built, sent, signed by the Client, and its Signed PDF re
 	// fields (scope_of_service, the two engagement dates) have no such
 	// column backing them, so Send's completeness check refuses until
 	// they're filled by hand.
-	await expect(page.locator('form').getByText('Riverside Doulas')).toBeVisible();
+	await expect(page.locator('#contract').getByText('Riverside Doulas')).toBeVisible();
 	await page.getByLabel('Scope of service').fill('12 prenatal visits');
 	await page.getByLabel('Care start date').fill('2027-01-01');
 	await page.getByLabel('Care end date').fill('2027-06-01');
