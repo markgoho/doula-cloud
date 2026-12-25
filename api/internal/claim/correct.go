@@ -104,7 +104,7 @@ func deriveCorrectionDraft(ctx context.Context, tx *sql.Tx, in statusInput, st S
 		return st, nil
 	}
 	if st.TriesLeft != nil && *st.TriesLeft == 0 {
-		return cannotSend(st, labelCannotSend, triesSpent(payer.Filing), reviewOf(payer, in.lines, today, returned{})), nil
+		return cannotSend(st, labelCannotSend, triesSpent(payer), reviewOf(payer, in.lines, today, returned{})), nil
 	}
 	isStale, err := isAnsweredSince(ctx, tx, payer, in, decisions)
 	if err != nil {

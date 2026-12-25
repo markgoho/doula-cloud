@@ -606,7 +606,7 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 		}
 	}
 	if st.TriesLeft != nil && *st.TriesLeft == 0 {
-		return cannotSend(st, labelCannotSend, triesSpent(filing), review), nil
+		return cannotSend(st, labelCannotSend, triesSpent(payer), review), nil
 	}
 	if (decided == verdictUnsaid || decided == verdictTakenBack) && !takesStatusCheck(payer) {
 		st.Reason += " Ask " + payer.Name + " if it denied this Claim or paid it at $0.00. It takes no status checks from DoulaCloud."
@@ -644,8 +644,12 @@ func allExpected(lines []Line) bool {
 	return !slices.ContainsFunc(lines, func(l Line) bool { return l.ExpectedCents == nil })
 }
 
-func triesSpent(filing *payerrates.Filing) string {
-	return fmt.Sprintf("The payer accepts %d corrections of a Claim, and this one has used them.", filing.CorrectionTries)
+func triesSpent(payer payerrates.Payer) string {
+	spent := fmt.Sprintf("No corrections left. DoulaCloud's limit: %d corrections of a Claim.", payer.Filing.CorrectionTries)
+	if accepts := payer.Filing.PayerAccepts; accepts != nil {
+		spent += fmt.Sprintf(" %s's limit today: %d.", payer.Name, accepts.Corrections)
+	}
+	return spent
 }
 
 func cannotSend(st Standing, label, why string, review *Review) Standing {

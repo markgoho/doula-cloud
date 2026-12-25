@@ -266,6 +266,8 @@ func TestCorrect_AfterTheWindowClosesTheDraftCannotBeSent(t *testing.T) {
 	e.send(paid.ClaimID, http.StatusConflict, claim.SendRequest{})
 }
 
+const noTriesLeft = "No corrections left. DoulaCloud's limit: 2 corrections of a Claim. New York Medicaid's limit today: 4."
+
 func TestCorrect_ADraftWithNoTriesLeftCannotBeSent(t *testing.T) {
 	e := newEnv(t)
 	paid := e.partlyPaid()
@@ -284,7 +286,7 @@ func TestCorrect_ADraftWithNoTriesLeftCannotBeSent(t *testing.T) {
 	          FROM claim_lines WHERE version_id = $1`, paid.VersionID)
 
 	st := e.read(paid.ClaimID).ClaimStatus
-	if st.State != claim.StateCannotSend || st.TriesLeft == nil || *st.TriesLeft != 0 {
+	if st.State != claim.StateCannotSend || st.TriesLeft == nil || *st.TriesLeft != 0 || !strings.HasPrefix(st.Reason, noTriesLeft) {
 		t.Fatalf("status = %+v", st)
 	}
 	e.send(paid.ClaimID, http.StatusConflict, claim.SendRequest{})

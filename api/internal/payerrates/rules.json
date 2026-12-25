@@ -1362,16 +1362,18 @@
         "claim/correct.go"
       ],
       "facts": [
-        "medicaid-ny.filing.correctionTries"
+        "medicaid-ny.filing.correctionTries",
+        "medicaid-ny.filing.payerAccepts"
       ],
-      "pin": "17721bfb477e",
+      "pin": "ec202b6eea78",
       "code": [
         "claim.MsgCannotCorrect"
       ],
-      "source": "[GB]",
-      "quote": "\"Claims not correctly resubmitted within 60 days, or those continuing to not be payable after the second resubmission, are neither valid nor enforceable.\"",
+      "source": "[GB], [ED-02292], [540.6]",
+      "quote": "\"Claims not correctly resubmitted within 60 days, or those continuing to not be payable after the second resubmission, are neither valid nor enforceable.\"; \"Effective June 1, 2026, claims setting Edit 02292 will be denied after the fourth claim resubmission.\"; \"with the goal of working towards lowering it to the regulatory limit of three submissions.\"; \"Any returned claim not correctly resubmitted within 60 days or on the second resubmission is neither valid nor enforceable\"",
       "tag": "quoted",
-      "scope": "data"
+      "scope": "data",
+      "note": "Since June 1, 2026 eMedNY allows 4 resubmissions, 5 submissions in all, and says it means to go down to the regulation's limit of 3 submissions, the original and 2 more. It gives no date. The founder decided on 2026-12-24 that the app stays at 2, and that a Claim that has used both shows eMedNY's number beside DoulaCloud's. [#4617](https://github.com/markgoho/doula-cloud/issues/4617)"
     },
     {
       "id": "N51",
@@ -1380,11 +1382,11 @@
       "where": [
         "claim/correct.go"
       ],
-      "source": "[GB]",
-      "quote": "\"If a claim is returned to a provider due to data insufficiency or claiming errors (rejected or denied), it must be corrected and resubmitted within 60 days\"",
+      "source": "[GB], [EEKB] edit 02292",
+      "quote": "\"If a claim is returned to a provider due to data insufficiency or claiming errors (rejected or denied), it must be corrected and resubmitted within 60 days\"; \"This edit is applied to claims when the total number of paid and denied historical claims, excluding voided claims, with an exact match on Client ID, Date of Service, billing provider and procedure codes, exceeds the maximum number of submissions permitted by New York State Department of Health.\"",
       "tag": "inferred",
       "scope": "hardcoded",
-      "note": "Each resend the clearinghouse accepted counts, a denied Claim sent again as an original included. The rule is written for those. Whether an adjustment to a paid claim uses one is not stated, and it is counted. Q-EMED-5",
+      "note": "Each resend the clearinghouse accepted counts, a denied Claim sent again as an original included. The rule is written for those. eMedNY counts by member, date, billing provider and procedure, and the app counts per Claim. **An inference, not a quote:** the two can differ when one Visit is billed on a second Claim, or when eMedNY rejects a correction before processing it. That matters more if eMedNY goes down to 3 submissions. Whether an adjustment to a paid claim uses one is not stated, and it is counted. Q-EMED-5",
       "allowed": {
         "because": "Counting an adjustment is the strict reading: it can stop a try the payer would still take, and never sends one it would not. Asked in Q-EMED-5.",
         "until": "2027-03-31"
@@ -4836,6 +4838,20 @@
       "detail": "June 13, 2013"
     },
     {
+      "key": "ED-02292",
+      "by": "eMedNY",
+      "title": "New Edit 02292, Multiple Claims Submission for the Same Service",
+      "url": "https://www.emedny.org/Listserv/eMedNYGeneralUpdates/New_Edit_02292_-_5-14-26.pdf",
+      "detail": "May 14, 2026"
+    },
+    {
+      "key": "EEKB",
+      "by": "eMedNY",
+      "title": "Edit/Error Knowledge Base",
+      "url": "https://www.emedny.org/hipaa/5010/edit_error/index.aspx",
+      "detail": "a search tool with no address for one edit, so search for its number; edit 02292 was updated November 6, 2026"
+    },
+    {
       "key": "FAQ",
       "by": "eMedNY",
       "title": "HIPAA Support FAQs",
@@ -5390,6 +5406,12 @@
       "how": "manual",
       "because": "The page is drawn by a script, so a job reads an empty one.",
       "recheckBy": "2027-05-14"
+    },
+    {
+      "url": "https://www.emedny.org/hipaa/5010/edit_error/index.aspx",
+      "how": "manual",
+      "because": "It is a search form, so the page a job reads holds no edit. Search for each edit the rules cite.",
+      "recheckBy": "2027-03-26"
     }
   ],
   "indexes": [

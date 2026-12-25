@@ -400,7 +400,7 @@ func TestStatus_ACorrectedClaimThatUsedEveryTryCannotBeSentAgain(t *testing.T) {
 	e.remit("TRN-6", paying("CORRECTION000003", 0))
 
 	st := e.read(v.ClaimID).ClaimStatus
-	if st.State != claim.StateCannotSend || st.Review != nil || !strings.Contains(st.Reason, "accepts 2 corrections") {
+	if st.State != claim.StateCannotSend || st.Review != nil || !strings.HasPrefix(st.Reason, noTriesLeft) {
 		t.Fatalf("status = %+v", st)
 	}
 }

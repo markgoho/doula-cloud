@@ -183,9 +183,17 @@ func mustPayer(t *testing.T, id string) payerrates.Payer {
 	return payer
 }
 
+func TestOnlyNewYorkMedicaidHasEMedNYsResubmissionLimit(t *testing.T) {
+	for _, p := range payerrates.Must().Payers {
+		if p.ID != "medicaid-ny" && p.Filing != nil && p.Filing.PayerAccepts != nil {
+			t.Errorf("%s states how many corrections it accepts: %+v", p.ID, p.Filing.PayerAccepts)
+		}
+	}
+}
+
 func TestNewYorkFilingDeadlinesCountFromTheDateOfServiceAndTheNotice(t *testing.T) {
 	filing := newYork(t).Filing
-	if filing == nil || filing.TimelyDays != 90 || filing.CorrectionDays != 60 || filing.CorrectionTries != 2 || filing.FinalMonths != 24 {
+	if filing == nil || filing.TimelyDays != 90 || filing.CorrectionDays != 60 || filing.CorrectionTries != 2 || filing.PayerAccepts == nil || filing.PayerAccepts.Corrections != 4 || filing.FinalMonths != 24 {
 		t.Fatalf("Filing = %+v", filing)
 	}
 
@@ -476,6 +484,8 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a rule for a denied claim from an unlisted page": withFact(`"afterDenial":{"send":"original","source":"https://elsewhere.example"}`),
 		"a rule for a wrong doula from an unlisted page":  withFact(`"withdrawToChangeDoula":{"source":"https://elsewhere.example"}`),
 		"a filing window of no days":                      withFact(`"filing":{"timelyDays":0,"correctionDays":0,"correctionTries":0,"finalMonths":0,"source":"https://s.example"}`),
+		"a payer's limit no higher than ours":             withFact(`"filing":{"correctionTries":2,"payerAccepts":{"corrections":2,"source":"https://s.example"},"source":"https://s.example"}`),
+		"a payer's limit from an unlisted page":           withFact(`"filing":{"correctionTries":2,"payerAccepts":{"corrections":4,"source":"https://elsewhere.example"},"source":"https://s.example"}`),
 		"late claims with no reason":                      withFact(`"lateClaims":{"timelinessCode":"29","recordsYears":6,"source":"https://s.example","reasons":[]}`),
 		"a delay reason with no words":                    withFact(lateReason(`"code":"8","send":"electronic","fits":["first"],"show":"S","dateLabel":"D","days":30`)),
 		"a delay reason for an unknown sending":           withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["second"],"show":"S","dateLabel":"D","days":30`)),

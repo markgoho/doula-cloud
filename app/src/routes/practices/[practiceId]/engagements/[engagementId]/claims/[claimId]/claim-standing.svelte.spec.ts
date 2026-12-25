@@ -277,10 +277,11 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 	it('offers no editing and no send once a correction can no longer be sent', async () => {
 		await setup({
 			...correctionDraft,
-			claimStatus: { ...correctionDraft.claimStatus, state: 'cannot_send_again', label: "Can't be sent again", reason: 'The time to correct this Claim ended.', action: undefined }
+			claimStatus: { ...correctionDraft.claimStatus, state: 'cannot_send_again', correctionsLeft: undefined, label: "Can't be sent again", reason: "No corrections left. DoulaCloud's limit: 2 corrections of a Claim. New York Medicaid's limit today: 4.", action: undefined }
 		});
 
 		await expect.element(page.getByText('None on record')).toBeVisible();
+		await expect.element(page.getByText("DoulaCloud's limit: 2 corrections of a Claim. New York Medicaid's limit today: 4.")).toBeVisible();
 		await expect.element(page.getByRole('heading', { name: "Can't be sent again" })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Save line 1' })).not.toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Send this Claim' })).not.toBeInTheDocument();
