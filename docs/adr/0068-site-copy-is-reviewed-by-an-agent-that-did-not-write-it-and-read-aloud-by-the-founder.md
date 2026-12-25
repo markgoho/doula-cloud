@@ -61,3 +61,7 @@ Decided by the founder on [#4422](https://github.com/markgoho/doula-cloud/issues
 Decided by the founder on 2026-12-24. **Copy merges once pass one is done and the checks pass, and the founder reads it aloud afterward.** This replaces "before it lands" for the second pass, and the date of the read-aloud on the pull request that lands the copy: that pull request lists the lines he has not read yet instead. Pull requests with site copy had already been merging this way, and the rule as written told an agent to stop and ask him. Pass one still comes before the merge, his word on a line is still final, and what he strikes is changed in a new pull request.
 
 Turning on the Q&A at `/ask` is a separate step from a merge. The founder still reads its facts file and the page's own words before its Flag is turned on.
+
+## Amendment, 2026-12-25: Help is not read aloud
+
+Decided by the founder on [#4298](https://github.com/markgoho/doula-cloud/issues/4298) on 2026-12-24 and recorded in [ADR-0087](0087-help-explains-the-staff-app-to-one-reader-at-a-time-and-a-daily-run-keeps-it-true.md). **Neither Help's first pages nor any later change to them waits for the founder to read it, before the merge or after, and no list of unread lines is kept.** This is for `doula.cloud/help` only. Pass one still happens, by a fresh agent, against Help's own rules, with the pictures and the code beside the words, and machine checks run before it. The founder may read any page at any time, and the founder's word on a line is still final.

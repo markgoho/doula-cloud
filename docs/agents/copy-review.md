@@ -15,6 +15,8 @@ It does not cover the text of the Terms of Service, the Privacy Policy, or the r
 
 It does not cover an answer the Q&A writes at `/ask`, which exists only once a visitor asks ([ADR-0085](../adr/0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md)). It does cover the facts file those answers draw on (`docs/copy/qa-facts.md`), the page's own words, the fixed lines and the questions to press.
 
+It does not cover Help, at `/help` ([ADR-0087](../adr/0087-help-explains-the-staff-app-to-one-reader-at-a-time-and-a-daily-run-keeps-it-true.md)). Help has its own writing rules, its own machine checks and its own fresh reviewer, who is given the pictures and the code as well as the words. The founder does not have to read it aloud, and a pull request for it lists no unread lines.
+
 The app's copy has its own gates: the Voice section of [the design brief](../design/brief.md#voice), the `copy.*.usage.spec.ts` specs, and [the experience review](experience-review.md). This review adds nothing to them.
 
 ## 1. The two passes
