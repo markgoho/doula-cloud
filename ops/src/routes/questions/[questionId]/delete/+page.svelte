@@ -16,7 +16,7 @@
 	import SummaryList from '$ui/molecules/SummaryList.svelte';
 
 	const questionId = $derived(page.params.questionId ?? '');
-	const list = { href: resolve('/questions/(browse)/[[filter=questionFilter]]', {}), label: 'All questions' };
+	const list = { href: resolve('/questions/(browse)'), label: 'All questions' };
 
 	async function signedOut() {
 		await goto(resolve('/sign-in'));
@@ -52,7 +52,7 @@
 	<p><Link {...list} /></p>
 {:else}
 	<BackLink
-		href={resolve('/questions/(browse)/[[filter=questionFilter]]/[questionId]', { questionId })}
+		href={resolve('/questions/(browse)/[questionId]', { questionId })}
 		label="Back to the question"
 	/>
 	<ErrorSummary {errors} />

@@ -1,3 +1,4 @@
+import { resolve } from '$app/paths';
 import type { RecordFact } from '$ui/molecules/RecordFacts.types.js';
 import { answer, postAct, type Outcome } from './act.ts';
 import type {
@@ -39,28 +40,38 @@ const KIND_LABELS: Record<NonNullable<QuestionLine['kind']>, string> = {
 	else: 'Something else'
 };
 
-// The addresses the filters have, and what each reads.
-const FILTER_OF: Record<string, QuestionFilter> = {
-	answered: 'answered',
-	'turned-away': 'turned_away',
-	'fix-this': 'fix_this',
-	'write-about-this': 'write_about_this'
-};
+// What each filter is called in the address, and what it reads.
+const FILTER_OF = new Map<string, QuestionFilter>([
+	['answered', 'answered'],
+	['turned-away', 'turned_away'],
+	['fix-this', 'fix_this'],
+	['write-about-this', 'write_about_this']
+]);
 
-export const FILTERS: { slug: string | undefined; label: string }[] = [
-	{ slug: undefined, label: 'All' },
-	{ slug: 'answered', label: 'Answered' },
-	{ slug: 'turned-away', label: 'Turned away' },
-	{ slug: 'fix-this', label: MARK_LABELS.fix_this },
-	{ slug: 'write-about-this', label: MARK_LABELS.write_about_this }
+/**
+The address's parameter for the filter.
+*/
+export const SHOW = 'show';
+
+export const FILTERS = [
+	{ value: '', label: 'All questions' },
+	{ value: 'answered', label: 'Answered' },
+	{ value: 'turned-away', label: 'Turned away' },
+	{ value: 'fix-this', label: `Marked “${MARK_LABELS.fix_this}”` },
+	{ value: 'write-about-this', label: `Marked “${MARK_LABELS.write_about_this}”` }
 ];
 
-export function isFilterSlug(slug: string): boolean {
-	return Object.hasOwn(FILTER_OF, slug);
+export function filterOf(slug: string | undefined): QuestionFilter {
+	return FILTER_OF.get(slug ?? '') ?? 'all';
 }
 
-export function filterOf(slug: string | undefined): QuestionFilter {
-	return slug === undefined ? 'all' : FILTER_OF[slug]!;
+export function listHref(slug?: string) {
+	const list = resolve('/questions/(browse)');
+	return filterOf(slug) === 'all' ? list : (`${list}?${SHOW}=${slug!}` as const);
+}
+
+export function questionHref(questionId: string) {
+	return resolve('/questions/(browse)/[questionId]', { questionId });
 }
 
 export function kindLabel(kind: QuestionLine['kind']): string {

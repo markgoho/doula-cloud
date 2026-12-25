@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import {
 	filterOf,
 	FILTERS,
-	isFilterSlug,
 	kindLabel,
+	listHref,
 	markFacts,
 	outcomeLabel,
 	pageLink,
@@ -50,11 +50,13 @@ function sent(fetcher: ReturnType<typeof answering>) {
 }
 
 describe('the filters', () => {
-	it('gives each address its filter, and no other address one', () => {
-		expect(FILTERS.map(({ slug }) => filterOf(slug))).toEqual(['all', 'answered', 'turned_away', 'fix_this', 'write_about_this']);
-		expect(isFilterSlug('turned-away')).toBe(true);
-		expect(isFilterSlug('q-1')).toBe(false);
-		expect(isFilterSlug('constructor')).toBe(false);
+	it('gives each choice its filter and address, and any other address the whole list', () => {
+		expect(FILTERS.map(({ value }) => filterOf(value))).toEqual(['all', 'answered', 'turned_away', 'fix_this', 'write_about_this']);
+		expect(filterOf(undefined)).toBe('all');
+		expect(filterOf('constructor')).toBe('all');
+		expect(listHref('turned-away')).toBe('/questions?show=turned-away');
+		expect(listHref('constructor')).toBe('/questions');
+		expect(listHref()).toBe('/questions');
 	});
 });
 

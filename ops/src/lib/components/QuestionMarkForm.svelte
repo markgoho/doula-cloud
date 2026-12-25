@@ -50,7 +50,7 @@
 
 <form novalidate onsubmit={change}>
 	<stack-l>
-		<Heading level={3} variant="card" text={label} />
+		<Heading level={2} variant="card" text={label} />
 		<ErrorSummary errors={act.errors} />
 		{#if held}
 			{#if held.note}<p class="note">{held.note}</p>{/if}

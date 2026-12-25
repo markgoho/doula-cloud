@@ -4,8 +4,9 @@ import { openSection, signedInOperator } from './operator';
 
 /*
  * What the Q&A was asked, read against the local stack at 320px and wide:
- * found by its words, marked, and deleted with the one asked after it, with
- * each change in the Operator log.
+ * found by its words and the filter, opened on its own page, marked, found
+ * again on the way back, and deleted with the one asked after it, with each
+ * change in the Operator log.
  */
 
 for (const width of [320, 1280]) {
@@ -23,6 +24,9 @@ for (const width of [320, 1280]) {
 		await page.keyboard.press('Enter');
 		const row = page.locator(`a[href="/questions/${first}"]`);
 		await expect(page.getByText(`After: What does ${word} cost?`)).toBeVisible();
+		await page.getByLabel('Show', { exact: true }).selectOption('Answered');
+		await expect(page).toHaveURL('/questions?show=answered');
+		await expect(page.getByText('2 questions', { exact: true })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
 		await row.click();
@@ -33,7 +37,13 @@ for (const width of [320, 1280]) {
 		await expect(page.getByText('Say it is per birth.')).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		await expect(page).toHaveURL(`/questions/${first}`);
-		await page.screenshot({ path: `/tmp/q-${width}.png`, fullPage: true });
+
+		await page.getByRole('link', { name: 'Back to Questions' }).click();
+		await expect(page).toHaveURL('/questions?show=answered');
+		await expect(row).toBeFocused();
+		await expect(row).toContainText('Marked: Fix this');
+		await expect(page.getByRole('searchbox')).toHaveValue(word);
+		await row.click();
 
 		await page.getByRole('link', { name: 'Delete this question' }).click();
 		await page.getByRole('checkbox', { name: `And twins, ${word}?` }).check();

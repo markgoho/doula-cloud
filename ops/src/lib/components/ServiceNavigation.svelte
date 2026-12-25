@@ -28,7 +28,7 @@
 		{ label: 'Disputes', href: resolve('/disputes'), icon: 'warning-circle' },
 		{ label: 'Unit cost', href: resolve('/costs'), icon: 'receipt' },
 		{ label: 'Feedback', href: resolve('/feedback'), icon: 'chat-circle' },
-		{ label: 'Questions', href: resolve('/questions/(browse)/[[filter=questionFilter]]', {}), icon: 'magnifying-glass' },
+		{ label: 'Questions', href: resolve('/questions/(browse)'), icon: 'magnifying-glass' },
 		{ label: 'Reset two-factor authentication', href: resolve('/staff'), icon: 'identification-card' },
 		{ label: 'Signup allowlist', href: resolve('/signup-allowlist'), icon: 'list-checks' },
 		{ label: 'Signup gate', href: resolve('/signup-gate'), icon: 'user-plus' },

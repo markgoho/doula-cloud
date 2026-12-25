@@ -3,28 +3,13 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import '../../../../app/src/lib/styles/app.css';
 import QuestionBrowser from './QuestionBrowser.svelte';
-import type { MarkView, QuestionPage, QuestionSummary, QuestionView } from '../questions.ts';
+import { QuestionList } from '../questionList.svelte.ts';
+import type { QuestionPage, QuestionSummary, QuestionView } from '../questions.ts';
 
 const askedAt = '2026-12-20T15:30:00Z';
 
 function summary(id: string, over: Partial<QuestionSummary> = {}): QuestionSummary {
 	return { id, question: `Question ${id}`, askedAt, kind: 'product', outcome: 'answered', marks: [], ...over };
-}
-
-function view(id: string, over: Partial<QuestionView> = {}): QuestionView {
-	return {
-		id,
-		question: `Question ${id}`,
-		askedAt,
-		kind: 'product',
-		outcome: 'answered',
-		answer: 'It costs $25 a birth.',
-		pages: [],
-		sourceVersion: 'abc123',
-		marks: [],
-		run: [{ id, question: `Question ${id}`, askedAt, kind: 'product', outcome: 'answered' }],
-		...over
-	};
 }
 
 function list(items: QuestionSummary[], over: Partial<QuestionPage> = {}): QuestionPage {
@@ -44,11 +29,16 @@ function answering(respond: (sent: Sent) => unknown) {
 	});
 }
 
-const SEARCH = '/api/questions/search';
-
-function refused(status: number, message: string, details?: Record<string, string>) {
-	return Response.json({ code: 'INVALID_ARGUMENT', message, details }, { status });
+function refused(status: number, message: string) {
+	return Response.json({ code: 'INVALID_ARGUMENT', message }, { status });
 }
+
+function browser(fetcher: typeof fetch, slug?: string, questions = new QuestionList(vi.fn(), fetcher)) {
+	const onfilter = vi.fn<(slug: string, isReplacing: boolean) => void>();
+	return { questions, onfilter, screen: render(QuestionBrowser, { questions, slug, onfilter }) };
+}
+
+const row = (id: string) => page.getByRole('link', { name: new RegExp(`^Question ${id}`) });
 
 describe('QuestionBrowser', () => {
 	beforeEach(() => page.viewport(1440, 800));
@@ -61,29 +51,41 @@ describe('QuestionBrowser', () => {
 			])
 		);
 
-		await render(QuestionBrowser, { fetcher, onsignedout: vi.fn() });
+		await browser(fetcher).screen;
 
-		const first = page.getByRole('link', { name: /^Question q-1/ });
+		const first = row('q-1');
 		await expect.element(first).toHaveAttribute('href', '/questions/q-1');
 		await expect.element(first).toHaveTextContent('December 20, 2026 at 10:30 AM EST');
 		await expect.element(first).toHaveTextContent('After: What is a Credit?');
 		await expect.element(first).toHaveTextContent('Marked: Fix this, Write about this');
-		await expect
-			.element(page.getByRole('link', { name: /^Question q-2/ }))
-			.toHaveTextContent('Turned away: What the law means for a person');
+		await expect.element(row('q-2')).toHaveTextContent('Turned away: What the law means for a person');
 		await expect.element(page.getByText('Spent: $1.50 of $50.00')).toBeVisible();
-		await expect.element(page.getByText('Choose a question.')).toBeVisible();
+		await expect.element(page.getByText('2 questions', { exact: true })).toBeVisible();
 	});
 
-	it('narrows by links that mark the one chosen', async () => {
-		const fetcher = answering(() => list([summary('q-1')]));
+	it('narrows with one filter, keeping the rows and the search until the new list comes', async () => {
+		const slow = Promise.withResolvers<QuestionPage>();
+		const fetcher = answering(({ body }) => (body?.filter === 'all' ? list([summary('q-1')]) : slow.promise));
+		const { onfilter, questions, screen } = browser(fetcher);
+		const { rerender } = await screen;
+		await page.getByRole('searchbox').fill('cost');
+		await userEvent.keyboard('{Enter}');
+		await expect.element(row('q-1')).toBeVisible();
+		const filter = page.getByRole('combobox', { name: 'Show' });
+		await expect.element(filter).toHaveValue('');
 
-		await render(QuestionBrowser, { slug: 'turned-away', fetcher, onsignedout: vi.fn() });
+		await filter.selectOptions('Turned away');
+		await vi.waitFor(() => expect(onfilter).toHaveBeenCalledWith('turned-away', false));
+		await rerender({ slug: 'turned-away' });
 
-		await expect.element(page.getByRole('link', { name: 'Turned away', exact: true })).toHaveAttribute('aria-current', 'true');
-		await expect.element(page.getByRole('link', { name: 'All', exact: true })).toHaveAttribute('href', '/questions');
-		await expect.element(page.getByRole('link', { name: /^Question q-1/ })).toHaveAttribute('href', '/questions/turned-away/q-1');
-		expect(bodyOf(fetcher.mock.calls[0]![1])).toEqual({ filter: 'turned_away', words: '' });
+		await expect.element(page.getByRole('list')).toHaveAttribute('aria-busy', 'true');
+		await expect.element(row('q-1')).toBeVisible();
+		slow.resolve(list([summary('q-2'), summary('q-3')], { hasMore: true, nextCursor: 'c-2' }));
+		await expect.element(row('q-2')).toBeVisible();
+		await expect.element(row('q-1')).not.toBeInTheDocument();
+		await expect.element(page.getByText('2 or more questions')).toBeVisible();
+		expect(bodyOf(fetcher.mock.lastCall![1])).toEqual({ filter: 'turned_away', words: 'cost' });
+		expect(questions.slug).toBe('turned-away');
 	});
 
 	it('searches, lets no slower answer to the search before replace it, and clears', async () => {
@@ -92,157 +94,105 @@ describe('QuestionBrowser', () => {
 			if (body?.words === 'twins') return slow.promise;
 			return list([summary(body?.words === 'cost' ? 'q-2' : 'q-1')]);
 		});
-		await render(QuestionBrowser, { fetcher, onsignedout: vi.fn() });
+		await browser(fetcher).screen;
 		const field = page.getByRole('searchbox', { name: 'Search questions and answers' });
 
 		await field.fill('twins');
 		await userEvent.keyboard('{Enter}');
 		await field.fill(' cost ');
 		await userEvent.keyboard('{Enter}');
-		await expect.element(page.getByRole('link', { name: /^Question q-2/ })).toBeVisible();
-		await expect.element(page.getByRole('status')).toHaveTextContent(/^1 question$/);
+		await expect.element(row('q-2')).toBeVisible();
+		await expect.element(page.getByText('1 question', { exact: true })).toBeVisible();
 		slow.resolve(list([summary('q-3')]));
-		await expect.element(page.getByRole('link', { name: /^Question q-3/ })).not.toBeInTheDocument();
+		await expect.element(row('q-3')).not.toBeInTheDocument();
 		expect(document.location.href).not.toContain('cost');
 
 		await page.getByRole('button', { name: 'Clear search' }).click();
-		await expect.element(page.getByRole('link', { name: /^Question q-1/ })).toBeVisible();
+		await expect.element(row('q-1')).toBeVisible();
 	});
 
-	it('says how many a search found', async () => {
-		const items = [summary('q-1'), summary('q-2')];
-		const fetcher = answering(({ body }) => {
-			if (body?.words === 'none') return list([]);
-			return body?.words === 'many' ? list(items, { hasMore: true, nextCursor: 'c-2' }) : list(items);
-		});
-		await render(QuestionBrowser, { fetcher, onsignedout: vi.fn() });
-		const field = page.getByRole('searchbox');
-		for (const [words, found] of [['some', '2 questions'], ['many', '2 or more questions'], ['none', 'No questions']] as const) {
-			await field.fill(words);
-			await userEvent.keyboard('{Enter}');
-			await expect.element(page.getByRole('status')).toHaveTextContent(new RegExp(`^${found}$`));
-		}
-	});
-
-	it('says when none has been asked, and when a search finds none', async () => {
+	it('says when none has been asked, and when a filter finds none', async () => {
 		const none = answering(() => list([]));
-		await render(QuestionBrowser, { fetcher: none, onsignedout: vi.fn() });
+		const { unmount } = await browser(none).screen;
 		await expect.element(page.getByText('No question has been asked yet.')).toBeVisible();
 		await expect.element(page.getByRole('searchbox')).not.toBeInTheDocument();
+		await unmount();
 
-		await render(QuestionBrowser, { words: 'zebra', fetcher: none, onsignedout: vi.fn() });
+		await browser(none, 'fix-this').screen;
 		await expect.element(page.getByText('No questions found.')).toBeVisible();
-		await expect.element(page.getByRole('searchbox')).toHaveValue('zebra');
+		await expect.element(page.getByRole('combobox', { name: 'Show' })).toHaveValue('fix-this');
 	});
 
-	it('loads more on request', async () => {
+	it('is as it was left when an opened question leads back', async () => {
 		const fetcher = answering(({ body }) =>
 			body?.cursor === 'c-2' ? list([summary('q-2')]) : list([summary('q-1')], { hasMore: true, nextCursor: 'c-2' })
 		);
-		await render(QuestionBrowser, { fetcher, onsignedout: vi.fn() });
-
+		const { questions, screen } = browser(fetcher);
+		await page.getByRole('searchbox').fill('cost');
+		await userEvent.keyboard('{Enter}');
 		await page.getByRole('button', { name: 'Show more questions' }).click();
+		await expect.element(row('q-2')).toBeVisible();
+		const reads = fetcher.mock.calls.length;
+		const { unmount } = await screen;
+		await unmount();
+		const marked: QuestionView = {
+			...summary('q-2'),
+			answer: '$25 a birth.',
+			pages: [],
+			sourceVersion: 'abc',
+			run: [],
+			marks: [{ mark: 'fix_this', markedBy: 'Mark Goho', markedAt: askedAt }]
+		};
+		questions.marked(marked);
 
-		await expect.element(page.getByRole('link', { name: /^Question q-2/ })).toBeVisible();
+		const { rerender } = await browser(fetcher, undefined, questions).screen;
+		await rerender({ returnedFrom: 'q-2' });
+
+		await expect.element(row('q-2')).toHaveFocus();
+		await expect.element(row('q-2')).toHaveTextContent('Marked: Fix this');
+		await expect.element(page.getByRole('searchbox')).toHaveValue('cost');
+		expect(fetcher).toHaveBeenCalledTimes(reads);
 	});
 
-	it('opens a question beside the list, with its pages and the ones asked with it', async () => {
-		const run = ['q-0', 'q-1'].map((id) => ({ id, question: `Question ${id}`, askedAt, kind: 'product', outcome: 'answered' }) as const);
-		const fetcher = answering(({ path }) =>
-			path === SEARCH ? list([summary('q-9')]) : view('q-1', { pages: ['/pricing', 'facts'], run })
-		);
-
-		await render(QuestionBrowser, { slug: 'answered', selectedId: 'q-1', fetcher, onsignedout: vi.fn() });
-
-		await expect.element(page.getByText('It costs $25 a birth.')).toBeVisible();
-		await expect.element(page.getByRole('link', { name: '/pricing' })).toHaveAttribute('href', 'https://doula.cloud/pricing');
-		await expect.element(page.getByText('The Facts file')).toBeVisible();
-		await expect.element(page.getByRole('link', { name: /^Question q-0/ })).toHaveAttribute('href', '/questions/answered/q-0');
-		await expect.element(page.getByRole('link', { name: /^Question q-1/ })).toHaveAttribute('aria-current', 'true');
-		await expect.element(page.getByRole('link', { name: 'Delete this question' })).toHaveAttribute('href', '/questions/q-1/delete');
-	});
-
-	it('marks a question Fix this once it says what to fix, then takes the mark off', async () => {
-		let marks: MarkView[] = [];
-		const fetcher = answering(({ path, body }) => {
-			if (path === SEARCH) return list([summary('q-1'), summary('q-2')]);
-			if (!path.endsWith('/marks')) return view('q-1', { marks });
-			if (body?.note === '') return refused(400, 'Enter what to fix', { note: 'Enter what to fix' });
-			marks = body?.on === true
-				? [{ mark: 'fix_this', note: String(body.note), markedBy: 'Mark Goho', markedAt: askedAt, issue: { state: 'pending', attempts: 0 } }]
-				: [];
-			return { mark: 'fix_this', on: body?.on };
-		});
-		await render(QuestionBrowser, { selectedId: 'q-1', fetcher, onsignedout: vi.fn() });
-
-		await page.getByRole('button', { name: 'Mark “Fix this”' }).click();
-		const note = page.getByRole('textbox', { name: 'What to fix' });
-		await expect.element(note).toHaveAttribute('aria-invalid', 'true');
-
-		await note.fill('The price changed.');
-		await page.getByRole('button', { name: 'Mark “Fix this”' }).click();
-
-		await expect.element(page.getByText('The price changed.')).toBeVisible();
-		await expect.element(page.getByText('Waiting to open')).toBeVisible();
-		await expect.element(page.getByRole('link', { name: /^Question q-1/ })).toHaveTextContent('Marked: Fix this');
-		await expect.element(page.getByRole('button', { name: 'Remove “Fix this”' })).toHaveFocus();
-
-		await page.getByRole('button', { name: 'Remove “Fix this”' }).click();
-
-		await expect.element(note).toHaveValue('');
-		await expect.element(page.getByRole('link', { name: /^Question q-1/ })).not.toHaveTextContent('Marked');
-	});
-
-	it('marks a question Write about this with no note, before the list has come', async () => {
-		let marks: MarkView[] = [];
+	it('has no row to mark or to go back to before the list has come', async () => {
 		const never = Promise.withResolvers<QuestionPage>();
-		const fetcher = answering(({ path }) => {
-			if (path === SEARCH) return never.promise;
-			if (!path.endsWith('/marks')) return view('q-1', { marks });
-			marks = [{ mark: 'write_about_this', markedBy: 'Mark Goho', markedAt: askedAt }];
-			return { mark: 'write_about_this', on: true };
-		});
-		await render(QuestionBrowser, { selectedId: 'q-1', fetcher, onsignedout: vi.fn() });
+		const { questions, screen } = browser(answering(() => never.promise));
+		const { rerender } = await screen;
 
-		await page.getByRole('button', { name: 'Mark “Write about this”' }).click();
+		questions.marked({ ...summary('q-1'), answer: '', pages: [], sourceVersion: '', run: [], marks: [] });
+		await questions.more();
+		await rerender({ returnedFrom: 'q-1' });
 
-		await expect.element(page.getByText('Mark Goho')).toBeVisible();
-		const [, init] = fetcher.mock.calls.find(([path]) => (path as string).endsWith('/marks'))!;
-		expect(bodyOf(init)).toEqual({ mark: 'write_about_this', on: true });
+		expect(questions.items).toEqual([]);
+		expect(questions.isLoadingMore).toBe(false);
 	});
 
-	it('shows a refused question, even when none is left', async () => {
-		const fetcher = answering(({ path }) => (path === SEARCH ? list([]) : refused(404, 'There is no question at this address.')));
+	it('says why a list could not be read, and reads it again when asked', async () => {
+		let isDown = true;
+		await browser(answering(() => (isDown ? refused(503, 'Try again later.') : list([summary('q-1')])))).screen;
+		await expect.element(page.getByText('Try again later.')).toBeVisible();
 
-		await render(QuestionBrowser, { selectedId: 'gone', fetcher, onsignedout: vi.fn() });
-
-		await expect.element(page.getByText('There is no question at this address.')).toBeVisible();
+		isDown = false;
+		await page.getByRole('button', { name: 'Search' }).click();
+		await expect.element(row('q-1')).toBeVisible();
 	});
 
-	it.each([SEARCH, '/api/questions/q-1', '/api/questions/q-1/marks'])('hands an ended session back from %s', async (ended) => {
+	it('hands an ended session back', async () => {
 		const onsignedout = vi.fn();
-		const fetcher = answering(({ path }) => {
-			if (path === ended) return refused(401, 'ended');
-			return path === SEARCH ? list([summary('q-1')]) : view('q-1');
-		});
-
-		await render(QuestionBrowser, { selectedId: 'q-1', fetcher, onsignedout });
-		if (ended.endsWith('/marks')) await page.getByRole('button', { name: 'Mark “Write about this”' }).click();
+		const fetcher = answering(() => refused(401, 'ended'));
+		await browser(fetcher, undefined, new QuestionList(onsignedout, fetcher)).screen;
 
 		await vi.waitFor(() => expect(onsignedout).toHaveBeenCalled());
 	});
 
-	it('shows the opened question as the page at 320px, with a way back and nothing past the edge', async () => {
+	it('keeps a long question inside a 320px page', async () => {
 		await page.viewport(320, 700);
+		// The panel's own gutter, which the rows' padding reaches into.
+		document.body.style.margin = '16px';
 		const long = 'supercalifragilistic'.repeat(12);
-		const fetcher = answering(({ path }) =>
-			path === SEARCH ? list([summary('q-1', { question: long })]) : view('q-1', { question: long, answer: long, pages: [`/${long}`] })
-		);
+		await browser(answering(() => list([summary('q-1', { question: long, previousQuestion: long })]))).screen;
 
-		await render(QuestionBrowser, { slug: 'fix-this', selectedId: 'q-1', fetcher, onsignedout: vi.fn() });
-
-		await expect.element(page.getByRole('heading', { name: long })).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Fix this', exact: true })).toHaveAttribute('href', '/questions/fix-this');
+		await expect.element(page.getByText(long, { exact: true }).first()).toBeVisible();
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
 	});
 });
