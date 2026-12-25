@@ -110,8 +110,8 @@ Every expected result below was read out of the code on 2026-12-24 ([#4624](http
 
 | Step | Action | Expected result | Mark |
 | --- | --- | --- | --- |
-| 8.1 | In Invoices, press **Bill hours worked** | The unbilled nights, their hours and what they come to at the Contract's rates. A night with no length is named above them, with **Record the length** | `manual` |
-| 8.2 | Press **Create Invoice** | On a Practice with Stripe connected, the Invoice stands at the amount shown, and the same nights are not offered again. The Client's Invoice says nothing of hours or nights | `manual` |
+| 8.1 | In Invoices, press **Bill hours worked** | It opens on the hours, with the days they cover in one line and a **Change** beside it. The unbilled nights, their hours and what they come to at the Contract's rates. A night with no length is named above them, with **Record the length** | `manual` |
+| 8.2 | Press **Send Invoice** | It says who is emailed before the press, and that the Invoice was sent after it. Where the Client can't be emailed the button is **Create Invoice** and says why. On a Practice with Stripe connected, the Invoice stands at the amount shown, and the same nights are not offered again. The Client's Invoice says nothing of hours or nights | `manual` |
 | 8.3 | Press **End care**, then read Hours | The hours unused and what they were worth, what was paid, and "No Refund". Nothing is refunded, billed or expired by itself | `manual` |
 | 8.B-screens | Count the screens from the stage's entry to its end | **Screens**: 1 (Hick's Law, Flow) | `manual` |
 | 8.B-decisions | On each screen, count the decisions visible at once; record the largest | **Decisions**: 5 (Hick's Law, Miller's Law) | `manual` |
@@ -202,3 +202,12 @@ GA-G1 and GA-G2 are closed. Steps 2.2 and 5.1 say what replaced them. The first 
 ### 2026-12-25 — Offline step added and walked ([#1937](https://github.com/markgoho/doula-cloud/issues/1937))
 
 6.O-offline is the plan's one step with no signal ([The Offline step](README.md#the-offline-step)). Walked by script in Chromium on the local stack, with a Practice made for it and the browser's own offline switch: **6.O-offline passed**. At 390x844. The app opened on the Clients list, and the Client and the Visit were there. A Message, and the length and notes of the Visit, read "3 not sent yet", **Hours** said the connection was lost, and with the signal back the service held each once. No other step was walked.
+
+### 2026-12-25 — two decision counts measured again
+
+Counted on the built forms in their component tests, by [the README's rules](../journeys/README.md#the-budget-line), not on a walk of the app. No other step was measured.
+
+| Step | Budget | Measured | Met |
+| --- | --- | --- | --- |
+| 3.B-decisions | 7 | **7** on **Make a Contract**, at a Practice that sells care both ways: how it is sold, two hours, two rates, **Make a Contract**, **Cancel**. **6** on the form that follows: **Change hours and rates**, **Change names**, two dates, **Save Contract**, **Cancel**. **7** with the hours and rates open there. A Contract whose own terms ask for more, such as a scope of service, adds one for each | yes, GA-G8 ([#4759](https://github.com/markgoho/doula-cloud/issues/4759)) |
+| 8.B-decisions | 5 | **5** on **Bill hours worked**: **Change** beside the dates, the amount, when it is due, **Send Invoice**, **Cancel**. The first Invoice a Practice ever sends also asks how it bills, once | yes, GA-G10 ([#4761](https://github.com/markgoho/doula-cloud/issues/4761)) |

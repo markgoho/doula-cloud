@@ -3,8 +3,9 @@
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { page } from '#lib/appState.svelte.js';
+	import { whyNotEmailed } from '#lib/clientEmail.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
-	import { billingModeOptions, formatAmount } from '#lib/invoice.js';
+	import { billingModeOptions, formatAmount, raiseInvoiceWords } from '#lib/invoice.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import {
 		createPaymentSchedule,
@@ -31,6 +32,7 @@
 	const engagementId = $derived(page.params.engagementId!);
 	const partsHref = $derived(resolve('/practices/[practiceId]/engagements/[engagementId]/payment-schedule', { practiceId, engagementId }));
 	const invoicesHref = $derived(`${resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId })}#invoices`);
+	const notEmailed = $derived(whyNotEmailed(data));
 	const draft = $derived(heldSchedule(engagementId));
 	const invoices = $derived(draft ? scheduledInvoices(draft.parts, scheduleDueDate(data)) : []);
 	const totalCents = $derived(invoices.reduce((sum, invoice) => sum + invoice.amountCents, 0));
@@ -67,7 +69,7 @@
 		await submission.run(
 			async () => {
 				const created = await createPaymentSchedule(apiFetchWithSession, practiceId, engagementId, invoices, draft?.billingMode);
-				await gotoWithOutcome(invoicesHref, `${created.length} Invoices created.`);
+				await gotoWithOutcome(invoicesHref, raiseInvoiceWords(data.clientName, notEmailed, `${created.length} Invoices`).done);
 				dropSchedule();
 			},
 			(cause) => scheduleRefusals(cause, partsHref)
@@ -94,7 +96,7 @@
 			<SummaryList rows={whatTheClientGets(data, invoices.length)} />
 		{/snippet}
 		{#snippet actions()}
-			<Button label="Create {invoices.length} Invoices" loading={submission.isSubmitting} onClick={create} />
+			<Button label="{raiseInvoiceWords(data.clientName, notEmailed).verb} {invoices.length} Invoices" loading={submission.isSubmitting} onClick={create} />
 		{/snippet}
 	</CheckAnswers>
 {/if}

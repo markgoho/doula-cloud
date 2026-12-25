@@ -510,11 +510,11 @@ test('the Payer panel says what the eligibility check found, a Visit is timed, a
 	await expect(service.locator('option:checked')).toHaveText('Childcare');
 	await press(
 		page,
-		page.getByRole('button', { name: 'Create Invoice for this service' }),
-		'Create Invoice for this service'
+		page.getByRole('button', { name: /^(Create|Send) Invoice for this service$/ }),
+		'the Invoice for this service'
 	);
 	await expect(
-		page.getByRole('button', { name: 'Create Invoice for this service' })
+		page.getByRole('button', { name: /^(Create|Send) Invoice for this service$/ })
 	).toBeVisible();
 	await scanSettled(page, 'the Invoice section after the Owner override');
 

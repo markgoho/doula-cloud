@@ -82,6 +82,7 @@
 	import { MessagesSection } from './messagesSection.svelte.js';
 	import OnCallPane from './OnCallPane.svelte';
 	import OnCallGap from './OnCallGap.svelte';
+	import { whyNotEmailed } from '#lib/clientEmail.js';
 	import InvoicesPane from './InvoicesPane.svelte';
 	import { InvoicesSection } from './invoicesSection.svelte.js';
 	import { OnCallSection } from './onCallSection.svelte.js';
@@ -1898,6 +1899,7 @@
 		session={data.session}
 		{reference}
 		clientName={detail.clientName}
+		notEmailed={whyNotEmailed(detail)}
 		clientsCanPay={detail.clientsCanPay ?? true}
 		engagementKind={detail.kind}
 		engagementDueDate={displayDueDate}
