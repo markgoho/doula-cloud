@@ -1,22 +1,6 @@
-<script lang="ts" module>
-	import { checkboxFieldId } from '#lib/components/molecules/CheckboxGroup.types.js';
-	import { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
-	import type { Field as ClientField } from '#lib/clientFieldTemplate.js';
-	import type { Field as PlanField } from '#lib/planTemplate.js';
-
-	type AskedField = ClientField | PlanField;
-
-	export function clientFieldTargetId(idPrefix: string, field: AskedField): string {
-		const own = `${idPrefix}-${field.id}`;
-		const first = field.options?.[0];
-		if (first === undefined) return own;
-		if (field.type === 'multi_select') return checkboxFieldId(own, first);
-		return field.type === 'single_select' ? radioFieldId(own, first) : own;
-	}
-</script>
-
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
+	import { clientFieldTargetId, type AskedField } from './ClientFieldAnswers.types.js';
 	/*
 	 * A Practice's own questions, asked (#466) -- the one renderer for a
 	 * Practice-defined field, whoever is answering it.

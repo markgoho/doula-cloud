@@ -1,7 +1,8 @@
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { describe, expect, it, vi } from 'vitest';
-import ClientFieldAnswers, { clientFieldTargetId } from './ClientFieldAnswers.svelte';
+import ClientFieldAnswers from './ClientFieldAnswers.svelte';
+import { clientFieldTargetId } from './ClientFieldAnswers.types.js';
 import type { Field } from '#lib/clientFieldTemplate.js';
 import type { FieldValue } from '#lib/intakeDraft.svelte.js';
 
