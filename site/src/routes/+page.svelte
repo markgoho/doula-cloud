@@ -31,10 +31,10 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	const jobs = [
 		['I hate asking clients for money', '/doula-payment-schedule'],
 		['I need to know who covers me', '/doula-on-call-schedule'],
+		['I sell postpartum care by the hour', '/postpartum-doula-hours'],
 		["I'm tired of monthly fees", '/pay-per-birth'],
 		['I bill Medicaid', '/doula-medicaid-billing'],
 		['I send births to contractors', '/contractor-doulas'],
-		['I sell postpartum care by the hour', '/postpartum-doula-hours'],
 		['I run everything on a spreadsheet', '/compare/spreadsheets']
 	];
 
@@ -90,7 +90,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 			<p class="eyebrow">Coming January 2027</p>
 			<h1>{headline}</h1>
 			<p class="lead">{priceLine}</p>
-			<p>{PRODUCT_NAME} is software for running a doula practice, on your phone or your computer.</p>
+			<p>{PRODUCT_NAME} is software for running a birth or postpartum doula practice, on your phone or your computer.</p>
 			<a class="start" href="#waitlist">Join the waitlist</a>
 			<p>Or <a href="/ask">ask a question</a>, or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
 		</stack-l>
@@ -202,6 +202,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 
 	<EntrySection heading="What {PRODUCT_NAME} costs">
 		<p>A Credit is {price}. One Credit covers one birth, with the visits before and after it.</p>
+		<p>Postpartum care you sell on its own is one Credit too, however many weeks or hours it runs. Your three free Credits work for that as well.</p>
 		<p>
 			You use a Credit the day you add a birth for a client who's hired you, even if the birth is months away. If you don't take on anyone in a month, you won't be charged.
 			Adding another doula to your practice doesn't change what you pay.
@@ -223,6 +224,10 @@ agree, and the canonical folds UTM-tagged links into one URL.
 			{PRODUCT_NAME} doesn't send texts, remind a client about a late invoice, or sync with your calendar. A client
 			can't book a visit or fill in an intake form, and you can't import clients from another tool. There's no app in an
 			app store.
+		</p>
+		<p>
+			Medicaid billing is for New York first, and it isn't on yet. After {PRODUCT_NAME} opens, I'll turn it on for one
+			practice at a time. <a href="/doula-medicaid-billing">How to bill New York Medicaid from {PRODUCT_NAME}</a>
 		</p>
 		<AskLine line="ask-needs" />
 	</EntrySection>

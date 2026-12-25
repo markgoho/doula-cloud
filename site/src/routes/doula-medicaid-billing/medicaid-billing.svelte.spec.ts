@@ -50,6 +50,12 @@ describe('/doula-medicaid-billing (ADR-0088)', () => {
 			.toBeVisible();
 	});
 
+	it('names each plan the rates file can send a claim to', async () => {
+		await render(Page);
+		const plans = payerRates.payers.filter(({ id }) => id.startsWith('mmc-ny-'));
+		await expect.element(testPage.getByText(`these ${plans.length} plans:`, { exact: false })).toBeVisible();
+	});
+
 	it('says what it does not do (R7)', async () => {
 		await render(Page);
 		for (const line of [

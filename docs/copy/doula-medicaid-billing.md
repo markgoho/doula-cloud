@@ -20,6 +20,9 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 | A client in a plan is billed to the plan, and the doula needs a contract with it | Doula Services Policy Manual, section 15; [`ny-medicaid-claims-route.md`](../research/ny-medicaid-claims-route.md), (e) |
 | The state's billing site is free, and claims are typed into it | The same research file, (d), ePACES |
 | DoulaCloud can send to the state and to a plan, Fidelis Care and Healthfirst among them | `api/internal/payerrates/rates.json`, `medicaid-ny` and `mmc-ny-*`, `transactionSupport` |
+| The 12 plans, each of which took a test claim on 2026-12-24 | `rates.json`, the `mmc-ny-*` payers; [#4392](https://github.com/markgoho/doula-cloud/issues/4392) |
+| The BAA is in the Terms dated 2027-01-01, and an owner agrees to it before the first check or claim | `site/src/lib/legalTexts/TermsOfService20270101.svelte` |
+| Credits, free ones included, don't expire | `GLOSSARY.md`, **Credit** |
 | No expected amount and no last day for a plan | `rates.json`: every `mmc-ny-*` payer is `rate-not-published` and has no `filing` |
 | Coverage and the plan | `GLOSSARY.md`, **Eligibility check** |
 | What is missing is named before a claim is sent, a ZIP code among it | `api/internal/claim/check.go` |
@@ -94,11 +97,30 @@ Once it's on for your practice, this is what you do:
 
 For a plan, DoulaCloud can't show what it should pay or the last day.
 
+## Which Medicaid plans you can bill
+
+Once Medicaid billing is on for your practice, you can send claims to New York Medicaid and to these 12 plans:
+
+- CDPHP
+- EmblemHealth
+- Excellus BlueCross BlueShield
+- Fidelis Care
+- Healthfirst
+- HealthPlus (Anthem)
+- Highmark
+- Independent Health
+- MetroPlus
+- Molina
+- MVP Health Care
+- UnitedHealthcare Community Plan
+
 ## What you need before your first claim
 
 Each doula [enrolls in New York Medicaid](https://www.health.ny.gov/health_care/medicaid/program/doula/enrollment.htm?utm_source=doula.cloud&utm_medium=referral), and you don't pay the state to do it. Each doula also signs a form every year, in front of a notary, so the state will take claims sent online.
 
 To bill a Medicaid plan, you also need a contract with that plan.
+
+If you send claims online, you usually have to follow HIPAA, the federal health privacy law. If you do, you also need a business associate agreement (BAA) with DoulaCloud, which covers your clients' health information. It's in the Terms of Service dated January 1, 2027, and an owner of your practice agrees to it before the first claim is sent.
 
 If you work with other doulas, your practice can enroll as a group and bill for each enrolled doula in it. In DoulaCloud, one screen shows where each doula stands with New York Medicaid and each plan.
 
@@ -114,7 +136,7 @@ New York doesn't let you charge a client for care that Medicaid covers. So Doula
 
 A Credit is $20. One Credit covers one birth, with the visits before and after it, and once Medicaid billing is on for your practice, you get that with it. You don't pay extra for a claim, a coverage check, or sending a denied claim again.
 
-Your first three births are free. There's no monthly fee, and sales tax is added where it applies.
+Your first three births are free, and you can save them until Medicaid billing is on for you. There's no monthly fee, and sales tax is added where it applies.
 
 [Pricing](pricing-page.md)
 
@@ -140,6 +162,7 @@ Medicaid billing comes after that, for one practice at a time. If you want it ea
 | What it pays, and how long you have | What is at stake and what makes it worse. A doula who only came for the dates leaves with them |
 | Why it's hard to keep track of a claim | The ways doulas do it now and the one thing they share: the visits are in one place and the claim is in another |
 | How you'll bill Medicaid from DoulaCloud | The other way, in the order it happens |
+| Which Medicaid plans you can bill | A doula comes looking for one plan by name, so they are a list |
 | What you need, and what DoulaCloud doesn't do | The limits, before the price, so nobody finds them later |
 | The last panel | The last worry, which is when billing starts |
 

@@ -14,6 +14,9 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 | Hours used come from the recorded length of each Visit, never from the calendar. The client sees the hours left | [ADR-0084](../adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md), "Hours used and left" |
 | Added hours change the price only when the client signs for them | [ADR-0084](../adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md), "Hours added after the signature" |
 | An invoice fills in from the hours not yet billed, and names a Visit with no length first | [ADR-0084](../adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md), "An Invoice filled in from the hours worked" |
+| The client sees the length of each visit that used hours, beside the hours left | `GLOSSARY.md`, **Visit** (#3937) |
+| A Visit is moved one at a time | `app/src/lib/components/organisms/MoveVisitDrawer.svelte` |
+| A check, cash or bank transfer is recorded by hand | `api/internal/payments/manual_payment.go` |
 | Several Visits are added at once, by day of the week | `engagements/[engagementId]/add-visits/+page.svelte` |
 | A new practice's care plan asks for support people, special requests and getting in. The practice adds questions | `defaultCarePlanFields` in `api/internal/staffauth/signup.go`; `GLOSSARY.md`, **Care Plan** |
 | The contract sections offered for postpartum care cover the shortest shift, notice to change one, hours not used, a baby who comes early or late, and sickness. Each can be changed | `app/src/lib/contractTopics.ts` |
@@ -63,7 +66,7 @@ You can add a week of nights at once, such as Monday, Wednesday and Friday from 
 
 ## When the hours run low
 
-Your client can see the number too, so asking about more hours doesn't come out of nowhere. You add the hours, and your client signs for them online. The price doesn't change until then.
+Your client can see how long each night was and how many hours are left, so asking about more hours doesn't come out of nowhere. You add the hours, and your client signs for them online. The price doesn't change until then.
 
 ## Bill for the nights you worked
 
@@ -71,13 +74,15 @@ If the family pays up front, send one invoice when the contract is signed. If yo
 
 Your client pays by card or from a bank account, and the money goes to your own Stripe account. DoulaCloud doesn't take a cut. Stripe charges you [its fee](https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral) on each payment.
 
+If your client pays by check, cash or a transfer straight to you, you record it and the invoice is marked paid.
+
 ## Your house notes
 
 DoulaCloud calls these the care plan. It starts with getting in, the family's support people and special requests. You add your own questions, such as how the baby eats and who to wake. If another doula in your practice takes a night, that doula reads the care plan and your last notes on one screen.
 
 ## What it doesn't do
 
-The hours left only change when you record a night. The calendar doesn't count them for you.
+The hours left only change when you record a night. The calendar doesn't count them for you. If the baby comes late, you move the nights yourself, one at a time.
 
 DoulaCloud doesn't refund hours nobody used. You and your client settle that. It doesn't send texts or remind a client about a late invoice, and it doesn't track who's on call for postpartum care.
 

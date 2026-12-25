@@ -10,7 +10,7 @@ The page inventory, the header, the footer and how the price is printed are in [
 
 - **It agrees with the Terms of Service.** Every fact here is in [`terms-of-service-page.md`](terms-of-service-page.md), "What a Credit costs", "Refunds" and "Your practice is the merchant". The Terms bind, and this page is the plain account of them. A change to one is checked against the other.
 - **The price is the first line** under the page's heading ([ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md)).
-- **The price is printed, never typed** ([#1841](https://github.com/markgoho/doula-cloud/issues/1841)). "$60", "$120" and "$240" below are three, six and twelve Credits, and the page works each out.
+- **The price is printed, never typed** ([#1841](https://github.com/markgoho/doula-cloud/issues/1841)). "$60", "$120", "$240" and "$800" below are three, six, twelve and forty Credits, and the page works each out.
 - **What a Credit covers is said in the agreement's sentence,** and since 2026-12-22 (#4022) the copy says "birth" for what is paid for, never "family" or "client" (`message.md`, "The price is said per birth").
 - **The refund is the support page's rule.** This page gives the short form and links to [`/support`](support-page.md) for the whole of it.
 
@@ -56,9 +56,11 @@ Adding another doula to your practice doesn't change what you pay, and neither d
 
 ## When it's another $20
 
-A past client's next baby is another Credit.
+A past client's next baby is another Credit. If you're partway through with a client when you join, adding that birth uses a Credit too.
 
-So is postpartum care you sell on its own. If you took on the birth too, keep the postpartum visits on that birth and there's nothing more to pay.
+Postpartum care you sell on its own is another Credit, however many weeks or hours it runs. You use the Credit the day you add that care for a client who's hired you. If you add more hours after that, it doesn't use another.
+
+If you took on the birth too, keep the postpartum visits on that birth and there's nothing more to pay.
 
 ## Your first three births are free
 
@@ -67,6 +69,8 @@ A new practice starts with three free Credits. You can use them for births or fo
 ## What a year costs
 
 Six births is $120. Twelve is $240. In your first year, take $60 off, because three are free.
+
+An agency with 40 births a year pays $800, whether it has two doulas or fourteen.
 
 You buy Credits when you need them, one at a time or a few at once. I won't charge your card unless you buy one.
 

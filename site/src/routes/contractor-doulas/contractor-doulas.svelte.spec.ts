@@ -31,6 +31,7 @@ describe('/contractor-doulas (#3090)', () => {
 			'When a birth has nobody on call',
 			'Every client your agency has',
 			'Put the fee in writing before the yes',
+			'When two doulas share a birth',
 			'What a contractor can see',
 			'Paying a contractor',
 			'What each doula has to do',

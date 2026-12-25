@@ -24,7 +24,7 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 			)
 			.toBeVisible();
 		await expect
-			.element(testPage.getByText('DoulaCloud is software for running a doula practice, on your phone or your computer.'))
+			.element(testPage.getByText('DoulaCloud is software for running a birth or postpartum doula practice, on your phone or your computer.'))
 			.toBeVisible();
 		await expect.element(testPage.getByText('Coming January 2027')).toBeVisible();
 	});

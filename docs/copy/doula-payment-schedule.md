@@ -14,6 +14,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 
 | The fact | Where it was read |
 |---|---|
+| A retainer at signing and the rest between 34 and 38 weeks is what many doulas do. It answers the question a doula brings to a search, before the page says anything about software | The founder's private reading of what doulas say in public, 2026-12-25, as shared practice and with nobody quoted |
 | Two to twelve invoices are set up in one step on a signed Contract, each with an amount and a due day, by an owner or admin | `GLOSSARY.md`, **Payment schedule**; `api/internal/payments/payment_schedule.go` |
 | A due day is a date, or a week of pregnancy from 20 to 42 worked out from the due date | `api/internal/payments/invoice_due.go` |
 | One email tells the client about all of them. It gives no amount, no client name and no practice name | `api/internal/invoicenotice/invoicenotice.go` |
@@ -46,7 +47,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 
 You typed the text about the balance at 11 p.m., and then you deleted it. You'll see your client on Thursday, so you'll bring it up then.
 
-In DoulaCloud, you set every payment once, when the contract is signed. Your client gets one email about all of them.
+It's easier to talk about money once, on the day you both sign. That day, you set every payment in DoulaCloud, and when each one is due. Your client gets one email about all of them.
 
 DoulaCloud is software for running a doula practice, and it opens in January 2027.
 
@@ -54,11 +55,19 @@ DoulaCloud is software for running a doula practice, and it opens in January 202
 
 ## Ask once, at the start
 
-Money is hardest to bring up a few weeks before the birth, with someone whose living room you've been sitting in. It's easier on the day you both sign.
+Money is hardest to bring up a few weeks before the birth, with someone whose living room you've been sitting in.
+
+Many doulas ask for a retainer when the contract is signed, and the rest between 34 and 38 weeks.
 
 Say your fee is $1,200. You could set $400 due now and $800 due at 36 weeks. DoulaCloud uses the due date to work out which day that is.
 
 You can set 2 to 12 payments for a birth, each due on a date or in a week of pregnancy, from 20 weeks to 42. Each one is its own invoice, next to the contract and the birth plan.
+
+## When a payment is late
+
+When you sign in, the first screen lists late invoices and how many days late each one is.
+
+DoulaCloud doesn't send your client a reminder, before the due day or after it. You'd still write that text yourself. Your client will already have the amount and the day it was due.
 
 ## What your client gets
 
@@ -71,12 +80,6 @@ The email doesn't give the amount or your name, in case someone else reads it. T
 What your client pays in DoulaCloud goes to your own Stripe account. You connect it once, and Stripe asks about your business and checks it before you can take payments. DoulaCloud doesn't take a cut. Stripe charges you [its fee](https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral) on each payment.
 
 If a client pays you another way, by check, cash or a transfer straight to you, you record it and the invoice is marked paid.
-
-## When a payment is late
-
-When you sign in, the first screen lists late invoices and how many days late each one is.
-
-DoulaCloud doesn't send your client a reminder, before the due day or after it. You'd still write that text yourself. Setting the days at the start should mean fewer of them.
 
 ## What it doesn't do
 
@@ -107,6 +110,6 @@ Put your name down and I'll write to you when it opens. You're only joining the 
 | The headline and the deleted text | How asking feels, and the moment it is put off again. No blame falls on the reader |
 | Ask once, at the start | The other way: every payment agreed on the day of signing, with an example. $1,200 is made up and is not advice on a fee |
 | What your client gets | What happens on the client's side, and why the email says so little |
-| When a payment is late | The limit that matters most to this reader, said flatly |
+| When a payment is late | The limit that matters most to this reader, said flatly, and high on the page: the first lines are about a text this reader hates writing, so the page can't wait to say it won't be written for anyone |
 
 **Never on this page:** "never chase a payment again", or any promise that a client will pay on time.
