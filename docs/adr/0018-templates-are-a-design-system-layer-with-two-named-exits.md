@@ -415,6 +415,7 @@ Filed as [#3113](https://github.com/markgoho/doula-cloud/issues/3113), which ask
 
 - **`InvoiceSection` draws a contractor's Invoices as the Owner's cards**, without the money and without the acts, and no longer uses `DataTable`. A contractor's Invoices are read one by one, so they are cards and not a table, by DESIGN.md's "A table compares; an entry is read on its own" ([#3035](https://github.com/markgoho/doula-cloud/issues/3035)).
 - **Removed from `DataTable`, each with no consumer left:** `recordLayout` and its `compact` card, `besideTitle`, `recordLabel`, `namedByRowLink`, `columnWidths="one-line"` with `grows` and `track`, `rowActions.isAtEnd`, `rowDetail` and `rowId`. `rowPress` in `rowTarget.ts` goes with `rowDetail`. The amendments above that added them stand as a record of their dates.
+- **Removed the same day ([#4734](https://github.com/markgoho/doula-cloud/issues/4734)), for the same reason:** `emptyAction`, `isEmptyMessageSpoken` (with `EmptyState`'s `isMessageSpoken`), `isFilling`, `recordColumns`, `describedBy`, `hasRowHeader`, `isBusy`, `rowGroup`, `groupHeadingLevel`, `orderedBy`, `sortOrders`, `onSort` (with `headingOrder.ts`) and `columnWidths`.
 
 ## Amendment, 2026-12-25: three components are renamed and two become one
 
@@ -430,7 +431,7 @@ The interface inventory ([#1908](https://github.com/markgoho/doula-cloud/issues/
 
 The founder, reviewing the built Engagement record ([#3035](https://github.com/markgoho/doula-cloud/issues/3035)): "I thought we were going with tabbed navigation here where we wanted to show subparts of a parent UI -- these radio options are not the right UI element here".
 
-**Amended the same day by [ADR-0089](0089-what-a-press-changes-decides-how-a-screen-is-navigated.md):** a list's filters (Clients, Activity, `ActivityLog`) and a view switch (On call, Schedule) are not the parts of one page, and leave `Tabs`: the view switch did in [#4790](https://github.com/markgoho/doula-cloud/issues/4790), as `JoinedChoices` in the page's heading row, and the filters did in [#4789](https://github.com/markgoho/doula-cloud/issues/4789), as boxes. Of the consumers below, `RecordPanels` is the one left.
+**Amended the same day by [ADR-0089](0089-what-a-press-changes-decides-how-a-screen-is-navigated.md):** a list's filters (Clients, Activity, `ActivityLog`) and a view switch (On call, Schedule) are not the parts of one page, and leave `Tabs`: the view switch did in [#4790](https://github.com/markgoho/doula-cloud/issues/4790), as `JoinedChoices` in the page's heading row, and the filters did in [#4789](https://github.com/markgoho/doula-cloud/issues/4789), as boxes. Of the consumers below, `RecordPanels` is the one left. `ActivityLog` is gone since [#4741](https://github.com/markgoho/doula-cloud/issues/4741): its four screens draw `ActivityEntries`, which has no kinds.
 
 - **`Tabs` (molecule) is the parts of one page, one shown at a time**, as links in a `nav`. Its consumers are `RecordPanels` (the open panel's rows), the Engagement record's Activity and `ActivityLog` (the kinds), On call (Births, Doulas), Schedule (Month, Week, List) and `FilterRow` (the Clients list's Current to Past, and the Activity page's kinds), which should change together under the 2026-10-25 bar. It replaces `JoinedChoices` in each.
 - **`Link` gains `tab`**, the look of one name in it.

@@ -12,7 +12,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import Page from './+page.svelte';
 
-export const status = { pending: false, hasUnsettledInvoices: false, needsExport: true };
+export const status = { pending: false, hasUnsettledInvoices: false, needsExport: true, erasesRecordsOfCare: false };
 
 /*
  * Everyone who is not an Owner, Admin included -- one Notice, no Badge,
@@ -51,6 +51,14 @@ export const exported: RouteVariant = {
 };
 
 /*
+ * A covered Practice (#4696), whose list of what goes is the longest here.
+ */
+export const covered: RouteVariant = {
+	name: 'The Delete-this-Practice settings screen, for a covered Practice',
+	respond: () => jsonResponse({ ...status, needsExport: false, erasesRecordsOfCare: true })
+};
+
+/*
  * The 30-day window, open: the restore screen.
  */
 export const pending: RouteVariant = {
@@ -66,5 +74,5 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['owner']),
 	respond: () => jsonResponse(status),
 	readyText: 'Delete this Practice',
-	variants: [nonOwner, ownerWithoutSecondFactor, exported, pending]
+	variants: [nonOwner, ownerWithoutSecondFactor, exported, covered, pending]
 };

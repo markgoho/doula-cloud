@@ -2,11 +2,12 @@
 	import type { MergedRecord, RecordActivityEntry } from '#lib/clientDetail.js';
 	import { actorWords } from '#lib/actorWords.js';
 	import { formatInstant } from '#lib/dates.js';
+	import { historyEntries } from '#lib/historyEntries.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
+	import ActivityDays from '#lib/components/molecules/ActivityDays.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import { activityFactLists, activityIconFor, activityWords } from './clientSections.js';
 
@@ -65,15 +66,18 @@
 {:else if entries.length === 0}
 	<EmptyState message="Nothing has happened yet." />
 {:else}
-	<ActivityLog
+	<ActivityDays
 		timeZone={zone}
-		lines={entries.map((entry) => ({
-			at: entry.at,
-			icon: activityIconFor(entry),
-			text: activityWords(entry),
-			who: actorWords(entry.actorName, entry.actorStaffId, staffId),
-			lists: activityFactLists(entry)
-		}))}
+		entries={historyEntries(
+			entries.map((entry) => ({
+				at: entry.at,
+				icon: activityIconFor(entry),
+				title: activityWords(entry),
+				who: actorWords(entry.actorName, entry.actorStaffId, staffId),
+				lists: activityFactLists(entry)
+			})),
+			zone
+		)}
 		more={{ hasMore, isLoading: isLoadingMore, error: loadMoreError, onLoadMore }}
 	/>
 {/if}

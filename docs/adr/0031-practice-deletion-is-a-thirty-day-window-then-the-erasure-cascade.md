@@ -34,6 +34,8 @@ Decision 2 asked for the same enumeration ADR-0027 gives for a Client, one level
 
 **Redacted, through the exact cascade ADR-0027 already runs per Client.** `clients`' identifying columns (`given_name` to a placeholder, `family_name`/`preferred_name`/`email`/`phone`/the five address columns/`date_of_birth` to `NULL`, `field_values` to `{}`), `contracts.merge_field_values` to `{}` on every Contract of hers, her `client_data_keys` row deleted (shredding her sealed `activity` diffs), her `portal_accounts` row and `sessions` deleted outright, and her Stripe Customer(s) deleted immediately with a Redaction Job scheduled 90 days out. `client_stripe_customers`'s own mapping rows are not scrubbed by any of this -- the same stated limitation ADR-0027 already carries for a single Client's own erasure, unchanged by running every Client's erasure through the same cascade rather than by hand.
 
+For a Practice whose Owner accepted the business associate agreement, the amendment of 2026-12-25 on #4696 replaces this paragraph.
+
 **Kept, but locked for the 30-day window and every day after (finalization does not touch these; only the cascade above and `practices.deleted_at` itself do).** `engagements`, `visits`, `messages`, `contracts`, `invoices`, `payments`, `plan_templates`/`plan_instances`, and `practice_websites` -- every one of them still resolves by id and still holds exactly what it held. The lock itself lives on `practice_memberships`, not on `staff`: a Staff member who also belongs to another Practice keeps signing in there without incident, since `staffauth.Middleware` scopes its refusal to the one Practice pending deletion, not to the person.
 
 ## What DoulaCloud keeps regardless
@@ -146,6 +148,34 @@ The row is written before the files are sent, so it proves that the archive was 
 **One optional question.** The screen asks "What are you moving to?" ([ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md)). The answer is kept in `practices.deletion_moving_to`, survives finalization, and is cleared by a restore with the request's other facts. No route returns it and the archive leaves it out; the founder reads it by hand. The Activity row says only that an answer was given (`movingToGiven`).
 
 A Deletion that a Platform operator starts on a Practice that is for testing asks for neither.
+
+## Amendment, 2026-12-25: a covered Practice's records of care are erased too ([#4696](https://github.com/markgoho/doula-cloud/issues/4696))
+
+HIPAA has a business associate return or destroy all protected health information when the agreement ends, "if feasible" (45 CFR 164.504(e)(2)(ii)(J)). Erasing rows DoulaCloud holds is feasible, so for a covered Practice the "Kept, but locked" paragraph above no longer applies. The export is the return; this is the destruction.
+
+**One rule says which Practice is covered.** `claimsagreement.Covered`: an Owner has accepted the business associate agreement in DoulaCloud, at any version, whatever was withdrawn since. The gate on eligibility checks and claims asks for the same acceptance at the current version, so no Practice sends either without being covered. A Practice that is covered only by what it does elsewhere has told DoulaCloud nothing; its records stay as they do for everyone else, and the Terms keep the agreement's protections on them.
+
+Finalization calls `erase_records_of_care()` after the cascade over every Client and hold. It is a database function because the app's own role may not delete most of these rows, and it refuses unless the Practice is pending deletion.
+
+| What | At a covered Practice's finalization | Why |
+|---|---|---|
+| Visits, Visit notes, hours, Visit requests, handoff notes, plans, Messages, Offers, on-call stretches and coverage gaps, requests for care, client drafts | Deleted | Records of care |
+| Eligibility checks, claims, returned claim files, Superbills, recommendations, telehealth consents | Deleted | Records of care, and of its billing to a payer |
+| Contracts | The words, the signer's name and IP address and the signed PDF are emptied. The amount, dates and status stay | The Invoices hang on them, and Invoices are money |
+| Engagements | The due date, first due date, ending note, pregnancy end and babies are emptied and the outcome reads `unknown`. The row, kind, status and dates of the work stay | Each spent Credit names one |
+| Invoices and Payments | The amounts, dates, status and references stay. The cascade already empties a Payment's note and reason | DoulaCloud's accounts and taxes |
+| Clients, support people | The row stays with nothing in it that names the person, as the cascade leaves it | The rows above resolve through it |
+| Activity | Who, what and when stay. The details are emptied on every entry about a Client, an Engagement or a request | The record of what was done, which names no Client |
+| The record of who read a private detail | Stays for 6 years | 45 CFR 164.316(b)(2)(i) |
+| Credits, the `practices` row, the acceptance of the agreement, the Practice's payer enrollments | Stay | DoulaCloud's own records, and the Practice's own. None names a Client |
+
+Stored files need no step of their own. The scheduled sweep deletes a file that no row names, so the signed PDFs and Message files go with their rows.
+
+**Emptying Activity is the one exception to [ADR-0022](0022-activity-is-one-append-only-table.md)'s append-only rule.** Most entries about a Client are sealed and become unreadable with the key, but an entry about an Engagement is written in the clear and can hold a due date or an outcome. Only this function can do it, and it leaves the entry, its actor and its time.
+
+`practice_deletion_finalized` records `recordsOfCareErased`. The Delete Practice screen, the reminder email, the Terms and the Privacy Policy say which of the two a Practice gets. The counts of checks and claims in Ops fall for past months once such a Practice is gone, because the rows they count are gone.
+
+`TestDataTables_ACoveredPracticesDeletionDoesWhatItDeclares` in `api/internal/client` holds every table to what `datamap.go` says of it here, so a new table has to choose.
 
 ## Considered and rejected
 

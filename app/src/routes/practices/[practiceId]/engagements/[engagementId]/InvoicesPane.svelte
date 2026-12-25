@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
+	import { NEW_INVOICE_HASH } from '#lib/invoice.js';
 	import { isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -77,6 +78,7 @@
 				paymentsSettingsHref={resolve('/practices/[practiceId]/settings/payments', { practiceId: reference.practiceId })}
 				paymentScheduleHref={resolve('/practices/[practiceId]/engagements/[engagementId]/payment-schedule', reference)}
 				{landOnInvoiceId}
+				isRaising={page.url.hash === NEW_INVOICE_HASH}
 				isSoldByTheHour={section.isSoldByTheHour}
 				onCreate={(billingMode, due, amountCents, hours) => section.create(billingMode, due, amountCents, undefined, hours)}
 				onLoadHours={section.loadHours}

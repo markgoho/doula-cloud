@@ -14,7 +14,11 @@
 	 * person typed are body text in both, however much the entry matters.
 	 * `arrangement="row"` lays the entries side by side where there is room,
 	 * as the Client page's latest three.
+	 *
+	 * An entry's `lists` are what its title counted and did not name, each
+	 * closed under it (#3212).
 	 */
+	import Details from '#lib/components/atoms/Details.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import LongText from '#lib/components/atoms/LongText.svelte';
@@ -33,6 +37,12 @@
 	}
 
 	let { entries, size = 'stacked', arrangement = 'list', folds = false, label }: Properties = $props();
+
+	const DATE_IN_TEXT = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})(?:, (\d{4}))?\b/g;
+
+	function holdDatesTogether(text: string): string {
+		return text.replaceAll(DATE_IN_TEXT, (date) => date.replaceAll(' ', '\u{A0}'));
+	}
 
 	type Group = { kind: 'entry'; entry: ActivityEntryView } | { kind: 'fold'; entries: NonEmpty<ActivityEntryView> };
 
@@ -58,7 +68,7 @@
 		</span>
 		<div class="body">
 			<p class="title">
-				{#if entry.href}<Link href={entry.href} label={entry.title} />{:else}<span class="plain">{entry.title}</span>{/if}{#if entry.subject}<span>{` ${entry.subject}`}</span>{/if}
+				{#if entry.href}<Link href={entry.href} label={entry.title} />{:else}<span class="plain">{holdDatesTogether(entry.title)}</span>{/if}{#if entry.subject}<span>{` ${entry.subject}`}</span>{/if}
 			</p>
 			{#if entry.value && 'typed' in entry.value}
 				<LongText text={entry.value.typed} about={[entry.title, entry.subject].filter(Boolean).join(' ')} />
@@ -73,6 +83,15 @@
 				</p>
 			{/if}
 			<p class="meta"><time datetime={entry.at}>{entry.meta}</time></p>
+			{#each entry.lists ?? [] as list (list.summary)}
+				<Details summary={list.summary}>
+					<ul class="items">
+						{#each list.items as item, index (index)}
+							<li>{item}</li>
+						{/each}
+					</ul>
+				</Details>
+			{/each}
 		</div>
 	</li>
 {/snippet}
@@ -235,6 +254,11 @@
 
 		.meta {
 			color: var(--color-on-surface-variant);
+		}
+
+		.items {
+			margin: 0;
+			padding-inline-start: var(--space-5);
 		}
 
 		.fold summary {

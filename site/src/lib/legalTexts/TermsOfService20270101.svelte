@@ -143,6 +143,13 @@ the version started (ADR-0053, 2026-12-17 amendment).
 		client. A signed contract keeps the client's name, signature and IP address.
 	</p>
 	<p>
+		<strong>If an Owner has agreed to the business associate agreement in {PRODUCT_NAME}</strong>,
+		your practice's records of care are erased as well when deletion finishes: its visits and visit
+		notes, plans, messages and files, and the words, signatures and signed copies of its contracts.
+		What stays is the amounts, dates and status of its contracts, invoices and payments, with no
+		client's name in them, and our own records below.
+	</p>
+	<p>
 		We also keep our own records of your practice: its name and details, the Credits it bought and
 		spent, the record of what was done and by whom, with each client's details made unreadable, and
 		the record of when your practice agreed to these terms and to the Privacy Policy. We keep them
@@ -298,7 +305,8 @@ the version started (ADR-0053, 2026-12-17 amendment).
 		<strong>Ending the agreement.</strong> If we break a material term of this agreement, your
 		practice may end these terms, and Leaving says how it takes everything with it. However these
 		terms end, your Owners can download the export first. When your practice is deleted, we destroy
-		what Leaving says is erased. We do not return or destroy the records that Leaving says stay, or
+		what Leaving says is erased. That includes your practice's records of care where an Owner has agreed to this agreement in {PRODUCT_NAME}.
+		We do not return or destroy the records that Leaving says stay, or
 		our backups until they expire. The protections of this agreement continue for any protected
 		health information in them for as long as we hold them, and we use it only for the reason it is
 		kept.

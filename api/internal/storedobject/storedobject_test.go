@@ -380,6 +380,16 @@ func TestSweep_RefusedOutsideTheWorkerDoorAndWhenTheStoreCannotList(t *testing.T
 	e.requireStored(beside)
 }
 
+func finalizeDeletion(e *env) {
+	due := time.Now().Add(-24 * time.Hour)
+	e.Exec(`UPDATE practices SET deletion_requested_at = $1::timestamptz - interval '30 days', deletion_requested_by = $2, deletion_finalize_at = $1`, due, e.Staff.ID)
+	e.Exec(`INSERT INTO practice_deletion_outbox (act, practice_id, next_attempt_at) SELECT 'finalize', id, $1 FROM practices`, due)
+	e.DB.RunAsWorker(e.T, practicedeletion.Worker{Sender: &mail.FakeSender{}, Now: time.Now, From: "a@b.test", ReplyTo: "a@b.test", AppBaseURL: "https://app.example.test"}.ProcessPending)
+	if n := testdb.Scalar[int](e.T, e.DB.Admin, `SELECT count(*) FROM practices WHERE deleted_at IS NOT NULL`); n != 1 {
+		e.T.Fatal("the Deletion did not finish")
+	}
+}
+
 func TestSweep_AfterAnErasureOrAFinalDeletionOnlyNamedObjectsStay(t *testing.T) {
 	for _, tc := range []struct {
 		name, done string
@@ -388,12 +398,7 @@ func TestSweep_AfterAnErasureOrAFinalDeletionOnlyNamedObjectsStay(t *testing.T) 
 		{"an Erasure", `SELECT count(*) FROM clients WHERE erased_at IS NOT NULL`, func(e *env) {
 			reqtest.ExpectStatus(e.T, http.MethodPost, e.PracticeURL("/clients/"+e.Engagement.Client.ID+"/erasure"), http.StatusOK, e.SignedIn)
 		}},
-		{"a final deletion", `SELECT count(*) FROM practices WHERE deleted_at IS NOT NULL`, func(e *env) {
-			due := time.Now().Add(-24 * time.Hour)
-			e.Exec(`UPDATE practices SET deletion_requested_at = $1::timestamptz - interval '30 days', deletion_requested_by = $2, deletion_finalize_at = $1`, due, e.Staff.ID)
-			e.Exec(`INSERT INTO practice_deletion_outbox (act, practice_id, next_attempt_at) SELECT 'finalize', id, $1 FROM practices`, due)
-			e.DB.RunAsWorker(e.T, practicedeletion.Worker{Sender: &mail.FakeSender{}, Now: time.Now, From: "a@b.test", ReplyTo: "a@b.test", AppBaseURL: "https://app.example.test"}.ProcessPending)
-		}},
+		{"a final deletion", `SELECT count(*) FROM practices WHERE deleted_at IS NOT NULL`, finalizeDeletion},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newEnv(t)
@@ -422,4 +427,27 @@ func TestSweep_AfterAnErasureOrAFinalDeletionOnlyNamedObjectsStay(t *testing.T) 
 			e.requireStored(named...)
 		})
 	}
+}
+
+// A covered Practice's Messages and Contracts go with it, so their files do
+// too; an enrollment task is the Practice's own record and keeps its PDF
+// (#4696).
+func TestSweep_AfterACoveredPracticesDeletionTheFilesOfCareGo(t *testing.T) {
+	e := newEnv(t)
+	var kept []string
+	for _, u := range uploads[1:] {
+		if got := u.send(e); got >= http.StatusBadRequest {
+			t.Fatalf("%s: answer = %d", u.name, got)
+		}
+		path := testdb.Scalar[string](t, e.DB.Admin, u.named)
+		if u.prefix != storedobject.SignedPDFs && u.prefix != storedobject.MessageAttachments {
+			kept = append(kept, path)
+		}
+	}
+	e.Exec(`INSERT INTO activity (practice_id, subject_kind, subject_id, action, diff, actor_kind) SELECT id, 'practice', id, 'baa_accepted', '{}', 'system' FROM practices`)
+	finalizeDeletion(e)
+	for _, u := range uploads[1:] {
+		e.sweeps(u.prefix)
+	}
+	e.requireStored(kept...)
 }

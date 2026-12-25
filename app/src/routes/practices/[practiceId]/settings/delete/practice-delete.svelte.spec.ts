@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { billsMedicaid, practiceSession, toApiResponder, toPageState, type RouteFixture } from '../../../../routeFixture.js';
-import { exported, fixture, ownerWithoutSecondFactor, pending, status } from './page.fixture.js';
+import { covered, exported, fixture, ownerWithoutSecondFactor, pending, status } from './page.fixture.js';
 // The stack's gap is a token, which exists only once the tokens load; the
 // real app loads them in the root layout.
 import '#lib/styles/app.css';
@@ -29,7 +29,7 @@ describe('Delete-this-Practice settings screen, once deletion has started', () =
 	// The countdown is pending, so the badge is blue; amber is for what is owed
 	// or needs someone to act.
 	it('draws "Deletion pending" as the information badge', async () => {
-		await setup({ ...fixture, respond: () => jsonResponse({ pending: true, hasUnsettledInvoices: false, needsExport: false, finalizeAt: '2027-02-01T00:00:00Z' }) });
+		await setup({ ...fixture, respond: () => jsonResponse({ pending: true, hasUnsettledInvoices: false, needsExport: false, erasesRecordsOfCare: false, finalizeAt: '2027-02-01T00:00:00Z' }) });
 
 		await expect.element(testPage.getByText('Deletion pending')).toHaveClass('accent');
 	});
@@ -44,7 +44,7 @@ describe('Delete-this-Practice settings screen, once deletion has started', () =
 			reads += 1;
 			return Promise.resolve(
 				reads === 1
-					? jsonResponse({ pending: true, hasUnsettledInvoices: false, needsExport: false, finalizeAt: '2027-02-01T00:00:00Z' })
+					? jsonResponse({ pending: true, hasUnsettledInvoices: false, needsExport: false, erasesRecordsOfCare: false, finalizeAt: '2027-02-01T00:00:00Z' })
 					: jsonResponse({ message: 'Down' }, 503)
 			);
 		});
@@ -113,6 +113,26 @@ describe('Delete-this-Practice settings screen', () => {
 		const dialog = testPage.getByRole('dialog');
 		await expect.element(dialog.getByText(/everything kept for Medicaid Claims and any unspent Credits are gone for good/)).toBeVisible();
 		await expect.element(dialog.getByText(/nobody at this Practice can open them/)).toBeVisible();
+	});
+
+	// #4696: HIPAA has a covered Practice's records destroyed when it leaves.
+	it('says a covered Practice\'s records of care are erased too, before the button and in the dialog', async () => {
+		await setup({ ...fixture, ...covered });
+
+		const button = testPage.getByRole('button', { name: 'Delete this Practice' });
+		await expect.element(button).toBeVisible();
+		await expect.element(testPage.getByText(/^Erased. Visits and Visit notes, plans, Messages and files/)).toBeVisible();
+		await expect.element(testPage.getByText('Medicaid Claim records')).toBeVisible();
+		await expect.element(testPage.getByText(/^The amounts and dates of Contracts, Invoices and Payments, your Credits/)).toBeVisible();
+		expect(testPage.getByText(/as they were written/).elements()).toHaveLength(0);
+
+		await button.click();
+
+		const dialog = testPage.getByRole('dialog');
+		await expect
+			.element(dialog.getByText(/personal details, this Practice's records of care, everything kept for Medicaid Claims and any unspent Credits/))
+			.toBeVisible();
+		await expect.element(dialog.getByText(/The amounts and dates of its Contracts, Invoices and Payments and DoulaCloud's own/)).toBeVisible();
 	});
 
 	it('says nothing of Medicaid Claims with Medicaid billing off', async () => {

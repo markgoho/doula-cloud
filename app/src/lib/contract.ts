@@ -484,7 +484,7 @@ export async function declineContractVoidRequest(
 	);
 }
 
-export type ContractsView = 'not-signed' | 'draft' | 'sent' | 'signed' | 'voided' | 'all';
+export type ContractsView = 'not-signed' | 'draft' | 'sent' | 'signed' | 'voided' | 'billable' | 'current' | 'all';
 export type ContractOrder = '' | 'oldest' | 'newest' | 'client';
 
 
@@ -589,6 +589,14 @@ export function contractsSearch(query: ContractsQuery): URLSearchParams {
 		search.set('sentTo', query.days.to);
 	}
 	return search;
+}
+
+/**
+The signed Contracts with something left to bill, by Client (#4728). A search by name finds every
+Contract that is not voided, so a Client who can't be billed yet is found with the reason.
+*/
+export function loadBillableContracts(fetcher: Fetcher, practiceId: string, search = ''): Promise<ContractsPage> {
+	return loadPracticeContracts(fetcher, practiceId, { view: search ? 'current' : 'billable', order: '', isMine: false, doula: '', search });
 }
 
 /**

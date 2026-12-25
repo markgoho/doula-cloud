@@ -80,8 +80,10 @@ type ContractListItem struct {
 	BirthOutcome     string   `json:"birthOutcome,omitempty"`
 	DoulaNames       []string `json:"doulaNames,omitempty"`
 	AmountCents      *int64   `json:"amountCents,omitempty"`
-	HasSignedPDF     bool     `json:"hasSignedPdf"`
-	VoidRequested    bool     `json:"voidRequested"`
+	// UnbilledCents is what no Invoice has billed yet, absent where the amount is.
+	UnbilledCents *int64 `json:"unbilledCents,omitempty"`
+	HasSignedPDF  bool   `json:"hasSignedPdf"`
+	VoidRequested bool   `json:"voidRequested"`
 
 	steppedAt time.Time
 	sentOn    string
@@ -118,7 +120,8 @@ type ListRequest struct {
 // ambient-reach rule of ADR-0008: Owner, Admin and an employed Doula read
 // every Contract, a plain contractor Doula only those on an Engagement she
 // holds a granted attachment on. ?view= is empty (not signed, Draft and
-// Sent), draft, sent, signed, voided or all; ?order= is empty (the view's
+// Sent), draft, sent, signed, voided, billable (signed, with some of the price
+// not billed yet), current (not voided) or all; ?order= is empty (the view's
 // own), oldest, newest or client; ?doula= and ?mine=true narrow to the care
 // any of those Doulas holds, completed care included; ?sentFrom= and ?sentTo= together narrow to the Contracts sent
 // on those days, which leaves out a Draft, since it was never sent. A GET that carries ?search is refused, since a search can be
@@ -284,7 +287,7 @@ var listColumns = `SELECT c.id, e.id, cl.id, cl.given_name, cl.preferred_name, c
 	       CASE c.status WHEN 'draft' THEN c.created_by WHEN 'voided' THEN c.voided_by ELSE c.sent_by END,
 	       to_char(e.due_date, 'YYYY-MM-DD'), to_char(e.pregnancy_ended_on, 'YYYY-MM-DD'), e.birth_outcome::text,
 	       ` + client.CareDoulasExpr + `,
-	       c.amount_cents, c.signed_pdf_object_path IS NOT NULL,
+	       c.amount_cents, ` + unbilledSQL + `, c.signed_pdf_object_path IS NOT NULL,
 	       EXISTS (SELECT 1 FROM contract_void_requests v WHERE v.contract_id = c.id AND v.status = 'open'),
 	       ` + nameKeyExpr
 
@@ -369,10 +372,10 @@ func (q listQuery) readRows(ctx context.Context, tx *sql.Tx, practiceID string, 
 		var givenName string
 		var preferredName, familyName, sentByName, madeByName, voidedByName, steppedByID, dueDate, endedOn, outcome, doulas sql.NullString
 		var sentAt, openedAt, remindedAt sql.NullTime
-		var amount int64
+		var amount, unbilled int64
 		if err := rows.Scan(&item.ContractID, &item.EngagementID, &item.ClientID, &givenName, &preferredName, &familyName,
 			&item.EngagementKind, &item.Status, &item.steppedAt, &sentAt, &openedAt, &remindedAt, &sentByName, &madeByName, &voidedByName, &item.VoidedByErasure, &steppedByID, &dueDate, &endedOn, &outcome, &doulas,
-			&amount, &item.HasSignedPDF, &item.VoidRequested, &item.sortName); err != nil {
+			&amount, &unbilled, &item.HasSignedPDF, &item.VoidRequested, &item.sortName); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("contracts: scan list row: %w", err)
 		}
@@ -405,6 +408,7 @@ func (q listQuery) readRows(ctx context.Context, tx *sql.Tx, practiceID string, 
 			item.HasSignedPDF = false
 		} else {
 			item.AmountCents = &amount
+			item.UnbilledCents = &unbilled
 		}
 		items = append(items, item)
 	}

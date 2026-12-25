@@ -49,11 +49,12 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
-	import ActivityLog, { type ActivityLogLine } from '#lib/components/molecules/ActivityLog.svelte';
+	import ActivityDays from '#lib/components/molecules/ActivityDays.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import type { ErrorLink } from '#lib/formErrors.js';
+	import { historyEntries, type HistoryEvent } from '#lib/historyEntries.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { staffRoute } from './staffRoute.svelte.js';
 	import { loadMemberInRoster, rosterHref } from './member.js';
@@ -213,18 +214,18 @@
 			: []
 	);
 
-	const activityLines = $derived.by<ActivityLogLine[]>(() => {
+	const activityLines = $derived.by<HistoryEvent[]>(() => {
 		const lines = [
 			...(workStateHistory.entries ?? []).map((change) => ({
 				at: change.createdAt,
 				icon: 'clock-counter-clockwise' as const,
-				text: workStateWhat(change),
+				title: workStateWhat(change),
 				who: name
 			})),
 			...(membershipHistory.entries ?? []).map((change) => ({
 				at: change.createdAt,
 				icon: 'identification-card' as const,
-				text: membershipChangeSentence(change),
+				title: membershipChangeSentence(change),
 				who: change.actorName
 			}))
 		];
@@ -364,10 +365,9 @@
 			{#if activityLines.length === 0 && !hasMoreActivity}
 				<EmptyState message="Nothing recorded." />
 			{:else}
-				<ActivityLog
-					dayLevel={3}
+				<ActivityDays
 					timeZone={practiceTimeZone()}
-					lines={activityLines}
+					entries={historyEntries(activityLines, practiceTimeZone())}
 					more={{
 						hasMore: hasMoreActivity,
 						isLoading: isLoadingMoreActivity,

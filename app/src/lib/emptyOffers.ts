@@ -1,6 +1,6 @@
 import { careChoices, type CareChoice } from '#lib/careChoice.js';
 import { loadClients } from '#lib/client.js';
-import { loadPracticeContracts, type ContractListItem } from '#lib/contract.js';
+import { loadBillableContracts, type ContractListItem } from '#lib/contract.js';
 import type { Fetcher } from '#lib/fetcher.js';
 
 export const OFFERS_SHOWN = 10;
@@ -47,9 +47,9 @@ export function loadCareForContract({ fetcher, practiceId, timeZone, now, contra
 	});
 }
 
-export function loadSignedContracts(fetcher: Fetcher, practiceId: string): Promise<Offers<ContractListItem> | undefined> {
+export function loadContractsToBill(fetcher: Fetcher, practiceId: string): Promise<Offers<ContractListItem> | undefined> {
 	return orNone(async () => {
-		const page = await loadPracticeContracts(fetcher, practiceId, { view: 'signed', order: '', isMine: false, doula: '' });
+		const page = await loadBillableContracts(fetcher, practiceId);
 		return firstOffers(page.items, page.hasMore);
 	});
 }
