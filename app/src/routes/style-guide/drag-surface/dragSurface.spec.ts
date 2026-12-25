@@ -3,6 +3,7 @@ import { defined } from '#testing/defined.js';
 import { describe, expect, it } from 'vitest';
 import { bindPage, type RouteFixture } from '../../routeFixture.js';
 import { respondWith, toDemos, toRouteDemos, toSlug } from './dragSurface.js';
+import type { LayoutModule } from '../../routeLayouts.js';
 
 const stub: Component = () => ({});
 
@@ -93,7 +94,7 @@ describe('toRouteDemos', () => {
 	it('names each route the way its own fixture names it', () => {
 		const demos = toRouteDemos({
 			'../../practices/[practiceId]/invoices/page.fixture.ts': { fixture: routeFixture() }
-		});
+		}, {});
 
 		expect(demos).toEqual([
 			{
@@ -111,7 +112,7 @@ describe('toRouteDemos', () => {
 		const demos = toRouteDemos({
 			'../../practices/[practiceId]/invoices/page.fixture.ts': { fixture: routeFixture() },
 			'../../account/page.fixture.ts': { fixture: routeFixture({ name: 'The account screen' }) }
-		});
+		}, {});
 
 		expect(demos.map((demo) => demo.slug)).toEqual(['account', 'practices/[practiceId]/invoices']);
 	});
@@ -133,7 +134,7 @@ describe('toRouteDemos', () => {
 					]
 				})
 			}
-		});
+		}, {});
 
 		expect(demos.map((demo) => demo.name)).toEqual([
 			'The Stripe Connect settings screen, as an Owner',
@@ -154,7 +155,7 @@ describe('toRouteDemos', () => {
 					variants: [{ name: 'The account screen, as a Doula', readyText: 'Your account' }]
 				})
 			}
-		});
+		}, {});
 
 		expect(defined(doula).fixture).toMatchObject({ readyText: 'Your account' });
 	});
@@ -163,9 +164,25 @@ describe('toRouteDemos', () => {
 		const component = bindPage<{ data: { invoices: string[] } }>(() => ({}), { data: { invoices: [] } });
 		const [demo] = toRouteDemos({
 			'../../account/page.fixture.ts': { fixture: routeFixture({ component }) }
-		});
+		}, {});
 
 		expect(defined(demo).component).toBe(component);
+	});
+
+	it('puts a route inside the layouts above it, outermost first', () => {
+		const outer: LayoutModule = { default: () => ({}) };
+		const inner: LayoutModule = { default: () => ({}) };
+		const [demo] = toRouteDemos(
+			{ '../../practices/[practiceId]/settings/mfa/page.fixture.ts': { fixture: routeFixture() } },
+			{
+				'../../practices/[practiceId]/settings/+layout.svelte': inner,
+				'../../practices/+layout.svelte': outer,
+				'../../portal/+layout.svelte': { default: () => ({}) },
+				'../../+layout.svelte': { default: () => ({}) }
+			}
+		);
+
+		expect(defined(demo).fixture?.component.props).toEqual({ layouts: [outer.default, inner.default], page: stub });
 	});
 });
 

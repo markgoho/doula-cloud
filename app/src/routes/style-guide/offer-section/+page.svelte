@@ -1,3 +1,7 @@
+<script lang="ts" module>
+	export const hasModal = true;
+</script>
+
 <script lang="ts">
 	import OfferSection from '#lib/components/organisms/OfferSection.svelte';
 	import { bookedOffers, familyOffers, lostPick, offerActs, openOffer } from '../offerDemo.js';

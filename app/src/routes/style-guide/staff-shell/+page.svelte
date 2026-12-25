@@ -16,6 +16,8 @@
 		{ name: 'Staff shell, for a Doula', props: { role: 'doula' } },
 		{ name: 'Staff shell, on a screen that offers no section', props: { role: 'none' } }
 	];
+
+	export const hasModal = true;
 </script>
 
 <script lang="ts">
