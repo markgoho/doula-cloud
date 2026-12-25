@@ -64,8 +64,8 @@ describe('builtHelpProblems', () => {
 
 	it('refuses a page whose picture was not built', () => {
 		const page = `${tag}<img alt="" src="/help/pictures/on-call/whole.webp" width="2">`;
-		const pages = { ...every, 'help/contractor/on-call.html': page };
-		expect(built(pages)).toEqual(['help/contractor/on-call.html shows help/pictures/on-call/whole.webp, which is missing']);
-		expect(built({ ...pages, 'help/pictures/on-call/whole.webp': '' })).toEqual([]);
+		const texts = { ...every, 'help/contractor/on-call.html': page };
+		expect(built(texts)).toEqual(['help/contractor/on-call.html shows help/pictures/on-call/whole.webp, which is missing']);
+		expect(built({ ...texts, 'help/pictures/on-call/whole.webp': '' })).toEqual([]);
 	});
 });
