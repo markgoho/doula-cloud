@@ -67,6 +67,16 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 		whole: true
 	},
 	{
+		path: 'docs/copy/qa-facts.md',
+		sentences: [/One Credit costs (\$[\d,.]+) and/g],
+		whole: true
+	},
+	{
+		path: 'docs/copy/qa-questions.md',
+		sentences: [/(\$[\d,.]+) a birth/g, /(\$[\d,.]+) for postpartum care sold on its own/g],
+		whole: true
+	},
+	{
 		path: 'docs/copy/vendor-listings.md',
 		sentences: [/A Credit is (\$[\d,.]+)\./g, /\| Starting price \| (\$[\d,.]+), for one Credit/g],
 		whole: true
