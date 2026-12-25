@@ -103,7 +103,7 @@ She is the full-arc Client and the only Persona who walks every client-facing sc
 | 7.1 | Send a message at 11pm from her phone, with a photo | `POST .../messages` as `multipart/form-data`; the image renders inline. Attachments work both ways | `manual` |
 | 7.2 | Receive Maya's reply with the tab open | The tab refetches on the push message and the reply appears without a reload. The push itself carries no content (ADR-0002) | `automated (push-notification.e2e.ts)` |
 | 7.3 | Press **Load older messages** and read back through the Engagement | The thread opens on the newest 30; **Load older messages** at its top pages in the rest, oldest first, and goes away when there is nothing older. No message carries an edit or delete control | `manual` |
-| 7.3-a | Find out that a push is **not an alarm** | The **Notifications** screen says "Do not rely on it for anything urgent." The thread itself says nothing about it (HS-G4 closed, [#303](https://github.com/markgoho/doula-cloud/issues/303)) | `manual` |
+| 7.3-a | Find out that a push is **not an alarm** | The **Notifications** screen says "If it's urgent, call your doula." The thread itself says nothing about it (HS-G4 closed, [#303](https://github.com/markgoho/doula-cloud/issues/303)) | `manual` |
 | 7.B-screens | Count the screens from the stage's entry to its end | **Screens**: 1 (Hick's Law, Flow) | `manual` |
 | 7.B-decisions | On each screen, count the decisions visible at once; record the largest | **Decisions**: 3 (Hick's Law, Miller's Law). The message, a photo, and **Send** | `manual` |
 | 7.B-time | Time each routine act on the stage's device, from the input to the result settled on screen | **Time**: 400 ms, 100 ms (Doherty Threshold) | `manual` |

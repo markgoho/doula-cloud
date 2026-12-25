@@ -32,7 +32,7 @@ async function setup(request: Response | Error = jsonResponse({}, 202)) {
 	await render(Page);
 }
 
-const field = () => page.getByRole('textbox', { name: 'What is your new sign-in address?' });
+const field = () => page.getByRole('textbox', { name: 'What is your new email address?' });
 const submit = () => page.getByRole('button', { name: 'Send the link' });
 
 describe('the Client-portal sign-in address question', () => {
@@ -40,7 +40,7 @@ describe('the Client-portal sign-in address question', () => {
 		await setup();
 
 		await expect
-			.element(page.getByRole('heading', { level: 1, name: 'What is your new sign-in address?' }))
+			.element(page.getByRole('heading', { level: 1, name: 'What is your new email address?' }))
 			.toBeVisible();
 		await expect.element(field()).toHaveAccessibleDescription(/We will send a link to it/);
 		await expect.element(submit()).toBeVisible();
@@ -54,7 +54,7 @@ describe('the Client-portal sign-in address question', () => {
 
 		await submit().click();
 
-		await expect.element(field()).toHaveAccessibleDescription(/Enter your new sign-in address/);
+		await expect.element(field()).toHaveAccessibleDescription(/Enter your new email address/);
 		await expect.element(field()).toHaveAttribute('aria-invalid', 'true');
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
@@ -97,8 +97,8 @@ describe('the Client-portal sign-in address question', () => {
 			jsonResponse(
 				{
 					code: 'INVALID_ARGUMENT',
-					message: 'Enter your new sign-in address',
-					details: { email: 'Enter your new sign-in address' }
+					message: 'Enter your new email address',
+					details: { email: 'Enter your new email address' }
 				},
 				400
 			)
@@ -108,7 +108,7 @@ describe('the Client-portal sign-in address question', () => {
 		await submit().click();
 
 		await expect.element(field()).toHaveAttribute('aria-invalid', 'true');
-		await expect.element(field()).toHaveAccessibleDescription(/Enter your new sign-in address/);
+		await expect.element(field()).toHaveAccessibleDescription(/Enter your new email address/);
 		expect(gotoWithOutcome).not.toHaveBeenCalled();
 	});
 

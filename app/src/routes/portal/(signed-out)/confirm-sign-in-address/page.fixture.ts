@@ -28,6 +28,6 @@ export const fixture: RouteFixture = {
 	component: Page,
 	params: {},
 	url: 'https://example.test/portal/(signed-out)/confirm-sign-in-address#token=address-change-token-1&email=anne-marie.ochieng-whitfield%2Bnew-address%40highland-midwifery-group.example.org',
-	readyText: 'Confirm your sign-in address',
+	readyText: 'Confirm your new email address',
 	variants: [linkNotComplete]
 };

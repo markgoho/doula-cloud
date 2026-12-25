@@ -78,12 +78,12 @@ describe('Client portal Engagement hub', () => {
 	it('shows her care in the order a tired person needs it', async () => {
 		await setupHub({ record: { ...detail, contract: { status: 'sent' } } });
 
-		await expect.element(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Waiting for you' })).toBeVisible();
 		const headings = page
 			.getByRole('heading', { level: 2 })
 			.all()
 			.map((heading) => heading.element().textContent.trim());
-		expect(headings).toEqual(['Needs you', 'Next visit', 'Your doulas', 'Visits']);
+		expect(headings).toEqual(['Waiting for you', 'Next visit', 'Your doulas', 'Visits']);
 	});
 
 	it('gives the number for urgent calls and when to call it, beside Send a message (#3933)', async () => {
@@ -116,7 +116,7 @@ describe('Client portal Engagement hub', () => {
 
 	it('says nothing about who pays when the read carries none (#3466)', async () => {
 		await setupHub();
-		await expect.element(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Waiting for you' })).toBeVisible();
 		await expect.element(page.getByText('Paid by', { exact: false })).not.toBeInTheDocument();
 	});
 
@@ -212,7 +212,7 @@ describe('Client portal Engagement hub', () => {
 		await setupHub({ record: { ...detail, openInvoiceCount: 0, totalToPayCents: 0 } });
 
 		await expect.element(page.getByRole('heading', { name: 'Next visit' })).toBeVisible();
-		await expect.element(page.getByRole('heading', { name: 'Needs you' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('heading', { name: 'Waiting for you' })).not.toBeInTheDocument();
 		await expect.element(page.getByRole('link', { name: 'Invoices, nothing to pay' })).toBeVisible();
 	});
 
@@ -355,7 +355,7 @@ function activityEntry(action: string) {
 		subjectId: detail.engagementId,
 		action,
 		actorKind: 'staff',
-		actorName: 'Your practice',
+		actorName: "Your doula's practice",
 		createdAt: new Date().toISOString()
 	};
 }
@@ -382,14 +382,14 @@ describe('the Activity disclosure (#486)', () => {
 
 		const { container } = await setupActivity({ activity: [activityEntry('contract_sent')] });
 
-		await expect.element(page.getByText('Everything that has happened')).toBeVisible();
+		await expect.element(page.getByText('History')).toBeVisible();
 		expect(container.querySelector(':scope details')!.hasAttribute('open')).toBe(false);
 
-		await page.getByText('Everything that has happened').click();
+		await page.getByText('History').click();
 		expect(container.querySelector(':scope details')!.hasAttribute('open')).toBe(true);
 		const log = page.elementLocator(container.querySelector(':scope details')!);
 		await expect.element(log.getByText('Your contract was sent to you.')).toBeVisible();
-		await expect.element(log.getByText('Your practice')).toBeVisible();
+		await expect.element(log.getByText("Your doula's practice")).toBeVisible();
 	});
 
 	// The sweep waits on the fixture's `readyText`, then for the reads to go
@@ -409,7 +409,7 @@ describe('the Activity disclosure (#486)', () => {
 	it("speaks the Client register, not the write side's action name", async () => {
 		const { container } = await setupActivity({ activity: [activityEntry('birth_plan_edited')] });
 
-		await page.getByText('Everything that has happened').click();
+		await page.getByText('History').click();
 		const log = page.elementLocator(container.querySelector(':scope details')!);
 		await expect.element(log.getByText('Your birth plan was updated.')).toBeVisible();
 		expect(container.querySelector(':scope details')!.textContent).not.toContain('Plan instance edited');
@@ -425,7 +425,7 @@ describe('the Activity disclosure (#486)', () => {
 		const { container } = await setupActivity({ refusal: 'nope' });
 
 		await expect.element(page.getByText('nope')).toBeVisible();
-		expect(container.textContent).not.toContain('Nothing has happened yet.');
+		expect(container.textContent).not.toContain('No history yet.');
 	});
 });
 
@@ -655,9 +655,9 @@ describe('the hub, as a person the care is shared with (#4243, ADR-0083)', () =>
 		await setupShared();
 
 		expect(page.getByRole('link', { name: /contract|invoice/i }).elements()).toHaveLength(0);
-		expect(page.getByRole('heading', { name: 'Needs you' }).elements()).toHaveLength(0);
+		expect(page.getByRole('heading', { name: 'Waiting for you' }).elements()).toHaveLength(0);
 		expect(page.getByRole('button', { name: 'Ask for a visit' }).elements()).toHaveLength(0);
-		expect(page.getByText('Everything that has happened').elements()).toHaveLength(0);
+		expect(page.getByText('History').elements()).toHaveLength(0);
 		const asked = apiFetchWithSession.mock.calls.map(([path]) => path.split('?', 1)[0]);
 		expect(new Set(asked)).toEqual(new Set(['', '/visits', '/hours'].map((read) => `/api/portal/engagements/engagement-1${read}`)));
 	});

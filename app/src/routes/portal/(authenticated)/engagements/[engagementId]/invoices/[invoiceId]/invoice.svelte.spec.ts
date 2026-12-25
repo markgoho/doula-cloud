@@ -130,7 +130,7 @@ describe('Client-portal Invoice (#1564)', () => {
 		await expect
 			.element(
 				page.getByText(
-					`Your Practice collects this invoice directly. Quote invoice ${byHandInvoice.reference} when you pay.`
+					`Pay Riverside Doula Collective directly, and mention invoice ${byHandInvoice.reference}.`
 				)
 			)
 			.toBeVisible();
@@ -147,7 +147,7 @@ describe('Client-portal Invoice (#1564)', () => {
 		await expect.element(page.getByText('How you paid')).toBeVisible();
 		await expect.element(page.getByText('Bank transfer')).toBeVisible();
 		expect(document.querySelectorAll('[data-payment-element-mount]')).toHaveLength(0);
-		expect(page.getByText(/Quote invoice/).elements()).toHaveLength(0);
+		expect(page.getByText(/mention invoice/).elements()).toHaveLength(0);
 		expect(apiFetchWithSession).not.toHaveBeenCalledWith(expect.stringContaining('/payment'));
 	});
 
@@ -208,10 +208,10 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 		await expect
 			.element(page.getByRole('status'))
 			.toHaveTextContent(
-				`Your Practice is not set up to take card payments yet. Contact ${fixture.pageData!.practiceName as string} to pay another way.`
+				`Online payment isn't set up yet. Contact ${fixture.pageData!.practiceName as string} to pay another way.`
 			);
 		expect(page.getByRole('alert').elements()).toHaveLength(0);
-		expect(page.getByText(paymentRefusal.message).elements()).toHaveLength(0);
+		expect(page.getByText(paymentRefusal.message, { exact: true }).elements()).toHaveLength(0);
 		expect(page.getByRole('button').elements()).toHaveLength(0);
 		expect(stripeDouble.loadStripe).not.toHaveBeenCalled();
 	});
@@ -219,11 +219,11 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 	it("reads any other refusal in the server's own words, as an error", async () => {
 		await setupInvoice((path) =>
 			path.endsWith('/payment')
-				? Response.json({ code: 'FAILED_PRECONDITION', message: 'This Invoice is not waiting for a payment.' }, { status: 409 })
+				? Response.json({ code: 'FAILED_PRECONDITION', message: "This invoice isn't waiting for a payment." }, { status: 409 })
 				: jsonResponse(invoice)
 		);
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('This Invoice is not waiting for a payment.');
+		await expect.element(page.getByRole('alert')).toHaveTextContent("This invoice isn't waiting for a payment.");
 	});
 
 	// #2225's walk: back from Klarna, payment_intent.succeeded landed between the
@@ -233,7 +233,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 		let reads = 0;
 		await setupInvoice((path) => {
 			if (path.endsWith('/payment')) {
-				return Response.json({ code: 'FAILED_PRECONDITION', message: 'This Invoice is not waiting for a payment.' }, { status: 409 });
+				return Response.json({ code: 'FAILED_PRECONDITION', message: "This invoice isn't waiting for a payment." }, { status: 409 });
 			}
 			reads += 1;
 			return jsonResponse(reads === 1 ? invoice : { ...invoice, status: 'paid', paidOn: '2027-02-04' });
@@ -249,7 +249,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 		let reads = 0;
 		await setupInvoice((path) => {
 			if (path.endsWith('/payment')) {
-				return Response.json({ code: 'FAILED_PRECONDITION', message: 'This Invoice is not waiting for a payment.' }, { status: 409 });
+				return Response.json({ code: 'FAILED_PRECONDITION', message: "This invoice isn't waiting for a payment." }, { status: 409 });
 			}
 			reads += 1;
 			// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
@@ -257,7 +257,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 	// jscpd:ignore-end
 		});
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('This Invoice is not waiting for a payment.');
+		await expect.element(page.getByRole('alert')).toHaveTextContent("This invoice isn't waiting for a payment.");
 	});
 
 	it('falls back to a retry sentence when the secret cannot be fetched and no reason came back', async () => {
@@ -565,7 +565,7 @@ describe('each way to pay, at 320px (ADR-0024)', () => {
 		await setupInvoice(asByHand.respond);
 
 		await expect
-			.element(page.getByText(`Your Practice collects this invoice directly. Quote invoice ${byHandInvoice.reference} when you pay.`))
+			.element(page.getByText(`Pay Riverside Doula Collective directly, and mention invoice ${byHandInvoice.reference}.`))
 			.toBeVisible();
 		expect(sidewaysScroll()).toBeLessThanOrEqual(0);
 	});
@@ -575,7 +575,7 @@ describe('each way to pay, at 320px (ADR-0024)', () => {
 		await setupInvoice();
 
 		await expect.element(page.getByRole('status')).toBeVisible();
-		await expect.element(page.getByText('is not set up to take card payments yet', { exact: false })).toBeVisible();
+		await expect.element(page.getByText("Online payment isn't set up yet", { exact: false })).toBeVisible();
 		expect(sidewaysScroll()).toBeLessThanOrEqual(0);
 	});
 });

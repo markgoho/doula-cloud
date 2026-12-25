@@ -130,7 +130,7 @@
 			readerSenderType="client"
 			showsFaces
 			attachmentPreviewURLs={{ m2: previewImage }}
-			sentConfirmation="Message sent to Highland Midwifery and Doula Group of the Finger Lakes. A reply will show here. Do not rely on messages for anything urgent."
+			sentConfirmation="Message sent to Highland Midwifery and Doula Group of the Finger Lakes. A reply will show here. If it's urgent, call your doula."
 		/>
 	</section>
 

@@ -39,7 +39,7 @@ func TestClientGetPayment_AnInvoiceRaisedByHandStaysByHandAfterTheSwitchToCard(t
 
 	status, body := w.get(t, raised)
 
-	if status != http.StatusConflict || !strings.Contains(body, "Your Practice collects this Invoice directly.") {
+	if status != http.StatusConflict || !strings.Contains(body, "This invoice is paid directly, not online.") {
 		t.Fatalf("status %d body %s, want 409 saying the Practice collects it directly", status, body)
 	}
 	if w.paymentIntentCalls() != 0 {

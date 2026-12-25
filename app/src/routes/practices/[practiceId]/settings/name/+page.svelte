@@ -94,7 +94,7 @@
 	<LabeledField
 		id={nameId}
 		label="Practice name"
-		hint="Clients see this on the portal, your page, emails and new Contracts"
+		hint="Clients see this on the portal, your page and new Contracts"
 		isLabelHidden
 		error={submission.errorFor(nameId)}
 	>

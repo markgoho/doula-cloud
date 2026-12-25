@@ -606,9 +606,9 @@
 			{#if activityError}
 				<Notice variant="error" message={activityError} />
 			{:else if !access}
-				<Details summary="Everything that has happened">
+				<Details summary="History">
 					{#if activity.items.length === 0}
-						<EmptyState message="Nothing has happened yet." />
+						<EmptyState message="No history yet." />
 					{:else}
 						<ActivityLog
 							timeZone={zone}

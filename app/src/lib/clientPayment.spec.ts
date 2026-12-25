@@ -17,15 +17,15 @@ describe('loadClientPayment', () => {
 
 	// #2039: the Practice's setup is a fact to state, read off the code.
 	it('answers notSetUp when the Practice cannot take a card yet', async () => {
-		const fetcher = vi.fn().mockResolvedValue(refusal(CARD_PAYMENTS_NOT_SET_UP, 'Your Practice cannot take this payment yet.'));
+		const fetcher = vi.fn().mockResolvedValue(refusal(CARD_PAYMENTS_NOT_SET_UP, "Online payment isn't set up yet."));
 
 		await expect(loadClientPayment(fetcher, 'e1', 'i1')).resolves.toEqual({ kind: 'notSetUp' });
 	});
 
 	it("throws the server's own sentence for any other refusal", async () => {
-		const fetcher = vi.fn().mockResolvedValue(refusal('FAILED_PRECONDITION', 'This Invoice is not waiting for a payment.'));
+		const fetcher = vi.fn().mockResolvedValue(refusal('FAILED_PRECONDITION', "This invoice isn't waiting for a payment."));
 
-		await expect(loadClientPayment(fetcher, 'e1', 'i1')).rejects.toThrow('This Invoice is not waiting for a payment.');
+		await expect(loadClientPayment(fetcher, 'e1', 'i1')).rejects.toThrow("This invoice isn't waiting for a payment.");
 	});
 
 	it('says the service has a problem when a failure is not the JSON shape', async () => {

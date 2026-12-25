@@ -37,15 +37,20 @@ interface SetupOptions {
 	*/
 	hasUrgentCall?: boolean;
 	/**
+	Whether the reader is a person the Client shares the care with.
+	*/
+	isSupportPerson?: boolean;
+	/**
 	 * What a POST does: answers with the stored Message, or rejects as a
 	 * dropped connection does.
 	 */
 	post?: 'stored' | 'unreachable';
 }
 
-async function setupMessages({ practiceName, hasUrgentCall = false, post = 'stored' }: SetupOptions = {}) {
+async function setupMessages({ practiceName, hasUrgentCall = false, isSupportPerson = false, post = 'stored' }: SetupOptions = {}) {
 	Object.assign(pageState, toPageState(fixture));
 	if (!hasUrgentCall) pageState.data = { ...pageState.data, urgentCallPhone: undefined, urgentCallLine: undefined };
+	if (isSupportPerson) pageState.data = { ...pageState.data, supportAccess: { id: 'support-1', seesMessages: true } };
 	if (practiceName !== undefined) pageState.data = { ...pageState.data, practiceName };
 	const respond = toApiResponder(fixture);
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
@@ -65,11 +70,19 @@ describe('The Client-portal message thread, after Send (#2210)', () => {
 		await expect
 			.element(page.getByRole('status'))
 			.toHaveTextContent(
-				'Message sent to Riverside Doula Collective. A reply will show here. Do not rely on messages for anything urgent.'
+				"Message sent to Riverside Doula Collective. A reply will show here. If it's urgent, call your doula."
 			);
 		await expect.element(page.getByText(sent.body)).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'In an emergency, call 911' })).toHaveAttribute('href', 'tel:911');
 		expect(page.getByText('For anything urgent, call').elements()).toHaveLength(0);
+	});
+
+	it('names the Practice to call for a person the care is shared with', async () => {
+		await setupMessages({ isSupportPerson: true });
+
+		await expect
+			.element(page.getByRole('status'))
+			.toHaveTextContent("If it's urgent, call Riverside Doula Collective.");
 	});
 
 	it('lets the number for urgent calls stand in for the warning, said once (#3933)', async () => {

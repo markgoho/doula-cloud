@@ -41,7 +41,7 @@ describe('StaffFeedback', () => {
 		await expect
 			.element(
 				page.getByText(
-					'The DoulaCloud team reads every piece of feedback during the pilot. It is how we decide what to fix first.'
+					"The DoulaCloud team reads every piece of feedback. It's how we decide what to fix first."
 				)
 			)
 			.toBeVisible();

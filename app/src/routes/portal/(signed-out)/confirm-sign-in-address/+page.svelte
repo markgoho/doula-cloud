@@ -72,7 +72,7 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 			isFocusedOnAppear={isLinkUnusable}
 		/>
 	{:else if confirmedAddress}
-		<Notice variant="status" message="Your sign-in address has changed" />
+		<Notice variant="status" message="The email you sign in with has changed" />
 		<Text text={`From now on you sign in with ${confirmedAddress}. Your old address no longer works.`} />
 		<Link href={resolve('/portal/(signed-out)/login')} label="Sign in" />
 	{:else}
@@ -81,7 +81,7 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 {/snippet}
 
 <EntryPage
-	title="Confirm your sign-in address"
+	title="Confirm your new email address"
 	lede={token && !isLinkUnusable && !confirmedAddress ? lede : undefined}
 	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	{content}

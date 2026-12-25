@@ -71,14 +71,14 @@ describe('the Client-portal sign-in address screen', () => {
 		await expect
 			.element(change)
 			.toHaveAttribute('href', '/portal/engagements/engagement-1/sign-in-address/change');
-		await expect.element(change).toHaveAccessibleDescription('sign-in address');
+		await expect.element(change).toHaveAccessibleDescription('email you sign in with');
 		expect(page.getByRole('textbox').elements()).toHaveLength(0);
 	});
 
 	it('says the address is her own, apart from what her Practice holds', async () => {
 		await setup();
 
-		await expect.element(page.getByText(/separate from the contact details your Practice holds/)).toBeVisible();
+		await expect.element(page.getByText(/contact details your doula has for you are separate/)).toBeVisible();
 	});
 
 	it('reports the page failing to load without pretending there is an address', async () => {
@@ -118,7 +118,7 @@ describe('the Client-portal sign-out-everywhere control', () => {
 		await expect
 			.element(page.getByRole('heading', { level: 2, name: 'Sign out of every device' }))
 			.toBeVisible();
-		await expect.element(page.getByText(/ends every session on every device, including this one/)).toBeVisible();
+		await expect.element(page.getByText(/signed out everywhere, including here/)).toBeVisible();
 	});
 
 	it('asks for confirmation before signing out of every device', async () => {
@@ -172,8 +172,8 @@ describe('the sign-in address of a person the care is shared with (#4243)', () =
 	it('says nothing about contact details no Practice holds', async () => {
 		await setupShared();
 
-		await expect.element(page.getByRole('term').filter({ hasText: 'Sign-in address' })).toBeVisible();
-		expect(page.getByText(/your Practice holds/).elements()).toHaveLength(0);
+		await expect.element(page.getByRole('term').filter({ hasText: 'Email you sign in with' })).toBeVisible();
+		expect(page.getByText(/your doula has for you/).elements()).toHaveLength(0);
 	});
 
 	it('signs out of every device with no notifications to end', async () => {
