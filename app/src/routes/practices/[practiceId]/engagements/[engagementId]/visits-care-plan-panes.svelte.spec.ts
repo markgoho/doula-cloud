@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { SERVICE_PROBLEM, RefusalError } from '#lib/formErrors.js';
+import { RefusalError } from '#lib/formErrors.js';
 import type { Visit } from '#lib/engagementDetail.js';
 import type { Field } from '#lib/planInstance.js';
 import type { VisitAssignee } from '#lib/staff.js';
