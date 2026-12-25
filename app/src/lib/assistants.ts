@@ -22,6 +22,7 @@ const FLAG: FlagKey = 'assistants';
 
 export const ASSISTANTS_NOT_ON = "AI assistants aren't on for your Practice yet.";
 export const ASSISTANTS_NOT_YOURS = 'Only an Owner or Admin of a Practice can connect an AI assistant.';
+export const ASSISTANTS_OFF = 'AI assistants are off for this Practice. An Owner can turn them on in Settings.';
 export const ASSISTANT_LINK_INCOMPLETE =
 	"This link to connect an assistant isn't complete. Start again from the assistant.";
 
@@ -33,14 +34,16 @@ export function hasAssistants(session: { flags?: readonly FlagKey[] }): boolean 
 	return session.flags?.includes(FLAG) ?? false;
 }
 
-const ASSISTANT_NAMES: Record<string, string> = { claude: 'Claude', chatgpt: 'ChatGPT' };
-
-const MAKERS: Record<AssistantID, { maker: string; site: string }> = {
-	claude: { maker: 'Anthropic', site: 'claude.ai' },
-	chatgpt: { maker: 'OpenAI', site: 'chatgpt.com' }
+const KNOWN: Record<AssistantID, { name: string; maker: string; site: string }> = {
+	claude: { name: 'Claude', maker: 'Anthropic', site: 'claude.ai' },
+	chatgpt: { name: 'ChatGPT', maker: 'OpenAI', site: 'chatgpt.com' }
 };
 
-const TARGET_LABELS: Record<string, string> = {
+function isKnown(assistant: string): assistant is AssistantID {
+	return Object.hasOwn(KNOWN, assistant);
+}
+
+const TARGET_LABELS: Record<SuggestionTarget, string> = {
 	contract_terms: 'Contract terms',
 	care_plan: 'Care Plan questions',
 	birth_plan: 'Birth Plan questions'
@@ -50,14 +53,14 @@ const TARGET_LABELS: Record<string, string> = {
 An assistant by the name its maker gives it, or the stored id for one this build has not met.
 */
 export function assistantName(assistant: string): string {
-	return ASSISTANT_NAMES[assistant] ?? assistant;
+	return isKnown(assistant) ? KNOWN[assistant].name : assistant;
 }
 
 /**
 The wording a suggestion is for.
 */
 export function suggestionTargetLabel(target: string): string {
-	return TARGET_LABELS[target] ?? target;
+	return isSuggestionTarget(target) ? TARGET_LABELS[target] : target;
 }
 
 export function isSuggestionTarget(target: string | undefined): target is SuggestionTarget {
@@ -72,6 +75,7 @@ export interface AssistantRequest {
 	assistant: AssistantID;
 	challenge: string;
 	state: string;
+	name: string;
 	/**
 	The company that makes the assistant.
 	*/
@@ -88,9 +92,8 @@ The request in an address, or `undefined` when it isn't a whole one.
 export function readAssistantRequest(query: Pick<URLSearchParams, 'get'>): AssistantRequest | undefined {
 	const assistant = query.get('assistant');
 	const challenge = query.get('challenge');
-	if (!assistant || !challenge || !Object.hasOwn(MAKERS, assistant)) return undefined;
-	const id = assistant as AssistantID;
-	return { assistant: id, challenge, state: query.get('state') ?? '', ...MAKERS[id] };
+	if (!assistant || !challenge || !isKnown(assistant)) return undefined;
+	return { assistant, challenge, state: query.get('state') ?? '', ...KNOWN[assistant] };
 }
 
 /**

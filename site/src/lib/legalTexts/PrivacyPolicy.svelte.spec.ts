@@ -27,7 +27,7 @@ describe('the Privacy Policy of 2027-01-01 (#1393)', () => {
 		'What Claude looks up never holds the name, contact details or words of a person who works at a practice or of a client',
 		'receives only what this list says',
 		'it changes nothing until a person at the practice saves it',
-		'when it was last used, until it is disconnected',
+		'and when it was last used, until it is disconnected',
 		'Only an Owner or an Admin of the practice can connect one',
 		"What we send never holds a client's name, contact details, messages or record",
 		"At the end of a practice's 30-day deletion window"

@@ -6,6 +6,7 @@
 	 * Yes answers with an address at the assistant's own site, which carries a
 	 * code only it can use; no goes back there with nothing.
 	 */
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -13,13 +14,15 @@
 		ASSISTANT_LINK_INCOMPLETE,
 		ASSISTANTS_NOT_ON,
 		ASSISTANTS_NOT_YOURS,
-		assistantName,
+		ASSISTANTS_OFF,
 		connectAssistant,
 		declineAddress,
 		hasAssistants,
+		loadAssistants,
 		readAssistantRequest
 	} from '#lib/assistants.js';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
+	import { LOADED_PAGE, PageRead } from '#lib/pageRead.svelte.js';
 	import { isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -35,24 +38,35 @@
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	const practiceId = $derived(page.params.practiceId!);
 	const request = $derived(readAssistantRequest(page.url.searchParams));
-	const name = $derived(request ? assistantName(request.assistant) : 'an AI assistant');
+	const name = $derived(request ? request.name : 'an AI assistant');
 	const settingsHref = $derived(resolve('/practices/[practiceId]/settings/assistants', { practiceId }));
 
-	const refusal = $derived.by(() => {
+	const cannotAsk = $derived.by(() => {
 		if (!isOwnerOrAdmin(session)) return ASSISTANTS_NOT_YOURS;
 		if (!hasAssistants(session)) return ASSISTANTS_NOT_ON;
 		return request === undefined ? ASSISTANT_LINK_INCOMPLETE : undefined;
 	});
 
+	const allowedRead = new PageRead<boolean>();
+	onMount(async () => {
+		if (cannotAsk !== undefined) return;
+		await allowedRead.load(async () => {
+			const { allowed } = await loadAssistants(apiFetchWithSession, practiceId);
+			return allowed;
+		}, 'Failed to load this page');
+	});
+	const read = $derived(cannotAsk === undefined ? allowedRead.frame('Loading this page') : LOADED_PAGE);
+	const refusal = $derived(cannotAsk ?? (allowedRead.value === false ? ASSISTANTS_OFF : undefined));
+
 	const can = $derived([
-		"See what's left to set up",
+		"See your Practice's name and what's left to set up",
 		'Read your Contract terms, Care Plan questions and Birth Plan questions',
-		'See totals, like how many Invoices are unpaid',
+		'See totals, like how many Invoices are unpaid and what they add up to',
 		isOwner(session)
 			? 'Suggest wording for your Contract terms and plan questions, for you to read and save'
 			: 'Suggest wording for your plan questions, for you to read and save'
 	]);
-	const cannot = ["See a Client's record", 'Send, pay, delete or change anything', 'Give anyone access'];
+	const cannot = ["See a Client's record", 'Send, pay, save or delete anything', 'Give anyone access'];
 
 	const submission = new FormSubmission();
 
@@ -69,7 +83,7 @@
 {/snippet}
 
 {#snippet refused()}
-	<Notice variant="info" message={refusal!} />
+	<Notice variant={request === undefined ? 'error' : 'info'} message={refusal!} />
 {/snippet}
 
 {#snippet list(items: string[])}
@@ -113,6 +127,7 @@
 			title="Connect {name}"
 			errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 			fieldsets={[{ content: terms }]}
+			{read}
 			{actions}
 		/>
 	</form>

@@ -13,7 +13,7 @@ export interface Properties {
 	Shows the choices of a question that has them, for a reader deciding on a
 	whole list at once (#4636).
 	*/
-	hasOptions?: boolean;
+	isOptionsShown?: boolean;
 }
 
 /** What a row of the list reads of a Plan Template field or a Client

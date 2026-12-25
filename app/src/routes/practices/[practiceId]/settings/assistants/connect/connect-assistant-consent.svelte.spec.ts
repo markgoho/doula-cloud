@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { practiceSession, toPageState } from '../../../../../routeFixture.js';
-import { withAssistants } from '../page.fixture.js';
+import { connected, turnedOff, withAssistants } from '../page.fixture.js';
 import { fixture } from './page.fixture.js';
 import Page from './+page.svelte';
 import { pageState } from '#testing/routePage.js';
@@ -18,10 +18,12 @@ vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 // A fragment, so the browser "leaves" without the test page unloading.
 const RETURN_TO = '#returned-to-claude';
 
-async function setup({ roles = ['owner'], flags = withAssistants, search = '', response = () => jsonResponse({ returnTo: RETURN_TO }) } = {}) {
+async function setup({ roles = ['owner'], flags = withAssistants, search = '', assistants = connected, response = () => jsonResponse({ returnTo: RETURN_TO }) } = {}) {
 	Object.assign(pageState, toPageState({ ...fixture, pageData: practiceSession(roles, flags) }));
 	if (search) pageState.url = new URL(`https://example.test/practices/practice-1/settings/assistants/connect${search}`);
-	apiFetchWithSession.mockImplementation(() => Promise.resolve(response()));
+	apiFetchWithSession.mockImplementation((_path, init) =>
+		Promise.resolve(init?.method === 'POST' ? response() : jsonResponse(assistants))
+	);
 	await render(Page, {});
 }
 
@@ -46,13 +48,15 @@ describe('approving an AI assistant', () => {
 
 	it('connects by keyboard alone, then goes back to the assistant', async () => {
 		await setup();
+		const button = testPage.getByRole('button', { name: 'Connect Claude' });
+		await expect.element(button).toBeVisible();
 
 		await userEvent.keyboard('{Tab}');
-		await expect.element(testPage.getByRole('button', { name: 'Connect Claude' })).toHaveFocus();
+		await expect.element(button).toHaveFocus();
 		await userEvent.keyboard('{Enter}');
 
 		await vi.waitFor(() => expect(location.hash).toBe(RETURN_TO));
-		const [path, init] = apiFetchWithSession.mock.calls[0]!;
+		const [path, init] = apiFetchWithSession.mock.calls.find((call) => call[1]?.method === 'POST')!;
 		expect(path).toBe('/api/practices/practice-1/assistants');
 		expect(JSON.parse(bodyText(init))).toEqual({
 			assistant: 'claude',
@@ -87,6 +91,7 @@ describe('approving an AI assistant', () => {
 	it.each([
 		['a Doula', { roles: ['doula'] }, 'Only an Owner or Admin of a Practice can connect an AI assistant.'],
 		['a Practice they are not on for', { flags: {} as typeof withAssistants }, "AI assistants aren't on for your Practice yet."],
+		['a Practice where an Owner turned them off', { assistants: turnedOff }, /An Owner can turn them on in Settings/],
 		['a broken link', { search: '?assistant=claude' }, /Start again from the assistant/]
 	])('offers nothing to approve to %s', async (_who, options, words) => {
 		await setup(options);

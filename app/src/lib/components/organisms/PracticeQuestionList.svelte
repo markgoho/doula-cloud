@@ -20,7 +20,7 @@
 	import LinkRows, { type LinkRow } from '../molecules/LinkRows.svelte';
 	import type { Properties } from './PracticeQuestionList.types.js';
 
-	let { questions, emptyMessage, changeHref, hasOptions = false }: Properties = $props();
+	let { questions, emptyMessage, changeHref, isOptionsShown = false }: Properties = $props();
 
 	interface Group {
 		heading?: { label: string; href?: string };
@@ -31,7 +31,7 @@
 
 	function answerKind({ type, options = [] }: ListedQuestion): string {
 		const { name } = FIELD_TYPE_NAMES[type];
-		return hasOptions && options.length > 0 ? `${name}: ${options.join(', ')}` : name;
+		return isOptionsShown && options.length > 0 ? `${name}: ${options.join(', ')}` : name;
 	}
 
 	const groups: Group[] = $derived.by(() => {

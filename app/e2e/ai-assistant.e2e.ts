@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import { bffPath, bffUrl } from './bffUrl';
 import { press, scanSettled } from './keyboardWalk';
-import { API_URL } from './ports';
 import { STAFF_PASSWORD, seedFoundingOwner } from './staffSignup';
 
 const CLAUDE = {
@@ -12,7 +12,7 @@ const CLAUDE = {
 const NEW_TERMS = '## Photographs\nWe never share a photograph of you or your baby without asking.';
 
 function ask(request: APIRequestContext, token: string, name: string, args: Record<string, unknown> = {}) {
-	return request.post(`${API_URL}/api/assistant`, {
+	return request.post(bffUrl('POST /api/assistant', {}), {
 		headers: { Authorization: `Bearer ${token}`, Accept: 'application/json, text/event-stream' },
 		data: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }
 	});
@@ -31,7 +31,7 @@ test('An Owner connects Claude, reads what it suggests, saves it, and disconnect
 	await context.route('https://claude.ai/**', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Claude</h1>' }));
 
 	await page.goto(
-		`/api/assistant/authorize?${new URLSearchParams({
+		`${bffPath('GET /api/assistant/authorize', {})}?${new URLSearchParams({
 			client_id: CLAUDE.id,
 			redirect_uri: CLAUDE.redirect,
 			response_type: 'code',
@@ -52,7 +52,7 @@ test('An Owner connects Claude, reads what it suggests, saves it, and disconnect
 	await expect(page).toHaveURL(/^https:\/\/claude\.ai\//);
 	const back = new URL(page.url()).searchParams;
 	expect(back.get('state')).toBe('a state');
-	const exchanged = await request.post(`${API_URL}/api/assistant/token`, {
+	const exchanged = await request.post(bffUrl('POST /api/assistant/token', {}), {
 		form: {
 			grant_type: 'authorization_code',
 			code: back.get('code') ?? '',

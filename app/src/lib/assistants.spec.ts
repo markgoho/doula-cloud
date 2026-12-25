@@ -69,7 +69,7 @@ describe('what an assistant asks to connect with', () => {
 	it('is read from the address, with its maker and where the browser goes after', () => {
 		const request = readAssistantRequest(new URLSearchParams('assistant=claude&challenge=abc&state=x%26y'));
 
-		expect(request).toEqual({ assistant: 'claude', challenge: 'abc', state: 'x&y', maker: 'Anthropic', site: 'claude.ai' });
+		expect(request).toEqual({ assistant: 'claude', challenge: 'abc', state: 'x&y', name: 'Claude', maker: 'Anthropic', site: 'claude.ai' });
 		expect(declineAddress(request!)).toBe('/api/assistant/decline?assistant=claude&state=x%26y');
 	});
 

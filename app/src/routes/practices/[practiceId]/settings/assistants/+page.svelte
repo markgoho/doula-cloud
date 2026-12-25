@@ -53,7 +53,7 @@
 		suggestions: Suggestion[];
 	}
 
-	const outcome = takeOutcome(page.url);
+	let outcome = $state(takeOutcome(page.url));
 	const shownRead = new PageRead<Shown>();
 	const LOAD_FAILURE = 'Failed to load your AI assistants';
 
@@ -81,6 +81,7 @@
 	 * Rethrown, so a ConfirmDialog stays open and says why (#804).
 	 */
 	async function act(run: () => Promise<void>, done: string) {
+		outcome = undefined;
 		notice = '';
 		actError = '';
 		try {
@@ -195,11 +196,11 @@
 				rows={items}
 				rowActions={{ label: 'Actions', content: rowActions }}
 				hasMore={false}
-				emptyMessage="No assistants connected"
+				emptyMessage="None connected"
 			/>
 		</section>
 	{:else}
-		<Text text="Off for this Practice. {isOwner(session) ? 'Nobody can connect one.' : 'An Owner can turn them on.'}" />
+		<Text text={isOwner(session) ? 'Off for this Practice' : 'Off for this Practice. An Owner can turn them on.'} />
 	{/if}
 {/snippet}
 
@@ -225,7 +226,7 @@
 {#snippet help()}
 	<SettingHelp
 		name="AI assistants"
-		text="Claude or ChatGPT can look up your setup and your totals, and suggest wording for you to save. It isn't given a Client's record, and it can't send, pay, delete or change anything."
+		text="Claude or ChatGPT can look up your setup and your totals, and suggest wording for you to save. It isn't given a Client's record, and it can't send, pay, save or delete anything."
 	/>
 {/snippet}
 

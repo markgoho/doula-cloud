@@ -10,7 +10,6 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
 		assistantName,
-		ASSISTANTS_NOT_YOURS,
 		discardSuggestion,
 		isSuggestionTarget,
 		loadSuggestions,
@@ -110,7 +109,7 @@
 
 {#snippet wording(shown: Wording)}
 	{#if 'questions' in shown}
-		<PracticeQuestionList questions={shown.questions} emptyMessage="No questions yet." hasOptions />
+		<PracticeQuestionList questions={shown.questions} emptyMessage="No questions yet." isOptionsShown />
 	{:else if shown.terms.trim() === ''}
 		<Text text="Not written yet" />
 	{:else}
@@ -120,7 +119,7 @@
 
 {#snippet body()}
 	{#if !isReader}
-		<Notice variant="info" message={ASSISTANTS_NOT_YOURS} />
+		<Notice variant="info" message="Only an Owner or Admin can read a Suggestion." />
 	{:else if review === undefined}
 		<EmptyState message="No Suggestion waiting" />
 	{:else}

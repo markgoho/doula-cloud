@@ -152,6 +152,9 @@ func TestExchange_ARefreshTokenLastsNinetyDays(t *testing.T) {
 	got := e.connected(e.SignedIn)
 	e.MoveClockTo(morning.Add(90 * 24 * time.Hour))
 	e.refused(refreshForm(got.Refresh), "invalid_grant")
+	if items := e.list(e.As(e.Colleague(fixture.Admin()))).Items; len(items) != 1 {
+		t.Errorf("Settings lists %d connections, want the idle one, to disconnect", len(items))
+	}
 }
 
 func TestExchange_ACodeIsForOneAssistantOnceForFiveMinutes(t *testing.T) {

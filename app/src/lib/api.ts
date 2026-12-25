@@ -90,7 +90,7 @@ export async function didFollowSessionRefusal(response: Response): Promise<boole
 	if (await isMFARequired(response)) {
 		if (isRedirecting() || location.pathname === resolve('/(signed-out)/mfa/enroll')) return false;
 		redirectGuard.isRedirecting = true;
-		await goto(`${resolve('/(signed-out)/mfa/enroll')}?returnTo=${encodeURIComponent(location.pathname)}`);
+		await goto(`${resolve('/(signed-out)/mfa/enroll')}?returnTo=${encodeURIComponent(location.pathname + location.search)}`);
 		redirectGuard.isRedirecting = false;
 		return true;
 	}

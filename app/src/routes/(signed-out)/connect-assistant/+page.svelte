@@ -3,7 +3,6 @@
 		ASSISTANT_LINK_INCOMPLETE,
 		ASSISTANTS_NOT_ON,
 		ASSISTANTS_NOT_YOURS,
-		assistantName,
 		declineAddress
 	} from '#lib/assistants.js';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -15,10 +14,8 @@
 
 	let { data }: { data: ConnectStart } = $props();
 
-	const name = $derived(data.type === 'bad-link' ? 'an AI assistant' : assistantName(data.request.assistant));
-	const lede = $derived(
-		data.type === 'choose' ? `Choose the Practice to connect. ${name} works with one at a time.` : undefined
-	);
+	const name = $derived(data.type === 'bad-link' ? 'an AI assistant' : data.request.name);
+	const lede = $derived(data.type === 'choose' ? 'Choose the Practice to connect' : undefined);
 </script>
 
 {#snippet content()}

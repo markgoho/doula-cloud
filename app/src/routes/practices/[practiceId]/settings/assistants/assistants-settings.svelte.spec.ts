@@ -2,12 +2,13 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { bodyText, jsonResponse } from '#lib/testResponse.js';
+import { jsonResponse } from '#lib/testResponse.js';
 import { toApiResponder, toPageState, type RouteFixture } from '../../../../routeFixture.js';
 import { connected, fixture, notOn, off, offAsAdmin, turnedOff } from './page.fixture.js';
 import Page from './+page.svelte';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { recordWrites } from '#testing/sentRequests.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
@@ -29,16 +30,14 @@ async function setup({ subject = {}, refusal, after }: SetupOptions = {}) {
 	const shown = { ...fixture, ...subject } as RouteFixture;
 	Object.assign(pageState, toPageState(shown));
 	const read = toApiResponder(shown);
-	const sent: { path: string; method: string; body?: unknown }[] = [];
-	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-		if (init?.method !== undefined) {
-			const body = bodyText(init);
-			sent.push({ path, method: init.method, ...(body && { body: JSON.parse(body) as unknown }) });
-			return Promise.resolve(refusal ? jsonResponse({ message: refusal }, 409) : jsonResponse('', 204));
-		}
-		if (sent.length > 0 && after !== undefined && path.endsWith('/assistants')) return Promise.resolve(jsonResponse(after));
-		return read(path);
-	});
+	const sent = recordWrites(
+		apiFetchWithSession,
+		(path, writes) =>
+			writes.length > 0 && after !== undefined && path.endsWith('/assistants')
+				? Promise.resolve(jsonResponse(after))
+				: read(path),
+		() => (refusal ? jsonResponse({ message: refusal }, 409) : jsonResponse('', 204))
+	);
 	await render(Page, {});
 	return { sent };
 }
@@ -106,7 +105,7 @@ describe('AI assistants in Settings', () => {
 		await testPage.getByRole('button', { name: 'Turn on AI assistants' }).click();
 
 		await expect.element(testPage.getByText('AI assistants are on.')).toBeVisible();
-		await expect.element(testPage.getByText('No assistants connected')).toBeVisible();
+		await expect.element(testPage.getByText('None connected')).toBeVisible();
 		expect(sent).toEqual([{ path: `${base}/allowed`, method: 'PUT', body: { allowed: true } }]);
 	});
 

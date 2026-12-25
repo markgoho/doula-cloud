@@ -2,13 +2,14 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { bodyText, jsonResponse } from '#lib/testResponse.js';
+import { jsonResponse } from '#lib/testResponse.js';
 import { captureLanding } from '#lib/testOutcome.js';
 import { toApiResponder, toPageState, type RouteFixture } from '../../../../../routeFixture.js';
 import { asDoula, fixture, nothing, questions, questionsSuggestion, termsAsAdmin, termsSuggestion } from './page.fixture.js';
 import Page from './+page.svelte';
 import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { recordWrites } from '#testing/sentRequests.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
@@ -22,14 +23,9 @@ const GONE = 'This Suggestion is no longer waiting. Go back to Settings to see w
 async function setup({ subject = {}, isGone = false }: { subject?: Partial<RouteFixture>; isGone?: boolean } = {}) {
 	const shown = { ...fixture, ...subject } as RouteFixture;
 	Object.assign(pageState, toPageState(shown));
-	const read = toApiResponder(shown);
-	const sent: { path: string; method: string; body?: unknown }[] = [];
-	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-		if (init?.method === undefined) return read(path);
-		const body = bodyText(init);
-		sent.push({ path, method: init.method, ...(body && { body: JSON.parse(body) as unknown }) });
-		return Promise.resolve(isGone ? jsonResponse({ message: GONE }, 409) : jsonResponse({}));
-	});
+	const sent = recordWrites(apiFetchWithSession, toApiResponder(shown), () =>
+		isGone ? jsonResponse({ message: GONE }, 409) : jsonResponse({})
+	);
 	await render(Page, {});
 	return { sent };
 }
