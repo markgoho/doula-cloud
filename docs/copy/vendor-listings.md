@@ -193,7 +193,7 @@ A feature list as the forms ask for it: a label and one line. Each line says wha
 
 Each feature was checked on 2026-12-09, and the three new ones on 2026-12-25 (the request link on 2026-12-11, against `site/src/routes/p/[slug]/request` and `app/src/routes/practices/[practiceId]/engagement-requests`) against its route on trunk: `contracts`, `engagements/[engagementId]/birth-plan`, `schedule`, `on-call`, `offers`, `invoices`, `activity` and `settings` under `app/src/routes/practices/[practiceId]/`, and `app/src/routes/portal/`. "Activity" and "Export and deletion" are the two lines not on the home page: the first is the cross-cutting audit trail in `CLAUDE.md`, and the second is `message.md`'s agreement sentence word for word. The founder's read-aloud can drop either.
 
-If a form offers a fixed list of features to tick and no free text, tick only a feature in the table above. Do not tick one the product does not have. A box for a contact form or a lead form may be ticked, because the request link is a form on a Practice's website that sends the Practice a name, an email address and, if the person adds them, a phone number and a message. A box for an intake form or online booking stays unticked: the request link creates no Client, asks nothing the Practice chose, and books no time ([ADR-0070](../adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)). These are not on trunk either, so they stay unticked: a mobile app, offline use, insurance claim billing, reminders for an unpaid invoice ([ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md)), a document library.
+If a form offers a fixed list of features to tick and no free text, tick only a feature in the table above. Do not tick one the product does not have. A box for a contact form or a lead form may be ticked, because the request link is a form on a Practice's website that sends the Practice a name, an email address and, if the person adds them, a phone number and a message. A box for an intake form or online booking stays unticked: the request link creates no Client, asks nothing the Practice chose, and books no time ([ADR-0070](../adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)). Offline use stays unticked too, because only part of the app works with no signal. These are not on trunk either, so they stay unticked: a mobile app, insurance claim billing, reminders for an unpaid invoice ([ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md)), a document library.
 
 ## What is missing, where a field asks
 
@@ -203,7 +203,7 @@ For a field that asks what the product does not do, or for the "cons" of a profi
 
 And for a compliance field, a security field or a certification list: nothing is ticked. If a form needs words, it is one sentence: "If HIPAA covers your practice, the Terms of Service include a business associate agreement."
 
-Working with no signal is not on trunk, and so no field mentions it ([`message.md`](../marketing/message.md), "Working with no signal is not on trunk").
+Working with no signal is on trunk only in part, and no field mentions it ([`message.md`](../marketing/message.md), "Working with no signal is on trunk in part").
 
 ## Screenshots
 
@@ -238,7 +238,7 @@ G2 has UTM fields: it asks for Source, Medium and Campaign, and fills in a Conte
 - **No comparison.** No other product is named, and no field is filled with a rival's category as a claim.
 - **No stakes, no feeling.** No sentence says what a doula has lost or how the work feels ([ADR-0047](../adr/0047-a-doula-sees-what-moves-her-and-her-own-words-do-the-moving.md)).
 - **No count, testimonial or award.**
-- **No offline claim, and no claim about free Credits for each further doula.** Neither is built.
+- **No offline claim, and no claim about free Credits for each further doula.** The first is built only in part, and the second isn't built.
 
 ## When this file changes
 

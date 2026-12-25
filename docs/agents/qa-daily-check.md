@@ -1,6 +1,6 @@
 # The Q&A's daily check: what one run does
 
-One scheduled task in the founder's DoulaCloud project runs this once a day. It keeps what the Q&A says true ([ADR-0085](../adr/0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md)): it reads what changed on `trunk` and what the founder marked "Fix this" in ops, and drafts the corrections. The founder approves each line. Most days there is nothing to draft, and then it sends nothing.
+One scheduled task in the founder's DoulaCloud project runs this once a day. It keeps what the Q&A says true ([ADR-0085](../adr/0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md)): it reads what changed on `trunk` and what the founder marked "Fix this" in ops, and lands the corrections in a pull request that auto-merges. Most days there is nothing to draft, and then it sends nothing.
 
 ## Where it left off
 
@@ -39,7 +39,7 @@ When a fact changes, look for the same claim on the home page, pricing, `/suppor
 - Each changed line says in the pull request which merged pull request or which `qa-fix` issue caused it, by its number alone. **Never quote a question, an answer or the founder's note:** the visitor's words stay in ops, and `doula-cloud` can be read by anyone.
 - Run pass one of [copy review](copy-review.md), and put its record in the pull request.
 - Run [the answer check](answer-check.md), because the Facts file changed. Put the result in the pull request. A "Fix this" question goes into the test set, reworded so that none of the visitor's words are kept.
-- **Don't turn on auto-merge.** This pull request is the exception to the project's rule: the founder approves each line, and it lands after that.
+- **Turn on auto-merge once the answer check has passed** and its result and the copy review's record are in the pull request, and not before: no person reads the lines first. The founder chose this on December 25, 2026, in place of approving each line. A line he rewords afterward is a new pull request.
 - An issue in the other repository closes when the pull request merges. Close it on the next run, with the pull request's number.
 
 ## 4. Finish
