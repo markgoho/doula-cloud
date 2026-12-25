@@ -85,6 +85,15 @@ export const paid: PracticeInvoice = {
 	doulaIds: ['staff-2']
 };
 
+export const refundFailed: PracticeInvoice = {
+	...paid,
+	id: 'inv-8',
+	reference: 'DC-0093',
+	refundedCents: 0,
+	refunds: undefined,
+	refundFailed: { at: '2026-07-14T15:00:00Z', by: '' }
+};
+
 export const closed: PracticeInvoice = {
 	id: 'inv-4',
 	engagementId: 'eng-4',

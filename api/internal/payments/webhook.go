@@ -154,6 +154,12 @@ var connectEventHandlers = map[string]connectEventHandler{
 	eventTypeRefundCreated: func(w http.ResponseWriter, r *http.Request, db *sql.DB, _ Client, event WebhookEvent, _ tasknudge.Enqueuer) {
 		handleRefundCreated(w, r, db, event)
 	},
+	eventTypeRefundFailed:  handleRefundFailure,
+	eventTypeRefundUpdated: handleRefundFailure,
+}
+
+func handleRefundFailure(w http.ResponseWriter, r *http.Request, db *sql.DB, _ Client, event WebhookEvent, _ tasknudge.Enqueuer) {
+	handleRefundFailed(w, r, db, event)
 }
 
 // ConnectEventTypes is every event type the connect route acts on, sorted.

@@ -1,6 +1,7 @@
 package paymentstanding_test
 
 import (
+	"database/sql"
 	"slices"
 	"testing"
 	"time"
@@ -8,6 +9,16 @@ import (
 	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/testdb"
 )
+
+func begin(t *testing.T, db *testdb.DB) *sql.Tx {
+	t.Helper()
+	tx, err := db.Admin.BeginTx(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = tx.Rollback() })
+	return tx
+}
 
 func TestOnInvoice_ReadsItsOwnStandingRowsAndOnEngagementReadsEveryInvoices(t *testing.T) {
 	db := testdb.New(t)
@@ -26,11 +37,7 @@ func TestOnInvoice_ReadsItsOwnStandingRowsAndOnEngagementReadsEveryInvoices(t *t
 	engagementID := testdb.Scalar[string](t, db.Admin,
 		`SELECT c.engagement_id FROM invoices i JOIN contracts c ON c.id = i.contract_id WHERE i.id = $1`, invoiceID)
 
-	tx, err := db.Admin.BeginTx(t.Context(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = tx.Rollback() }()
+	tx := begin(t, db)
 	onInvoice, err := paymentstanding.OnInvoice(t.Context(), tx, invoiceID)
 	if err != nil {
 		t.Fatal(err)
@@ -51,6 +58,27 @@ func TestOnInvoice_ReadsItsOwnStandingRowsAndOnEngagementReadsEveryInvoices(t *t
 	}
 	if got := cents(onEngagement); !slices.Equal(got, []int64{15000, -4000, 700}) {
 		t.Errorf("OnEngagement = %v", got)
+	}
+}
+
+// #1410: neither a Refund that failed nor its failure is money a document
+// prints.
+func TestOnInvoice_LeavesOutARefundThatFailed(t *testing.T) {
+	db := testdb.New(t)
+	invoiceID, paymentID := paidInvoice(t, db, testdb.SeedPractice(t, db, "Failed Practice"))
+	refundID := testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id, stripe_payment_reference) VALUES ($1, -4000, now(), 'refund', $2, 're_failed') RETURNING id`, invoiceID, paymentID)
+	point(t, db, invoiceID, refundID, paymentstanding.KindRefundFailed, 4000)
+	tx := begin(t, db)
+
+	rows, err := paymentstanding.OnInvoice(t.Context(), tx, invoiceID)
+
+	if err != nil || len(rows) != 1 || rows[0].Cents != 15000 {
+		t.Fatalf("OnInvoice = %+v, %v, want the Payment alone", rows, err)
+	}
+	standing, refunded, err := paymentstanding.Read(t.Context(), tx, paymentID)
+	if err != nil || standing != paymentstanding.Live || refunded != 0 {
+		t.Fatalf("Read = (%s, %d, %v), want live with nothing returned", standing, refunded, err)
 	}
 }
 
@@ -80,11 +108,7 @@ func TestRowLine_NamesTheMethodAndTheDay(t *testing.T) {
 				t.Fatal(err)
 			}
 			point(t, db, invoiceID, paymentID, paymentstanding.KindRefund, -4000)
-			tx, err := db.Admin.BeginTx(t.Context(), nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer func() { _ = tx.Rollback() }()
+			tx := begin(t, db)
 			rows, err := paymentstanding.OnInvoice(t.Context(), tx, invoiceID)
 			if err != nil || len(rows) != 2 {
 				t.Fatalf("OnInvoice = %v, %v", rows, err)

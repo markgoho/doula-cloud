@@ -43,6 +43,8 @@ var declaredActs = map[string]declaredAct{
 		[]paymentstanding.Standing{reversed}, []string{paymentstanding.KindReversal}},
 	"refund a payment": {[]string{paymentstanding.KindManual, paymentstanding.KindStripe}, []paymentstanding.Standing{live, partlyRefunded},
 		[]paymentstanding.Standing{partlyRefunded, fullyRefunded}, []string{paymentstanding.KindRefund}},
+	"record a failed refund": {[]string{paymentstanding.KindStripe}, []paymentstanding.Standing{partlyRefunded, fullyRefunded},
+		[]paymentstanding.Standing{live, partlyRefunded}, []string{paymentstanding.KindRefundFailed}},
 }
 
 // TestPaymentActs_TableIsComplete holds payments.PaymentActs to exactly
@@ -175,6 +177,11 @@ func TestPaymentStanding_ACardPaymentIsRefundableButNeverReversible(t *testing.T
 	}
 }
 
+const (
+	insertFailure        = `INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id) VALUES ($1, $2, now(), 'refund_failed', $3)`
+	failureOfACardRefund = "payments_failure_of_a_card_refund"
+)
+
 // TestPaymentsRefuseWhatNoActWrites pins 00175's trigger: each row below
 // is one no declared PaymentAct writes, and the database refuses it,
 // naming the rule, rather than storing it -- the rules 00103 and 00115
@@ -189,6 +196,10 @@ func TestPaymentsRefuseWhatNoActWrites(t *testing.T) {
 	reversal := e.reverse(reversedInvoice, reversedPayment, "logged on the wrong Invoice").ID
 	_, cardInvoice := e.seedStripeInvoice("in_trigger_card", invoiceStatusOpen, 20000)
 	cardPayment := seedStripePayment(t, e.DB, cardInvoice, 20000, "pi_trigger_card")
+	cardRefund := testdb.Scalar[string](t, e.DB.Admin,
+		`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id, stripe_payment_reference) VALUES ($1, -500, now(), 'refund', $2, 're_trigger') RETURNING id`,
+		cardInvoice, cardPayment)
+	byHandRefund := testdb.Scalar[string](t, e.DB.Admin, `SELECT id FROM payments WHERE kind = 'refund' AND invoice_id = $1`, refundedInvoice)
 
 	cases := []struct {
 		name       string
@@ -217,6 +228,10 @@ func TestPaymentsRefuseWhatNoActWrites(t *testing.T) {
 		{"Refunds summing to more than the Payment",
 			`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id) VALUES ($1, $2, now(), 'refund', $3)`,
 			[]any{refundedInvoice, -(seedByHandInvoiceAmountCents - 499), refundedPayment}, "payments_refunds_within_payment"},
+		{"a failure of a Payment", insertFailure, []any{cardInvoice, 20000, cardPayment}, failureOfACardRefund},
+		{"a failure of a Refund made by hand", insertFailure, []any{refundedInvoice, 500, byHandRefund}, failureOfACardRefund},
+		{"a failure of another Invoice's Refund", insertFailure, []any{paidInvoice, 500, cardRefund}, failureOfACardRefund},
+		{"a failure of part of a Refund", insertFailure, []any{cardInvoice, 499, cardRefund}, failureOfACardRefund},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -226,9 +241,22 @@ func TestPaymentsRefuseWhatNoActWrites(t *testing.T) {
 			}
 		})
 	}
-	// What the acts do write still goes in: the rest of a partly refunded
-	// Payment, and a fresh Payment on an Invoice whose only one was
+	// What the acts do write still goes in: a card Refund's failure, once,
+	// and then the whole Payment refunded; the rest of a partly refunded
+	// Payment; and a fresh Payment on an Invoice whose only one was
 	// reversed.
+	if _, err := e.DB.Admin.ExecContext(t.Context(), insertFailure, cardInvoice, 500, cardRefund); err != nil {
+		t.Fatalf("record a failed refund: %v", err)
+	}
+	_, err := e.DB.Admin.ExecContext(t.Context(), insertFailure, cardInvoice, 500, cardRefund)
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); !ok || pgErr.ConstraintName != "payments_one_failure_per_refund" {
+		t.Fatalf("second failure err = %v, want it refused", err)
+	}
+	if _, err := e.DB.Admin.ExecContext(t.Context(),
+		`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id) VALUES ($1, -20000, now(), 'refund', $2)`,
+		cardInvoice, cardPayment); err != nil {
+		t.Fatalf("refund a card Payment whose Refund failed: %v", err)
+	}
 	if _, err := e.DB.Admin.ExecContext(t.Context(),
 		`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id) VALUES ($1, $2, now(), 'refund', $3)`,
 		refundedInvoice, -(seedByHandInvoiceAmountCents - 500), refundedPayment); err != nil {

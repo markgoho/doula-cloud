@@ -766,13 +766,14 @@ export function invoiceStampFacts(
 }
 
 /**
-Each Refund of an Invoice, oldest first: the day, and who made it unless it came from the Practice's Stripe Dashboard. `sum` is what went back in all, where the screen does not say it elsewhere.
+Each Refund of an Invoice, oldest first: the day, and who made it unless it came from the Practice's Stripe Dashboard. `sum` is what went back in all, where the screen does not say it elsewhere. Last, a Refund that never reached the Client (#1410), until another is made.
 */
-export function invoiceRefundFacts({ refunds = [] }: Pick<Invoice, 'refunds'>, timeZone: string, sum?: string): RecordFact[] {
+export function invoiceRefundFacts({ refunds = [], refundFailed }: Pick<Invoice, 'refunds' | 'refundFailed'>, timeZone: string, sum?: string): RecordFact[] {
 	const isOneLine = sum !== undefined && refunds.length === 1;
 	return [
 		...(sum && !isOneLine ? [{ label: 'Refunded', icon: 'hand-coins' as const, value: sum }] : []),
-		...refunds.map((refund) => stampFact('Refunded', 'hand-coins', refund, timeZone, isOneLine ? sum : undefined))
+		...refunds.map((refund) => stampFact('Refunded', 'hand-coins', refund, timeZone, isOneLine ? sum : undefined)),
+		...(refundFailed ? [stampFact('Refund failed', 'warning-circle', refundFailed, timeZone)] : [])
 	];
 }
 
