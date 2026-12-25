@@ -155,7 +155,7 @@ func env0(pairs ...string) func(string) string {
 func TestWhereTheSourceFileIs(t *testing.T) {
 	for want, getenv := range map[string]func(string) string{
 		"http://localhost:4174/ask-source.json": env0("QA_SOURCE_URL", "http://localhost:4174/ask-source.json", "K_SERVICE", "doula-api"),
-		sourceURL:   env0("K_SERVICE", "doula-api"),
+		sourceURL:                               env0("K_SERVICE", "doula-api"),
 	} {
 		site := &siteFile{status: http.StatusNotFound}
 		if s := question.LoadSources(getenv, site); s.URL != want || s.Client != question.Doer(site) {
