@@ -45,12 +45,6 @@ describe('SearchPageFrame (#3082)', () => {
 		expect(document.head.querySelector(selector)).toBeNull();
 	});
 
-	it('carries no analytics tag (ADR-0016)', async () => {
-		await render(SearchPageFrame, { page: fixture, children: body });
-		expect(document.head.querySelector('script[src*="pirsch"]')).toBeNull();
-		expect(document.querySelector('script[src*="pirsch"]')).toBeNull();
-	});
-
 	it('has the one h1, the body, and the last-updated line', async () => {
 		await render(SearchPageFrame, { page: fixture, children: body });
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Fee fixture' })).toBeVisible();

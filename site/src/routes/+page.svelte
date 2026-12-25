@@ -61,8 +61,6 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	<meta name="twitter:card" content="summary_large_image" />
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- serializeForScript escapes every "<" -->
 	{@html structuredData}
-	<!-- Pirsch's tag, verbatim from #392. ADR-0016 allows it on this page only. If it is blocked, the signup still works. -->
-	<script defer src="https://api.pirsch.io/pa.js" id="pianjs" data-code="MbvnhdqLauluFOdAKiUtNuHisLThCYam"></script>
 </svelte:head>
 
 <MarketingPage>

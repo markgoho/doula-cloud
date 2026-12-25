@@ -15,6 +15,11 @@
 	const isPracticePage = $derived(page.url.pathname.startsWith('/p/'));
 </script>
 
+<!-- Pirsch's tag, verbatim from #392, on every page (ADR-0016). -->
+<svelte:head>
+	<script defer src="https://api.pirsch.io/pa.js" id="pianjs" data-code="MbvnhdqLauluFOdAKiUtNuHisLThCYam"></script>
+</svelte:head>
+
 <SiteHeader hasSections={!isPracticePage} />
 
 {@render children()}

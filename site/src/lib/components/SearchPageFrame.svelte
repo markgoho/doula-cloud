@@ -7,8 +7,7 @@ sources block that says where each was read and on what day.
 
 It takes the page's definition (`defineSearchPage`, in the `search.ts`
 beside the page), so the title, description, canonical and "last updated"
-are the same ones the sitemap lists. No analytics tag: ADR-0016 allows
-Pirsch on the home page only.
+are the same ones the sitemap lists.
 
 A page that explains or sells DoulaCloud passes `pitch`, and is drawn as
 /pricing is (ADR-0072): a tinted first panel, then its sections as cards
