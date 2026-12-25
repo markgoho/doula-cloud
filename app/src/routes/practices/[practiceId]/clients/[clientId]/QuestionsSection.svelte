@@ -19,12 +19,13 @@
 		detail: ClientDetail;
 		practiceId: string;
 		clientId: string;
+		engagementId?: string;
 		isEditable: boolean;
 		canAddQuestion: boolean;
 		saved?: { slug: string; message: string };
 	}
 
-	let { detail, practiceId, clientId, isEditable, canAddQuestion, saved }: Properties = $props();
+	let { detail, practiceId, clientId, engagementId, isEditable, canAddQuestion, saved }: Properties = $props();
 
 	const groups = $derived(resolvedFieldGroups(detail.resolvedFields));
 	const sections = $derived(fieldSectionIndexes(detail.resolvedFields));
@@ -51,7 +52,7 @@
 	{#if slug}
 		{@const verb = isUnanswered(group) ? 'Answer' : 'Edit'}
 		<Link
-			href={detailsChangeHref(practiceId, clientId, slug)}
+			href={detailsChangeHref({ practiceId, clientId, engagementId }, slug)}
 			label={verb}
 			ariaLabel="{verb} {name}"
 			onClick={() => holdChangeFocus(slug)}

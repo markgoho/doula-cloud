@@ -63,14 +63,12 @@ test('The first Client in three presses, then the Visits section', async ({ page
 	await expect(page.getByText('Birth care for Pat added.')).toHaveCount(0);
 
 	// #1511: the new Engagement has no Visit, Contract or Invoice yet, so
-	// Schedule, Contracts and Invoices have no row for it. Her record
-	// links to it, one click past her name on the Clients list.
+	// Schedule, Contracts and Invoices have no row for it. The Client's
+	// row on the Clients list opens it (#4791).
 	const engagementUrl = page.url();
 	await page.getByRole('navigation', { name: 'Practice' }).getByRole('link', { name: 'Clients', exact: true }).click();
 	await expect(page).toHaveURL(new RegExp(String.raw`/practices/${practiceId}/clients(\?|$)`));
 	await page.getByRole('link', { name: /^Pat/ }).click();
-	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/clients/[^/?]+$`));
-	await page.getByRole('link', { name: 'Birth', exact: true }).click();
 	await expect(page).toHaveURL(engagementUrl);
 	await expect(page.getByRole('heading', { level: 1, name: 'Pat' })).toBeVisible();
 

@@ -26,7 +26,8 @@
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
-	import RecordPanels, { type Panel } from '#lib/components/molecules/RecordPanels.svelte';
+	import LinkRows from '#lib/components/molecules/LinkRows.svelte';
+	import Tabs from '#lib/components/molecules/Tabs.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import type { FlaggedState, PendingFact, Properties, RecordPage, Section, SectionList, SectionState } from './RecordDetail.types.js';
 
@@ -66,9 +67,9 @@
 
 	const pickedId = $derived(recordPage ? recordPage.picked : sectionList?.picked);
 	const openId = $derived(sectionList?.picked ?? sectionList?.first);
-	const isPaneOpen = $derived(
-		recordPage !== undefined && pickedId !== undefined && sections.every((section) => !(section.isHome && anchorId(section.heading) === pickedId))
-	);
+	const pickedSection = $derived(recordPage && pickedId ? sections.find((section) => anchorId(section.heading) === pickedId) : undefined);
+	const isPaneOpen = $derived(pickedSection !== undefined && !pickedSection.isHome);
+	const pickedTab = $derived(isPaneOpen ? pickedSection?.tab : undefined);
 	let splitElement = $state<HTMLElement>();
 	let isPaneShown = $state(false);
 	let lastPicked = untrack(() => (recordPage ? recordPage.picked : sectionList?.picked));
@@ -121,6 +122,16 @@
 		pick();
 	}
 
+	function isShown(section: Section): boolean {
+		if (!isPaneOpen) return section.isHome === true;
+		return pickedTab === undefined ? section === pickedSection : section.tab === pickedTab;
+	}
+
+	/**
+	The heading a tab above it already says. It stays for a screen reader, and for a page too narrow for the tabs.
+	*/
+	const isSaidByTab = (section: Section) => recordPage!.tabs.some((tab) => tab.id === anchorId(section.heading));
+
 	// A frame later: the browser's own fragment navigation runs after the click and would blur the heading.
 	function afterNavigation() {
 		return new Promise((resolve) => { requestAnimationFrame(resolve); });
@@ -136,6 +147,7 @@
 		const previous = lastPicked;
 		lastPicked = id;
 		void tick().then(() => {
+			if (document.activeElement?.closest('.rp-tabs')) return;
 			if (id) {
 				const heading = splitElement?.querySelector<HTMLElement>(`#${CSS.escape(id)}-heading`);
 				if (!heading) return;
@@ -154,9 +166,7 @@
 					heading.scrollIntoView({ block: 'start' });
 				}
 			} else {
-				const link = splitElement?.querySelector<HTMLElement>(`a[href="#${CSS.escape(String(previous))}"]`);
-				const more = link?.closest('details');
-				if (more) more.open = true;
+				const link = [...document.querySelectorAll<HTMLElement>(`:is(.rp, .split) a[href="#${CSS.escape(String(previous))}"]`)].find((row) => row.offsetParent !== null);
 				link?.focus();
 			}
 		});
@@ -205,7 +215,7 @@
 		if (hasLanded || read.status === 'loading') return;
 		hasLanded = true;
 		const id = location.hash.slice(1);
-		if (!id || outcome) return;
+		if (!id || outcome || isPaneOpen) return;
 		void tick().then(() => document.querySelector(`#${CSS.escape(id)}`)?.scrollIntoView());
 	});
 </script>
@@ -223,7 +233,7 @@
 					nav/section maps to the `banner` landmark, and the banner is the
 					shell's (#431), not a page's. A Template renders no chrome.
 				-->
-				<div class="record-header">
+				<div class="record-header" class:gives-way={isPaneOpen}>
 					{#if backHref}
 						<div class="back"><BackLink href={backHref} label={backLabel} onClick={onBack} /></div>
 					{/if}
@@ -494,24 +504,54 @@
 			</div>
 		{/snippet}
 
+		{#snippet recordSection(section: Section)}
+			{@const id = anchorId(section.heading)}
+			<section {id} aria-labelledby="{id}-heading" data-width={section.width ?? 'measure'} data-home={section.isHome ? '' : undefined} data-caps-cards={section.capsCards ? '' : undefined} data-said-by-tab={isSaidByTab(section) ? '' : undefined} hidden={isShown(section) ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+				<stack-l space="var(--space-4)">
+					{#if section.aside}
+						<div class="heading-line">
+							<Heading level={2} variant={section.place === 'beside' ? 'card' : 'section'} text={section.heading} id="{id}-heading" />
+							{@render section.aside()}
+						</div>
+					{:else}
+						<Heading level={2} variant={section.place === 'beside' ? 'card' : 'section'} text={section.heading} id="{id}-heading" />
+					{/if}
+					{@render section.content()}
+				</stack-l>
+			</section>
+		{/snippet}
+
+		{#snippet recordTabs(page: RecordPage)}
+			<div class="rp-tabs">
+				<Tabs
+					label={page.backLabel || title || tabTitle || page.firstTab}
+					tabs={[
+						{ href: recordAddress(), label: page.firstTab, current: pickedTab === undefined ? (isPaneOpen ? 'true' : true) : false, onClick: goBackToList },
+						...page.tabs.map((tab) => ({ href: `#${tab.id}`, label: tab.label, current: tab.id === pickedTab }))
+					]}
+				/>
+			</div>
+		{/snippet}
+
 		{#snippet recordPageLayout(state: PageReadState, page: RecordPage)}
 			{@const isLoading = state.status === 'loading'}
-			<div bind:this={splitElement}>
+			<div class="rp" bind:this={splitElement} {@attach pickFromCard}>
+				{@render recordTabs(page)}
 				<div class="rp-grid" data-pane={isPaneOpen ? '' : undefined}>
 					{#if isPaneOpen && !isLoading}
-						<div class="split-back">
+						<!-- Narrow, there are no tabs, so a part names the record it goes back to. Wide, only a page under the first tab has a way up. -->
+						<div class="split-back narrow-only">
 							<BackLink href={recordAddress()} label={page.backLabel} onClick={goBackToList} />
 						</div>
-					{/if}
-					<div class="rp-panels" {@attach pickFromCard}>
-						{#if isLoading}
-							<RecordPanels panels={[]} pending={page.pendingPanels} />
-						{:else}
-							<RecordPanels panels={page.panels} picked={isPaneOpen ? pickedId : undefined} />
+						{#if pickedTab === undefined}
+							<div class="split-back wide-only">
+								<BackLink href={recordAddress()} label={page.firstTab} onClick={goBackToList} />
+							</div>
 						{/if}
-					</div>
-					<div class="rp-main">
-						{#if isLoading}
+					{/if}
+					{#if isLoading}
+						<div class="rp-top">
+							<LinkRows rows={page.tabs.map((tab) => ({ label: tab.label, value: '', href: `#${tab.id}` }))} />
 							<div class="rp-sections">
 								{#each page.pendingHome as heading, index (heading)}
 									<section>
@@ -524,28 +564,29 @@
 									</section>
 								{/each}
 							</div>
-						{:else}
+						</div>
+					{:else}
+						<div class="rp-sections">
+							{#each sections.filter((section) => section.isHome && section.place === 'first') as section (section.heading)}
+								{@render recordSection(section)}
+							{/each}
+						</div>
+						<div class="rp-top" hidden={isPaneOpen ? 'until-found' : undefined}>
+							<LinkRows rows={page.tabs.map((tab) => ({ label: tab.label, value: tab.value ?? '', tone: tab.tone, href: `#${tab.id}` }))}>
+								{#snippet value(row)}<span class="row-value" data-tone={row.tone}>{row.value}</span>{/snippet}
+							</LinkRows>
 							<div class="rp-sections">
-								{#each sections as section (section.heading)}
-									{@const id = anchorId(section.heading)}
-									{@const isShown = section.isHome ? !isPaneOpen : id === pickedId}
-									<section {id} aria-labelledby="{id}-heading" data-width={section.width ?? 'measure'} data-home={section.isHome ? '' : undefined} data-caps-cards={section.capsCards ? '' : undefined} hidden={isShown ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-										<stack-l space="var(--space-4)">
-											{#if section.aside}
-												<div class="heading-line">
-													<Heading level={2} variant="section" text={section.heading} id="{id}-heading" />
-													{@render section.aside()}
-												</div>
-											{:else}
-												<Heading level={2} variant="section" text={section.heading} id="{id}-heading" />
-											{/if}
-											{@render section.content()}
-										</stack-l>
-									</section>
+								{#each sections.filter((section) => section.isHome && section.place === 'beside') as section (section.heading)}
+									{@render recordSection(section)}
 								{/each}
 							</div>
-						{/if}
-					</div>
+						</div>
+						<div class="rp-sections">
+							{#each sections.filter((section) => !section.isHome || !section.place) as section (section.heading)}
+								{@render recordSection(section)}
+							{/each}
+						</div>
+					{/if}
 				</div>
 			</div>
 		{/snippet}
@@ -560,10 +601,12 @@
 				two sections.
 			-->
 			{#if recordPage}
-				<stack-l space="var(--space-6)">
-					{@render recordHeader()}
-					{@render recordPageLayout(read, recordPage)}
-				</stack-l>
+				<div class="record">
+					<stack-l space="var(--space-6)">
+						{@render recordHeader()}
+						{@render recordPageLayout(read, recordPage)}
+					</stack-l>
+				</div>
 			{:else if sectionList}
 				<stack-l space="var(--space-4)">
 					{@render recordHeader()}
@@ -587,10 +630,12 @@
 			{/if}
 		{:else if read.status === 'loading'}
 			{#if recordPage}
-				<stack-l space="var(--space-6)">
-					{@render loadingHeader()}
-					{@render recordPageLayout(read, recordPage)}
-				</stack-l>
+				<div class="record">
+					<stack-l space="var(--space-6)">
+						{@render loadingHeader()}
+						{@render recordPageLayout(read, recordPage)}
+					</stack-l>
+				</div>
 			{:else if sectionList}
 				<stack-l space="var(--space-4)">
 					{@render loadingHeader()}
@@ -977,42 +1022,136 @@
 			background-color: var(--color-surface-container-high);
 		}
 
-		.rp-grid {
+		.rp {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr);
 			gap: var(--space-6);
-			align-items: start;
 			font-size: var(--text-body-size);
+		}
+
+		.rp-grid,
+		.rp-top {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--space-section);
+			align-items: start;
 		}
 
 		.rp-grid[data-pane] {
 			gap: var(--space-4);
 		}
 
-		/* No row of names to pick from: no gap for one either. */
-		.rp-panels:not(:has(:global(a, details, .grid))) {
+		.rp-top[hidden],
+		.rp-grid > .rp-sections:not(:has(> :global(section:not([hidden])))) {
 			display: none;
+		}
+
+		.rp-tabs,
+		.wide-only {
+			display: none;
+		}
+
+		.row-value[data-tone='attention'] {
+			color: var(--color-warning);
+			font-weight: var(--font-weight-semibold);
+		}
+
+		.row-value[data-tone='overdue'] {
+			color: var(--color-error);
+			font-weight: var(--font-weight-semibold);
 		}
 
 		.rp-sections > :global(section:not([hidden]) ~ section:not([hidden])) {
 			margin-block-start: var(--space-section);
 		}
 
-		.rp-main :global(h2[id$='-heading']) {
+		.rp :global(h2[id$='-heading']) {
 			inline-size: fit-content;
 		}
 
-		.rp-main :global(h2[id$='-heading']:focus-visible) {
+		.rp :global(h2[id$='-heading']:focus-visible) {
 			outline: var(--focus-ring-width) solid var(--color-primary);
 			outline-offset: var(--focus-ring-offset);
 		}
 
-		.rp-main :global(h2[id$='-heading']:focus:not(:focus-visible)) {
+		.rp :global(h2[id$='-heading']:focus:not(:focus-visible)) {
 			outline: none;
 		}
 
-		.rp-main section > stack-l > :global(:has(> dialog)) {
+		.rp section > stack-l > :global(:has(> dialog)) {
 			margin-block-end: calc(-1 * var(--space-4));
+		}
+
+		.record {
+			container: record-tabs / inline-size;
+		}
+
+		/*
+		 * Narrow, an open part is its own screen under its own heading, so the
+		 * record's header gives way to the link back. It takes no room and is
+		 * not drawn, and its name stays for a screen reader.
+		 */
+		.record-header {
+			position: relative;
+			/* The browser picks what is under the header to hold the page's place by (#1931): held by the header, the page jumps when a line above it goes. */
+			overflow-anchor: none;
+		}
+
+		.record-header.gives-way > :global(:not(.status-line, .notice)) {
+			position: absolute;
+			inset: 0;
+			overflow: clip;
+			clip-path: inset(50%);
+		}
+
+		.record-header.gives-way > :global(:not(.status-line, .notice)) :global(:is(a, button)) {
+			visibility: hidden;
+		}
+
+		/*
+		 * Unavoidable (ADR-0024): a row of tabs and a list of rows are two
+		 * different trees, and no intrinsic mechanism swaps one for the other.
+		 * 40rem holds seven tabs by their own names on one line.
+		 */
+		@container record-tabs (min-width: 40rem) {
+			.rp-tabs,
+			.wide-only {
+				display: block;
+			}
+
+			.narrow-only {
+				display: none;
+			}
+
+			.rp-top {
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				column-gap: var(--space-8);
+			}
+
+			.record-header > cluster-l {
+				justify-content: space-between;
+			}
+
+			.record-header.gives-way > :global(:not(.status-line, .notice)) {
+				position: static;
+				overflow: visible;
+				clip-path: none;
+			}
+
+			.record-header.gives-way > :global(:not(.status-line, .notice)) :global(:is(a, button)) {
+				visibility: visible;
+			}
+
+			/* The open tab already says the part's heading, so it is there for a screen reader alone. */
+			.rp section[data-said-by-tab] :global(h2[id$='-heading']) {
+				position: absolute;
+				clip-path: inset(50%);
+			}
+		}
+
+		/* What stands beside the tabs' rows is short, so it sits closer. */
+		.rp-top > .rp-sections > :global(section:not([hidden]) ~ section:not([hidden])) {
+			margin-block-start: var(--space-6);
 		}
 
 		.heading-with-act {
@@ -1030,7 +1169,7 @@
 			gap: var(--space-1) var(--space-4);
 		}
 
-		.rp-main section[data-caps-cards] > stack-l > :global(.cards) {
+		.rp section[data-caps-cards] > stack-l > :global(.cards) {
 			max-inline-size: var(--measure);
 		}
 

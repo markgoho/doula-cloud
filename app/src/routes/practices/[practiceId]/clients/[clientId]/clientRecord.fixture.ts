@@ -132,6 +132,11 @@ export const detail: ClientDetail = {
 	]
 };
 
+/**
+The same Client before any care: the one record that still has a page of its own.
+*/
+export const withNoCare: ClientDetail = { ...detail, engagements: [], owed: undefined };
+
 export const ownNote: ClientNote = {
 	id: 'note-1',
 	body: `Gave birth at home last time and wants the same.\nMother lives upstairs.\n${'x'.repeat(240)}`,

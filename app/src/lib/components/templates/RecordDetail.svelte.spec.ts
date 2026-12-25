@@ -807,58 +807,95 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 	});
 });
 
+const recordPage = (options: Partial<NonNullable<Properties['recordPage']>> = {}) => ({
+	firstTab: 'Summary',
+	tabs: [
+		{ id: 'visits', label: 'Visits', value: 'None yet' },
+		{ id: 'contract', label: 'Contract', value: 'Draft', tone: 'attention' as const }
+	],
+	backLabel: 'Ada Lovelace',
+	pendingHome: ['Doulas', 'Activity'],
+	...options
+});
+const tabNamed = (name: string) => page.getByRole('navigation', { name: 'Ada Lovelace' }).getByRole('link', { name, exact: true });
+const rowNamed = (name: RegExp) => page.getByRole('listitem').getByRole('link', { name });
 
-describe('RecordDetail.svelte recordPage (ADR-0077, #3665)', () => {
-	const panels = [
-		{ id: 'care', heading: 'Care', rows: [{ name: 'Contract', href: '#contract', value: 'Signed' }, { name: 'Messages', href: '#messages' }] }
-	];
+describe('RecordDetail.svelte recordPage (ADR-0089)', () => {
 	const lead = createRawSnippet(() => ({ render: () => '<span>AL</span>' }));
-	const recordPage = (options: Partial<NonNullable<Properties['recordPage']>> = {}) => ({
-		panels,
-		backLabel: 'Ada Lovelace',
-		pendingPanels: 3,
-		pendingHome: ['Messages'],
-		...options
-	});
 
-	async function pageSetup(options: Partial<NonNullable<Properties['recordPage']>> = {}, overrides: SetupOptions = {}) {
-		await page.viewport(1600, 900);
+	async function pageSetup(options: Partial<NonNullable<Properties['recordPage']>> = {}, overrides: SetupOptions = {}, width = 1600) {
+		await page.viewport(width, 900);
 		return setup({
 			lead,
 			sections: [
-				{ heading: 'Messages', content: textSnippet('Two messages'), isHome: true },
-				{ heading: 'Contract', content: textSnippet('Signed Oct 20') }
+				{ heading: 'Visit requests', content: textSnippet('One asks for Friday'), isHome: true, place: 'first' },
+				{ heading: 'Doulas', content: textSnippet('Priya Raman'), isHome: true, place: 'beside' },
+				{ heading: 'Activity', content: textSnippet('Two entries'), isHome: true },
+				{ heading: 'Visits', content: textSnippet('No Visits'), tab: 'visits' },
+				{ heading: 'Hours', content: textSnippet('9 hours left'), tab: 'visits' },
+				{ heading: 'Contract', content: textSnippet('Not sent'), tab: 'contract' },
+				{ heading: 'Offers', content: textSnippet('None open') }
 			],
 			recordPage: recordPage(options),
 			...overrides
 		});
 	}
 
-	it('draws the avatar before the name, the panels, and the home sections on a bare address', async () => {
+	it('opens on the first tab, with a row for each of the others and what it says', async () => {
 		const { container } = await pageSetup();
 
 		expect(container.querySelector(':scope .lead')).not.toBeNull();
-		await expect.element(page.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Contract' })).toBeVisible();
-		await expect.element(page.getByText('Two messages')).toBeVisible();
+		await expect.element(tabNamed('Summary')).toHaveAttribute('aria-current', 'page');
+		await expect.element(page.getByText('One asks for Friday')).toBeVisible();
+		await expect.element(page.getByText('Priya Raman')).toBeVisible();
+		await expect.element(page.getByText('Two entries')).toBeVisible();
+		expect(container.querySelector(':scope .row-value[data-tone="attention"]')).toHaveTextContent('Draft');
 		expect(container.querySelector(':scope #contract')).toHaveAttribute('hidden', 'until-found');
 		expect(container.querySelector(':scope .split-back')).toBeNull();
 	});
 
-	it('puts the panels away for a way back and the names of the panel\'s other rows when a pane is picked', async () => {
-		const { container } = await pageSetup({ picked: 'contract' });
+	it('shows every section of a tab, which says the lead one\'s heading, and puts the first tab away', async () => {
+		const { container } = await pageSetup({ picked: 'visits' });
 
-		await expect.element(page.getByText('Signed Oct 20')).toBeVisible();
-		expect(container.querySelector(':scope #messages')).toHaveAttribute('hidden', 'until-found');
+		await expect.element(tabNamed('Visits')).toHaveAttribute('aria-current', 'page');
+		await expect.element(page.getByText('No Visits')).toBeVisible();
+		await expect.element(page.getByText('9 hours left')).toBeVisible();
+		expect(container.querySelector(':scope #activity')).toHaveAttribute('hidden', 'until-found');
+		expect(container.querySelector(':scope .rp-top')).toHaveAttribute('hidden', 'until-found');
+		expect(getComputedStyle(container.querySelector(':scope #visits-heading')!).clipPath).toBe('inset(50%)');
+		expect(getComputedStyle(container.querySelector(':scope #hours-heading')!).clipPath).toBe('none');
+	});
+
+	it('opens the tab of a section that is not its first', async () => {
+		await pageSetup({ picked: 'hours' });
+
+		await expect.element(tabNamed('Visits')).toHaveAttribute('aria-current', 'page');
+		await expect.element(page.getByText('No Visits')).toBeVisible();
+	});
+
+	it('leaves a page with no tab of its own under the first, with a way up to it', async () => {
+		const onPick = vi.fn();
+		await pageSetup({ picked: 'offers', onPick });
+
+		await expect.element(tabNamed('Summary')).toHaveAttribute('aria-current', 'true');
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Offers' })).toBeVisible();
+		await page.getByRole('link', { name: 'Summary', exact: true }).last().click();
+
+		expect(onPick).toHaveBeenCalledExactlyOnceWith(undefined);
+	});
+
+	it('is one screen for each part where the tabs do not fit, under a link to the record', async () => {
+		const { container } = await pageSetup({ picked: 'visits' }, {}, 320);
+
+		expect(getComputedStyle(container.querySelector(':scope .rp-tabs')!).display).toBe('none');
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Visits' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Ada Lovelace' })).toBeVisible();
-		await expect.element(page.getByRole('navigation', { name: 'Care' }).getByRole('link', { name: 'Messages' })).toBeVisible();
-		expect(page.getByRole('heading', { level: 2, name: 'Care' }).elements()).toHaveLength(0);
 	});
 
 	it('keeps the page when the address names a home section', async () => {
-		const { container } = await pageSetup({ picked: 'messages' });
+		const { container } = await pageSetup({ picked: 'activity' });
 
-		expect(container.querySelector(':scope #messages')).not.toHaveAttribute('hidden');
+		expect(container.querySelector(':scope #activity')).not.toHaveAttribute('hidden');
 		expect(container.querySelector(':scope .split-back')).toBeNull();
 	});
 
@@ -866,7 +903,7 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3665)', () => {
 		const onPick = vi.fn();
 		await pageSetup({ picked: 'contract', onPick });
 
-		await page.getByRole('link', { name: 'Ada Lovelace' }).click();
+		await tabNamed('Summary').click();
 
 		expect(onPick).toHaveBeenCalledExactlyOnceWith(undefined);
 	});
@@ -875,7 +912,7 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3665)', () => {
 		const onPick = vi.fn();
 		await pageSetup({ onPick });
 
-		await page.getByRole('link', { name: 'Contract' }).click();
+		await rowNamed(/^Contract/).last().click();
 
 		expect(onPick).toHaveBeenCalledExactlyOnceWith('contract');
 	});
@@ -884,9 +921,9 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3665)', () => {
 		const onPick = vi.fn();
 		const { container } = await pageSetup({ onPick });
 
-		container.querySelector(':scope .rp-panels')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		container.querySelector(':scope .rp-top')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 		container
-			.querySelector(':scope .rp-panels a')!
+			.querySelector(':scope .rp-top a')!
 			.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
 
 		expect(onPick).not.toHaveBeenCalled();
@@ -912,44 +949,47 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3665)', () => {
 		}
 	});
 
-	it('moves focus to a pane heading that is picked, and to its row when the page comes back', async () => {
-		const screen = await pageSetup();
+	it('moves focus to the heading of what is picked, and to its row when the page comes back', async () => {
+		const screen = await pageSetup({}, {}, 320);
 		await screen.rerender({ recordPage: recordPage({ picked: 'contract' }) });
 
 		await expect.element(page.getByRole('heading', { level: 2, name: 'Contract' })).toHaveFocus();
 
 		await screen.rerender({ recordPage: recordPage() });
 
-		await expect.element(page.getByRole('link', { name: 'Contract' })).toHaveFocus();
+		await expect.element(page.getByRole('link', { name: /^Contract/ })).toHaveFocus();
 	});
 
-	it('draws a section\'s aside beside its heading, on the page only', async () => {
-		const aside = createRawSnippet(() => ({ render: () => '<a href="#all">All messages</a>' }));
-		await pageSetup({}, {
-			sections: [
-				{ heading: 'Messages', content: textSnippet('Two messages'), isHome: true, aside },
-				{ heading: 'Contract', content: textSnippet('Signed Oct 20'), aside }
-			]
-		});
+	it('leaves focus on a tab that was pressed', async () => {
+		const screen = await pageSetup();
+		tabNamed('Contract').element().focus();
+		await screen.rerender({ recordPage: recordPage({ picked: 'contract' }) });
 
-		await expect.element(page.getByRole('link', { name: 'All messages' })).toBeVisible();
-		expect(page.getByRole('link', { name: 'All messages' }).elements()).toHaveLength(1);
+		await expect.element(page.getByText('Not sent')).toBeVisible();
+		await expect.element(tabNamed('Contract')).toHaveFocus();
+	});
+
+	it('draws a section\'s aside beside its heading', async () => {
+		const aside = createRawSnippet(() => ({ render: () => '<a href="#all">All activity</a>' }));
+		await pageSetup({}, { sections: [{ heading: 'Activity', content: textSnippet('Two entries'), isHome: true, aside }] });
+
+		await expect.element(page.getByRole('link', { name: 'All activity' })).toBeVisible();
 	});
 
 	it('lets a home section run the width of the main column', async () => {
-		const { container } = await pageSetup({ picked: 'messages' });
+		const { container } = await pageSetup();
 
-		const home = container.querySelector(':scope section[data-home] > stack-l')!;
+		const home = container.querySelector(':scope section#activity > stack-l')!;
 		const child = home.lastElementChild!.getBoundingClientRect().width;
 		expect(child).toBeCloseTo(home.getBoundingClientRect().width, 0);
 	});
 
-	it('holds the panels and the home headings as bars while loading, so nothing moves when they land', async () => {
-		const { container } = await pageSetup({}, { read: { status: 'loading', label: 'Loading the record' }, title: '' });
+	it('holds the tabs and the home headings while loading, so nothing moves when they land', async () => {
+		const { container } = await pageSetup({ backLabel: '' }, { read: { status: 'loading', label: 'Loading the record' }, title: '' });
 
-		expect(container.querySelectorAll(':scope .record-panels .panel')).toHaveLength(3);
+		await expect.element(page.getByRole('navigation', { name: 'Summary' }).getByRole('link', { name: 'Contract' })).toBeVisible();
 		expect(container.querySelector(':scope .lead-placeholder')).not.toBeNull();
-		await expect.element(page.getByRole('heading', { level: 2, name: 'Messages' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Doulas' })).toBeVisible();
 		await expect.element(page.getByRole('status', { name: 'Loading the record' })).toBeVisible();
 	});
 

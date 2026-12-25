@@ -16,7 +16,8 @@ const PREFIXES: SectionPrefixes = [
 	['payer-', 'payer'],
 	['claim-', 'claims'],
 	['birth-plan-', 'birth-plan'],
-	['details', 'kind-of-care']
+	['practice-questions', 'about'],
+	['note', 'about']
 ];
 
 /**

@@ -708,9 +708,7 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 	const { superbillId } = (await superbill.json()) as { superbillId: string };
 
 	// A second, plain Client -- no portal account -- for the three
-	// clients/[clientId] screens (#516). Given an Engagement of her own so
-	// the hub's Engagements table scans with a row in it rather than its
-	// empty message, which is a different set of nodes for axe to read.
+	// clients/[clientId] screens (#516), with care of her own.
 	const clientId = await seedClient(request, practiceId, seeded.staffHeaders, {
 		givenName: 'Jane',
 		familyName: 'Smith'
@@ -945,6 +943,37 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		h1: 'Pat'
 	},
 	{
+		key: 'practices/[practiceId]/engagements/[engagementId] (details)',
+		archetype: 'D',
+		url: (s) => `/practices/${s.practiceId}/engagements/${s.engagementId}#details`,
+		h1: 'Pat'
+	},
+	{
+		key: 'practices/[practiceId]/engagements/[engagementId] (messages)',
+		archetype: 'D',
+		url: (s) => `/practices/${s.practiceId}/engagements/${s.engagementId}#messages`,
+		h1: 'Pat'
+	},
+	{
+		key: 'practices/[practiceId]/engagements/[engagementId] (contract)',
+		archetype: 'D',
+		url: (s) => `/practices/${s.practiceId}/engagements/${s.engagementId}#contract`,
+		h1: 'Pat'
+	},
+	{
+		key: 'practices/[practiceId]/engagements/[engagementId] (invoices)',
+		archetype: 'D',
+		url: (s) => `/practices/${s.practiceId}/engagements/${s.engagementId}#invoices`,
+		h1: 'Pat'
+	},
+	{
+		key: 'practices/[practiceId]/engagements/[engagementId] (offers)',
+		archetype: 'D',
+		url: (s) => `/practices/${s.practiceId}/engagements/${s.engagementId}#offers`,
+		h1: 'Pat'
+	},
+
+	{
 		// #280: the Birth Plan's own address on the Practice side,
 		// mirroring the portal's own G-archetype Birth Plan route below.
 		key: 'practices/[practiceId]/engagements/[engagementId]/birth-plan',
@@ -1031,43 +1060,30 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		h1: 'Check your answers before issuing'
 	},
 	{
+		// A Client with no care yet has this page (#4791); one with care opens on
+		// the care. The pending Request was asked for by this signed-in session,
+		// which is what draws its waiting card and the Withdraw button (#535).
 		key: 'practices/[practiceId]/clients/[clientId]',
 		archetype: 'D',
-		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}`,
-		h1: 'Jane Smith'
+		url: (s) => `/practices/${s.practiceId}/clients/${s.pendingRequestClientId}`,
+		h1: 'Casey Pending'
 	},
 	{
 		key: 'practices/[practiceId]/clients/[clientId] (details)',
 		archetype: 'D',
-		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}#details`,
-		h1: 'Jane Smith'
+		url: (s) => `/practices/${s.practiceId}/clients/${s.pendingRequestClientId}#details`,
+		h1: 'Casey Pending'
 	},
 	{
 		key: 'practices/[practiceId]/clients/[clientId] (practice questions)',
 		archetype: 'D',
-		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}#practice-questions`,
-		h1: 'Jane Smith'
+		url: (s) => `/practices/${s.practiceId}/clients/${s.pendingRequestClientId}#practice-questions`,
+		h1: 'Casey Pending'
 	},
 	{
 		key: 'practices/[practiceId]/clients/[clientId] (notes)',
 		archetype: 'D',
-		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}#notes`,
-		h1: 'Jane Smith'
-	},
-	{
-		key: 'practices/[practiceId]/clients/[clientId] (activity)',
-		archetype: 'D',
-		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}#activity`,
-		h1: 'Jane Smith'
-	},
-	{
-		// #535: the same hub, scanned a second time for a Client whose
-		// pending Engagement Request was requested by this signed-in
-		// session -- the only state that puts the Withdraw button and
-		// its waiting card in the DOM.
-		key: 'practices/[practiceId]/clients/[clientId] (pending request)',
-		archetype: 'D',
-		url: (s) => `/practices/${s.practiceId}/clients/${s.pendingRequestClientId}`,
+		url: (s) => `/practices/${s.practiceId}/clients/${s.pendingRequestClientId}#notes`,
 		h1: 'Casey Pending'
 	},
 	{

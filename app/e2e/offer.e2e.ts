@@ -215,14 +215,8 @@ test('A solo Owner puts herself on an Engagement that started with no Doula', as
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
 
 	await expect(page.getByText('No Doula', { exact: true }).last()).toBeVisible();
-	await openSection(page, 'Offers');
-	// #2004: the form opens only when asked.
-	await page.getByRole('button', { name: 'Offer to a Doula' }).click();
-	await expect(page.getByText(/^There is no one at this Practice to offer it to/)).toBeVisible();
-	await expect(page.getByLabel('Jamie Owner')).toHaveCount(0);
-	await page.getByRole('button', { name: 'Cancel' }).click();
-
-	await page.locator('.split-back a').click();
+	// With nobody else to offer to, a Practice of one has no Offers to open.
+	await expect(page.getByRole('link', { name: /^Offers/ })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Add a Doula' }).click();
 	await page.getByRole('button', { name: 'Add me' }).click();
 

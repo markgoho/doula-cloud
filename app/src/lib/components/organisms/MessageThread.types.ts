@@ -94,12 +94,6 @@ export interface Properties {
 	 */
 	emptyMessage?: string;
 	/**
-	 * A count a caller raises to ask for the reply field (#2755): each
-	 * rise puts focus in it, as the Engagement record's "Message the
-	 * Client" does.
-	 */
-	composeRequest?: number;
-	/**
 	 * Scrolls the newest Message into view when the thread first has one.
 	 * Off where several threads share one page, as the style guide has.
 	 */

@@ -42,18 +42,24 @@ export function detailsHref(practiceId: string, clientId: string, engagementId?:
  * A Change on her record (#2048): the journey's door, naming the one
  * question it opens, so the door can forget an earlier visit first.
  */
-export function detailsChangeHref(practiceId: string, clientId: string, slug: string, field?: string): string {
+export function detailsChangeHref(
+	{ practiceId, clientId, engagementId }: { practiceId: string; clientId: string; engagementId?: string },
+	slug: string,
+	field?: string
+): string {
 	const box = field ? `&${FIELD_PARAMETER}=${encodeURIComponent(field)}` : '';
-	return `${detailsBasePath(practiceId, clientId)}?${STEP_PARAMETER}=${encodeURIComponent(slug)}${box}`;
+	const from = engagementId ? `&${ENGAGEMENT_PARAMETER}=${encodeURIComponent(engagementId)}` : '';
+	return `${detailsBasePath(practiceId, clientId)}?${STEP_PARAMETER}=${encodeURIComponent(slug)}${box}${from}`;
 }
 
-/** The screen that opened the journey: her Engagement's page, or her
- * record at the pane the question belongs to. Where the first question's
+/** The screen that opened the journey, at the part of the Client's page
+ * the question belongs to: open on a piece of care, or on none. Where the first question's
  * Back goes, and where a save lands. */
 export function returnHref(practiceId: string, clientId: string, engagementId?: string, hash = 'details'): string {
-	return engagementId
+	const record = engagementId
 		? resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId })
-		: `${resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId })}#${hash}`;
+		: resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId });
+	return `${record}#${hash}`;
 }
 
 /** The pane of her record a page under `details/` belongs to: the

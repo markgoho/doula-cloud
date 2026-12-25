@@ -33,7 +33,7 @@ const visits = (page: Page) => page.getByRole('region', { name: 'Visits' });
 async function writeNote(page: Page) {
 	await openSection(page, 'Visits');
 	await page.getByRole('button', { name: /^Change the Visit/ }).click();
-	await page.getByLabel('Notes', { exact: true }).fill(NOTE);
+	await page.getByRole('textbox', { name: 'Notes', exact: true }).fill(NOTE);
 	await page.getByRole('button', { name: 'Save changes' }).click();
 	await expect(page.getByText('Kept on this device, not sent yet')).toBeVisible();
 }
@@ -48,6 +48,7 @@ test('a Message and a Visit note written with no signal are sent once it returns
 	await signInOnce(page, account);
 	await context.setOffline(true);
 	await page.goto(recordOf(account));
+	await openSection(page, 'Messages');
 	await expect(page.getByText(MESSAGES.at(-1)!, { exact: true })).toBeVisible();
 
 	await page.getByRole('textbox', { name: 'Message Orla' }).fill(MESSAGE);
@@ -56,6 +57,8 @@ test('a Message and a Visit note written with no signal are sent once it returns
 	await writeNote(page);
 	await expect(visits(page).getByText('Not sent yet', { exact: true })).toBeVisible();
 
+	// The form's own copy goes a moment after the screen says the note is kept.
+	await expect.poll(() => typedCopies(page)).toBe(2);
 	await page.reload();
 	await expect(visits(page).getByText(NOTE)).toBeVisible();
 	await expect(page.getByRole('link', { name: '2 not sent yet' })).toBeVisible();

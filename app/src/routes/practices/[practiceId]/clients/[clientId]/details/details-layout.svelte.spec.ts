@@ -239,7 +239,7 @@ describe('the door', () => {
 
 	it('sends a run opened from an Engagement back to that Engagement when nothing is missing', async () => {
 		expect(await opened('?engagement=engagement-1', everyDetail)).toEqual(
-			expect.objectContaining({ location: `/practices/${practiceId}/engagements/engagement-1` })
+			expect.objectContaining({ location: `/practices/${practiceId}/engagements/engagement-1#details` })
 		);
 		expect(clientDetails.engagementId).toBe('engagement-1');
 	});

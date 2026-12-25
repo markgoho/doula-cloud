@@ -5,36 +5,33 @@
 	import type { ClientDetail, EngagementRequestSummary } from '#lib/clientDetail.js';
 	import { formatInstantThisYear } from '#lib/dates.js';
 	import { kindLabel, withdrawRequest } from '#lib/engagementRequest.js';
-	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
 	import CareCard from './CareCard.svelte';
-	import { careCard, currentCare, owedInAll, pastCare, pastLine, requestRows, type CardRow } from './clientSections.js';
+	import { careLine, isUnderWay, otherCare, owedInAll, owedWords, pastLine, requestRows, type CardRow } from './clientSections.js';
 
 	interface Properties {
 		detail: ClientDetail;
-		fullName: string;
 		zone: string;
 		practiceId: string;
 		staffId: string;
 		canDecide: boolean;
 		isDoulaShown: boolean;
+		/**
+		The care the page is open on, which is not listed as one more.
+		*/
+		openId?: string;
 		onWithdrawn: () => void;
 	}
 
-	let { detail, fullName, zone, practiceId, staffId, canDecide, isDoulaShown, onWithdrawn }: Properties = $props();
+	let { detail, zone, practiceId, staffId, canDecide, isDoulaShown, openId, onWithdrawn }: Properties = $props();
 
 	const waiting = $derived(detail.requests.waiting);
 	const refused = $derived(detail.requests.refused);
-	const current = $derived(currentCare(detail.engagements));
-	const past = $derived(pastCare(detail.engagements));
+	const others = $derived(otherCare(detail.engagements, openId));
 	const inAll = $derived(owedInAll(detail));
-	$effect(() => {
-		rememberRecordNames(detail.engagements.map((piece) => ({ engagementId: piece.engagementId, name: fullName })));
-	});
 
 	let withdrawn = $state<Record<string, { kind: string; index: number }>>({});
 	let busyId = $state('');
@@ -67,8 +64,8 @@
 	}
 
 	const engagementHref = (engagementId: string) => resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId });
-	const isEmpty = $derived(current.length === 0 && past.length === 0 && refused.length === 0 && slots.length === 0);
-	const cardCount = $derived(current.length + slots.length + refused.length);
+	const isEmpty = $derived(others.length === 0 && refused.length === 0 && slots.length === 0);
+	const cardCount = $derived(slots.length + refused.length);
 </script>
 
 {#snippet rows(list: CardRow[])}
@@ -126,22 +123,6 @@
 					<li><Notice variant="status" message="{withdrawn[slot.id]?.kind} request withdrawn." isFocusedOnAppear /></li>
 				{/if}
 			{/each}
-			{#each current as piece (piece.engagementId)}
-				{@const card = careCard(piece, zone, { isDoulaShown })}
-				{@const href = engagementHref(piece.engagementId)}
-				<li>
-					<CareCard
-						title={card.kind}
-						{href}
-						badge={{ label: card.status, variant: 'neutral' }}
-						line={card.line}
-						due={card.due}
-						icon={card.icon}
-						facts={card.facts}
-						doors={card.doors.map((door) => ({ label: door.label, icon: door.icon, href: `${href}#${door.section}` }))}
-					/>
-				</li>
-			{/each}
 			{#each refused as request (request.requestId)}
 				<li>
 					<CareCard
@@ -156,23 +137,20 @@
 			{/each}
 		</ul>
 	{/if}
-	{#if past.length > 0}
-		<div class="past">
-			<Heading level={3} variant="card" text="Past" />
-			<ul>
-				{#each past as piece (piece.engagementId)}
-					{@const line = pastLine(piece, zone, { isDoulaShown })}
-					<li>
-						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a past piece is one target holding its kind, its months and what it owes, which the Link atom's single label cannot draw -->
-						<a href={engagementHref(piece.engagementId)}>
-							<span class="kind">{kindLabel(piece.kind)}</span>
-							<span class="words">{line.words}</span>
-							{#if line.owed}<span class="owed" class:overdue={line.owed.tone === 'overdue'}>{line.owed.value}</span>{/if}
-						</a>
-					</li>
-				{/each}
-			</ul>
-		</div>
+	{#if others.length > 0}
+		<ul class="others">
+			{#each others as piece (piece.engagementId)}
+				{@const line = isUnderWay(piece) ? { words: careLine(piece, zone), owed: owedWords(piece, zone) } : pastLine(piece, zone, { isDoulaShown })}
+				<li>
+					<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a piece of care is one target holding its kind, its months and what it owes, which the Link atom's single label cannot draw -->
+					<a href={engagementHref(piece.engagementId)}>
+						<span class="kind">{kindLabel(piece.kind)}</span>
+						<span class="words">{line.words}</span>
+						{#if line.owed && piece.owedCents}<span class="owed" class:overdue={line.owed.tone === 'overdue'}>{line.owed.value}</span>{/if}
+					</a>
+				</li>
+			{/each}
+		</ul>
 	{/if}
 {/if}
 </div>
@@ -243,13 +221,11 @@
 			align-items: center;
 		}
 
-		.past {
-			display: grid;
-			gap: var(--space-2);
+		.cards + .others {
 			margin-block-start: var(--space-4);
 		}
 
-		.past a {
+		.others a {
 			display: flex;
 			flex-wrap: wrap;
 			gap: 0 var(--space-3);
@@ -262,12 +238,12 @@
 			text-decoration: none;
 		}
 
-		.past a:hover .kind,
-		.past a:focus-visible .kind {
+		.others a:hover .kind,
+		.others a:focus-visible .kind {
 			text-decoration: underline;
 		}
 
-		.past a:focus-visible {
+		.others a:focus-visible {
 			outline: var(--focus-ring-width) solid var(--color-primary);
 			outline-offset: var(--focus-ring-offset);
 			border-radius: var(--radius-field);

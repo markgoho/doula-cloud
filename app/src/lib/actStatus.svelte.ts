@@ -77,13 +77,13 @@ export function provideActStatus(picked: () => string | undefined, isHome: (tab:
 
 	let last: { tab: string | undefined } | undefined;
 	const isOnPage = (tab: string | undefined) => tab === undefined || isHome(tab);
+	const current = $derived(picked());
 	$effect(() => {
-		const tab = picked();
+		const tab = current;
 		untrack(() => {
 			const from = last;
 			last = { tab };
-			if (from === undefined || from.tab === tab) return;
-			if (!isOnPage(from.tab) || !isOnPage(tab)) line.clear();
+			if (from !== undefined && !(isOnPage(from.tab) && isOnPage(tab))) line.clear();
 		});
 	});
 }

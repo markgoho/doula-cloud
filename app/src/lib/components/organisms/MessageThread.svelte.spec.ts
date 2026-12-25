@@ -61,7 +61,6 @@ interface SetupOptions {
 	cannotSendReason?: string;
 	sentConfirmation?: string;
 	emptyMessage?: string;
-	composeRequest?: number;
 	isDocked?: boolean;
 	landsOnNewest?: boolean;
 	showsFaces?: boolean;
@@ -83,7 +82,6 @@ async function setup({
 	cannotSendReason,
 	sentConfirmation,
 	emptyMessage,
-	composeRequest,
 	isDocked,
 	landsOnNewest,
 	showsFaces,
@@ -109,8 +107,7 @@ async function setup({
 		cannotSendReason,
 		sentConfirmation,
 		emptyMessage,
-		composeRequest,
-		isDocked,
+			isDocked,
 		landsOnNewest,
 		showsFaces,
 		aboveReply
@@ -546,52 +543,6 @@ describe('MessageThread.svelte reply row', () => {
 
 		await expect.element(page.getByText(CONNECTION_PROBLEM)).not.toBeInTheDocument();
 	});
-
-	it('focuses the field when the caller asks, and not for a request raised before it mounted (#2755)', async () => {
-		const { rerender } = await setup({ composeRequest: 3 });
-		await expect.element(messageField()).not.toHaveFocus();
-
-		await rerender({ composeRequest: 4 });
-
-		await expect.element(messageField()).toHaveFocus();
-	});
-
-	it('brings the newest Message into view before it focuses the field, and keeps the row’s height for it to clear', async () => {
-		const scrolled = recordScrolls();
-		const { rerender, container } = await setup({ composeRequest: 0 });
-		scrolled.length = 0;
-
-		await rerender({ composeRequest: 1 });
-
-		await expect.element(messageField()).toHaveFocus();
-		expect(scrolled.map((element) => element.textContent)).toEqual(['Grace Hopper, 7:00am']);
-		const rowHeight = Math.ceil(container.querySelector('form')!.getBoundingClientRect().height);
-		await expect
-			.poll(() => (container.querySelector('.thread') as HTMLElement).style.getPropertyValue('--reply-row-block-size'))
-			.toBe(`${rowHeight}px`);
-		vi.restoreAllMocks();
-	});
-
-	it('lands with the reply row on the screen under the newest Message (#3298)', async () => {
-		await page.viewport(375, 740);
-		const { rerender, container } = await setup({ composeRequest: 0, isDocked: false, landsOnNewest: false });
-		const thread = container.querySelector<HTMLElement>('.thread')!;
-		thread.style.marginBlock = '1000px';
-
-		await rerender({ composeRequest: 1 });
-
-		await expect.element(messageField()).toHaveFocus();
-		await expect.poll(() => container.querySelector('form')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight + 1);
-		expect(container.querySelector('li.run-meta:last-child')!.getBoundingClientRect().top).toBeGreaterThan(0);
-	});
-
-	it('focuses the field with nothing to scroll to on an empty thread', async () => {
-		const { rerender } = await setup({ messages: [], composeRequest: 0 });
-
-		await rerender({ composeRequest: 1 });
-
-		await expect.element(messageField()).toHaveFocus();
-	});
 });
 
 // #2210: the status is announced and Send keeps the field's focus: the next
@@ -637,8 +588,7 @@ describe('MessageThread.svelte confirmation (#2210)', () => {
 
 describe('MessageThread.svelte where no message can be sent (#2004)', () => {
 	it('offers no reply row at all, and says why', async () => {
-		const { rerender } = await setup({ cannotSendReason: 'The thread opens once Grace has accepted.', composeRequest: 0 });
-		await rerender({ composeRequest: 1 });
+		await setup({ cannotSendReason: 'The thread opens once Grace has accepted.' });
 
 		await expect.element(page.getByText('The thread opens once Grace has accepted.')).toBeVisible();
 		expect(page.getByRole('textbox').elements()).toHaveLength(0);

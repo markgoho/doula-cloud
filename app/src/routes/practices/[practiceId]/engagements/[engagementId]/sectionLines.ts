@@ -1,6 +1,5 @@
 /*
- * The Engagement record's section list (#3022): each line's icon and its
- * state in a few words. Pure: every value is something the screen already
+ * The state of each section of a Client's page in a few words (#3022). Pure: every value is something the screen already
  * reads, handed in with its dates already worded, and nothing here reads a
  * clock or the network.
  *
@@ -9,35 +8,14 @@
  * read": a state not read is never shown as a calm line), or ready. `warning`
  * is a state that needs someone to act, `error` one that is late or unread.
  */
-import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import { hoursKindLabel, lengthWords, type HoursBalance } from '#lib/hours.js';
 import { formatAmount } from '#lib/invoice.js';
-import type { SectionHeading } from './sectionOrder.js';
 
 export type LineState = { words: string; label?: string; tone?: 'warning' | 'error' } | { pending: true };
 
 export type ReadStatus = 'loading' | 'failed' | 'ready';
 
 export const FAILED_WORDS = "Couldn't be read";
-
-export const SECTION_ICONS: Record<SectionHeading, IconName> = {
-	'On call': 'phone-call',
-	'Birth outcome': 'bookmark-simple',
-	'Birth Plan': 'clipboard-text',
-	Visits: 'calendar-blank',
-	Hours: 'clock',
-	Messages: 'chat-circle',
-	'Care Plan': 'notebook',
-	Contract: 'signature',
-	Payer: 'credit-card',
-	Invoices: 'receipt',
-	Superbills: 'file-text',
-	Claims: 'file-text',
-	Offers: 'handshake',
-	'Doula fees': 'hand-coins',
-	Activity: 'clock-counter-clockwise',
-	'Kind of care': 'hand-heart'
-};
 
 const failed = (): LineState => ({ words: FAILED_WORDS, label: "couldn't be read", tone: 'error' });
 const pending = (): LineState => ({ pending: true });

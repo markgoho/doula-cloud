@@ -6,13 +6,16 @@ import { cleanup, render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClientDetail, RecordActivityPage } from '#lib/clientDetail.js';
 import type { EraseEligibility } from '#lib/clientErasure.js';
-import { gotoWithOutcome } from '#lib/outcome.js';
-import { holdChangeFocus } from '#lib/changeFocus.js';
+import { gotoWithOutcome, takeOutcome } from '#lib/outcome.js';
+import { holdChangeFocus, takeChangeFocus } from '#lib/changeFocus.js';
 import Page from './+page.svelte';
+import ClientDetailsDrawer from './ClientDetailsDrawer.svelte';
+import { arrivalOnRecord } from './arrivalOnRecord.js';
+import { ClientRecordState } from './clientRecordState.svelte.js';
 import { installRecordPage } from './clientRecord.testing.js';
 import { apiFetchWithSession, goto, pageState } from '#testing/routePage.js';
 import { forgetHeldReads } from '#lib/heldReads.svelte.js';
-import { activityPage, detail as baseDetail, lastActivityPage, momentsPage, notesPage } from './clientRecord.fixture.js';
+import { activityPage, detail as baseDetail, withNoCare, lastActivityPage, momentsPage, notesPage } from './clientRecord.fixture.js';
 import { erasedDetail, fixture, heldRecords, heldWords } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 
@@ -59,7 +62,6 @@ interface SetupOptions {
 	isOwner?: boolean;
 	isContractor?: boolean;
 	hasSecondFactor?: boolean;
-	hasMultipleDoulas?: boolean;
 	activity?: RecordActivityPage;
 	moments?: unknown;
 	momentsStatus?: number;
@@ -77,14 +79,10 @@ interface SetupOptions {
 	inviteResponse?: () => Response;
 }
 
-async function setup({
+async function serve({
 	overrides = {},
 	mergedInto,
 	roles = ['doula'],
-	isOwner = false,
-	isContractor = false,
-	hasSecondFactor = true,
-	hasMultipleDoulas,
 	activity = activityPage,
 	moments = momentsPage,
 	momentsStatus = 200,
@@ -121,11 +119,34 @@ async function setup({
 		if (path.endsWith('/activity')) return Promise.resolve(jsonResponse(activity, activityStatus));
 		if (path.includes('/engagement-requests/') || path.includes('/requests/')) return Promise.resolve(jsonResponse({}));
 		if (detailError) return Promise.reject(detailError);
-		return Promise.resolve(jsonResponse(mergedInto === undefined ? { ...baseDetail, ...overrides } : { id: baseDetail.id, standing: 'merged', mergedInto }, detailStatus));
+		return Promise.resolve(jsonResponse(mergedInto === undefined ? { ...withNoCare, ...overrides } : { id: baseDetail.id, standing: 'merged', mergedInto }, detailStatus));
 	});
-	pageState.data = { session: sessionOf(roles, hasMultipleDoulas === undefined ? {} : { hasMultipleDoulas }) };
-	return render(Page, {
-		data: { isContractor, isOwner, hasSecondFactor, session: sessionOf(roles, hasMultipleDoulas === undefined ? {} : { hasMultipleDoulas }) }
+	pageState.data = { session: sessionOf(roles) };
+}
+
+async function setup(options: SetupOptions = {}) {
+	await serve(options);
+	const { roles = ['doula'], isOwner = false, isContractor = false, hasSecondFactor = true } = options;
+	return render(Page, { data: { isContractor, isOwner, hasSecondFactor, session: sessionOf(roles) } });
+}
+
+/**
+The Details drawer by itself, for a Client with care, whose page is the care's own.
+*/
+async function setupDrawer(options: SetupOptions = {}) {
+	const { roles = ['doula'], isOwner = false } = options;
+	await serve({ ...options, overrides: { engagements: baseDetail.engagements, ...options.overrides } });
+	const record = new ClientRecordState({ practiceId: () => practiceId, clientId: () => clientId, isOwner: () => isOwner });
+	await record.load();
+	return render(ClientDetailsDrawer, {
+		record,
+		open: true,
+		zone: 'America/New_York',
+		staffId: 'staff-1',
+		isOwner,
+		isAdminish: roles.includes('owner') || roles.includes('admin'),
+		hasSecondFactor: true,
+		arrival: arrivalOnRecord(undefined)
 	});
 }
 
@@ -139,7 +160,6 @@ function atSection(id: string) {
 }
 
 const heading = (name: string) => testPage.getByRole('heading', { level: 1, name });
-const card = (name: string) => testPage.getByRole('article', { name });
 const openDetails = async (label = 'Edit Persephone\'s details') => {
 	await testPage.getByRole('button', { name: label }).click();
 	return testPage.getByRole('dialog', { name: 'Details' });
@@ -263,30 +283,17 @@ describe('the record header', () => {
 		await expect.element(testPage.getByRole('button', { name: "Edit Persephone's details" })).not.toBeInTheDocument();
 	});
 
-	it('draws no Add care for a contractor, and no money', async () => {
+	it('draws no Add care for a contractor', async () => {
 		await setup({
 			isContractor: true,
-			overrides: { can: { changeDetails: true, startWork: false, join: false }, owed: undefined, engagements: baseDetail.engagements.map((piece) => ({ ...piece, owedCents: undefined, overdueCents: undefined })) }
+			overrides: { can: { changeDetails: true, startWork: false, join: false } }
 		});
 
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Add care' })).not.toBeInTheDocument();
-		await expect.element(testPage.getByText(/owed|overdue/)).not.toBeInTheDocument();
 	});
 
-	it('names no Doula on a card on a Practice of one', async () => {
-		await setup({ hasMultipleDoulas: false });
 
-		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
-		expect(document.querySelector('.care')!.textContent).not.toContain('Bethany Kroll');
-	});
-
-	it('names the Doulas on a card where the Practice has several', async () => {
-		await setup({ hasMultipleDoulas: true });
-
-		await expect.element(card('Birth').getByText(/Anne-Marie Ochieng-Whitfield and Bethany Kroll/)).toBeVisible();
-		await expect.element(testPage.getByText('No Doula').first()).toBeVisible();
-	});
 
 	it('says Erased with the day for an erased record, and offers no moves', async () => {
 		await setup({
@@ -350,7 +357,7 @@ describe('the sections', () => {
 	});
 
 	it('says there is no care yet when there is none', async () => {
-		await setup({ overrides: { engagements: [], owed: undefined, requests: { waiting: [], refused: [] } } });
+		await setup({ overrides: { requests: { waiting: [], refused: [] } } });
 
 		await expect.element(testPage.getByText('No care yet')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Add care' })).toBeVisible();
@@ -363,48 +370,10 @@ describe('the sections', () => {
 		await expect.element(testPage.getByRole('dialog', { name: 'Details' })).toBeVisible();
 	});
 
-	it('marks the money red where an Invoice is overdue, and a Contract not sent orange', async () => {
-		await setup();
-
-		await expect.element(card('Birth').getByText('$400.00, 12 days overdue')).toBeVisible();
-		await expect.element(card('Birth').getByText('Contract not sent')).toBeVisible();
-	});
 });
 
 describe('Care', () => {
-	it('opens each piece of care from its card, and puts care that ended in Past', async () => {
-		await setup();
 
-		await expect
-			.element(card('Birth').getByRole('link', { name: 'Birth', exact: true }))
-			.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-1`);
-		await expect
-			.element(card('Postpartum').getByRole('link', { name: 'Messages, Postpartum' }))
-			.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-2#messages`);
-		await expect.element(card('Birth').getByRole('link', { name: 'Birth Plan, Birth' })).toBeVisible();
-		await expect.element(card('Postpartum').getByRole('link', { name: /^Birth Plan/ })).not.toBeInTheDocument();
-		const past = testPage.getByRole('link', { name: /^Birth\s*Feb to Oct 2025/ });
-		await expect.element(past).toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-3`);
-	});
-
-	it('words a loss and a Contract voided by erasure on the card', async () => {
-		await setup({
-			overrides: {
-				engagements: [
-					{
-						...defined(baseDetail.engagements[0]),
-						birthOutcome: 'loss',
-						pregnancyEndedOn: '2026-12-09',
-						contract: { state: 'voided', voidedByErasure: true }
-					}
-				]
-			}
-		});
-
-		await expect.element(card('Birth').getByText('Pregnancy ended Dec 9')).toBeVisible();
-		await expect.element(card('Birth').getByText('Contract voided by erasure')).toBeVisible();
-		await expect.element(testPage.getByText(/weeks, due/)).not.toBeInTheDocument();
-	});
 
 	it('gives each waiting request its own Withdraw for the requester, and keeps the place after one is withdrawn', async () => {
 		await setup();
@@ -446,7 +415,7 @@ describe('Care', () => {
 		apiFetchWithSession.mockImplementation((path: string) =>
 			path.includes('/requests/') || path.includes('/engagement-requests/')
 				? Promise.reject(new Error('refused'))
-				: Promise.resolve(jsonResponse(baseDetail))
+				: Promise.resolve(jsonResponse(withNoCare))
 		);
 
 		await testPage.getByRole('button', { name: 'Withdraw the birth request' }).click();
@@ -595,8 +564,7 @@ describe('Details', () => {
 		['refused', undefined, false, 'Invite refused: signs in through another record'],
 		['unlinked', undefined, false, 'Portal access removed']
 	] as const)('reads %s as %s', async (portalInviteStatus, portalInviteDelivery, emailSuppressed, words) => {
-		atSection('details');
-		await setup({ roles: ['owner'], isOwner: true, overrides: { portalInviteStatus, portalInviteDelivery, emailSuppressed } });
+		await setupDrawer({ roles: ['owner'], isOwner: true, overrides: { portalInviteStatus, portalInviteDelivery, emailSuppressed } });
 
 		await expect.element(testPage.getByText(words)).toBeVisible();
 	});
@@ -606,8 +574,7 @@ describe('Details', () => {
 		['invited', 'Invited Oct 1, not accepted yet'],
 		['expired', 'Invite expired Oct 8']
 	] as const)('names the day a %s invite reached', async (portalInviteStatus, words) => {
-		atSection('details');
-		await setup({
+		await setupDrawer({
 			roles: ['owner'],
 			isOwner: true,
 			overrides: {
@@ -622,8 +589,7 @@ describe('Details', () => {
 	});
 
 	it('says a bounced invite and offers the address and Send again', async () => {
-		atSection('details');
-		await setup({ roles: ['owner'], isOwner: true, overrides: { emailSuppressed: false } });
+		await setupDrawer({ roles: ['owner'], isOwner: true, overrides: { emailSuppressed: false } });
 
 		await expect.element(testPage.getByText('The email to this address bounced. Check the address, then send again.')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Change the email address' })).toBeVisible();
@@ -631,8 +597,7 @@ describe('Details', () => {
 	});
 
 	it.each(blockedInvites)('says a blocked address is blocked and offers no invite, for a Client $name', async ({ overrides }) => {
-		atSection('details');
-		await setup({ roles: ['owner'], isOwner: true, overrides: { ...neverInvited, ...overrides, emailSuppressed: true } });
+		await setupDrawer({ roles: ['owner'], isOwner: true, overrides: { ...neverInvited, ...overrides, emailSuppressed: true } });
 
 		await expect.element(testPage.getByText('Client sign-in', { exact: true })).toBeVisible();
 		await expect.element(signInRow()).toHaveTextContent(/^Email address blocked This address refused mail from DoulaCloud\. Blocked email addresses$/);
@@ -644,8 +609,7 @@ describe('Details', () => {
 		['admin', true],
 		['doula', false]
 	])('shows Blocked email addresses only to a reader who may open it: %s', async (role, canOpen) => {
-		atSection('details');
-		await setup({ roles: [role], isOwner: role === 'owner' });
+		await setupDrawer({ roles: [role], isOwner: role === 'owner' });
 
 		await expect.element(testPage.getByText('This address refused mail from DoulaCloud.')).toBeVisible();
 		const links = signInRow().getByRole('link').elements();
@@ -654,8 +618,7 @@ describe('Details', () => {
 	});
 
 	it.each(signInStates)('reads the Client sign-in row of a Client $name, with what can be done', async ({ overrides, reads, does = [] }) => {
-		atSection('details');
-		await setup({ roles: ['owner'], isOwner: true, overrides: { ...neverInvited, ...overrides } });
+		await setupDrawer({ roles: ['owner'], isOwner: true, overrides: { ...neverInvited, ...overrides } });
 
 		await expect.element(testPage.getByText('Client sign-in', { exact: true })).toBeVisible();
 		await expect.element(signInRow()).toHaveTextContent(reads);
@@ -663,8 +626,7 @@ describe('Details', () => {
 	});
 
 	it.each(signInStates)('offers a reader who cannot change a Client $name nothing to do about sign-in', async ({ overrides }) => {
-		atSection('details');
-		await setup({
+		await setupDrawer({
 			overrides: { ...neverInvited, ...overrides, can: { changeDetails: false, startWork: false, join: false } }
 		});
 
@@ -677,8 +639,7 @@ describe('Details', () => {
 		[{ engagements: [] }, 'Not invited. An invite is sent once work starts.'],
 		[{}, 'Not invited']
 	] as [Partial<ClientDetail>, string][])('reads a person never invited with %j', async (overrides, words) => {
-		atSection('details');
-		await setup({
+		await setupDrawer({
 			roles: ['owner'],
 			isOwner: true,
 			overrides: { portalInviteStatus: undefined, portalInviteDelivery: undefined, emailSuppressed: false, ...overrides }
@@ -688,8 +649,7 @@ describe('Details', () => {
 	});
 
 	it('sends an invite and says when, then names a refusal', async () => {
-		atSection('details');
-		await setup({
+		await setupDrawer({
 			roles: ['owner'],
 			isOwner: true,
 			overrides: { portalInviteStatus: 'expired', portalInviteDelivery: undefined, emailSuppressed: false }
@@ -700,8 +660,7 @@ describe('Details', () => {
 	});
 
 	it('gives the link to share once an invite is sent', async () => {
-		atSection('details');
-		await setup({
+		await setupDrawer({
 			roles: ['owner'],
 			isOwner: true,
 			inviteResponse: () => jsonResponse({ inviteToken: 'a-fresh-token' }),
@@ -713,8 +672,7 @@ describe('Details', () => {
 	});
 
 	it('says an invite was refused', async () => {
-		atSection('details');
-		await setup({
+		await setupDrawer({
 			roles: ['owner'],
 			isOwner: true,
 			postStatus: 500,
@@ -845,13 +803,6 @@ describe('Latest (#3624)', () => {
 		await expect.element(latest.getByText(/^You, Nov 2(, 2026)?$/)).toBeVisible();
 	});
 
-	it('names the care each moment is about when she has more than one piece of care', async () => {
-		await setup();
-
-		const latest = testPage.getByRole('region', { name: 'Latest' });
-		await expect.element(latest.getByText('Birth', { exact: true })).toBeVisible();
-		await expect.element(latest.getByText('Postpartum', { exact: true })).toBeVisible();
-	});
 
 	it('names the Visit that started care (#3756)', async () => {
 		await setup({
@@ -1088,7 +1039,7 @@ describe('Erase data', () => {
 		apiFetchWithSession.mockImplementation((path: string) => {
 			if (path.endsWith('/erasure')) return Promise.resolve(jsonResponse({ erasedAt: '2026-12-02T15:00:00Z' }));
 			if (path.includes('/activity')) return Promise.resolve(jsonResponse(activityPage));
-			return Promise.resolve(jsonResponse({ ...baseDetail, standing: 'erased', erasedAt: '2026-12-02T15:00:00Z' }));
+			return Promise.resolve(jsonResponse({ ...withNoCare, standing: 'erased', erasedAt: '2026-12-02T15:00:00Z' }));
 		});
 		await testPage.getByRole('button', { name: "Erase Persephone's data" }).last().click();
 
@@ -1105,7 +1056,7 @@ describe('Erase data', () => {
 				return Promise.resolve(jsonResponse({ erasedAt: '2026-12-02T15:00:00Z', portalAccountQueued: false, held: { until: '2032-12-10', awaitingPayment: false, notice: heldWords } }));
 			}
 			if (path.includes('/activity')) return Promise.resolve(jsonResponse(activityPage));
-			return Promise.resolve(jsonResponse(erasedDetail));
+			return Promise.resolve(jsonResponse({ ...erasedDetail, engagements: [] }));
 		});
 		await testPage.getByRole('button', { name: "Erase Persephone's data" }).last().click();
 
@@ -1171,7 +1122,7 @@ describe('states and outcomes', () => {
 
 		await expect.element(testPage.getByText("We couldn't load this Client's record.")).toBeVisible();
 		apiFetchWithSession.mockImplementation((path: string) =>
-			Promise.resolve(jsonResponse(path.includes('/activity') ? activityPage : baseDetail))
+			Promise.resolve(jsonResponse(path.includes('/activity') ? activityPage : withNoCare))
 		);
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
@@ -1197,6 +1148,36 @@ describe('states and outcomes', () => {
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`/practices/${practiceId}/clients/client-2`));
 	});
 
+	it('opens the care of a Client who has some, at the place asked for, in its own step of the history', async () => {
+		atSection('notes');
+		await setup({ overrides: { engagements: baseDetail.engagements } });
+
+		await vi.waitFor(() =>
+			expect(goto).toHaveBeenCalledWith(`/practices/${practiceId}/engagements/engagement-1#notes`, { replace: true })
+		);
+		await expect.element(heading('Persephone Ochieng-Whitfield')).not.toBeInTheDocument();
+	});
+
+	it('hands what a save said, and the Change it was for, on to the care', async () => {
+		atSection('details');
+		holdChangeFocus('phone');
+		goto.mockImplementationOnce(async () => {
+			await setup({ overrides: { engagements: baseDetail.engagements } });
+		});
+		let carried: string | undefined;
+		goto.mockImplementationOnce((href: string) => {
+			carried = takeOutcome(new URL(href, location.origin));
+			return Promise.resolve();
+		});
+		await gotoWithOutcome(fixture.url, 'Phone number saved.');
+
+		await vi.waitFor(() =>
+			expect(goto).toHaveBeenLastCalledWith(`/practices/${practiceId}/engagements/engagement-1#details`, { replace: true })
+		);
+		expect(carried).toBe('Phone number saved.');
+		expect(takeChangeFocus()).toBe('phone');
+	});
+
 	it('says what the save that led here did, and takes focus', async () => {
 		goto.mockImplementationOnce(async () => {
 			await setup();
@@ -1210,10 +1191,10 @@ describe('states and outcomes', () => {
 	});
 
 	it.each([
-		['phone', 'details'],
+		['phone', 'client-details'],
 		['sections/0', 'practice-questions']
 	])('draws the saved line in the section of the one Change that was saved, with its row: %s', async (slug, sectionId) => {
-		atSection(sectionId);
+		atSection(slug === 'phone' ? 'details' : sectionId);
 		holdChangeFocus(slug);
 		goto.mockImplementationOnce(async () => {
 			await setup();

@@ -90,7 +90,7 @@ The recipe for running one spec, the local stack and a seeded Practice from a wo
     bun run --cwd app walk:engagement <dev origin> <output directory>
     ```
 
-    `app/scripts/walk-engagement-record.ts` ([#3100](https://github.com/markgoho/doula-cloud/issues/3100)) signs in as Renata (`owner`), Priya (`doula`) and Lena (`contractor`) in a headless Chromium. For each seeded state a reader can open, it measures the record's own page (`list`), then opens every section: the ones that stand on that page and the ones that open as their own view. It does this at 320, 375, 768 and 1280 in the light theme. Lena can open two of the states, and the script says which.
+    `app/scripts/walk-engagement-record.ts` ([#3100](https://github.com/markgoho/doula-cloud/issues/3100)) signs in as Renata (`owner`), Priya (`doula`) and Lena (`contractor`) in a headless Chromium. For each seeded state a reader can open, it measures the record's own page (`list`), then opens every section: the ones on Summary, the ones behind a tab, and the pages under Summary. It does this at 320, 375, 768 and 1280 in the light theme. Lena can open two of the states, and the script says which.
 
     - **`overflow.json`** holds one entry for each measurement, with whether the page overflowed sideways, and `notes`.
     - **Images** are named `{reader}-{state}-{pane}-{theme}-{width}.png`. Only the states a grader reads are saved (`IMAGE_STATES`), at 375 and 1280, in light and dark. Put `WALK_ALL_IMAGES=1` in front of the command to walk both themes everywhere and save an image of every measurement.

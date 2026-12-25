@@ -38,7 +38,10 @@
 	import { checkOr, isFromRecord, type QuestionJourney } from './questionJourney.js';
 	import { refusedSave } from './refusedSave.js';
 
-	const RECORD_ROUTE = '/practices/[practiceId]/clients/[clientId]' satisfies RouteId;
+	const RECORD_ROUTES: readonly (string | null | undefined)[] = [
+		'/practices/[practiceId]/clients/[clientId]',
+		'/practices/[practiceId]/engagements/[engagementId]'
+	] satisfies RouteId[];
 
 	interface Properties {
 		journey: QuestionJourney;
@@ -101,7 +104,7 @@
 	 * memory, never in the address.
 	 */
 	beforeNavigate(({ to }) => {
-		if (isRecordChange && to?.route.id === RECORD_ROUTE) holdChangeFocus(slug);
+		if (isRecordChange && RECORD_ROUTES.includes(to?.route.id)) holdChangeFocus(slug);
 	});
 
 	let form = $state<HTMLFormElement>();

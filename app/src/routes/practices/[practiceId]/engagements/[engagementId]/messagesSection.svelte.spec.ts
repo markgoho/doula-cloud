@@ -335,15 +335,3 @@ describe('MessagesSection attachments', () => {
 		expect(section.threadError).toBe('the file is gone');
 	});
 });
-
-describe('MessagesSection compose', () => {
-	it('asks for the reply field once more each time', () => {
-		const { section } = setup();
-		expect(section.composeRequest).toBe(0);
-
-		section.compose();
-		section.compose();
-
-		expect(section.composeRequest).toBe(2);
-	});
-});

@@ -50,7 +50,7 @@ vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 const base = `/practices/${practiceId}/clients/${clientId}/details`;
 const recordHref = `/practices/${practiceId}/clients/${clientId}`;
 const paneHref = `${recordHref}#details`;
-const engagementHref = `/practices/${practiceId}/engagements/engagement-1`;
+const engagementHref = `/practices/${practiceId}/engagements/engagement-1#details`;
 
 /*
  * Her record as the run reads it: nothing given but her name, so every

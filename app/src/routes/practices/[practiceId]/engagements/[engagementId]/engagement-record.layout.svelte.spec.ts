@@ -208,7 +208,7 @@ describe.each(WIDTHS)('the record while it loads, at %ipx', (width) => {
 			return jsonResponse({ ...((await response.json()) as object), phone: '5855550142' });
 		});
 		rememberRecordNames([{ engagementId: pageState.params.engagementId, name: header.clientDisplayName }]);
-		const listStart = () => document.querySelector('.rp-panels')!.getBoundingClientRect().bottom;
+		const listStart = () => document.querySelector('.rp-top')!.getBoundingClientRect().top;
 
 		const loading = await render(Route, { data: { read: new Promise(() => {}), session } } as never);
 		await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
@@ -217,7 +217,7 @@ describe.each(WIDTHS)('the record while it loads, at %ipx', (width) => {
 		await loading.unmount();
 
 		await render(Route, { data: { read: Promise.resolve({ isLoaded: true, value: header }), session } } as never);
-		await expect.poll(() => document.querySelector('.record-panels details')).not.toBeNull();
+		await expect.poll(() => document.querySelector('.rp [data-home]')).not.toBeNull();
 		await vi.waitFor(() => expect(testPage.getByRole('status').filter({ hasText: /^Loading/ }).elements()).toHaveLength(0));
 
 		await document.fonts.ready;

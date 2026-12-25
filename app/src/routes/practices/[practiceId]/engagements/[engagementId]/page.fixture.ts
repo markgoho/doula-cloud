@@ -44,7 +44,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import type { EngagementOnCall } from '#lib/onCall.js';
 import { billsMedicaid, bindPage, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS, TYPICAL_STAFF } from '../../../../typicalAgency.js';
-import { detail as clientDetail } from '../../clients/[clientId]/clientRecord.fixture.js';
+import { activityPage as clientActivity, detail as clientDetail, notesPage } from '../../clients/[clientId]/clientRecord.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './EngagementScreen.svelte';
 
@@ -1130,6 +1130,7 @@ export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, as an Owner who is also a Doula',
 	params: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 	url: 'https://example.test/practices/practice-1/engagements/engagement-1',
+	pageData: { session },
 	// The Engagement arrives as a prop now, from +page.ts's load (#695),
 	// rather than through the cascade below. The route's `respond` still
 	// answers it, harmlessly, for the same reason the URL builders stayed
@@ -1142,6 +1143,8 @@ export const fixture: RouteFixture<RouteParameters> = {
 	respond: (path) => {
 		if (/\/engagements\/engagement-1$/.test(path)) return jsonResponse(detail);
 		if (/\/clients\/client-1$/.test(path)) return jsonResponse(clientRecord);
+		if (path.includes('/clients/client-1/notes')) return jsonResponse(notesPage);
+		if (path.includes('/clients/client-1/activity')) return jsonResponse(clientActivity);
 		if (path.endsWith('/cant-do')) return jsonResponse({ canAsk: false, requests: [] });
 		if (path.endsWith('/visit-assignees')) return jsonResponse({ items: visitAssignees });
 		// #3393: a draft, and an issued Superbill with its reference, so the

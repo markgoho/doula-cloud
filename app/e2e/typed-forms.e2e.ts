@@ -76,7 +76,7 @@ test('A half-typed Visit note survives a reload, and a session that ends by itse
 	expect(planned.ok(), `${planned.status()} ${await planned.text()}`).toBe(true);
 
 	const record = `/practices/${owner.practiceId}/engagements/${engagementId}`;
-	const notes = page.getByLabel('Notes', { exact: true });
+	const notes = page.getByRole('textbox', { name: 'Notes', exact: true });
 	const change = page.getByRole('button', { name: /^Change the Visit/ });
 	await signInThroughTheForm(page, owner);
 	await page.goto(record);

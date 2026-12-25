@@ -35,7 +35,7 @@ const historyState = new HistoryState();
 pageState.state = historyState;
 
 const replaceState = vi.hoisted(() => vi.fn());
-type Move = { from?: { route: { id: string }; params: Record<string, string> } };
+type Move = { from?: { route: { id: string }; url: URL } };
 const navigation = vi.hoisted(() => {
 	const befores: ((leaving?: { to: { url: URL } }) => void)[] = [];
 	return {
@@ -68,8 +68,10 @@ vi.mock('#lib/listSearch.js', async (importOriginal) => {
 
 const practiceId = defined(fixture.params['practiceId']);
 const clientAt = (index: number) => defined(clients[index]);
-const hubRoute = { id: '/practices/[practiceId]/clients/[clientId]' };
 const base = `/practices/${practiceId}/clients`;
+const cameFrom = (route: 'clients/[clientId]' | 'engagements/[engagementId]', id: string) => ({
+	from: { route: { id: `/practices/[practiceId]/${route}` }, url: new URL(`https://example.test/practices/${practiceId}/${route.split('/', 1)[0]}/${id}`) }
+});
 const noName = { state: { clientsName: '' } };
 const keptPlace = () => vi.mocked(snapshot).mock.calls.at(-1)![0] as { capture: () => ListReturn; restore: (held: ListReturn) => void };
 
@@ -166,12 +168,15 @@ const doulas = [
 ];
 
 describe('the Clients page as cards', () => {
-	it('names the page "Clients" and draws one card for each Client, each a link to her record', async () => {
+	it('names the page "Clients" and draws one card for each Client, each a link to the Client\'s page, open on the care under way', async () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Clients' })).toBeVisible();
 		for (const client of clients) {
-			await expect.element(cardLink(client.name)).toHaveAttribute('href', `${base}/${client.clientId}`);
+			const care = client.openEngagements?.[0];
+			await expect
+				.element(cardLink(client.name))
+				.toHaveAttribute('href', care ? `/practices/${practiceId}/engagements/${care.engagementId}` : `${base}/${client.clientId}`);
 		}
 	});
 
@@ -1242,16 +1247,36 @@ describe('Back to the list from a Client', () => {
 		await expect.element(cardLink(clientAt(2).name)).toBeVisible();
 		expect(requestUrls()).toEqual([`/api${base}`, `/api${base}/list`, `/api${base}/list`]);
 		expect(sentRequests(apiFetchWithSession).map(([, init]) => cursorOf(init))).toEqual(['', 'cursor-2', 'cursor-3']);
-		navigation.onMove!({ from: { route: hubRoute, params: { clientId: clientAt(2).clientId } } });
+		navigation.onMove!(cameFrom('clients/[clientId]', clientAt(2).clientId));
 
 		await expect.element(cardLink(clientAt(2).name)).toHaveFocus();
+	});
+
+	it('puts focus on the card of the Client whose care was open', async () => {
+		await setup();
+		const inCare = defined(clients.find((client) => (client.openEngagements?.length ?? 0) > 0));
+		await expect.element(cardLink(inCare.name)).toBeVisible();
+
+		navigation.onMove!(cameFrom('engagements/[engagementId]', defined(inCare.openEngagements?.[0]).engagementId));
+
+		await expect.element(cardLink(inCare.name)).toHaveFocus();
+	});
+
+	it('puts focus on the card the reader pressed when the care it was left from is no longer under way', async () => {
+		await setup();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
+
+		keptPlace().restore({ ...place, pages: 1, rowId: clientAt(0).clientId });
+		navigation.onMove!(cameFrom('engagements/[engagementId]', 'care-that-ended'));
+
+		await expect.element(cardLink(clientAt(0).name)).toHaveFocus();
 	});
 
 	it('puts focus on the result line when the Client she left is not on the loaded pages', async () => {
 		await setup();
 		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 
-		navigation.onMove!({ from: { route: hubRoute, params: { clientId: 'client-not-loaded' } } });
+		navigation.onMove!(cameFrom('engagements/[engagementId]', 'care-not-loaded'));
 
 		await expect.element(testPage.getByRole('status').filter({ hasText: /Clients?$/ })).toHaveFocus();
 	});

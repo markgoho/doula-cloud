@@ -43,7 +43,6 @@ export class MessagesSection {
 	#isFromDevice = false;
 	// Read when the thread loads, so a send adds to the bottom and takes nothing from the top.
 	#firstShownId = $state<string>();
-	#composeRequest = $state(0);
 	readonly #previewURLs = $state<Record<string, string>>({});
 	#unsubscribe: () => void = () => {};
 
@@ -142,14 +141,6 @@ export class MessagesSection {
 	release(): void {
 		for (const url of Object.values(this.#previewURLs)) URL.revokeObjectURL(url);
 		this.#unsubscribe();
-	}
-
-	compose(): void {
-		this.#composeRequest += 1;
-	}
-
-	get composeRequest(): number {
-		return this.#composeRequest;
 	}
 
 	get hasSettled(): boolean {

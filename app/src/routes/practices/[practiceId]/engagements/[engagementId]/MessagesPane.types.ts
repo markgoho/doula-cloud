@@ -14,7 +14,6 @@ export interface Properties {
 		| 'threadError'
 		| 'isLoadingOlder'
 		| 'attachmentPreviewURLs'
-		| 'composeRequest'
 		| 'load'
 		| 'showEarlier'
 		| 'send'

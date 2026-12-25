@@ -2,8 +2,6 @@
 	import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import type { ClientDetail } from '#lib/clientDetail.js';
-	import { loadClientRecordOrFollow } from '#lib/clientSurvivor.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { SectionState } from '#lib/sectionState.svelte.js';
 	import { FormSubmission, orThrownErrors, orThrownMessage } from '#lib/formSubmission.svelte.js';
@@ -40,6 +38,7 @@
 		blockedAddressReason,
 		blockedAddressTitle,
 		canReachPortal,
+		hasFailedDelivery,
 		refusedInviteWayOn,
 		signInInvite,
 		type SignInSubject
@@ -53,10 +52,10 @@
 	import { formatActivityTimestamp, formatCalendarDayNear, formatPostpartum, weeksAlong } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
-	import { callHref, formatPhoneNumber } from '#lib/contactDetails.js';	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
+	import { formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
+	import { recordHeadings, TAB_HEADINGS, tabOf, type LineHeading, type SectionHeading } from './sectionOrder.js';
 	import { WAITING_IDS, sectionId, sectionOfHash } from './sectionAddress.js';
 	import {
-		SECTION_ICONS,
 		activityLine,
 		birthOutcomeLine,
 		kindOfCareLine,
@@ -85,10 +84,20 @@
 	import InvoicesPane from './InvoicesPane.svelte';
 	import { InvoicesSection } from './invoicesSection.svelte.js';
 	import { OnCallSection } from './onCallSection.svelte.js';
-	import { BILLING_HEADINGS, gistOf, lineWithNoSignal, rowWords, sharedCareRow, visitGist } from './panelRows.js';
+	import { lineWithNoSignal, rowWords, sharedCareRow, tabWords, type RowWords } from './panelRows.js';
 	import { signalState, unreadWords } from '#lib/signalState.svelte.js';
 	import { KEPT_NOT_SENT, unsentState } from '#lib/unsentWrites.svelte.js';
-	import type { Panel, PanelRow } from '#lib/components/molecules/RecordPanels.svelte';
+	import LinkRows, { type LinkRow } from '#lib/components/molecules/LinkRows.svelte';
+	import Badge from '#lib/components/atoms/Badge.svelte';
+	import StaffName from '#lib/components/molecules/StaffName.svelte';
+	import AboutClient from '../../clients/[clientId]/AboutClient.svelte';
+	import CareSection from '../../clients/[clientId]/CareSection.svelte';
+	import ClientDetailsDrawer from '../../clients/[clientId]/ClientDetailsDrawer.svelte';
+	import HeldSection from '../../clients/[clientId]/HeldSection.svelte';
+	import { arrivalOnRecord } from '../../clients/[clientId]/arrivalOnRecord.js';
+	import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
+	import { ClientRecordState } from '../../clients/[clientId]/clientRecordState.svelte.js';
+	import { callHrefOf, careLine, careUnderWay, mailHref, otherCare } from '../../clients/[clientId]/clientSections.js';
 	import VisitsPane from './VisitsPane.svelte';
 	import { VisitsSection } from './visitsSection.svelte.js';
 	import HoursPane from './HoursPane.svelte';
@@ -99,7 +108,7 @@
 	import { VisitRequestList } from '#lib/visitRequestList.svelte.js';
 	import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
-	import { hasDoulaChoice, isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, isAttachedByOwnVisit } from '#lib/roles.js';
+	import { hasDoulaChoice, hasSecondFactor, isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, isAttachedByOwnVisit } from '#lib/roles.js';
 	import WarningText from '#lib/components/atoms/WarningText.svelte';
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import SuperbillSection from './SuperbillSection.svelte';
@@ -186,13 +195,12 @@
 	const detail = $derived(facts.current);
 
 	provideActStatus(
-		() => pickedSection,
-		(tab) => WAITING_IDS.includes(tab) || homeHeadings.some((heading) => sectionId(heading) === tab)
+		() => openTab,
+		() => false
 	);
+	const landing = arrivalOnRecord(untrack(() => outcome));
 	const arrival = actStatus();
-	untrack(() => {
-		if (outcome) arrival.say(outcome);
-	});
+	if (landing.outcome) arrival.say(landing.outcome);
 	const recordActed = actStatus();
 
 	const isPracticeOwnerOrAdmin = $derived(isOwnerOrAdmin(data.session));
@@ -694,16 +702,6 @@
 	const rosterState = new SectionState<VisitAssignee[] | undefined>(undefined);
 	const doulas = $derived(rosterState.value);
 
-	async function handleMessageTheClient(event: MouseEvent) {
-		if (messageBlock || !messages.isShown) return;
-		event.preventDefault();
-		const opener = event.currentTarget as HTMLElement;
-		await openSection('messages');
-		await tick();
-		opener.focus({ preventScroll: true });
-		messages.compose();
-	}
-
 	// A section is opened by its hash, through the router, so Back walks the sections.
 	function openSection(id: string | undefined) {
 		return goto(id ? `#${id}` : page.url.pathname + page.url.search, { reset: false });
@@ -848,13 +846,6 @@
 	}
 
 	onDestroy(() => messages.release());
-
-	// The Client detail hub (#494). `detail.clientId` comes straight off
-	// the Engagement's own read (engagement.Detail), so no extra fetch is
-	// needed to build the link.
-	function clientDetailHref(): string {
-		return `/practices/${page.params.practiceId}/clients/${detail!.clientId}`;
-	}
 
 	/*
 	 * #3039: the header's three acts, each for the reader the BFF lets act
@@ -1001,27 +992,10 @@
 		contractStatus: () => contract.status
 	});
 
-	// #2755: the sections' order, settled from the Engagement read alone so
-	// nothing moves when a later read lands; "Jump to" follows it.
-	const orderedHeadings = $derived(
-		sectionOrder({
-			status: facts.opened.status,
-			kind: facts.opened.kind,
-			birthOutcome: facts.opened.birthOutcome,
-			today: todayInZone,
-			onCallToday,
-			dueDate: facts.opened.dueDate,
-			onCallWindow: facts.opened.onCallWindow,
-			hasDoula: facts.opened.doulas.length > 0,
-			isDoulaWanted: facts.opened.doulas.length === 0 && facts.opened.status !== 'completed' && facts.opened.canAddDoulas,
-			hasVisits: facts.opened.hasVisits,
+	const headings = $derived(
+		recordHeadings({
+			isOnCallShown: !onCall.isEnded,
 			hasHours: facts.opened.hasHours,
-			hasMessages: facts.opened.hasMessages,
-			hasInvoices: facts.opened.hasInvoices,
-			hasOffers: facts.opened.hasOffers,
-			hasContract: facts.opened.hasContract,
-			hasCarePlan: facts.opened.hasCarePlan,
-			hasBirthPlan: facts.opened.hasBirthPlan,
 			isOffersVisible,
 			isDoulaFeesVisible,
 			isSuperbillsVisible: isPracticeOwnerOrAdmin,
@@ -1029,7 +1003,7 @@
 		})
 	);
 	const sectionContent = {
-		'On call': () => (onCall.isEnded ? onCallEndedSection : onCallSection),
+		'On call': () => onCallSection,
 		'Birth outcome': () => birthOutcomeSection,
 		Contract: () => contractSection,
 		Payer: () => payerSection,
@@ -1044,7 +1018,12 @@
 		'Doula fees': () => doulaFeesSection,
 		Messages: () => messagesSection,
 		Activity: () => activitySection,
-		'Kind of care': () => kindOfCareSection
+		'Kind of care': () => kindOfCareSection,
+		Doulas: () => doulasSection,
+		Details: () => detailsSection,
+		Care: () => careSummary,
+		'Other care': () => otherCareSection,
+		About: () => aboutSection
 	} satisfies Record<SectionHeading, () => Snippet>;
 
 	// The section list (#3022): each line is the state of a read this page
@@ -1056,7 +1035,7 @@
 
 	const payerInForce = $derived(payerRead.value?.find((item) => isInForce(item, todayInZone)));
 
-	const readStates = $derived.by((): Record<SectionHeading, LineState> => {
+	const readStates = $derived.by((): Record<LineHeading, LineState> => {
 		const openOffers = offers.filter((offer) => isOfferOpen(offer));
 		const latestOffer = openOffers.map((offer) => offer.offeredAt).toSorted((a, b) => b.localeCompare(a))[0];
 		const booked = offers.find((offer) => offer.state === 'accepted' && offer.getsWork === 'family_pick');
@@ -1117,22 +1096,19 @@
 		};
 	});
 
-	const lineStates = $derived.by((): Record<SectionHeading, LineState> => {
+	const lineStates = $derived.by((): Record<LineHeading, LineState> => {
 		if (signalState.savedAt === undefined) return readStates;
-		const lines = Object.entries(readStates) as [SectionHeading, LineState][];
+		const lines = Object.entries(readStates) as [LineHeading, LineState][];
 		return Object.fromEntries(
-			lines.map(([heading, state]) => [heading, lineWithNoSignal(heading, state, detail.hasInvoices)])
-		) as Record<SectionHeading, LineState>;
+			lines.map(([heading, state]) => [heading, lineWithNoSignal(heading, state)])
+		) as Record<LineHeading, LineState>;
 	});
 
 	const ENTRY_SECTIONS: ReadonlySet<SectionHeading> = new Set(['Visits', 'Hours', 'Care Plan', 'Activity']);
 	const CARD_SECTIONS: ReadonlySet<SectionHeading> = new Set(['Offers', 'Doula fees']);
 	const isMultiDoula = $derived(hasDoulaChoice(data.session));
 
-	// The record's page (ADR-0077): what needs an answer, then On call, then Activity. Every other section is a pane, reached from the card.
-	const isOnCallShown = $derived(!onCall.isEnded && orderedHeadings.includes('On call'));
-	const isGapLed = $derived(isOnCallShown && onCall.leadsWithGap);
-	const homeHeadings = $derived<SectionHeading[]>(['Messages', ...(isOnCallShown ? ['On call' as const] : []), 'Activity']);
+	const isGapLed = $derived(!onCall.isEnded && onCall.leadsWithGap);
 	const visitRequests = new VisitRequestList(
 		() => reference.practiceId,
 		() => ({ clientId: detail.clientId })
@@ -1147,96 +1123,108 @@
 	let replyingRequest = $state<StaffVisitRequest>();
 	let isReplyingOpen = $state(false);
 	const canAnswerWithVisit = $derived((doulas !== undefined || isDoula(data.session)) && !isClientErased);
-	const orderedSections = $derived([
-		...(waitingRequests.length > 0 ? [{ heading: 'Visit requests', content: visitRequestsSection, isHome: true }] : []),
-		...(isGapLed
-			? [{ heading: onCall.gapHeading, content: gapSection, isHome: true, aside: gapAside }]
-			: []),
-		...[...homeHeadings, ...orderedHeadings.filter((heading) => !homeHeadings.includes(heading))].map((heading) => ({
-			heading: heading as string,
-			content: sectionContent[heading](),
-			icon: SECTION_ICONS[heading],
-			state: lineStates[heading],
-			isHome: homeHeadings.includes(heading),
-			...(heading === 'Messages' && { aside: messagesAside }),
-			...(ENTRY_SECTIONS.has(heading) && { width: 'entries' as const }),
-			...(CARD_SECTIONS.has(heading) && { capsCards: true })
-		}))
-	]);
-
 	/*
-	 * The panels across the top (ADR-0077, #3665): Care, Billing and Doulas.
-	 * Each row is a section's name as a link and a short value; a row is drawn
-	 * only for a section this reader has, so a panel with no rows is not
-	 * drawn. Every row's words come from `lineStates`, settled from the reads
-	 * the page already makes, so a row keeps its place while its read is in
-	 * flight and nothing moves when it lands.
+	 * The Client's own record, on the same page as the care (ADR-0089): a
+	 * Client is one page, open on one piece of care.
 	 */
-	const CARE_HEADINGS: readonly SectionHeading[] = ['Visits', 'Hours', 'On call', 'Birth Plan', 'Care Plan', 'Birth outcome', 'Kind of care'];
-	const DOULA_HEADINGS: readonly SectionHeading[] = ['Offers', 'Doula fees'];
-
-	function panelRow(heading: SectionHeading): PanelRow[] {
-		if (!orderedHeadings.includes(heading)) return [];
-		if (heading === 'Birth outcome' && birthOutcome.birthOutcome === 'loss') return [];
-		if (heading === 'Birth Plan' && !detail.hasBirthPlan && !detail.offersBirthPlanToStart) return [];
-		const { value, tone } = rowWords(heading, lineStates[heading], detail.hasInvoices);
-		return [{ name: heading, icon: SECTION_ICONS[heading], href: `#${sectionId(heading)}`, ...(value && { value }), ...(tone && { tone }) }];
-	}
-
-	const panels = $derived.by((): Panel[] => {
-		const endedOn = birthOutcome.pregnancyEndedOn;
-		const careRows: PanelRow[] = [
-			...(endedOn && birthOutcome.birthOutcome === 'loss'
-				? [{ name: 'Pregnancy ended', icon: 'bookmark-simple' as const, href: '#birth-outcome', value: formatCalendarDayNear(endedOn, timeZone) }]
-				: []),
-			...CARE_HEADINGS.flatMap((heading) => panelRow(heading)),
-			...(detail.supportPerson ? [sharedCareRow(detail.supportPerson)] : [])
-		];
-		const billingRows = BILLING_HEADINGS.flatMap((heading) => panelRow(heading));
-		const doulaFacts = attachedDoulas.length > 0 ? attachedDoulas : (displayStatus === 'completed' ? (detail.pastDoulas ?? []).map((name) => ({ staffId: undefined, name })) : []);
-		const doulaRows: PanelRow[] = [
-			...(doulaFacts.length > 0
-				? doulaFacts.map((doula) => ({ name: doula.name, avatar: { personId: doula.staffId, pictureOf: doula.staffId } }))
-				: (displayStatus === 'completed' ? [] : [{ name: NO_DOULA_YET_LABEL, icon: 'warning' as const, tone: 'attention' as const }])),
-			...DOULA_HEADINGS.flatMap((heading) => panelRow(heading))
-		];
-		const hasDoulaActs = !isRosterPending && (canTakeOff || isAttachQuestion || isPutOnByPress);
-		const doulaAct = hasDoulaActs ? doulaActs : (displayStatus !== 'completed' && isRosterPending ? doulaActsReserved : undefined);
-		const visitsValue = careRows.find((row) => row.name === 'Visits')?.value;
-		const invoicesValue = billingRows.find((row) => row.name === 'Invoices')?.value;
-		const status = engagementStatusText(displayStatus);
-		const hasDoulasPanel = isMultiDoula ? doulaRows.length > 0 || doulaAct !== undefined : offers.length > 0 || (hasDoulaActs && attachedDoulas.length === 0);
+	const record = new ClientRecordState({
+		practiceId: () => reference.practiceId,
+		clientId: () => detail.clientId,
+		isOwner: () => isPracticeOwner,
+		onChanged: () => void loadActivity()
+	});
+	const client = $derived(record.detail);
+	let isDetailsOpen = $state(false);
+	const careToGoTo = $derived(client ? careUnderWay(client.engagements, reference.engagementId) : []);
+	const hasOtherCare = $derived(
+		client !== undefined &&
+			(otherCare(client.engagements, reference.engagementId).length > 0 || client.requests.waiting.length > 0 || client.requests.refused.length > 0)
+	);
+	const canAddCare = $derived(client !== undefined && !client.erasedAt && client.can.startWork);
+	const addCareHref = $derived(
+		resolve('/practices/[practiceId]/clients/[clientId]/engagement-requests/new', { practiceId: reference.practiceId, clientId: detail.clientId })
+	);
+	const contactFacts = $derived.by((): RecordFact[] => {
+		if (!client || client.erasedAt) return [];
+		const address = formatAddress(client);
 		return [
-			{
-				id: 'care',
-				heading: 'Care',
-				status: status || undefined,
-				statusId: FACT_PHASE_ID,
-				...(headerStatusMoves.length > 0 && { act: phaseActs }),
-				gist: gistOf(careRows, displayStatus === 'completed' || !visitsValue ? status : visitGist(visitsValue)),
-				rows: careRows
-			},
-			...(billingRows.length > 0
-				? [{ id: 'billing', heading: 'Billing', gist: gistOf(billingRows, invoicesValue), rows: billingRows }]
-				: []),
-			...(hasDoulasPanel
-				? [
-						{
-							id: 'doulas',
-							heading: 'Doulas',
-							headingId: FACT_DOULAS_ID,
-							...(doulaAct && { act: doulaAct }),
-							gist: gistOf(doulaRows, doulaFacts.map((doula) => doula.name).join(', ') || undefined),
-							rows: doulaRows
-						}
-					]
-				: [])
+			...(client.email ? [{ label: 'Email', icon: 'envelope-simple' as const, value: client.email, href: mailHref(client.email) }] : []),
+			...(address ? [{ label: 'Address', icon: 'map-pin' as const, value: address }] : [])
 		];
 	});
 
+	// A Practice of one has nothing to say of its Doula, until there is an Offer or nobody is on the care.
+	const hasOffersRow = $derived(isMultiDoula || offers.length > 0);
+	const hasDoulasSection = $derived(hasOffersRow || attachedDoulas.length === 0);
+	const BESIDE = $derived<SectionHeading[]>([
+		...(headings.includes('On call') ? ['On call' as const] : []),
+		...(hasDoulasSection ? ['Doulas' as const] : []),
+		'Details',
+		'Care',
+		...(hasOtherCare ? ['Other care' as const] : [])
+	]);
+	const asides: Partial<Record<SectionHeading, () => Snippet | undefined>> = {
+		Messages: () => messagesAside,
+		Doulas: () => (isRosterPending || !hasDoulaActs ? undefined : doulaActs),
+		Details: () => (client ? editDetails : undefined),
+		Care: () => (headerStatusMoves.length > 0 ? phaseActs : undefined),
+		Activity: () => allActivity
+	};
+	const drawn = (heading: SectionHeading) => ({
+		heading: heading as string,
+		content: sectionContent[heading](),
+		...(asides[heading]?.() && { aside: asides[heading]() }),
+		...(ENTRY_SECTIONS.has(heading) && { width: 'entries' as const }),
+		...(CARD_SECTIONS.has(heading) && { capsCards: true })
+	});
+	const sections = $derived([
+		...(record.isHeldShown ? [{ heading: 'Held records', content: heldSection, isHome: true, place: 'first' as const }] : []),
+		...(waitingRequests.length > 0 ? [{ heading: 'Visit requests', content: visitRequestsSection, isHome: true, place: 'first' as const }] : []),
+		...(isGapLed ? [{ heading: onCall.gapHeading, content: gapSection, isHome: true, place: 'first' as const, aside: gapAside }] : []),
+		...BESIDE.map((heading) => ({ ...drawn(heading), isHome: true, place: 'beside' as const })),
+		{ ...drawn('About'), isHome: true },
+		{ ...drawn('Activity'), isHome: true },
+		...headings
+			.filter((heading) => heading !== 'On call')
+			.map((heading) => ({ ...drawn(heading), ...(tabOf(heading) && { tab: sectionId(tabOf(heading)!) }) }))
+	]);
+
+	const wordsOf = (heading: LineHeading): RowWords => rowWords(heading, lineStates[heading], detail.hasInvoices);
+	const tabs = $derived(
+		TAB_HEADINGS.map((heading) => ({
+			id: sectionId(heading),
+			label: heading,
+			...tabWords(headings.filter((item) => tabOf(item) === heading).map((item) => ({ heading: item, ...wordsOf(item) })))
+		}))
+	);
+
+	const rowTo = (heading: LineHeading): LinkRow => ({ label: heading, value: wordsOf(heading).value ?? '', href: `#${sectionId(heading)}` });
+	const careRows = $derived.by((): LinkRow[] => {
+		const endedOn = birthOutcome.pregnancyEndedOn;
+		const onCallEnded = onCall.isEnded ? wordsOf('On call').value : undefined;
+		return [
+			endedOn && birthOutcome.birthOutcome === 'loss'
+				? { label: 'Pregnancy ended', value: formatCalendarDayNear(endedOn, timeZone), href: '#birth-outcome' }
+				: rowTo('Birth outcome'),
+			rowTo('Kind of care'),
+			...(onCallEnded ? [{ label: 'On call', value: onCallEnded }] : []),
+			...(detail.supportPerson ? [sharedCareRow(detail.supportPerson)] : [])
+		];
+	});
+	const doulaNames = $derived<{ staffId?: string; name: string }[]>(
+		displayStatus !== 'completed' || attachedDoulas.length > 0 ? attachedDoulas : (detail.pastDoulas ?? []).map((name) => ({ name }))
+	);
+	const doulaRows = $derived((['Offers', 'Doula fees'] as const).filter((heading) => (heading !== 'Offers' || hasOffersRow) && headings.includes(heading)).map((heading) => rowTo(heading)));
+	const hasDoulaActs = $derived(canTakeOff || isAttachQuestion || isPutOnByPress);
+
 	// The section the address names, read from the URL so it is open on first paint (#3022).
-	const sectionIds = $derived(orderedSections.map((section) => sectionId(section.heading)));
+	const sectionIds = $derived(sections.map((section) => sectionId(section.heading)));
 	const pickedSection = $derived(sectionOfHash(page.url.hash, sectionIds));
+	// What leaving takes a status with it: each tab, and each page under Summary.
+	const openTab = $derived.by(() => {
+		const open = sections.find((section) => sectionId(section.heading) === pickedSection);
+		if (open && !('isHome' in open)) return 'tab' in open ? open.tab : pickedSection;
+	});
 
 	// #3039: the same act as the header's, from where the gap is read.
 	function focusDoulaChange(event: MouseEvent) {
@@ -1303,27 +1291,15 @@
 		}
 	}
 
-	/*
-	 * Her record, read only for the header's call link. Best-effort, and not
-	 * awaited by the sections below: a lost read costs one link for one page
-	 * load, and her record is one press away through "Client record".
-	 */
-	let clientRecord = $state<ClientDetail | undefined>();
-	// Her phone is a fact, so a read that was lost is said there (#2755).
-	let isClientRecordSettled = $state(false);
-
 	// The header's call link (#3040): drawn only with a number on file and the Client not erased.
-	const callNumber = $derived(clientRecord?.phone && !clientRecord.erasedAt ? formatPhoneNumber(clientRecord.phone) : undefined); // contact:ignore -- tested for presence, drawn by formatPhoneNumber
-	const callAddress = $derived(clientRecord?.phone ? callHref(clientRecord.phone) : undefined); // contact:ignore -- tested for presence, a dialing address, not a drawn number
+	const callNumber = $derived(client?.phone && !client.erasedAt ? formatPhoneNumber(client.phone) : undefined); // contact:ignore -- tested for presence, drawn by formatPhoneNumber
+	const callAddress = $derived(client && callHrefOf(client));
+
 	async function loadClientRecord() {
-		try {
-			clientRecord = await loadClientRecordOrFollow(apiFetchWithSession, page.params.practiceId!, detail.clientId, (survivorId) =>
-				resolve('/practices/[practiceId]/clients/[clientId]', { practiceId: page.params.practiceId!, clientId: survivorId })
-			);
-		} catch {
-			// The link stays off; the Phone fact says it could not be read.
+		await record.load();
+		if (record.survivorId) {
+			await goto(resolve('/practices/[practiceId]/clients/[clientId]', { practiceId: reference.practiceId, clientId: record.survivorId }), { replace: true });
 		}
-		isClientRecordSettled = true;
 	}
 
 	facts.reads({
@@ -1346,6 +1322,7 @@
 	}
 
 	onMount(async () => {
+		editMergeDraft.forgetStored(detail.clientId);
 		void loadClientRecord();
 		// The Engagement is already here, from load. The sections behind it
 		// read at once and each renders as it lands (#2258); one after
@@ -1488,10 +1465,6 @@
 
 {#snippet doulaActs()}
 	{@render panelAct(doulaActLabel, openDoulaAct, false, false, FACT_DOULAS_ID)}
-{/snippet}
-
-{#snippet doulaActsReserved()}
-	<span class="reserved" aria-hidden="true"><Button label="Change" variant="secondary" size="sm" /></span>
 {/snippet}
 
 {#snippet actDialogs()}
@@ -1691,17 +1664,101 @@
 {#snippet actions()}
 	<span hidden id={END_CARE_HINT_ID}>{endCareHint}</span>
 	{#if !isClientErased}
-		<Link href="#messages" label="Message" ariaLabel="Message the Client" variant="outline" icon="chat-circle" onClick={handleMessageTheClient} />
-	{/if}
-	<Link href={handoffHref} label="Handoff" variant="outline" icon="handshake" />
-	<Link href={clientDetailHref()} label="Client record" variant="outline" icon="identification-card" />
-	{#if !isClientErased}
 		{#if callNumber && callAddress}
 			<Link href={callAddress} label={callNumber} ariaLabel={`Call ${clientFirstName}, ${callNumber}`} variant="outline" icon="phone-call" />
-		{:else if detail.clientHasPhone && !isClientRecordSettled}
-			<span class="reserved" aria-hidden="true"><Link href="#messages" label="(585) 555-0142" variant="outline" icon="phone-call" /></span><!-- contact:ignore -- a hidden placeholder that holds the number's width -->
+		{:else if detail.clientHasPhone && record.read.state.status === 'loading'}
+			<span class="reserved" aria-hidden="true"><Link href="#details" label="(585) 555-0142" variant="outline" icon="phone-call" /></span><!-- contact:ignore -- a hidden placeholder that holds the number's width -->
 		{/if}
 	{/if}
+{/snippet}
+
+{#snippet doulasSection()}
+	{#if doulaNames.length > 0}
+		<ul class="names">
+			{#each doulaNames as doula (doula.staffId ?? doula.name)}
+				<li>
+					{#if doula.staffId}<StaffName staffId={doula.staffId} name={doula.name} />{:else}{doula.name}{/if}
+				</li>
+			{/each}
+		</ul>
+	{:else if displayStatus !== 'completed'}
+		<div><Badge label={NO_DOULA_YET_LABEL} variant="warning" icon="warning" /></div>
+	{/if}
+	{#if doulaRows.length > 0}<LinkRows rows={doulaRows} />{/if}
+{/snippet}
+
+{#snippet editDetails()}
+	<Button
+		label={client?.can.changeDetails ? 'Edit' : 'Open'}
+		variant="link"
+		ariaLabel={client?.can.changeDetails ? `Edit ${record.name}'s details` : `Open ${record.name}'s details`}
+		onClick={() => (isDetailsOpen = true)}
+	/>
+{/snippet}
+
+{#snippet detailsSection()}
+	{#if client}
+		{#if contactFacts.length > 0}
+			<RecordFacts facts={contactFacts} />
+		{:else}
+			<Text text={client.erasedAt ? `Erased ${formatInstantDay(client.erasedAt)}` : 'No email or address'} tone="variant" />
+		{/if}
+		{#if hasFailedDelivery(client)}<div><Badge label="Invite not delivered" variant="error" /></div>{/if}
+	{:else if record.read.state.status === 'failed'}
+		{@render loadFailure("the Client's details", () => void loadClientRecord())}
+	{:else}
+		<Skeleton variant="text" lines={2} label="Loading the Client's details" />
+	{/if}
+{/snippet}
+
+{#snippet careSummary()}
+	<Text text={engagementStatusText(displayStatus)} id={FACT_PHASE_ID} />
+	<LinkRows rows={careRows} />
+	<cluster-l space="var(--space-related)">
+		<Link href={handoffHref} label="Handoff" variant="outline" icon="handshake" />
+		{#if canAddCare}<Link href={addCareHref} label="Add care" variant="outline" icon="plus" />{/if}
+	</cluster-l>
+{/snippet}
+
+{#snippet otherCareSection()}
+	<CareSection
+		detail={client!}
+		zone={timeZone}
+		practiceId={reference.practiceId}
+		staffId={callerStaffId}
+		canDecide={isPracticeOwnerOrAdmin}
+		isDoulaShown={isMultiDoula}
+		openId={reference.engagementId}
+		onWithdrawn={record.refresh}
+	/>
+{/snippet}
+
+{#snippet aboutSection()}
+	{#if client}
+		<AboutClient
+			detail={client}
+			clientId={detail.clientId}
+			practiceId={reference.practiceId}
+			zone={timeZone}
+			staffId={callerStaffId}
+			canAddQuestion={isPracticeOwnerOrAdmin}
+			engagementId={reference.engagementId}
+			saved={landing.savedQuestions}
+			onChanged={record.changed}
+		/>
+	{:else if record.read.state.status === 'failed'}
+		{@render loadFailure('the notes', () => void loadClientRecord())}
+	{:else}
+		<Skeleton variant="text" lines={4} label="Loading the notes" />
+	{/if}
+{/snippet}
+
+{#snippet heldSection()}
+	<HeldSection {record} zone={timeZone} />
+{/snippet}
+
+{#snippet allActivity()}
+	<Link href="{resolve('/practices/[practiceId]/activity', { practiceId: reference.practiceId })}?client={detail.clientId}" label="All activity" />
 {/snippet}
 
 {#snippet recordLead()}
@@ -1727,6 +1784,17 @@
 			{#if canChangeDue}{@render dueActs()}{/if}
 		{/if}
 	</span>
+	{#if careToGoTo.length > 0}
+		<span class="ended">
+			<Badge label="Ended" variant="neutral" />
+			{#each careToGoTo as piece (piece.engagementId)}
+				<Link
+					href={resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId: reference.practiceId, engagementId: piece.engagementId })}
+					label="Go to {kindLabel(piece.kind)}, {careLine(piece, timeZone).replace(/^\d+ weeks, /, '').replace(/^[A-Z]/, (letter) => letter.toLowerCase())}"
+				/>
+			{/each}
+		</span>
+	{/if}
 {/snippet}
 
 {#snippet recordNotices()}
@@ -2113,38 +2181,39 @@
 	</stack-l>
 {/snippet}
 
-{#snippet onCallEndedSection()}
-	<Text text={onCall.endedWords} />
-{/snippet}
-
-<!--
-	Archetype D, ADR-0018. Offers is Owner/Admin-only, which is why
-	`sections` is a typed array and not a run of named regions.
-
-	The order (#2146, #2755) follows the care phase and is settled from the
-	Engagement read alone (sectionOrder.ts), so it is right on first paint
-	and nothing moves when a later read lands. Every section shows even when
-	empty (#2015): Invoices before a Contract says what it waits for.
--->
-<!-- #1611, #1710: a save that leads here says what it did, such as
-     "Birth care for Pat added." at the end of a new Client's flow. -->
 <RecordDetail
 	title={detail.clientDisplayName}
+	backHref={resolve('/practices/[practiceId]/clients', { practiceId: reference.practiceId })}
+	backLabel="All Clients"
 	outcome={arrival.message}
 	lead={recordLead}
 	{underTitle}
 	statusLine={recordNotices}
 	{actions}
-	sections={orderedSections}
+	{sections}
 	recordPage={{
 		picked: pickedSection,
-		panels,
+		firstTab: 'Summary',
+		tabs,
 		backLabel: detail.clientDisplayName,
-		pendingPanels: isMultiDoula ? 3 : 2,
-		pendingHome: ['Messages', 'On call', 'Activity'],
+		pendingHome: [],
 		onPick: (id) => void openSection(id)
 	}}
 />
+
+{#if client}
+	<ClientDetailsDrawer
+		{record}
+		bind:open={isDetailsOpen}
+		zone={timeZone}
+		staffId={callerStaffId}
+		isOwner={isPracticeOwner}
+		isAdminish={isPracticeOwnerOrAdmin}
+		hasSecondFactor={hasSecondFactor(data.session)}
+		engagementId={reference.engagementId}
+		arrival={landing}
+	/>
+{/if}
 
 <RequestDrawers
 	practiceId={reference.practiceId}
@@ -2187,6 +2256,22 @@
 
 	.under-title :global(button.icon-only) {
 		margin-inline-start: calc(-1 * var(--space-2));
+	}
+
+	.ended {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1) var(--space-3);
+	}
+
+	.names {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		overflow-wrap: anywhere;
 	}
 
 	.gap-when {

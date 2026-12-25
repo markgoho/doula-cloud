@@ -173,7 +173,7 @@ test('A doula edits a Client and starts new work, with no pointer at any step', 
 	context
 }) => {
 	const seeded = await seedPortalClient(request, 'Riverside Doulas');
-	const { practiceId, clientId, staffHeaders } = seeded;
+	const { practiceId, clientId, engagementId, staffHeaders } = seeded;
 
 	// The record the rename below collides with. Plain, no portal account:
 	// it exists only to be matched. Family name matches the seeded
@@ -196,6 +196,8 @@ test('A doula edits a Client and starts new work, with no pointer at any step', 
 	// row link is the same `Link` primitive the first walk proves
 	// reachable on the Staff roster.
 	const hubURL = `/practices/${practiceId}/clients/${clientId}`;
+	// The Client's page is open on the care (#4791), so what is saved comes back to it.
+	const pageURL = `/practices/${practiceId}/engagements/${engagementId}`;
 	await page.goto(`${hubURL}#details`);
 
 	// Stage 1 -- reach the name question from the hub (#2048): the first
@@ -233,7 +235,7 @@ test('A doula edits a Client and starts new work, with no pointer at any step', 
 
 	// Done looks like: the save went through under the new name, and the
 	// hub is showing it.
-	await expect(page).toHaveURL(new RegExp(`${hubURL}#details$`));
+	await expect(page).toHaveURL(new RegExp(`${pageURL}#details$`));
 	await expect(page.getByRole('heading', { level: 1, name: 'Jane Client' })).toBeVisible();
 	// #1710: the hub says the save happened, and a keyboard user starts
 	// from that message.

@@ -187,7 +187,7 @@ export async function saveIntake(
 		intakeDraft.clear();
 		// The Practice session is read again on the way (#2183): with its
 		// first Client, the top bar offers the sections that waited for one.
-		await gotoWithOutcome(startWorkHref(practiceId, clientId), message, [PRACTICE_SESSION_DEPENDENCY]);
+		await gotoWithOutcome(startWorkHref(practiceId, clientId), message, { invalidate: [PRACTICE_SESSION_DEPENDENCY] });
 		return undefined;
 	} catch (error) {
 		saveDraftSoon();
