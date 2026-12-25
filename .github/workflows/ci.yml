@@ -431,6 +431,7 @@ jobs:
           src/lib/prose.usage.spec.ts
           src/lib/adrNumbers.usage.spec.ts
           src/lib/testPlans.usage.spec.ts
+          src/lib/qaFacts.usage.spec.ts
           src/lib/spelling.usage.spec.ts
           src/lib/brand.usage.spec.ts
           src/lib/styles/layout.usage.spec.ts
