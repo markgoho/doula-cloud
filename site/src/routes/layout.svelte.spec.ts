@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { page as testPage } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Pricing from './pricing/+page.svelte';
 import PageInLayout from './PageInLayout.svelte';
@@ -18,5 +19,19 @@ describe("Pirsch's tag in the shared head (ADR-0016)", () => {
 		expect(tag?.getAttribute('src')).toBe('https://api.pirsch.io/pa.js');
 		expect(tag?.dataset.code).toBe('MbvnhdqLauluFOdAKiUtNuHisLThCYam');
 		expect(tag?.hasAttribute('defer')).toBe(true);
+	});
+});
+
+describe('how wide a page is', () => {
+	it.each([
+		['/help', true],
+		['/help/run-a-team/clients', true],
+		['/helpful', false],
+		['/pricing', false]
+	])('at %s, takes the whole window: %s', async (path, isWhole) => {
+		await testPage.viewport(1920, 1000);
+		await tagAt(path);
+		const lastLink = testPage.getByRole('banner').getByRole('link', { name: 'Compare' }).element();
+		expect(lastLink.getBoundingClientRect().right > 1750).toBe(isWhole);
 	});
 });

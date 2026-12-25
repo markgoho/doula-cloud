@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import settings from '../../../site/src/lib/help/content/sections/settings';
 import { READERS, SECTIONS, SHARED_PAGES } from '../../../site/src/lib/help/content/pages';
 import { globFiles } from './globFiles';
-import { HELP_PAGES, helpReaderOf, type HelpAnswer } from './helpPage.js';
+import { HELP_PAGES, helpReaderOf, type HelpAnswer, type HelpSetting } from './helpPage.js';
 
 /*
  * ADR-0087's gate on the way from the app to Help. Every screen a Staff
@@ -36,22 +35,21 @@ const settingPlaces = readFileSync(`${appRoot}src/routes/practices/[practiceId]/
 
 const sections = new Set<string>([...SECTIONS.map(({ key }) => key), ...nav]);
 const shared = new Set<string>(SHARED_PAGES.map(({ key }) => key));
-const anchors = new Set<string>([...settings.parts.map(({ key }) => key), ...settingPlaces]);
+const settings = new Set<string>([...SECTIONS.flatMap(({ key }) => (key.startsWith('settings/') ? [key.slice('settings/'.length)] : [])), ...settingPlaces]);
 
 const screen = { route: { id: '' }, params: {}, url: new URL('http://localhost/') };
 
 const settingFolder = (file: string) => /\/settings\/([^/]+)/.exec(file)?.[1] ?? '';
 const settingsLinkedBy = (block: string) =>
-	block.includes('settingHelpHref(') ? new Set([...anchors].filter((at) => block.includes(`'${at}'`))) : new Set();
+	block.includes('settingHelpHref(') ? new Set([...settings].filter((name) => block.includes(`'${name}'`))) : new Set();
 const settingsOf = (folder: string) => new Set(folder === 'plan-templates' ? ['care-plan', 'birth-plan'] : [folder]);
 
 function isAPlace(answer: HelpAnswer): boolean {
 	if (answer === 'list') return true;
 	if ('none' in answer) return answer.none.trim() !== '';
 	if ('shared' in answer) return shared.has(answer.shared);
-	if (!sections.has(answer.section)) return false;
-	const at = typeof answer.at === 'function' ? answer.at(screen) : answer.at;
-	return at === undefined || (answer.section === 'settings' && anchors.has(at));
+	if ('section' in answer) return sections.has(answer.section);
+	return settings.has(typeof answer.setting === 'function' ? answer.setting(screen) : answer.setting);
 }
 
 describe('the way from a screen to its Help page', () => {
@@ -76,7 +74,7 @@ describe('the way from a screen to its Help page', () => {
 
 	it('refuses a misspelled page and a misspelled setting', () => {
 		expect(isAPlace({ section: 'client' })).toBe(false);
-		expect(isAPlace({ section: 'settings', at: 'request-lnik' })).toBe(false);
+		expect(isAPlace({ setting: 'request-lnik' as HelpSetting })).toBe(false);
 	});
 
 	it('links every help block in Settings to its own setting', () => {

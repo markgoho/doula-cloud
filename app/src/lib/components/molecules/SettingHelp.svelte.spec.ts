@@ -6,7 +6,7 @@ import SettingHelp from './SettingHelp.svelte';
 const about = {
 	name: 'Credits',
 	text: "Credits don't expire.",
-	href: 'https://doula.cloud/help/work-alone/settings#credits'
+	href: 'https://doula.cloud/help/work-alone/settings/credits'
 };
 
 const panel = vi.hoisted(() => ({ isIn: false }));

@@ -97,11 +97,11 @@ export default {
 					answer: [
 						{
 							readers: ['work-alone'],
-							text: 'Before it goes out, you choose how Clients pay you: by card or bank through Stripe, or by hand. For Stripe, connect it in [Settings](settings#payments) first. You can change your answer there later.'
+							text: 'Before it goes out, you choose how Clients pay you: by card or bank through Stripe, or by hand. For Stripe, connect it in [Settings](settings/payments) first. You can change your answer there later.'
 						},
 						{
 							readers: ['run-a-team'],
-							text: 'Before it goes out, you choose how Clients pay your Practice: by card or bank through Stripe, or by hand. For Stripe, an Owner connects it in [Settings](settings#payments) first. An Owner can change the answer there later.'
+							text: 'Before it goes out, you choose how Clients pay your Practice: by card or bank through Stripe, or by hand. For Stripe, an Owner connects it in [Settings](settings/payments) first. An Owner can change the answer there later.'
 						},
 						{
 							readers: ['on-a-team'],

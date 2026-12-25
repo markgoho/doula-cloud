@@ -11,6 +11,6 @@
 	<SettingHelp
 		name="the request link"
 		text="This is a page where someone who isn't a Client yet can ask you to get in touch. Put the link on your website or in your Instagram bio. Requests show up on your Overview, and Owners and Admins get an email."
-		href="https://doula.cloud/help/run-a-team/settings#request-link"
+		href="https://doula.cloud/help/run-a-team/settings/request-link"
 	/>
 </stack-l>

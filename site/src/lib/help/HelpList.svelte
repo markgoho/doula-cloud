@@ -20,9 +20,9 @@ Help pages by name, each with the one line that says what it is for.
 
 <style>
 	ul {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); /* tokens:ignore -- a name and its line */
+		gap: var(--space-4) var(--space-8);
 		padding: 0;
 		list-style: none;
 	}
@@ -36,7 +36,10 @@ Help pages by name, each with the one line that says what it is for.
 		font-weight: var(--text-subheading-weight);
 	}
 
-	.under {
-		padding-inline-start: var(--space-6);
+	/* Set in only while the list is one column. */
+	@container help (inline-size < 48rem) {
+		.under {
+			padding-inline-start: var(--space-6);
+		}
 	}
 </style>

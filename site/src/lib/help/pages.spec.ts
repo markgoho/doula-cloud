@@ -54,6 +54,36 @@ describe("Help's addresses", () => {
 	});
 });
 
+describe('pages the menu folds away', () => {
+	const folded = helpPages({
+		...madeUpHelp,
+		sections: madeUpHelp.sections.map((section) => (section.under === undefined ? section : { ...section, isFolded: true })),
+		written: madeUpHelp.written.map((section) =>
+			section.page === 'clients' ? { ...section, parts: section.parts.map((part) => ({ ...part, pages: ['a-clients-page', 'staff'] as const })) } : section
+		)
+	});
+	const foldedAt = (path: string) => folded.find((page) => page.path === path);
+	const menuAt = (path: string) => foldedAt(path)?.menu.map(({ name }) => name);
+
+	it('are in the menu only while their section, or one of them, is open', () => {
+		expect(menuAt('/help/contractor/getting-started')).toEqual(['Getting started', 'Clients', 'Signing in']);
+		expect(menuAt('/help/contractor/clients')).toEqual(['Getting started', 'Clients', "A Client's page", 'Signing in']);
+		expect(menuAt('/help/contractor/a-clients-page')).toEqual(menuAt('/help/contractor/clients'));
+	});
+
+	it('are listed by the part that names them, for a reader who has them', () => {
+		const body = foldedAt('/help/contractor/clients')?.body;
+		expect(body?.kind === 'section' && body.groups[0]?.parts[0]?.pages.map(({ name, purpose }) => [name, textOf(purpose)])).toEqual([
+			["A Client's page", 'See one Client.']
+		]);
+	});
+
+	it('come after their section in the breadcrumbs, and link back to it', () => {
+		expect(foldedAt('/help/contractor/a-clients-page')?.parents.map(({ path }) => path)).toEqual(['/help', '/help/run-a-team/clients']);
+		expect(foldedAt('/help/contractor/a-clients-page')?.parent).toEqual({ name: 'Clients', href: '/help/contractor/clients' });
+	});
+});
+
 describe('one reader’s version', () => {
 	it('gives each reader the parts, lines, notes and picture words that are theirs', () => {
 		expect(textOf(at('/help/run-a-team/clients').purpose)).toBe('See everyone in one list.');

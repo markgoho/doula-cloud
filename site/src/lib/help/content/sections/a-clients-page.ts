@@ -91,7 +91,7 @@ export default {
 				'Enter the due date. For postpartum care you can leave it out.',
 				{ readers: ['run-a-team'], text: "Choose the Doula, or **No Doula** if you don't know yet." },
 				{ readers: ['on-a-team'], text: "Choose yourself as the Doula, or **No Doula** if it's for someone else. You can add a note for the Owners and Admins." },
-				{ readers: ['work-alone', 'run-a-team'], text: 'Press **Add care** again. It uses 1 [Credit](settings#credits).' },
+				{ readers: ['work-alone', 'run-a-team'], text: 'Press **Add care** again. It uses 1 [Credit](settings/credits).' },
 				{ readers: ['on-a-team'], text: 'Press **Ask to add care**.' }
 			],
 			pictures: [
@@ -147,7 +147,7 @@ export default {
 			words: [
 				{ readers: ['work-alone', 'run-a-team'], text: "These are the things you ask every Client, like allergies or a partner's name. Press **Answer** to fill them in. Once one has an answer, the button says **Edit**." },
 				{ readers: ['on-a-team', 'contractor'], text: "These are the things your Practice asks every Client, like allergies or a partner's name. Press **Answer** to fill them in. Once one has an answer, the button says **Edit**." },
-				{ readers: ['work-alone', 'run-a-team'], text: 'You choose the questions yourself, in [Settings](settings#client-fields), and they show up for every Client. If you have none yet, press **Add a question**.' },
+				{ readers: ['work-alone', 'run-a-team'], text: 'You choose the questions yourself, in [Settings](settings/client-fields), and they show up for every Client. If you have none yet, press **Add a question**.' },
 				{ readers: ['on-a-team', 'contractor'], text: 'An Owner or an Admin chooses the questions.' }
 			]
 		},

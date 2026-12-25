@@ -92,3 +92,32 @@ export const madeUpHelp: HelpSource = {
 	struckLines: [],
 	hasSitePage: (path) => path === '/pricing'
 };
+
+/**
+ * The same with a page that has pages of its own, one step further down its
+ * address.
+ */
+export const madeUpHelpWithSettings: HelpSource = {
+	...madeUpHelp,
+	sections: [
+		...madeUpHelp.sections,
+		{ key: 'settings', name: 'Settings', hasScreen: false },
+		{ key: 'settings/rates', name: 'Rates', isHelpOnly: true, under: 'settings', isFolded: true, hasScreen: false }
+	],
+	menus: { ...madeUpHelp.menus, 'run-a-team': ['clients', 'settings', 'settings/rates'] },
+	written: [
+		...madeUpHelp.written,
+		{
+			page: 'settings',
+			purpose: 'Change how it works.',
+			parts: [{ key: 'getting-paid', heading: 'Getting paid', pages: ['settings/rates'] }],
+			notInMenu: "Settings isn't in your menu."
+		},
+		{
+			page: 'settings/rates',
+			purpose: 'What you charge.',
+			parts: [{ key: 'change', heading: 'Change one', words: 'Press it.' }],
+			notInMenu: "Rates isn't in your Settings."
+		}
+	]
+};

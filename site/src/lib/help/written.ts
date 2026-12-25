@@ -20,7 +20,7 @@ export const help: HelpSource = checked({
 	sharedPages: SHARED_PAGES,
 	menus: MENUS,
 	firstClientNote: FIRST_CLIENT_NOTE,
-	written: Object.values(import.meta.glob<HelpSection>('./content/sections/*.ts', { eager: true, import: 'default' })),
+	written: Object.values(import.meta.glob<HelpSection>('./content/sections/**/*.ts', { eager: true, import: 'default' })),
 	pictures: readPictures(PICTURES_FOLDER),
 	struckLines: STRUCK_LINES,
 	hasSitePage: (path) => existsSync(`src/routes${path.split('#', 1).join('')}/+page.svelte`)

@@ -257,25 +257,7 @@ export default {
 			key: 'on-call-rule',
 			readers: ['work-alone', 'run-a-team'],
 			heading: 'On-call rule',
-			words: [
-				"This decides when on call starts and how long it goes on, for every birth. At first, that's from week 37 of pregnancy until 14 days after the due date.",
-				{
-					readers: ['work-alone'],
-					text: "It also sets the hour when on call passes from one day to the next. That's 8 AM until you change it, so a 2 AM call still counts as the night before."
-				},
-				{
-					readers: ['run-a-team'],
-					text: "It also sets the hour when on call passes from one day to the next. That's 8 AM until you change it, so a 2 AM call still goes to last night's Doula."
-				},
-				'When you save a change, the days move for every birth. If you [gave a birth its own start](a-clients-care#time-away), it keeps that start and only the rest moves.',
-				"You'll find the rule in [Settings](settings) too."
-			],
-			pictures: [
-				{
-					name: 'rule',
-					alt: 'On call starts at a week of pregnancy, 37 weeks. Days on call after the due date, 14. On call changes over at 8:00 AM.'
-				}
-			]
+			words: "This decides when on call starts and how long it goes on, for every birth. It's one of your settings, and [On-call rule](settings/on-call) goes through it."
 		}
 	],
 	next: [{ to: 'schedule' }, { to: 'clients' }, { to: 'offers', readers: ['run-a-team', 'contractor'] }, { to: 'settings', readers: ['work-alone'] }]

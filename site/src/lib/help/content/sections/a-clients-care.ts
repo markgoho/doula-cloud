@@ -86,7 +86,7 @@ export default {
 				{
 					question: 'Want different questions?',
 					answer: [
-						{ readers: ['work-alone', 'run-a-team'], text: 'You choose them in [Settings](settings#birth-plan).' },
+						{ readers: ['work-alone', 'run-a-team'], text: 'You choose them in [Settings](settings/birth-plan).' },
 						{ readers: ['on-a-team', 'contractor'], text: 'An Owner or an Admin chooses them, so ask one of them.' }
 					]
 				},
@@ -111,7 +111,7 @@ export default {
 				{
 					readers: ['work-alone', 'run-a-team'],
 					question: 'Want different questions?',
-					answer: 'You choose them in [Settings](settings#care-plan), and they can differ from the Birth Plan.'
+					answer: 'You choose them in [Settings](settings/care-plan), and they can differ from the Birth Plan.'
 				}
 			]
 		},

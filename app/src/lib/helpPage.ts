@@ -18,13 +18,14 @@ export interface HelpScreen {
 }
 
 /**
- * A page of Help: a section, one part of it (`at`), a page that is the same
+ * A page of Help: a section, one setting's own page, a page that is the same
  * for everyone (`shared`), or the reader's own list. `none` is a screen that
  * links nowhere, with the reason.
  */
 export type HelpAnswer =
 	| 'list'
-	| { readonly section: string; readonly at?: string | ((screen: HelpScreen) => string) }
+	| { readonly section: string }
+	| { readonly setting: HelpSetting | ((screen: HelpScreen) => HelpSetting) }
 	| { readonly shared: 'your-account' | 'signing-in' }
 	| { readonly none: string };
 
@@ -60,12 +61,11 @@ export type HelpSetting =
 	| 'export'
 	| 'delete';
 
-const setting = (at: HelpSetting): HelpAnswer => ({ section: 'settings', at });
+const setting = (name: HelpSetting): HelpAnswer => ({ setting: name });
 
 // Care Plan and Birth Plan are two settings at one address in the app.
 const PLAN: HelpAnswer = {
-	section: 'settings',
-	at: ({ params, url }: HelpScreen): HelpSetting =>
+	setting: ({ params, url }: HelpScreen): HelpSetting =>
 		(params.planType ?? url.searchParams.get('plan')) === 'birth_plan' ? 'birth-plan' : 'care-plan'
 };
 
@@ -203,38 +203,39 @@ export function helpReaderOf(session: HelpSession): HelpReader {
 	return session.isContractor ? 'contractor' : 'on-a-team';
 }
 
-type HelpPage = Exclude<HelpAnswer, { readonly none: string }>;
+const isWritten = (page: string) => __HELP_SECTIONS__.includes(page);
 
-function addressOf(page: HelpPage, session?: HelpSession, at?: string): string {
-	if (page !== 'list' && 'shared' in page) return `${HELP_URL}/${page.shared}`;
-	if (session === undefined) return HELP_URL;
-	const list = `${HELP_URL}/${helpReaderOf(session)}`;
-	if (page === 'list' || !__HELP_SECTIONS__.includes(page.section)) return list;
-	return `${list}/${page.section}${at === undefined ? '' : `#${at}`}`;
+const pageOf = (name: HelpSetting) => `settings/${name}`;
+
+function listOf(session: HelpSession | undefined): string {
+	return session === undefined ? HELP_URL : `${HELP_URL}/${helpReaderOf(session)}`;
 }
 
 /**
  * The address of Help for `screen`, or nothing where the table says it has
  * none. `session` is what the person is at the screen's Practice; a screen of
- * no Practice has none. A section Help hasn't written yet answers with the
- * reader's list, and an anchor the page doesn't have opens the top of it, as
- * any browser does.
+ * no Practice has none. A setting Help has no page for, such as one behind a
+ * Flag, answers with Settings, and a section with the reader's list.
  */
 export function helpHref(screen: HelpScreen, session?: HelpSession): string | undefined {
 	const answer = HELP_PAGES[String(screen.route.id)] ?? 'list';
-	if (answer === 'list' || 'shared' in answer) return addressOf(answer, session);
+	const list = listOf(session);
+	if (answer === 'list') return list;
 	if ('none' in answer) return undefined;
-	return addressOf(answer, session, typeof answer.at === 'function' ? answer.at(screen) : answer.at);
+	if ('shared' in answer) return `${HELP_URL}/${answer.shared}`;
+	if (session === undefined) return list;
+	const pages = 'section' in answer ? [answer.section] : [pageOf(typeof answer.setting === 'function' ? answer.setting(screen) : answer.setting), 'settings'];
+	return [list, ...pages.filter((page) => isWritten(page)).slice(0, 1)].join('/');
 }
 
 /**
-Help for one setting: where the help block that ends its panel links.
+Help for one setting: where the help block that ends its panel links, or nothing while Help has no page for it.
 */
-export function settingHelpHref(at: HelpSetting, session: HelpSession | undefined): string {
-	return addressOf({ section: 'settings' }, session, at);
+export function settingHelpHref(name: HelpSetting, session: HelpSession | undefined): string | undefined {
+	return isWritten(pageOf(name)) ? [listOf(session), ...(session === undefined ? [] : [pageOf(name)])].join('/') : undefined;
 }
 
 /**
 Where "Help signing in" links. It is the same page for everyone, so it needs no session.
 */
-export const SIGNING_IN_HELP: string = addressOf(SIGNING_IN);
+export const SIGNING_IN_HELP: string = `${HELP_URL}/${SIGNING_IN.shared}`;

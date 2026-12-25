@@ -37,7 +37,7 @@ Run every command at the repository root.
 
    Lint runs from `site/`, which holds its configuration: `bun lint --no-script --type-aware -c oxlint.config.ts src/lib/help`, then `node_modules/.bin/eslint -c eslint.config.js <the files you changed>`.
 
-7. **Look at the built pages**, every one, at both widths. The second command says so when a page is too wide.
+7. **Look at the built pages**, every one, at all three widths. The second command says so when a page is too wide.
 
    ```sh
    bun run --cwd site help:look /tmp/help-pages <page>
@@ -80,7 +80,7 @@ For a page that is live, when the app has changed since it was last true.
 - **What is allowed** is decided by the BFF. Find the route in the package's `mount.go` under `api/internal/`, and read its gate (`AnyStaff`, `OwnerAndAdmin`) and then the handler, because many gates are inside it. A button can be on a screen for someone the BFF refuses. On call shows a contractor **Add due date**, and only an Owner, an Admin or an employee can save one, so that reader's page says who to ask.
 - **What happens after a press**, such as who gets an email, is in the handler and its outbox, not on the screen. Read it before you write it.
 - **Follow every button to its end** with `steps` in a throwaway shot. Nothing is saved while pictures are taken, so read the code for what comes after the last press.
-- A state the seed doesn't have (nobody on call tonight, say) can still be described in words, if the code is clear. Work behind a Flag stays out. One exception shows in the pictures: everyone has a **Medicaid billing**, Off row in Settings with that Flag off. No part of Help names it, and the app's link from that screen opens the top of Settings.
+- A state the seed doesn't have (nobody on call tonight, say) can still be described in words, if the code is clear. Work behind a Flag stays out. One exception shows in the pictures: everyone has a **Medicaid billing**, Off row in Settings with that Flag off. No part of Help names it, and the app's link from that screen opens Settings.
 - The code is the truth about now. The old drafts on the tickets, and the prototype, are out of date.
 
 ## Choosing the parts
@@ -89,9 +89,11 @@ For a page that is live, when the app has changed since it was last true.
 - Its heading is the app's own word where there is one ("Births", "Add time away"). Otherwise it is what the reader wants done ("Fill a gap").
 - Order them as a person looks: what the screen shows, from the top down, then the buttons beside its title.
 - Leave out what the screen makes plain. On call says nothing of the **Show 3 more** button.
-- A thing is explained in full once. Elsewhere, link to that part: `[Births](on-call#births)`. Its key is its public address, so it never changes once it is live.
+- A thing is explained in full once. Elsewhere, link to that part: `[Births](on-call#births)`, or to a setting's page: `[On-call rule](settings/on-call)`. Its key is its public address, so it never changes once it is live.
 - A note is for what a reader looks for and can't find: a missing button, birth or name. It gives the reason, then who to ask or where to look.
 - Steps are for three or more things done in order. They follow the screen, one press or one answer each, with the button's own words.
+- **Small pages over long ones** (founder, 2026-12-25). Each setting is a page of its own under Settings: `sections/settings/<key>.ts`, in `pages.ts` with `...A_SETTING`, and named in the `pages` of the part of `sections/settings.ts` that has its group. Its `<page>` in the commands here is `settings/<key>`. It needs no whole screen, and two or three parts are enough.
+- An address that has pages under it is a page worth reading by itself, as Settings is.
 - A section a reader's menu doesn't have needs a line in `notInMenu`: that it isn't there, why, and who to ask.
 
 ## The words

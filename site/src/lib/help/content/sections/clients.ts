@@ -130,7 +130,7 @@ export default {
 				{
 					question: 'No care to start yet?',
 					answer: [
-						{ readers: ['work-alone', 'run-a-team'], text: "Stop once the name is saved. The Client waits under **No care yet**, and it doesn't use a [Credit](settings#credits)." },
+						{ readers: ['work-alone', 'run-a-team'], text: "Stop once the name is saved. The Client waits under **No care yet**, and it doesn't use a [Credit](settings/credits)." },
 						{ readers: ['on-a-team'], text: 'Stop once the name is saved. The Client waits under **No care yet** until you ask.' }
 					]
 				}
@@ -143,7 +143,7 @@ export default {
 			words: [
 				{
 					readers: ['work-alone', 'run-a-team'],
-					text: 'When someone fills in your [request form](settings#request-link), it waits on your [Overview](overview#needs-you), and you get an email. Press **Add as a Client** to start a record from it.'
+					text: 'When someone fills in your [request form](settings/request-link), it waits on your [Overview](overview#needs-you), and you get an email. Press **Add as a Client** to start a record from it.'
 				},
 				{
 					readers: ['work-alone'],
@@ -159,7 +159,7 @@ export default {
 				},
 				{
 					readers: ['run-a-team'],
-					text: "You'll also get an email when a Doula asks to start care with a Client. It waits on your [Overview](overview#needs-you) and on the Client's page until you or another Owner or Admin approves it. Approving it uses 1 [Credit](settings#credits)."
+					text: "You'll also get an email when a Doula asks to start care with a Client. It waits on your [Overview](overview#needs-you) and on the Client's page until you or another Owner or Admin approves it. Approving it uses 1 [Credit](settings/credits)."
 				},
 				{
 					readers: ['on-a-team'],

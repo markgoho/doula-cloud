@@ -17,6 +17,9 @@
 	// /ask keeps its box and its questions in view, so with the header it
 	// fills the window exactly, and the footer is below that.
 	const isFilled = $derived(page.url.pathname === '/ask');
+
+	// Help has pictures of whole screens to show, so it takes the window's width, and the bars above and below it line up with it.
+	const isFullWidth = $derived(page.url.pathname === '/help' || page.url.pathname.startsWith('/help/'));
 </script>
 
 <!-- Pirsch's tag, verbatim from #392, on every page (ADR-0016). -->
@@ -24,19 +27,25 @@
 	<script defer src="https://api.pirsch.io/pa.js" id="pianjs" data-code="MbvnhdqLauluFOdAKiUtNuHisLThCYam"></script>
 </svelte:head>
 
-<div class={{ filled: isFilled }}>
-	<SiteHeader hasSections={!isPracticePage} />
+<div class:is-full-width={isFullWidth}>
+	<div class={{ filled: isFilled }}>
+		<SiteHeader hasSections={!isPracticePage} />
 
-	{@render children()}
+		{@render children()}
+	</div>
+
+	<!-- Every page's one contentinfo landmark, with the links to the Terms of
+	     Service and the Privacy Policy (#1556). -->
+	<SiteFooter />
 </div>
-
-<!-- Every page's one contentinfo landmark, with the links to the Terms of
-     Service and the Privacy Policy (#1556). -->
-<SiteFooter />
 
 <style>
 	div {
 		display: contents;
+	}
+
+	.is-full-width {
+		--page-wide: 100%;
 	}
 
 	/* The least height is what the header, the box, and a few lines of an

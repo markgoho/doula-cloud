@@ -3,10 +3,10 @@ import { MENUS, READERS } from './content/pages.js';
 import type { HelpSection } from './section.js';
 import { ADMIN_SIGN_IN, READER_SIGN_INS, type Shot, type ShotList } from './shots.js';
 
-const lists = import.meta.glob<{ default: ShotList }>('./content/shots/*.ts', { eager: true });
-const sections = import.meta.glob<{ default: HelpSection }>('./content/sections/*.ts', { eager: true });
+const lists = import.meta.glob<{ default: ShotList }>('./content/shots/**/*.ts', { eager: true });
+const sections = import.meta.glob<{ default: HelpSection }>('./content/sections/**/*.ts', { eager: true });
 
-const files = Object.entries(lists).map(([path, { default: list }]) => ({ file: path.split('/').at(-1), list }));
+const files = Object.entries(lists).map(([path, { default: list }]) => ({ file: path.slice('./content/shots/'.length), list }));
 const readersOf = (shot: Shot) => shot.eachReader ?? [shot.reader];
 
 describe("Help's shot lists", () => {

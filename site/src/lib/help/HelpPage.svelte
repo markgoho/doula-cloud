@@ -60,6 +60,7 @@ script.
 			</div>
 		{/if}
 		<main>
+			{#if page.parent}<p class="parent"><a href={page.parent.href}>{page.parent.name}</a></p>{/if}
 			<h1>{page.heading}</h1>
 			{#if page.purpose.length > 0}<p class="purpose"><Runs runs={page.purpose} /></p>{/if}
 			{#if page.body.kind === 'section'}
@@ -151,6 +152,17 @@ script.
 		min-inline-size: 0;
 	}
 
+	.parent a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--hit-target-min);
+		color: var(--color-primary);
+	}
+
+	.parent {
+		margin-block-end: calc(-1 * var(--space-5));
+	}
+
 	.stuck a {
 		color: var(--color-primary);
 	}
@@ -186,9 +198,13 @@ script.
 	   side by side. The menu is then always open, so it has nothing to fold it
 	   with. A browser that can't show a closed one's links keeps it folded. */
 	@container help (inline-size >= 64rem) {
+		.fold {
+			flex-grow: 0;
+		}
+
 		@supports selector(::details-content) {
 			.has-menu {
-				grid-template-columns: 15rem minmax(0, 1fr); /* tokens:ignore -- the longest reader's name, and Change beside it */
+				grid-template-columns: 15.5rem minmax(0, 1fr); /* tokens:ignore -- the longest reader's name, and Change beside it */
 				gap: var(--space-10);
 				padding-block-start: var(--space-8);
 			}
@@ -199,13 +215,25 @@ script.
 				flex-flow: column nowrap;
 				align-self: start;
 				max-block-size: calc(100dvh - var(--space-8));
-				overflow-y: auto;
+			}
+
+			/* A long menu opens with the current page in sight. A browser that doesn't
+			   know the property opens at the top. */
+			.has-menu .menu :global([aria-current]) {
+				scroll-initial-target: nearest;
 			}
 
 			.has-menu .fold {
 				flex: none;
 				border-radius: 0;
 				background: none;
+			}
+
+			.has-menu .menu {
+				flex: 0 1 auto;
+				min-block-size: 0;
+				overflow-y: auto;
+				scroll-padding-block: calc(4 * var(--hit-target-min));
 			}
 
 			.menu details::details-content {

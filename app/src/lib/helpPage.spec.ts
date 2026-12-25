@@ -37,8 +37,9 @@ describe('helpHref', () => {
 		{ id: '/practices/[practiceId]', address: 'overview' },
 		{ id: '/practices/[practiceId]/clients/[clientId]/details/name', address: 'a-clients-page' },
 		{ id: '/practices/[practiceId]/engagements/[engagementId]/handoff', address: 'a-clients-care' },
-		{ id: '/practices/[practiceId]/settings/request-link', address: 'settings#request-link' },
-		{ id: '/practices/[practiceId]/activity', address: 'settings#activity' },
+		{ id: '/practices/[practiceId]/settings/request-link', address: 'settings/request-link' },
+		{ id: '/practices/[practiceId]/activity', address: 'settings/activity' },
+		{ id: '/practices/[practiceId]/settings/assistants', address: 'settings' },
 		{ id: '/practices/[practiceId]/settings', address: 'settings' }
 	])('opens $address from $id', ({ id, address }) => {
 		expect(helpHref(on(id), owner)).toBe(`${HELP}/run-a-team/${address}`);
@@ -50,7 +51,7 @@ describe('helpHref', () => {
 		{ how: { planType: 'birth_plan' }, at: 'birth-plan' },
 		{ how: { planType: 'care_plan', plan: 'birth_plan' }, at: 'care-plan' }
 	])('opens $at for the plan the address names: $how', ({ how, at }) => {
-		expect(helpHref(on('/practices/[practiceId]/settings/plan-templates', how), solo)).toBe(`${HELP}/work-alone/settings#${at}`);
+		expect(helpHref(on('/practices/[practiceId]/settings/plan-templates', how), solo)).toBe(`${HELP}/work-alone/settings/${at}`);
 	});
 
 	it.each([{ id: '/practices/[practiceId]/agreement' }, { id: '/practices/[practiceId]/not-built-yet' }])(
@@ -86,7 +87,7 @@ describe('helpHref', () => {
 	it('says nothing about anyone but how they work, from any screen', () => {
 		const addresses = Object.keys(HELP_PAGES).flatMap((id) => Object.values(SESSIONS).map((session) => helpHref(on(id), session) ?? HELP));
 		for (const address of addresses) {
-			expect(address).toMatch(/^https:\/\/doula\.cloud\/help(?:\/[a-z-]+){0,2}(?:#[a-z-]+)?$/);
+			expect(address).toMatch(/^https:\/\/doula\.cloud\/help(?:\/[a-z-]+){0,3}$/);
 		}
 	});
 });
@@ -98,7 +99,12 @@ describe('settingHelpHref', () => {
 		{ who: 'employee', reader: 'on-a-team' },
 		{ who: 'contractor', reader: 'contractor' }
 	] as const)("opens the setting in the $who's own version", ({ who, reader }) => {
-		expect(settingHelpHref('request-link', SESSIONS[who])).toBe(`${HELP}/${reader}/settings#request-link`);
+		expect(settingHelpHref('request-link', SESSIONS[who])).toBe(`${HELP}/${reader}/settings/request-link`);
+	});
+
+	it('links nowhere while Help has no page for the setting, and asks how the reader works while nothing says it', () => {
+		expect(settingHelpHref('assistants', solo)).toBeUndefined();
+		expect(settingHelpHref('credits', undefined)).toBe(HELP);
 	});
 
 	it('gives the same address as the Help row on that screen', () => {

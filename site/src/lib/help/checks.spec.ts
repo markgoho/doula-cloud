@@ -61,8 +61,16 @@ describe('a section one reader has', () => {
 		]);
 	});
 
-	it('needs words or steps in each part', () => {
-		expect(withStaff({ parts: [part({ words: undefined })] })).toEqual(['staff, run-a-team, "roles" has no words and no steps.']);
+	it('needs words, steps or pages in each part', () => {
+		expect(withStaff({ parts: [part({ words: undefined })] })).toEqual(['staff, run-a-team, "roles" has no words, no steps and no pages.']);
+		expect(withStaff({ parts: [part({ words: undefined, pages: ['clients', 'signing-in'] })] })).toEqual([]);
+	});
+
+	it('lists each page the menu folds away', () => {
+		const sections = madeUpHelp.sections.map((section) => (section.key === 'a-clients-page' ? { ...section, isFolded: true as const } : section));
+		expect(problems({ sections })).toEqual(['a-clients-page: is folded in the menu, and "clients" doesn\'t list it.']);
+		const [first, ...rest] = clients.parts as [Part, ...Part[]];
+		expect(problems({ sections, written: [{ ...clients, parts: [{ ...first, pages: ['a-clients-page'] }, ...rest] }, staff, signingIn, ...others] })).toEqual([]);
 	});
 
 	it('takes three pages to read next at most', () => {

@@ -3,22 +3,12 @@
 	"height": 1350,
 	"markers": [
 		{
-			"key": "care-plan",
+			"key": "care",
 			"x": 42.03,
 			"y": 13.09
 		},
 		{
-			"key": "birth-plan",
-			"x": 33.59,
-			"y": 18.15
-		},
-		{
-			"key": "contract-template",
-			"x": 42.03,
-			"y": 23.2
-		},
-		{
-			"key": "activity",
+			"key": "doulacloud-account",
 			"x": 42.03,
 			"y": 33.76
 		}

@@ -54,6 +54,10 @@ export function pageNamed(source: HelpSource, page: string): HelpSectionPage | H
 	return [...source.sections, ...source.sharedPages].find((each) => each.key === page);
 }
 
+export function sectionNamed(source: HelpSource, page: string | undefined): HelpSectionPage | undefined {
+	return source.sections.find((each) => each.key === page);
+}
+
 export function isShared(source: HelpSource, page: string): boolean {
 	return source.sharedPages.some((each) => each.key === page);
 }
@@ -64,6 +68,13 @@ export function hasInMenu(source: HelpSource, reader: string, page: string): boo
 
 export function partsFor(section: HelpSection, reader: string | undefined): Part[] {
 	return section.parts.filter((part) => isFor(part.readers, reader));
+}
+
+/**
+ * The pages a part lists that this reader has.
+ */
+export function pagesFor(source: HelpSource, part: Part, reader: string | undefined): string[] {
+	return (part.pages ?? []).filter((page) => isShared(source, page) || (reader !== undefined && hasInMenu(source, reader, page)));
 }
 
 export function picturesFor(pictures: readonly Picture[] | undefined, reader: string | undefined): Picture[] {
