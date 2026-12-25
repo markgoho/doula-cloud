@@ -82,8 +82,8 @@ export default {
 				{
 					question: 'Is a birth missing?',
 					answer: [
-						{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: "It isn't on call yet, or it has no due date. Look for it under [Births](on-call#births)." },
-						{ readers: ['contractor'], text: "You see only the births you're on. One of yours may not be on call yet, or may have no due date. Look for it under [Births](on-call#births)." }
+						{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: "It isn't on call yet, or it has no due date. Look for it under [Births](on-call#births). A birth also leaves **Tonight** once it is recorded, or once its days run out." },
+						{ readers: ['contractor'], text: "You see only the births you're on. One of yours may not be on call yet, or may have no due date. Look for it under [Births](on-call#births). A birth also leaves **Tonight** once it is recorded, or once its days run out." }
 					]
 				}
 			]
@@ -194,7 +194,7 @@ export default {
 			heading: 'Fill a gap',
 			words: [
 				'A dashed orange box means nobody is on call for those days. Press it to see who is free and who already has another birth.',
-				'Press **Add** next to a Doula to put that person on call. A contractor gets an Offer first, and can say yes or no.'
+				'Press **Add** next to a Doula to put that person on call. The Doula gets an email. A contractor gets an Offer first, and can say yes or no.'
 			],
 			pictures: [
 				{
@@ -226,7 +226,7 @@ export default {
 				{ readers: ['work-alone'], text: "Enter when you're away. You can add a reason, and only you can read it." },
 				{ readers: ['on-a-team', 'contractor'], text: "Enter when you're away. You can add a reason. Owners, Admins and the Doulas on each birth can read it, and the Client never does." },
 				{ readers: ['run-a-team'], text: 'Enter when it starts and ends. You can add a reason. Owners, Admins and the Doulas on each birth can read it, and the Client never does.' },
-				{ readers: ['run-a-team', 'on-a-team', 'contractor'], text: 'Choose who covers each birth, or **Nobody on call**. If no other Doula is on any of them, this step is skipped.' },
+				{ readers: ['run-a-team', 'on-a-team', 'contractor'], text: 'Choose who covers each birth, or **Nobody on call**. Anyone you choose gets an email. If no other Doula is on any of them, this step is skipped.' },
 				'Check it over, then add it.'
 			],
 			pictures: [
@@ -267,7 +267,7 @@ export default {
 					readers: ['run-a-team'],
 					text: "It also sets the hour when on call passes from one day to the next. That's 8 AM until you change it, so a 2 AM call still goes to last night's Doula."
 				},
-				'When you save a change, the days move for every birth. If you gave a birth its own start, it keeps that start and only the rest moves.',
+				'When you save a change, the days move for every birth. If you [gave a birth its own start](a-clients-care#time-away), it keeps that start and only the rest moves.',
 				"You'll find the rule in [Settings](settings) too."
 			],
 			pictures: [
