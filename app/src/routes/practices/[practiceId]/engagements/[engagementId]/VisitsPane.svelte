@@ -15,7 +15,7 @@
 	import { joinLength, LENGTH_ERROR, lengthFieldId, NO_LENGTH, splitLength } from '#lib/hours.js';
 	import { staffItems } from '#lib/visitList.js';
 	import { landOnRow } from '#lib/landOnRow.js';
-	import { formatCalendarWeekdayDay, formatPlannedVisit, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
+	import { formatCalendarWeekdayDay, formatPlannedVisit, formatScheduledVisit, formatVisitClock, toDatetimeLocalValue } from '#lib/dates.js';
 	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
 	import { dayIn, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import { isDoula, isAttachedByOwnVisit } from '#lib/roles.js';
@@ -493,7 +493,9 @@
 		<LabeledField
 			id={fieldIds.startedAt}
 			label="Started at"
-			hint="Leave it empty if you have not recorded it."
+			hint={visit.scheduledAt
+				? `Leave it empty if it started at ${formatVisitClock({ scheduledAt: visit.scheduledAt }, timeZone)}, as planned.`
+				: 'Leave it empty if you have not recorded it.'}
 			error={changeSubmission.errorFor(fieldIds.startedAt)}
 		>
 			{#snippet children({ id, describedBy, invalid })}

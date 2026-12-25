@@ -431,7 +431,7 @@ func (p present) has(o *Opens) bool {
 // The reads below run on the reader's own transaction, so a row her RLS
 // does not reach is not there for her.
 const (
-	engagementsQuery = `SELECT e.id::text, e.client_id::text, c.standing = 'erased', e.kind::text, e.birth_outcome::text
+	engagementsQuery = `SELECT e.id::text, e.client_id::text, c.standing = 'erased', e.kind::text, e.birth_outcome::text, e.babies_born_alive
 	  FROM engagements e JOIN clients c ON c.id = e.client_id WHERE e.id = ANY($1::uuid[])`
 	erasedClientsQuery = `SELECT id::text FROM clients WHERE id = ANY($1::uuid[]) AND standing = 'erased'`
 	// currentContractsQuery is the Contract an Engagement's contract read
@@ -547,7 +547,7 @@ func readEngagements(ctx context.Context, tx *sql.Tx, ids []string) (map[string]
 		var id, kind string
 		var f engagementFacts
 		var outcome sql.NullString
-		if err := rows.Scan(&id, &f.clientID, &f.erased, &kind, &outcome); err != nil {
+		if err := rows.Scan(&id, &f.clientID, &f.erased, &kind, &outcome, &f.birth.BabiesBornAlive); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("activityopen: scan engagement: %w", err)
 		}

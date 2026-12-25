@@ -63,6 +63,7 @@ describe('the care card', () => {
 	});
 
 	it('says how the pregnancy ended, and leads with an icon then', () => {
+		expect(card({ birthOutcome: 'live_birth', pregnancyEndedOn: '2026-11-20', babies: 2, babiesBornAlive: 1 })).toMatchObject({ line: 'Born Nov 20, 1 of 2 babies born alive' });
 		expect(card({ birthOutcome: 'live_birth', pregnancyEndedOn: '2026-11-20', dueDate: '2026-11-25' })).toMatchObject({ line: 'Born Nov 20', due: undefined, icon: 'hand-heart' });
 		expect(card({ birthOutcome: 'loss', pregnancyEndedOn: '2026-12-09' })).toMatchObject({ line: 'Pregnancy ended Dec 9', icon: 'bookmark-simple' });
 		expect(card({ birthOutcome: 'loss' }).line).toBe('Pregnancy ended');

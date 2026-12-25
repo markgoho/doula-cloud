@@ -106,8 +106,8 @@ export const YOUR_FEE_LINE = "What this Practice pays you for this birth. The Cl
 /**
 A recorded birth outcome as a line of the section list says it.
 */
-export function birthOutcomeWords(outcome: string): string {
-	return outcome === 'unknown' ? 'Not known how the pregnancy ended.' : birthOutcomeLabel(outcome);
+export function birthOutcomeWords(outcome: string, counts: BabyCounts = {}): string {
+	return outcome === 'unknown' ? 'Not known how the pregnancy ended.' : birthOutcomeLabel(outcome, counts);
 }
 
 /** One Doula on an Engagement. Mirrors the Go BFF's
@@ -471,8 +471,8 @@ export async function changeEngagementStatus(
 export const BIRTH_OUTCOMES: ReadonlyNonEmpty<{ value: string; label: string; description: string }> = [
 	{
 		value: 'live_birth',
-		label: 'The baby was born alive',
-		description: 'Still the answer if the baby died later. A neonatal death is a separate, later event.'
+		label: 'A baby was born alive',
+		description: 'Also the answer if only some of the babies were, or if a baby died later.'
 	},
 	{
 		value: 'loss',
@@ -486,39 +486,60 @@ export const BIRTH_OUTCOMES: ReadonlyNonEmpty<{ value: string; label: string; de
 	}
 ];
 
+/**
+How many babies a recorded birth had (#4255). Neither is there for one baby, and `babiesBornAlive` only where some babies were born alive and some were not.
+*/
+export type BabyCounts = Pick<EngagementSummary, 'babies' | 'babiesBornAlive'>;
+
+/**
+The short words for a birth where some babies were born alive and some were not, for a line a Doula reads before a Visit. Undefined for any other birth.
+*/
+export function someBornAlive({ babies, babiesBornAlive }: BabyCounts): string | undefined {
+	return babies === undefined || babiesBornAlive === undefined ? undefined : `${babiesBornAlive} of ${babies} babies born alive`;
+}
+
+function liveBirthLabel({ babies = 1, babiesBornAlive }: BabyCounts): string {
+	if (babies === 1) return 'The baby was born alive';
+	if (babiesBornAlive === undefined) return babies === 2 ? 'Both babies were born alive' : `All ${babies} babies were born alive`;
+	if (babies === 2) return 'One baby was born alive and one was not';
+	return `${babiesBornAlive} of ${babies} babies ${babiesBornAlive === 1 ? 'was' : 'were'} born alive`;
+}
+
 /** The recorded outcome in the reader's words, or the stored value if
  * this build has not labeled it -- lenient for the reason `roleLabel` in
  * `roles.ts` gives. */
-export function birthOutcomeLabel(outcome: string): string {
+export function birthOutcomeLabel(outcome: string, counts: BabyCounts = {}): string {
+	if (outcome === 'live_birth') return liveBirthLabel(counts);
 	return BIRTH_OUTCOMES.find((option) => option.value === outcome)?.label ?? outcome;
 }
 
 /**
- * The two facts the birth-outcome endpoint writes and answers with, and
+ * The facts the birth-outcome endpoint writes and answers with, and
  * who recorded them.
  */
 export type BirthOutcomeFacts = Pick<
 	EngagementSummary,
-	'birthOutcome' | 'pregnancyEndedOn' | 'birthOutcomeRecordedBy' | 'birthOutcomeRecordedAt'
+	'birthOutcome' | 'pregnancyEndedOn' | 'babies' | 'babiesBornAlive' | 'birthOutcomeRecordedBy' | 'birthOutcomeRecordedAt'
 >;
 
 /**
  * What a recorded outcome did to this Engagement, each line true for the
  * answer given. A postpartum Engagement has no on call days, Birth Plan or
- * due date, so only a live birth's line applies to it.
+ * due date, so only a live birth's line applies to it. The Birth Plan closes to
+ * the Client wherever a baby was not born alive (engagement.OffersBirthPlan).
  */
-export function birthOutcomeEffects(outcome: string, kind: string): string[] {
+export function birthOutcomeEffects(outcome: string, kind: string, counts: BabyCounts = {}): string[] {
 	const effects: string[] = [];
 	if (kind === 'birth') {
 		effects.push(
 			'On call has ended.',
-			outcome === 'live_birth'
+			outcome === 'live_birth' && counts.babiesBornAlive === undefined
 				? 'A new Birth Plan is no longer offered.'
 				: 'The Birth Plan is closed to the Client, and a new one is no longer offered.',
 			'The due date and weeks along are no longer shown.'
 		);
 	}
-	if (outcome === 'live_birth') effects.push('The record shows the day the baby was born.');
+	if (outcome === 'live_birth') effects.push(`The record shows the day the ${counts.babies === undefined ? '' : 'last '}baby was born.`);
 	return effects;
 }
 
@@ -528,6 +549,11 @@ export function birthOutcomeEffects(outcome: string, kind: string): string[] {
 export interface BirthOutcomeRequest {
 	birthOutcome: string | null;
 	pregnancyEndedOn?: string;
+	/**
+	Sent for more than one baby. `babiesBornAlive` goes with it on a live birth.
+	*/
+	babies?: number;
+	babiesBornAlive?: number;
 	correction?: boolean;
 }
 
@@ -581,6 +607,8 @@ export async function recordBirthOutcome(
 		facts: {
 			birthOutcome: body.birthOutcome,
 			pregnancyEndedOn: body.pregnancyEndedOn,
+			babies: body.babies,
+			babiesBornAlive: body.babiesBornAlive,
 			birthOutcomeRecordedBy: body.birthOutcomeRecordedBy,
 			birthOutcomeRecordedAt: body.birthOutcomeRecordedAt
 		}

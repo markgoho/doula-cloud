@@ -32,6 +32,9 @@ const (
 type BirthPlanInputs struct {
 	Kind         Kind
 	BirthOutcome *string
+	// BabiesBornAlive is set only where some babies were born alive and
+	// some were not (#4255).
+	BabiesBornAlive *int
 }
 
 // HasLivingOrExpectedBaby answers ADR-0015's standing question -- does
@@ -69,7 +72,9 @@ func IsBabyStillExpected(birthOutcome *string) bool {
 // Engagement call for a Birth Plan? -- once, so every surface that
 // offers, links to or announces a Birth Plan agrees with every other.
 // A Birth Plan is offered when the Practice sold a birth Engagement
-// (#311) and that Engagement has a living or expected baby (#294).
+// (#311) and that Engagement has a living or expected baby (#294), and no
+// baby of the birth was lost: a plan written for every baby is closed to the
+// Client where one was not born alive, as it is after a loss (#4255).
 //
 // This is the Client-facing offer, which is why 'live_birth' still
 // answers true: ADR-0015's table keeps an existing plan readable two
@@ -83,7 +88,7 @@ func IsBabyStillExpected(birthOutcome *string) bool {
 // from 'loss' back to 'live_birth' gives the Birth Plan back with no
 // separate act and nothing to reverse.
 func OffersBirthPlan(in BirthPlanInputs) bool {
-	return in.Kind == KindBirth && HasLivingOrExpectedBaby(in.BirthOutcome)
+	return in.Kind == KindBirth && HasLivingOrExpectedBaby(in.BirthOutcome) && in.BabiesBornAlive == nil
 }
 
 // OffersBirthPlanToStart answers ADR-0015's create side, "offer to create

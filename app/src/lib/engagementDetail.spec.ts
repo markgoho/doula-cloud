@@ -964,6 +964,15 @@ describe('birthOutcomeEffects', () => {
 			'The record shows the day the baby was born.'
 		]);
 	});
+
+	it('closes the Birth Plan to the Client where one of the babies was not born alive', () => {
+		expect(birthOutcomeEffects('live_birth', 'birth', { babies: 2, babiesBornAlive: 1 })).toEqual([
+			'On call has ended.',
+			'The Birth Plan is closed to the Client, and a new one is no longer offered.',
+			'The due date and weeks along are no longer shown.',
+			'The record shows the day the last baby was born.'
+		]);
+	});
 });
 
 describe('birthOutcomeWords', () => {
@@ -978,6 +987,17 @@ describe('birthOutcomeLabel', () => {
 		expect(birthOutcomeLabel('live_birth')).toBe('The baby was born alive');
 		expect(birthOutcomeLabel('loss')).toBe('The pregnancy ended without a living baby');
 		expect(birthOutcomeLabel('unknown')).toBe('Not known how the pregnancy ended');
+	});
+
+	it.each([
+		[{ babies: 2 }, 'Both babies were born alive'],
+		[{ babies: 3 }, 'All 3 babies were born alive'],
+		[{ babies: 2, babiesBornAlive: 1 }, 'One baby was born alive and one was not'],
+		[{ babies: 3, babiesBornAlive: 1 }, '1 of 3 babies was born alive'],
+		[{ babies: 3, babiesBornAlive: 2 }, '2 of 3 babies were born alive']
+	])('says how many of %o were born alive', (counts, words) => {
+		expect(birthOutcomeLabel('live_birth', counts)).toBe(words);
+		expect(birthOutcomeWords('live_birth', counts)).toBe(words);
 	});
 
 	it('prints an outcome this build has not labeled rather than hiding it', () => {

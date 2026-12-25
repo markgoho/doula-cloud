@@ -32,7 +32,7 @@ func (c *cast) seedStanding(t *testing.T) standingFixture {
 	clientID, open := testdb.SeedEngagementInStatus(t, c.DB, c.PracticeID, givenCamille, "camille@example.com", stateActive)
 	finished := seedEngagementForClient(t, c.DB, clientID, c.PracticeID, stateCompleted, kindPostpartum)
 	if _, err := c.DB.Admin.ExecContext(t.Context(),
-		`UPDATE engagements SET due_date = '2027-03-14', birth_outcome = 'live_birth', pregnancy_ended_on = '2027-03-10' WHERE id = $1`, open,
+		`UPDATE engagements SET due_date = '2027-03-14', birth_outcome = 'live_birth', pregnancy_ended_on = '2027-03-10', babies = 2, babies_born_alive = 1 WHERE id = $1`, open,
 	); err != nil {
 		t.Fatalf("set standing: %v", err)
 	}
@@ -60,7 +60,8 @@ func TestDetailHandler_ServesCreatedAtAndEveryEngagementsStandingWithMoneyToWhoM
 				t.Fatalf("engagements = %+v, want the open one then the finished one", out.Engagements)
 			}
 			open, finished := out.Engagements[0], out.Engagements[1]
-			if open.DueDate == nil || *open.DueDate != "2027-03-14" || open.PregnancyEndedOn == nil || *open.PregnancyEndedOn != "2027-03-10" || open.BirthOutcome == nil || *open.BirthOutcome != testLiveBirth {
+			if open.DueDate == nil || *open.DueDate != "2027-03-14" || open.PregnancyEndedOn == nil || *open.PregnancyEndedOn != "2027-03-10" || open.BirthOutcome == nil || *open.BirthOutcome != testLiveBirth ||
+				open.Babies == nil || *open.Babies != 2 || open.BabiesBornAlive == nil || *open.BabiesBornAlive != 1 {
 				t.Fatalf("open standing = %+v", open)
 			}
 			if len(open.Doulas) != 2 || open.Doulas[0].Name == "" {

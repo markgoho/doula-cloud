@@ -8,9 +8,9 @@ _A summary of the decision as amended, added on [#1680](https://github.com/markg
 
 - **Who is who.** A Portal Account is one person's login, a Client is one Practice's record of her, and an Engagement is one piece of work at one Practice. A Portal Account reaches many Clients, at most one per Practice (held in the schema by `UNIQUE (identity_uid, client_id)`). No Client fact crosses a Practice.
 - **Status** is `intake`, `active` or `completed`. `intake` is onboarding, never a lead. `intake` → `active` happens by itself at the first scheduled Visit; nothing completes by itself. `completed` → `active` is a correction only, and `active` or `completed` → `intake` is refused. An Owner, an Admin or an attached employee Doula moves a status; only an Owner or an Admin reopens; the contractor cell is ✗.
-- **Birth outcome** is `live_birth`, `loss`, `unknown` or not yet recorded, with the date the pregnancy ended. It is Staff-only and correctable until it freezes; then only an Owner corrects it.
+- **Birth outcome** is `live_birth`, `loss`, `unknown` or not yet recorded, with the date the pregnancy ended. It is Staff-only and correctable until it freezes; then only an Owner corrects it. A birth of more than one baby also records how many babies there were and, where only some were born alive, how many: `live_birth` then says at least one was, and the date is the day the last baby was born.
 - **Ending reason** is required at completion, Staff-only, and clears on a reopen.
-- **Kind** is `birth` or `postpartum`, what the Practice sold. It is defaulted from whether the baby is here, mutable both ways, and never shown to the Client. A Birth Plan is offered when `kind = birth` and the birth outcome is not yet recorded.
+- **Kind** is `birth` or `postpartum`, what the Practice sold. It is defaulted from whether the baby is here, mutable both ways, and never shown to the Client. A Birth Plan is offered when `kind = birth` and the birth outcome is not yet recorded. One already written stays open to the Client after a birth where every baby was born alive, and closes to the Client after any other outcome.
 - **Completion ends reach only**: granted attachments and open Offers. Messages, Visits, the Contract, Invoices and the portal stay open.
 - **The freeze.** `client_id` is immutable except in a Client merge ([ADR-0040](0040-a-client-record-merges-and-the-engagement-moves-with-her.md)). Recording the birth outcome freezes it and its date. A different person or a different baby needs a new Engagement and a new Credit.
 - **Audit.** Each change to status, kind or birth outcome is an `activity` entry with both sides, the Staff member and the time.
@@ -24,6 +24,7 @@ _A summary of the decision as amended, added on [#1680](https://github.com/markg
 - [#3870](https://github.com/markgoho/doula-cloud/issues/3870): [a Visit that runs into the day of the birth is the birth, and a Staff member can say what a Visit was](#amendment-2026-12-22-a-visit-that-runs-into-the-day-of-the-birth-is-the-birth-3870).
 - [#4629](https://github.com/markgoho/doula-cloud/issues/4629): [every Visit on postpartum work is postpartum](#amendment-2026-12-24-every-visit-on-postpartum-work-is-postpartum-4629).
 - [#4251](https://github.com/markgoho/doula-cloud/issues/4251): [an Engagement is one birth, however many babies](#amendment-2026-12-23-an-engagement-is-one-birth-however-many-babies-4251).
+- [#4255](https://github.com/markgoho/doula-cloud/issues/4255): [a birth of more than one baby records how many, and how many were born alive](#amendment-2026-12-25-a-birth-of-more-than-one-baby-records-how-many-and-how-many-were-born-alive-4255).
 - [#813](https://github.com/markgoho/doula-cloud/issues/813), recorded in [ADR-0040](0040-a-client-record-merges-and-the-engagement-moves-with-her.md), not here: a merge moves an Engagement to the surviving Client, and a Client may be reached by more than one Portal Account.
 - [#3169](https://github.com/markgoho/doula-cloud/issues/3169), 2026-12-11, recorded in [ADR-0070](0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md), not here: a Practice's request link holds a **Consultation Request** from a person the Practice has not taken on. Nothing here changes: a Consultation Request is not an Engagement and not a Client, it locks no Credit, and `intake` is still never a lead.
 - [#3941](https://github.com/markgoho/doula-cloud/issues/3941), 2026-12-23, recorded in [ADR-0083](0083-a-client-gives-one-other-person-their-own-way-into-the-portal.md), not here: a Client can let one other person, a **Support Person**, follow one Engagement with that person's own Portal Account. The cardinality here is unchanged, because that login reaches the Engagement and not the Client record. A recorded birth outcome changes nothing about the access.
@@ -647,3 +648,24 @@ The Visit type read only the day the pregnancy ended. On `postpartum` work with 
 **The type now reads the kind of work first.** A Visit on `postpartum` work is `postpartum`, before, on and after the day of the birth, and with no day recorded. The Practice sold no birth there, so no Visit on it is one. `visit.DeriveType` holds the rule for the screens, the Claim and the Superbill.
 
 **A type a Staff member records still wins**, so a planning Visit before the baby comes can be recorded as Prenatal. Nothing branches on the birth outcome. `birth` work is unchanged: until the day is recorded, its Visits are `prenatal`. Changing the kind of work moves the type of each Visit nobody recorded, with no write to the Visit.
+
+## Amendment, 2026-12-25: a birth of more than one baby records how many, and how many were born alive ([#4255](https://github.com/markgoho/doula-cloud/issues/4255))
+
+The outcome was one answer in words about one baby. For twins of whom one lived and one did not, neither answer was the whole truth, and a Doula visiting afterward read "Born December 3, 2 weeks postpartum" and nothing else.
+
+**Two counts sit beside the outcome, and the outcome keeps its three values.** `babies` is how many babies the birth had, 1 unless someone says otherwise. `babies_born_alive` is there only when some were born alive and some were not. `live_birth` says at least one baby was born alive, `loss` says none was. A fourth value was rejected: it would fit twins and not triplets, it would say nothing where every baby lived, and every reader that asks *does this Engagement have a living baby?* would need a second yes. The counts are part of the outcome: Staff-only, frozen with it, corrected by an Owner, and written to Activity with both sides. They are columns on the row, not a list of babies: no baby has a name, a date or a record here.
+
+**The form asks one more question, already answered for one baby.** "How many babies?" holds 1. "How many were born alive?" appears for more than one baby after "A baby was born alive".
+
+**The date is the day the last baby was born**, because that is the day the pregnancy ended. What follows from it, checked for twins born on two dates:
+
+- *On call* lasts until the last baby is born.
+- *Visit types*, across one midnight: a Visit that runs through both births is `birth` under #3870. Where the births are days apart, a Visit for the first one reads `prenatal` until a Staff member records its type as `birth`, which wins.
+- *Claims and Superbills* take a Visit that ran into the last day as that day's birth, and one that did not on the day it began. The payer's limit of one paid birth in a pregnancy still holds across both.
+- *A Superbill's baby's date of birth* is the one day held (ADR-0075). Where the baby who lived was born on the earlier day, that line would be wrong, and Staff leave it off: it is off unless they turn it on.
+
+**After a mixed outcome the Client's Birth Plan closes, as it does after a loss.** It was written for every baby. Nothing in the portal says why, and nothing there says how many babies there were. Everything else in the portal reads as it does after any birth: no due date, no count of weeks, no congratulation.
+
+**A mixed outcome is in the lines a Doula reads before a Visit**: the record's header, the Handoff, the Client record and the list of sections say "1 of 2 babies born alive". A birth where every baby was born alive says how many only in the Birth outcome section.
+
+Nadia, Maya and Priya were asked, as agents reading the persona records. Nadia: a record must be accurate and must not erase, by which neither old answer passes, and the portal should say nothing and take the Birth Plan away. Priya: the words belong where a covering Doula looks before knocking, counts serve better than a fourth answer, and a birth of one baby should gain no work. Maya's records hold no view on twins. **None of the three has twins on record, so this is a hypothesis under [ADR-0045](0045-a-doula-is-heard-before-she-is-chosen.md)**: the wording waits for a doula who has been at such a birth.
