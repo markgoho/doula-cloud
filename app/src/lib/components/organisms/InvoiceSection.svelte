@@ -112,7 +112,6 @@
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import MedicaidInvoiceBlock from '#lib/components/organisms/MedicaidInvoiceBlock.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
-	import DataTable, { type DataTableColumns, type DataTableView } from '#lib/components/organisms/DataTable.svelte';
 	import { landOnRow } from '#lib/landOnRow.js';
 	import Details from '#lib/components/atoms/Details.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
@@ -262,8 +261,8 @@
 
 	const isNothingLeftToBill = $derived(canReadInvoiceMoney ? billing?.unbilledCents === 0 : !hasUnbilled);
 
-	function invoiceRowId(invoice: { id: string }, view: DataTableView): string {
-		return `invoice-row-${view}-${invoice.id}`;
+	function invoiceRowId(invoiceId: string): string {
+		return `invoice-row-${invoiceId}`;
 	}
 
 	// Once only: invoices is read again after every record, void and
@@ -279,8 +278,7 @@
 			return;
 		}
 		hasLanded = true;
-		const views: DataTableView[] = ['table', 'record'];
-		landOnRow(views.map((view) => invoiceRowId(invoice, view)));
+		landOnRow(invoiceRowId(invoice.id));
 	});
 
 	// No option is selected when the question opens (#1590): a default
@@ -712,36 +710,14 @@
 		toggleDefaults();
 	}
 
-	/*
-	 * A contractor's Invoices (#2094): the day each was raised first, since
-	 * it titles each card at a narrow width and is what she checks before
-	 * she raises another, then where it stands, when it is due and when it
-	 * was paid. No column holds money, because her rows hold none.
-	 */
-	const contractorInvoiceColumns = $derived<DataTableColumns<ContractorInvoice>>([
-		{
-			label: 'Sent',
-			accessor: (invoice: ContractorInvoice) => formatCalendarDayNear(invoice.raisedOn, practiceTimezone),
-			content: contractorSent
-		},
-		{
-			label: 'Due',
-			accessor: (invoice: ContractorInvoice) => formatCalendarDayNear(invoice.dueOn, practiceTimezone),
-			recordLabel: 'Due'
-		},
-		{
-			label: 'Status',
-			accessor: (invoice: ContractorInvoice) => invoiceRowStatusLabel(invoice),
-			content: invoiceStatus,
-			besideTitle: true
-		},
-		{
-			label: 'Paid',
-			accessor: (invoice: ContractorInvoice) =>
-				invoice.paidOn ? formatCalendarDayNear(invoice.paidOn, practiceTimezone) : '',
-			recordLabel: 'Paid'
-		}
-	]);
+	function contractorFacts(invoice: ContractorInvoice): RecordFact[] {
+		return [
+			{ label: 'Payment due', icon: 'calendar-blank', value: `Due ${formatCalendarDayNear(invoice.dueOn, practiceTimezone)}`, datetime: invoice.dueOn },
+			...(invoice.paidOn
+				? [{ label: 'Paid', icon: 'check-circle' as const, value: `Paid ${formatCalendarDayNear(invoice.paidOn, practiceTimezone)}`, datetime: invoice.paidOn }]
+				: [])
+		];
+	}
 
 	const canAct = $derived(isOwnerOrAdmin && !isOutOfDate);
 
@@ -769,7 +745,7 @@
 		settling = undefined;
 		settleError = '';
 		await tick();
-		document.querySelector<HTMLElement>(`#${CSS.escape(invoiceRowId({ id: invoiceId }, 'record'))} [popovertarget]`)?.focus();
+		document.querySelector<HTMLElement>(`#${CSS.escape(invoiceRowId(invoiceId))} [popovertarget]`)?.focus();
 	}
 
 	async function confirmSettling(current: Settling) {
@@ -795,20 +771,20 @@
 </script>
 
 <!--
-	One Badge for both row shapes (#2122): an Owner's, an Admin's or an
-	employee Doula's Invoice and a contractor's read the same status,
-	Overdue included, from the BFF's one count.
+	A contractor's Invoice (#2094) is the Owner's card without the money and
+	without the acts. The BFF sends no Invoice number, so the day it was sent
+	names it.
 -->
-{#snippet invoiceStatus(invoice: InvoiceStanding)}
-	<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
-{/snippet}
-
-<!--
-	A contractor's row has no Invoice number to title it (the BFF sends her
-	none), so the day it was sent does, and says so on a card.
--->
-{#snippet contractorSent(invoice: ContractorInvoice, view: DataTableView)}
-	{view === 'record' ? 'Sent ' : ''}{formatCalendarDayNear(invoice.raisedOn, practiceTimezone)}
+{#snippet contractorCard(invoice: ContractorInvoice)}
+	{@const sent = `Sent ${formatCalendarDayNear(invoice.raisedOn, practiceTimezone)}`}
+	<article class="invoice" aria-label="Invoice, {sent}" id={invoiceRowId(invoice.id)} tabindex="-1">
+		<div class="id">
+			<span class="reference">{sent}</span>
+			<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
+		</div>
+		<RecordFacts facts={contractorFacts(invoice)} isPacked />
+		{@render covered(invoice.visits)}
+	</article>
 {/snippet}
 
 <!--
@@ -826,7 +802,7 @@
 	{@const isSettleOffered = isOpenToSettle && !invoice.paymentProcessing}
 	{@const hasMenu = canAct && (isSettleOffered || canRefund || canReverse)}
 	{@const isSettling = settling?.invoiceId === invoice.id}
-	<article class="invoice" aria-label="Invoice {invoice.reference}, {formatAmount(invoice.amountCents)}" id={invoiceRowId(invoice, 'record')} tabindex="-1">
+	<article class="invoice" aria-label="Invoice {invoice.reference}, {formatAmount(invoice.amountCents)}" id={invoiceRowId(invoice.id)} tabindex="-1">
 		<div class="top">
 			<span class="visually-hidden" id={nameId}>Invoice {invoice.reference}, {formatAmount(invoice.amountCents)}</span>
 			<div class="id">
@@ -887,9 +863,9 @@
 	</article>
 {/snippet}
 
-{#snippet covered(visits: Invoice['visits'], sent = '')}
+{#snippet covered(visits: Invoice['visits'])}
 	{#if visits && visits.length > 0}
-		<Details summary="{sent}{coveredWords(visits)}">
+		<Details summary={coveredWords(visits)}>
 			<InvoiceVisits {visits} timeZone={practiceTimezone} />
 		</Details>
 	{/if}
@@ -904,22 +880,15 @@
 {/if}
 
 {#if !canReadInvoiceMoney}
-	<!--
-		#2094: her rows, dates and status only, so she can see what has
-		already been billed before she raises another. No row actions: every
-		act on an Invoice is an Owner's or an Admin's.
-	-->
-	<DataTable
-		columns={contractorInvoiceColumns}
-		columnWidths="one-line"
-		recordLayout="compact"
-		rows={contractorInvoices}
-		rowId={invoiceRowId}
-		emptyMessage="No Invoices yet."
-	/>
-	{#each contractorInvoices as invoice (invoice.id)}
-		{@render covered(invoice.visits, `Sent ${formatCalendarDayNear(invoice.raisedOn, practiceTimezone)}: `)}
-	{/each}
+	{#if contractorInvoices.length === 0}
+		<EmptyState message="No Invoices yet." />
+	{:else}
+		<div class="invoices money">
+			{#each contractorInvoices as invoice (invoice.id)}
+				{@render contractorCard(invoice)}
+			{/each}
+		</div>
+	{/if}
 	<Text text={contractorInvoicesMessage} />
 {:else}
 	<!--

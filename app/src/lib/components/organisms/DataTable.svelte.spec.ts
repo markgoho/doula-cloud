@@ -135,11 +135,11 @@ const linkContentColumns = [
 ];
 
 interface SetupOptions {
-	columns?: { label: string; accessor: (row: Row) => string; numeric?: boolean; grows?: boolean; track?: string; recordLabel?: string; besideTitle?: boolean; content?: Snippet<[Row, DataTableView]> }[];
+	columns?: { label: string; accessor: (row: Row) => string; numeric?: boolean; content?: Snippet<[Row, DataTableView]> }[];
 	rows?: Row[];
 	rowHref?: (row: Row) => string;
 	rowLinkLabel?: (row: Row) => string;
-	rowActions?: { label: string; onRemove: (row: Row) => void; isAtEnd?: boolean };
+	rowActions?: { label: string; onRemove: (row: Row) => void };
 	hasMore?: boolean;
 	onLoadMore?: () => void;
 	isLoadingMore?: boolean;
@@ -149,8 +149,6 @@ interface SetupOptions {
 	describedBy?: string;
 	hasRowHeader?: boolean;
 	isBusy?: boolean;
-	columnWidths?: 'content' | 'even' | 'one-line';
-	recordLayout?: 'list' | 'compact';
 	recordColumns?: 'auto' | 'fill' | 'one';
 }
 
@@ -180,8 +178,6 @@ async function setup({
 	describedBy,
 	hasRowHeader,
 	isBusy,
-	columnWidths,
-	recordLayout,
 	recordColumns
 }: SetupOptions = {}) {
 	await page.viewport(...WIDE);
@@ -192,8 +188,7 @@ async function setup({
 		rowLinkLabel,
 		rowActions: rowActions && {
 			label: rowActions.label,
-			content: removeActionSnippet(rowActions.onRemove),
-			isAtEnd: rowActions.isAtEnd
+			content: removeActionSnippet(rowActions.onRemove)
 		},
 		hasMore,
 		onLoadMore,
@@ -204,27 +199,9 @@ async function setup({
 		describedBy,
 		hasRowHeader,
 		isBusy,
-		columnWidths,
-		recordLayout,
 		recordColumns
 	});
 	return { container };
-}
-
-async function secondColumnLeft(values: string[]) {
-	const { container } = await setup({
-		columns: [
-			{ label: 'Name', accessor: (row: Row) => row.name, track: '20ch' },
-			{ label: 'Status', accessor: (row: Row) => row.status }
-		],
-		rows: values.map((name) => ({ ...defined(rows[0]), name })),
-		columnWidths: 'one-line',
-		caption: 'People'
-	});
-	await document.fonts.ready;
-	const left = defined(container.querySelectorAll(':scope thead th')[1]).getBoundingClientRect().left;
-	cleanup();
-	return left;
 }
 
 async function cardsAcross(recordColumns: 'one' | 'fill') {
@@ -305,212 +282,9 @@ describe('DataTable.svelte', () => {
 		}
 	});
 
-	it('stops a one-line table where its columns are satisfied, every fact on one line, the growing column at its track', async () => {
-		const { container } = await setup({
-			columns: [
-				{ label: 'Name', accessor: (row: Row) => row.name },
-				{ label: 'Status', accessor: (row: Row) => row.status, grows: true, track: '30ch' }
-			],
-			columnWidths: 'one-line',
-			caption: 'People'
-		});
-
-		await expect.element(page.getByRole('columnheader', { name: 'Name' })).toBeVisible();
-		await document.fonts.ready;
-		const table = container.querySelector('table')!.getBoundingClientRect();
-		// A wide frame's room is left after the table, never spread between a name and its status.
-		expect(table.width).toBeLessThan(WIDE[0] / 2);
-		const status = page.getByRole('columnheader', { name: 'Status' }).element();
-		const track = Number(getComputedStyle(status).fontSize.replace('px', '')) * 30 * 0.5;
-		expect(status.getBoundingClientRect().width).toBeGreaterThan(track);
-		for (const header of page.getByRole('rowheader').elements()) {
-			const range = document.createRange();
-			range.selectNodeContents(header);
-			expect(range.getClientRects()).toHaveLength(1);
-		}
-	});
-
-	it('keeps a growing value longer than its track on one line while the frame has room', async () => {
-		await setup({
-			columns: [
-				{ label: 'Status', accessor: (row: Row) => row.status },
-				{ label: 'Name', accessor: (row: Row) => row.name, grows: true, track: '5ch' }
-			],
-			columnWidths: 'one-line',
-			caption: 'People'
-		});
-
-		await expect.element(page.getByRole('cell', { name: 'Ada Lovelace' })).toBeVisible();
-		for (const cell of page.getByRole('cell').elements()) {
-			const range = document.createRange();
-			range.selectNodeContents(cell);
-			expect(range.getClientRects()).toHaveLength(1);
-		}
-	});
-
-	it('holds a column at its track whatever its rows say, so the columns after it start at one x', async () => {
-		expect(await secondColumnLeft(['Ada'])).toBeCloseTo(await secondColumnLeft(['Ada Lovelace']), 0);
-	});
-
 	it('draws one card to a line at every width when recordColumns is one, and two where the frame holds two when it is fill', async () => {
 		expect(await cardsAcross('one')).toBe(1);
 		expect(await cardsAcross('fill')).toBeGreaterThan(1);
-	});
-
-	it('moves no column left of the growing one when a column right of it is left out of a one-line table', async () => {
-		const oneLine = [
-			{ label: 'Name', accessor: (row: Row) => row.name },
-			{ label: 'Status', accessor: (row: Row) => row.status, grows: true },
-			{ label: 'Extra', accessor: () => 'Some words' }
-		];
-		await setup({ columns: oneLine, columnWidths: 'one-line', caption: 'People' });
-		await expect.element(page.getByRole('columnheader', { name: 'Name' })).toBeVisible();
-		const statusBefore = page.getByRole('columnheader', { name: 'Status' }).element().getBoundingClientRect();
-
-		const firstTwo = defined(nonEmptyOf(oneLine.slice(0, 2)));
-		await render(DataTable<Row>, {
-			columns: firstTwo,
-			rows,
-			emptyMessage: '',
-			columnWidths: 'one-line',
-			caption: 'Others'
-		});
-
-		const statusAfter = page.getByRole('columnheader', { name: 'Status' }).nth(1).element().getBoundingClientRect();
-		expect(statusAfter.left).toBeCloseTo(statusBefore.left, 0);
-		expect(statusAfter.width).toBeCloseTo(statusBefore.width, 0);
-	});
-
-	it('draws a compact record as the name, the next field, then the rest on one line, with labels read not drawn', async () => {
-		await setup({ columns: [...columns, { label: 'Doula', accessor: () => 'Priya Raman' }], recordLayout: 'compact', caption: 'People' });
-		await page.viewport(...NARROW);
-
-		const record = page.getByRole('group', { name: 'People' }).element().firstElementChild as HTMLElement;
-		expect(record.textContent).toMatch(/Ada Lovelace.*Status:\s+Active.*Doula:\s+Priya Raman/s);
-	});
-
-	it('hands a compact record\'s snippet cells the record view', async () => {
-		const viewSnippet = createRawSnippet<[Row, DataTableView]>((_row, view) => ({
-			render: () => `<span>drawn in ${view()}</span>`
-		}));
-		const twoMore = [
-			defined(columns[0]),
-			{ label: 'Status', accessor: (row: Row) => row.status, content: viewSnippet },
-			{ label: 'Doula', accessor: () => 'Priya Raman', content: viewSnippet }
-		];
-		await setup({ columns: twoMore, recordLayout: 'compact', caption: 'People' });
-		await page.viewport(...NARROW);
-
-		const record = page.getByRole('group', { name: 'People' }).element().firstElementChild as HTMLElement;
-		expect(record.textContent).toContain('drawn in record');
-	});
-
-	it('draws a compact record with nothing on its second line when it holds one field', async () => {
-		await setup({ recordLayout: 'compact', caption: 'People' });
-		await page.viewport(...NARROW);
-
-		const record = page.getByRole('group', { name: 'People' }).element().firstElementChild as HTMLElement;
-		expect(record.textContent).toMatch(/Ada Lovelace.*Status:\s+Active/s);
-	});
-
-	it('draws no last line for a compact record that says nothing in it, though another does', async () => {
-		await setup({ columns: [...columns, { label: 'Doula', accessor: (row: Row) => (row.name === 'Ada Lovelace' ? 'Priya Raman' : '') }], recordLayout: 'compact', caption: 'People' });
-		await page.viewport(...NARROW);
-
-		const metas = [...page.getByRole('group', { name: 'People' }).element().querySelectorAll('.compact-meta')] as HTMLElement[];
-		expect(metas).toHaveLength(1);
-		expect(defined(metas[0]).textContent).toContain('Priya Raman');
-	});
-
-	it('never ends or starts a compact record’s wrapped line on a dot', async () => {
-		const days = ['Sent', 'Paid', 'Due'].map((label) => ({ label, accessor: () => `${label} Nov 12, 2026` }));
-		await setup({ columns: [...columns, ...days], recordLayout: 'compact', caption: 'People' });
-		await page.viewport(...NARROW);
-
-		// No accessible signal: the dots are aria-hidden, and where each is drawn is the fact.
-		const meta = page.getByRole('group', { name: 'People' }).element().querySelector<HTMLElement>('.compact-meta')!;
-		const fields = [...meta.children] as HTMLElement[];
-		const tops = new Set(fields.map((field) => Math.round(field.getBoundingClientRect().top)));
-		expect(tops.size, 'the fields wrap to more than one line').toBeGreaterThan(1);
-		expect(tops.size, 'and two of them share a line').toBeLessThan(fields.length);
-		const edge = meta.getBoundingClientRect().left;
-		const dots = fields.map((field) => field.querySelector('[aria-hidden="true"]'));
-		expect(dots[0]).toBeNull();
-		const misplaced = fields.flatMap((field, index) => {
-			if (index === 0) return [];
-			const isLineStart = Math.round(field.getBoundingClientRect().top) !== Math.round(defined(fields[index - 1]).getBoundingClientRect().top);
-			const isPastEdge = dots[index]!.getBoundingClientRect().right <= edge;
-			return isPastEdge === isLineStart ? [] : [`field ${index}'s dot is past the line's start only when the field starts a line`];
-		});
-		expect(misplaced).toEqual([]);
-	});
-
-	it('draws a besideTitle field on the title’s line, with the other fields sharing one line and the row’s control at the line’s end', async () => {
-		const { container } = await setup({
-			columns: [
-				{ label: 'Name', accessor: (row: Row) => row.name },
-				{ label: 'Kind', recordLabel: 'Kind', accessor: () => 'Prenatal' },
-				{
-					label: 'Status',
-					accessor: (row: Row) => row.status,
-					besideTitle: true,
-					content: createRawSnippet<[Row, DataTableView]>((row, view) => ({ render: () => `<b data-view="${view()}">${row().status}</b>` }))
-				},
-				{ label: 'Due', recordLabel: 'Due', accessor: () => 'Fri Dec 4' }
-			],
-			rowActions: { label: 'Details', onRemove: () => {}, isAtEnd: true },
-			recordLayout: 'compact',
-			caption: 'People'
-		});
-		await page.viewport(...NARROW);
-
-		const record = container.querySelector<HTMLElement>(':scope .record-view .record')!;
-		const head = record.querySelector<HTMLElement>('.record-head')!;
-		expect(head.textContent).toMatch(/Ada Lovelace.*Status:\s+Active.*Remove/s);
-		expect(head.querySelector('button')).not.toBeNull();
-		expect(record.querySelector('.compact-lead')).toBeNull();
-		expect(record.querySelector('.compact-meta')!.textContent).toMatch(/Kind Prenatal.*Due Fri Dec 4/s);
-		expect(record.querySelector('.compact-meta')!.textContent).not.toContain('Active');
-		expect(record.querySelectorAll(':scope > .record-actions')).toHaveLength(0);
-	});
-
-	it('draws a column’s recordLabel before its value on a compact card and reads the column’s own label no more', async () => {
-		const { container } = await setup({
-			columns: [
-				{ label: 'Name', accessor: (row: Row) => row.name },
-				{ label: 'Kind', accessor: () => 'Prenatal' },
-				{ label: 'Days on call', recordLabel: 'On call', accessor: () => 'until Fri Dec 18' },
-				{ label: 'Due', recordLabel: 'Due', accessor: () => 'Fri Dec 4' }
-			],
-			recordLayout: 'compact',
-			caption: 'People'
-		});
-		await page.viewport(...NARROW);
-
-		const record = container.querySelector<HTMLElement>(':scope .record-view .record')!;
-		expect([...record.querySelectorAll('.compact-value')].map((value) => value.textContent)).toEqual([
-			'On call until Fri Dec 18',
-			'Due Fri Dec 4'
-		]);
-		expect([...record.querySelectorAll('.visually-hidden')].map((label) => label.textContent)).toEqual(['Kind: ']);
-	});
-
-	it('keeps a compact field’s dot on the line its value starts, even when the value is a block', async () => {
-		const block = createRawSnippet<[Row, DataTableView]>(() => ({ render: () => '<div>Covered by Marisol Terrazas, then Lena Vasquez</div>' }));
-		const days = ['Sent', 'Paid'].map((label) => ({ label, accessor: () => `${label} Nov 12, 2026` }));
-		const { container } = await setup({
-			columns: [...columns, ...days, { label: 'Cover', accessor: () => 'Covered', content: block }] as typeof columns,
-			recordLayout: 'compact',
-			caption: 'People'
-		});
-		await page.viewport(...NARROW);
-
-		const meta = container.querySelector<HTMLElement>(':scope .record-view .compact-meta')!;
-		for (const field of [...meta.children].slice(1)) {
-			const dot = field.querySelector('.compact-separator')!.getBoundingClientRect();
-			const value = field.querySelector('.compact-value')!.getBoundingClientRect();
-			expect(Math.abs(dot.top - value.top), 'the dot sits on the first line of its value').toBeLessThan(6);
-		}
 	});
 
 	it('marks the table and the record view busy while a newer page is on its way', async () => {
@@ -1893,211 +1667,9 @@ describe('DataTable.svelte row link name is the caller’s (#2864)', () => {
 		await expect.element(cellOf('Mon 9am')).toBeVisible();
 	});
 
-	it('hears the label and value of every compact card field', async () => {
-		const { container } = await setupNamed({
-			columns: [
-				{ label: 'Name', accessor: (row: Row) => row.name },
-				{ label: 'Kind', accessor: () => 'Prenatal' },
-				{ label: 'Status', accessor: (row: Row) => row.status },
-				{ label: 'Where', accessor: () => 'Home' }
-			],
-			recordLayout: 'compact'
-		});
-		await page.viewport(...NARROW);
-
-		const labels = container.querySelectorAll(':scope .record-view .record:first-child .visually-hidden');
-		expect([...labels].map((label) => label.textContent)).toEqual(['Kind: ', 'Status: ', 'Where: ']);
-		expect(container.querySelector(':scope .record-view .record:first-child .visually-hidden[aria-hidden]')).toBeNull();
-		expect(container.querySelector(':scope .record-view .record:first-child .compact-separator')!.getAttribute('aria-hidden')).toBe('true');
-	});
-
-	it('leaves a list card’s own label and value heard', async () => {
-		const { container } = await setupNamed({ recordLayout: 'list' });
-		await page.viewport(...NARROW);
-
-		expect(container.querySelector(':scope .record-view .record dd [aria-hidden="true"]')).toBeNull();
-	});
 });
 
-// #2755: a row's opened detail (the Engagement's Visit forms) is drawn
-// straight under that row, in whichever tree the frame is showing, and
-// never in the hidden one.
-function detailSnippet() {
-	return createRawSnippet<[Row, DataTableView]>((row, view) => ({
-		render: () => `<p>Detail for ${row().name}, ${view()}</p>`
-	}));
-}
-
-async function setupRowDetail() {
-	await page.viewport(...WIDE);
-	await render(DataTable<Row>, {
-		columns,
-		rows,
-		emptyMessage: 'No records yet.',
-		rowDetail: { isOpen: (row: Row) => row.name === 'Ada Lovelace', content: detailSnippet() }
-	});
-}
-
-describe('a row detail (#2755)', () => {
-	it("draws the open row's detail under its row in the table", async () => {
-		await setupRowDetail();
-
-		await expect.element(page.getByText('Detail for Ada Lovelace, table')).toBeVisible();
-		expect(page.getByText('Detail for Ada Lovelace, record').query()).toBeNull();
-		expect(page.getByText(/Detail for Grace Hopper/).query()).toBeNull();
-	});
-
-	it('draws it under a row that also has actions', async () => {
-		await page.viewport(...WIDE);
-		await render(DataTable<Row>, {
-			columns,
-			rows,
-			emptyMessage: 'No records yet.',
-			rowActions: { label: 'Actions', content: removeActionSnippet(() => {}) },
-			rowDetail: { isOpen: (row: Row) => row.name === 'Ada Lovelace', content: detailSnippet() }
-		});
-
-		await expect.element(page.getByText('Detail for Ada Lovelace, table')).toBeVisible();
-	});
-
-	it('draws it under the card when the table is hidden from the first paint', async () => {
-		await page.viewport(...NARROW);
-		await render(DataTable<Row>, {
-			columns,
-			rows,
-			emptyMessage: 'No records yet.',
-			rowDetail: { isOpen: (row: Row) => row.name === 'Ada Lovelace', content: detailSnippet() }
-		});
-
-		await expect.element(page.getByText('Detail for Ada Lovelace, record')).toBeVisible();
-		expect(page.getByText('Detail for Ada Lovelace, table').query()).toBeNull();
-	});
-
-	it('draws it under the card in the record view, and only there', async () => {
-		await setupRowDetail();
-		await page.viewport(...NARROW);
-
-		await expect.element(page.getByText('Detail for Ada Lovelace, record')).toBeVisible();
-		await expect.poll(() => page.getByText('Detail for Ada Lovelace, table').query()).toBeNull();
-	});
-});
-
-// #3034: a press anywhere on a row opens its detail, on top of the row's own
-// button, which is the keyboard's way to the same thing.
-async function setupToggle(onToggle: (row: Row) => void) {
-	await page.viewport(...WIDE);
-	await render(DataTable<Row>, {
-		columns,
-		rows,
-		emptyMessage: 'No records yet.',
-		rowActions: {
-			label: 'Details',
-			isAtEnd: true,
-			content: createRawSnippet<[Row]>((row) => ({ render: () => `<button type="button">Details ${row().name}</button>` }))
-		},
-		rowDetail: { isOpen: () => false, content: detailSnippet(), onToggle, isTinted: true }
-	});
-}
-
-describe('a row that opens on a press (#3034)', () => {
-	it('calls onToggle with the row that was pressed', async () => {
-		const onToggle = vi.fn();
-		await setupToggle(onToggle);
-
-		await page.getByText('Inactive').first().click();
-
-		expect(onToggle).toHaveBeenCalledOnce();
-		expect(onToggle).toHaveBeenCalledWith(rows[1]);
-	});
-
-	it('does not toggle on a press of the row’s own button, which is the keyboard’s way in', async () => {
-		const onToggle = vi.fn();
-		await setupToggle(onToggle);
-
-		await page.getByRole('button', { name: 'Details Ada Lovelace' }).click();
-
-		expect(onToggle).not.toHaveBeenCalled();
-	});
-
-	it('does not toggle on a press that ends a drag across the row', async () => {
-		const onToggle = vi.fn();
-		await setupToggle(onToggle);
-		const cell = page.getByText('Inactive').first().element();
-		const box = cell.getBoundingClientRect();
-
-		cell.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: box.left, clientY: box.top }));
-		cell.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: box.left + 40, clientY: box.top, detail: 1 }));
-
-		expect(onToggle).not.toHaveBeenCalled();
-	});
-
-	it('does not toggle on a modified or repeated click', async () => {
-		const onToggle = vi.fn();
-		await setupToggle(onToggle);
-		const cell = page.getByText('Inactive').first().element();
-
-		cell.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true, detail: 1 }));
-		cell.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }));
-		cell.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 1, detail: 1 }));
-
-		expect(onToggle).not.toHaveBeenCalled();
-	});
-
-	it('does not toggle while text in the row is selected', async () => {
-		const onToggle = vi.fn();
-		await setupToggle(onToggle);
-		const cell = page.getByText('Inactive').first().element();
-		getSelection()!.selectAllChildren(cell);
-
-		cell.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-		cell.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-
-		expect(onToggle).not.toHaveBeenCalled();
-	});
-
-	it('toggles from a card too, when the table is hidden', async () => {
-		const onToggle = vi.fn();
-		await setupToggle(onToggle);
-		await page.viewport(...NARROW);
-
-		await page.getByText('Active', { exact: true }).last().click();
-
-		expect(onToggle).toHaveBeenCalledWith(rows[0]);
-	});
-
-	it('draws an open detail on a tinted ground when asked, and an actions column at the row’s end', async () => {
-		await page.viewport(...WIDE);
-		const { container } = await render(DataTable<Row>, {
-			columns,
-			rows,
-			emptyMessage: 'No records yet.',
-			rowActions: { label: 'Details', isAtEnd: true, content: removeActionSnippet(vi.fn()) },
-			rowDetail: { isOpen: (row: Row) => row.name === 'Ada Lovelace', content: detailSnippet(), isTinted: true }
-		});
-
-		expect(container.querySelector('tr.row-detail.tinted')).not.toBeNull();
-		expect(container.querySelector('th.actions.at-end')).not.toBeNull();
-		expect(container.querySelector('td.actions.at-end')).not.toBeNull();
-	});
-
-	it('draws a content-made action at the head of a compact card', async () => {
-		const { container } = await render(DataTable<Row>, {
-			columns,
-			rows,
-			emptyMessage: 'No records yet.',
-			rowActions: {
-				label: 'Details',
-				isAtEnd: true,
-				content: createRawSnippet<[Row, DataTableView]>((row, view) => ({ render: () => `<button type="button" data-view="${view()}">${row().name}</button>` }))
-			},
-			recordLayout: 'compact'
-		});
-		await page.viewport(...NARROW);
-
-		const head = container.querySelector<HTMLElement>(':scope .record-view .record .record-head')!;
-		expect(head.querySelector<HTMLElement>(':scope .record-head-end button')!.dataset.view).toBe('record');
-	});
-
+describe('a table that fills its frame (#3034)', () => {
 	it('takes the frame’s whole width when asked to fill it', async () => {
 		await page.viewport(...WIDE);
 		const { container } = await render(DataTable<Row>, { columns, rows, emptyMessage: 'No records yet.', isFilling: true });

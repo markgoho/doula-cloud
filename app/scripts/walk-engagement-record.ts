@@ -321,7 +321,7 @@ async function walkUnreadPane(browser: Browser, reach: Reach, mode: 'loading' | 
 	const handler = async (route: Route) => {
 		if (route.request().method() !== 'GET') return route.continue();
 		if (mode === 'refused') {
-			return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'You do not have access to this.', code: 'forbidden' }) });
+			return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: 'FORBIDDEN', message: 'You do not have access to this.' }) });
 		}
 		await held.promise;
 		return route.continue();

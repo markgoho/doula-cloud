@@ -21,7 +21,7 @@
 		type PayerOffer,
 		type PayerPeriod
 	} from '#lib/engagementPayer.js';
-	import { errorsFromCause, SERVICE_PROBLEM } from '#lib/formErrors.js';
+	import { connectionOr, errorsFromCause, SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import { FormSubmission, type FormError } from '#lib/formSubmission.svelte.js';
 	import { dateFieldId, dateGroupRefusal, dateRefusalError, EMPTY_DATE_PARTS, joinCalendarDay, type DateParts } from '#lib/intakeDate.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
@@ -38,6 +38,7 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
+	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 
 	interface Properties {
 		practiceId: string;
@@ -95,8 +96,10 @@
 	const heard = $state<Record<string, PayerPeriod>>({});
 	const submission = new FormSubmission();
 
-	const failureMessage = 'We could not load who pays.';
+	const failureMessage = (cause: unknown) => connectionOr(cause, "We couldn't load who pays.");
 	const load = () => read.load(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
+
+	const readAgain = async () => void (await read.refresh(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage));
 
 	onMount(async () => {
 		await load();
@@ -161,7 +164,7 @@
 			heard[period.id] = period;
 			mode = 'idle';
 			offer = undefined;
-			await read.refresh(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
+			await readAgain();
 			payerActed.say(`${payerLabel(period)} recorded from ${formatCalendarDay(period.effectiveFrom)}.`);
 			await onChanged?.();
 		}, mapRefusal);
@@ -175,7 +178,7 @@
 			if (to.value === '') return [{ message: 'Enter the last day this Payer covers', targetId: ids.effectiveTo }];
 			const period = await endPayer(apiFetchWithSession, practiceId, engagementId, endingId, to.value);
 			mode = 'idle';
-			await read.refresh(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
+			await readAgain();
 			payerActed.say(`${payerLabel(period)} ends on ${formatCalendarDay(to.value)}.`);
 			await onChanged?.();
 		}, mapRefusal);
@@ -186,7 +189,7 @@
 		checkError = '';
 		try {
 			heard[item.id] = await checkEligibility(apiFetchWithSession, practiceId, engagementId, item.id);
-			await read.refresh(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
+			await readAgain();
 			await onChanged?.();
 		} catch (error) {
 			checkError = error instanceof Error && error.message ? error.message : SERVICE_PROBLEM;
@@ -222,7 +225,7 @@
 	{#if read.state.status === 'loading'}
 		<Skeleton label="Loading who pays" />
 	{:else if read.state.status === 'failed'}
-		<Notice variant="error" message={read.state.message} />
+		<ReadFailure message={read.state.message} variant="secondary" onRetry={readAgain} />
 	{:else}
 		{#if periods.length === 0}
 			<Text text="Private pay" />

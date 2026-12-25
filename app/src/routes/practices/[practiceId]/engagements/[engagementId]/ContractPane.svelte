@@ -64,7 +64,7 @@
 		<stack-l space="var(--space-3)">
 			<Heading level={3} text="Your fee" />
 			<Text text={YOUR_FEE_LINE} tone="muted" />
-			<SummaryList rows={yourFeeRows(yourFee)}>
+			<SummaryList rows={yourFeeRows(yourFee, session.timezone)}>
 				{#snippet value(row)}
 					{row.value}{#if row.note}<span class="fee-note">{row.note}</span>{/if}
 				{/snippet}

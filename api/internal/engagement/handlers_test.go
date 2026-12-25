@@ -182,6 +182,14 @@ func TestDetailHandler_ClientPortalState(t *testing.T) {
 	if d := detailOf(engagementFor(noEmail)); d.ClientHasEmail {
 		t.Fatal("no-email detail hasEmail = true, want false")
 	}
+	if d := detailOf(neverInvited); d.ClientHasPhone {
+		t.Fatal("a Client with no phone: hasPhone = true, want false")
+	}
+	withPhone := fixture.Client(t, e.DB, e.Practice)
+	testdb.Exec(t, e.DB, `UPDATE clients SET phone = '+15855550142' WHERE id = $1`, withPhone.ID)
+	if d := detailOf(engagementFor(withPhone)); !d.ClientHasPhone {
+		t.Fatal("a Client with a phone: hasPhone = false, want true")
+	}
 	if d := detailOf(neverInvited); d.ClientStanding != clientstanding.Live {
 		t.Fatalf("live Client's clientStanding = %q, want live", d.ClientStanding)
 	}

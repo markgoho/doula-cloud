@@ -78,9 +78,15 @@ describe('The Payer section of an Engagement (#3466)', () => {
 	});
 
 	it('says when who pays could not be loaded', async () => {
-		await setup({ respond: () => jsonResponse({ code: 'INTERNAL', message: 'Something broke' }, 500) });
+		let isDown = true;
+		await setup({ respond: () => (isDown ? jsonResponse({ code: 'INTERNAL', message: 'Something broke' }, 500) : undefined) });
 
-		await expect.element(page.getByRole('alert')).toBeVisible();
+		await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't load who pays.");
+
+		isDown = false;
+		await page.getByRole('button', { name: 'Try again' }).click();
+
+		await expect.element(page.getByText('Private pay', { exact: true })).toBeVisible();
 	});
 
 	it('records a Payer from a date, and tells the screen so what depends on it reads again (#3579)', async () => {

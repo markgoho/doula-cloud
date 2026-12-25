@@ -142,9 +142,9 @@ export function gapDoulas(onCall: EngagementOnCall, cover: GapCover, available: 
 			? []
 			: onCall.doulas
 					.filter((doula) => !outIds.has(doula.staffId))
-					.toSorted((a, b) => a.otherBirthsTonight - b.otherBirthsTonight)
+					.toSorted((a, b) => (a.otherBirthsTonight ?? 0) - (b.otherBirthsTonight ?? 0))
 					.map((doula): AvailableDoula => {
-						const count = doula.otherBirthsTonight;
+						const count = doula.otherBirthsTonight ?? 0;
 						return {
 							staffId: doula.staffId,
 							name: doula.name,

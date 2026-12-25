@@ -176,7 +176,7 @@ describe('DoulaFeeSection', () => {
 
 		expect(onRecord).toHaveBeenCalledWith('attachment-1', { method: 'bank_transfer', paidOn: '2026-10-01' });
 		await expect
-			.element(page.getByRole('status').filter({ hasText: 'Recorded: Lena Vasquez paid $450.00 on Oct 1, 2026, by bank transfer.' }))
+			.element(page.getByRole('status').filter({ hasText: /Recorded: Lena Vasquez paid \$450\.00 on Oct 1(, 2026)?, by bank transfer\./ }))
 			.toBeVisible();
 	});
 

@@ -205,7 +205,7 @@ describe('MessagesSection shows earlier Messages', () => {
 		expect(section.messages).toHaveLength(2);
 		expect(section.error).toBe('');
 		expect(section.threadError).toBe('');
-		expect(section.attachmentPreviewURLs).toEqual({});
+		expect(section.attachmentPreviewURLs).toEqual({ [scan.messageId]: '' });
 	});
 
 	it('says a picture could not be fetched once the service answers the thread again (#1931)', async () => {

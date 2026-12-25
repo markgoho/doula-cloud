@@ -37,7 +37,7 @@
 		type BirthOutcomeRequest,
 		type BirthOutcomeResult
 	} from '#lib/engagementDetail.js';
-	import { formatCalendarDay } from '#lib/dates.js';
+	import { formatCalendarDayNear } from '#lib/dates.js';
 	import {
 		EMPTY_DATE_PARTS,
 		dateFieldId,
@@ -79,6 +79,7 @@
 		 * them (#4255). Neither is given for one baby. */
 		babies?: number;
 		babiesBornAlive?: number;
+		timeZone: string;
 		/**
 		 * What the Practice sold, which decides what a record changed.
 		 */
@@ -118,6 +119,7 @@
 		endedOn,
 		babies,
 		babiesBornAlive,
+		timeZone,
 		kind,
 		recordedBy,
 		recordedOn,
@@ -418,7 +420,7 @@
 				<p>{babies} babies</p>
 			{/if}
 			{#if endedOn !== undefined}
-				<p class="day">{formatCalendarDay(endedOn)}</p>
+				<p class="day">{formatCalendarDayNear(endedOn, timeZone)}</p>
 			{/if}
 			{#if recordedBy !== undefined && recordedOn !== undefined}
 				<p class="quiet">Recorded {recordedOn} by {recordedBy}</p>

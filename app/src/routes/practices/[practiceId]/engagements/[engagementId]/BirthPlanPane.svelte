@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { formatInstant } from '#lib/dates.js';
+	import { formatInstantThisYear } from '#lib/dates.js';
 	import { planProgress, type Instance } from '#lib/planInstance.js';
 	import { stampText } from '#lib/stamp.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -45,7 +45,7 @@
 	function readText(plan: Instance): string {
 		if (!offersBirthPlan) return `Not shown to ${clientName}`;
 		return plan.clientAcknowledgedAt
-			? `${clientName} read it on ${formatInstant(plan.clientAcknowledgedAt, timeZone)}`
+			? `${clientName} read it on ${formatInstantThisYear(plan.clientAcknowledgedAt, timeZone)}`
 			: `${clientName} has not read it yet`;
 	}
 
