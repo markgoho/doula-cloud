@@ -2656,10 +2656,14 @@ export interface OncallGapPreview {
 export interface OncallGapPreviewBirth {
 	engagementId: string;
 	clientName: string;
+	times: OncallGapTime[];
+	coverOptions: OncallStaffReference[];
+	existingGaps: OncallGap[];
+}
+
+export interface OncallGapTime {
 	startsAt: string;
 	endsAt: string;
-	coverOptions: OncallStaffReference[];
-	existingGap?: OncallGap;
 }
 
 export interface OncallHolder {

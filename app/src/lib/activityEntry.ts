@@ -644,11 +644,31 @@ function plannedValue(start: unknown, end: unknown, zone: string): string | unde
 	return to ? spanValue(from, to, zone) : atClock(from, zone);
 }
 
-function gapValue(values: Record<string, unknown>, zone: string): string | undefined {
-	const side = (values.after ?? values.before) as { startsAt?: unknown; endsAt?: unknown } | undefined;
-	const from = text(side?.startsAt);
-	const to = text(side?.endsAt);
-	return from && to ? spanValue(from, to, zone) : undefined;
+interface GapSide {
+	who?: string;
+	said: string;
+}
+
+const wholeGap = ({ who, said }: GapSide) => [who, said].filter(Boolean).join(', ');
+
+/**
+One side of a time away: who is away, when, and who covers (#2945).
+*/
+function gapSide(value: unknown, zone: string): GapSide | undefined {
+	const side = (value ?? {}) as Record<string, unknown>;
+	const from = text(side.startsAt);
+	const to = text(side.endsAt);
+	if (!from || !to) return undefined;
+	const covering = text(side.coveringStaffName);
+	return { who: text(side.staffName), said: `${spanValue(from, to, zone)}, ${covering ?? 'nobody'} covering` };
+}
+
+function gapValue(values: Record<string, unknown>, zone: string): ActivityValue | undefined {
+	const [was, now] = [gapSide(values.before, zone), gapSide(values.after, zone)];
+	const last = now ?? was;
+	if (!last) return undefined;
+	if (!was || !now || wholeGap(was) === wholeGap(now)) return { fact: wholeGap(last) };
+	return { was: wholeGap(was), now: was.who === now.who ? now.said : wholeGap(now) };
 }
 
 const COVERAGE: Record<string, string> = {
@@ -762,8 +782,7 @@ function factsValue(entry: ActivityEntry, zone: string): ActivityValue | undefin
 			return { was: mailingSide(values, 'Before', zone), now: mailingSide(values, 'After', zone) };
 		}
 		case 'gap': {
-			const fact = gapValue(values, zone);
-			return fact ? { fact } : undefined;
+			return gapValue(values, zone);
 		}
 		default: {
 			const fact = EXPORTS[entry.action]?.(values);

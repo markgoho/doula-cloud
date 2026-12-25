@@ -12,13 +12,15 @@ import { practiceSession } from '../../../../routeFixture.js';
 export const practiceId = 'practice-1';
 const DOULA = 'Persephone Vandermeulen-Achterberg, CD(DONA)';
 
+const WHOLE = { startsAt: '2026-11-22T03:00:00Z', endsAt: '2026-11-22T13:00:00Z' };
+
 export const preview: GapPreview = {
 	births: [
 		{
 			engagementId: 'engagement-1',
 			clientName: 'Wilhelmina Featherstonehaugh-Ravenscroft',
-			startsAt: '2026-11-22T03:00:00Z',
-			endsAt: '2026-11-22T13:00:00Z',
+			times: [WHOLE],
+			existingGaps: [],
 			coverOptions: [
 				{ staffId: 'staff-3', name: 'Marguerite Okonkwo-Fitzgerald' },
 				{ staffId: 'staff-4', name: 'Bo Ng' }
@@ -27,24 +29,25 @@ export const preview: GapPreview = {
 		{
 			engagementId: 'engagement-2',
 			clientName: 'Ana Ruiz',
-			startsAt: '2026-11-22T03:00:00Z',
-			endsAt: '2026-11-22T13:00:00Z',
+			times: [WHOLE],
+			existingGaps: [],
 			coverOptions: []
 		},
 		{
 			engagementId: 'engagement-3',
 			clientName: 'Kim Tran',
-			startsAt: '2026-11-22T03:00:00Z',
-			endsAt: '2026-11-22T13:00:00Z',
+			times: [],
 			coverOptions: [{ staffId: 'staff-3', name: 'Marguerite Okonkwo-Fitzgerald' }],
-			existingGap: {
-				id: 'gap-1',
-				engagementId: 'engagement-3',
-				staffId: 'staff-2',
-				staffName: DOULA,
-				startsAt: '2026-11-22T02:00:00Z',
-				endsAt: '2026-11-22T14:00:00Z'
-			}
+			existingGaps: [
+				{
+					id: 'gap-1',
+					engagementId: 'engagement-3',
+					staffId: 'staff-2',
+					staffName: DOULA,
+					startsAt: '2026-11-22T02:00:00Z',
+					endsAt: '2026-11-22T14:00:00Z'
+				}
+			]
 		}
 	]
 };

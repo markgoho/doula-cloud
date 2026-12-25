@@ -31,7 +31,8 @@
 		 * the browser's picker disables the days before it and its own validity
 		 * check names them. Absent, any day. The On call roster passes
 		 * today, because it lists only births still to come; the screen
-		 * still words the refusal, as the browser's is a tooltip.
+		 * still words the refusal, as the browser's is a tooltip. Once From
+		 * holds a later day, the To box starts from it.
 		 */
 		earliest?: string;
 		/**
@@ -92,7 +93,7 @@
 					invalid={Boolean(toError)}
 					type="date"
 					name="to"
-					min={earliest}
+					min={from > (earliest ?? '') ? from : earliest}
 					max={latest}
 					value={to}
 					onInput={(value) => (to = value)}

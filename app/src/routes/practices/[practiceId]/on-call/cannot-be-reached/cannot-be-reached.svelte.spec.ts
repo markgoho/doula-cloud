@@ -4,6 +4,7 @@ import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { clearPageOverride, overridePage } from '#lib/appState.svelte.js';
 import { cannotBeReachedDraft as draft } from '#lib/cannotBeReachedDraft.svelte.js';
 import type { GapPreview } from '#lib/cannotBeReached.js';
 import { jsonResponse } from '#lib/testResponse.js';
@@ -53,6 +54,12 @@ beforeEach(() => {
 	answer();
 });
 
+async function expectNobodyChosenRefused() {
+	await testPage.getByRole('button', { name: 'Continue' }).click();
+	await expect.element(testPage.getByRole('alert').first()).toHaveTextContent('Select who is away');
+	expect(goto).not.toHaveBeenCalled();
+}
+
 describe('which Doula', () => {
 	it('lists the Doulas who are on a birth and chooses none', async () => {
 		at('');
@@ -72,14 +79,22 @@ describe('which Doula', () => {
 		await expect.element(testPage.getByRole('combobox', { name: 'Who is away?' })).toHaveValue('staff-3');
 	});
 
+	it('chooses nobody when the address or the draft names a Doula who is not in the list', async () => {
+		draft.start(practiceId);
+		draft.update({ staffId: 'staff-gone' });
+		at('', { search: '?doula=staff-unknown' });
+		await render(Which);
+
+		await expect.element(testPage.getByRole('combobox', { name: 'Who is away?' })).toHaveValue('');
+		await expectNobodyChosenRefused();
+	});
+
 	it('asks for a Doula before going on, then keeps her and goes to the time', async () => {
 		at('', { search: '?back=days%3D7' });
 		await render(Which);
 		await expect.element(testPage.getByRole('option', { name: 'Marguerite Okonkwo-Fitzgerald' })).toBeInTheDocument();
 
-		await testPage.getByRole('button', { name: 'Continue' }).click();
-		await expect.element(testPage.getByRole('alert').first()).toHaveTextContent('Select who is away');
-		expect(goto).not.toHaveBeenCalled();
+		await expectNobodyChosenRefused();
 
 		await testPage.getByRole('combobox', { name: 'Who is away?' }).selectOptions('staff-3');
 		await testPage.getByRole('button', { name: 'Continue' }).click();
@@ -241,7 +256,8 @@ describe('who is covering', () => {
 		at('/cover');
 		await render(Cover);
 
-		await expect.element(testPage.getByText('You are not on call for any birth then.')).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Nothing to add' })).toBeVisible();
+		await expect.element(testPage.getByText('Persephone is not on call for any birth then.')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Change the time' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
 	});
@@ -251,8 +267,18 @@ describe('who is covering', () => {
 		at('/cover');
 		await render(Cover);
 
-		await expect.element(testPage.getByText("There's nothing more to add.")).toBeVisible();
+		await expect.element(testPage.getByText('This time is already added.')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
+	});
+
+	it('asks about the rest of a time part of which is already added', async () => {
+		answer({ preview: { births: [partlyAdded] } });
+		at('/cover');
+		await render(Cover);
+
+		await expect.element(testPage.getByRole('group', { name: /Wilhelmina .*, Sat Nov 21, 10:00pm to 11:00pm and Sun Nov 22, 5:00am to 8:00am/ })).toBeVisible();
+		await expect.element(testPage.getByText('Wilhelmina Featherstonehaugh-Ravenscroft, Sat Nov 21, 11:00pm to Sun Nov 22, 5:00am')).toBeVisible();
+		await expect.element(testPage.getByText('Only the rest of the time is added.')).toBeVisible();
 	});
 
 	it('says a failed read and reads again', async () => {
@@ -288,6 +314,16 @@ describe('who is covering', () => {
 	});
 });
 
+const WILHELMINA = defined(preview.births[0]);
+const partlyAdded: GapPreview['births'][number] = {
+	...WILHELMINA,
+	times: [
+		{ startsAt: '2026-11-22T03:00:00Z', endsAt: '2026-11-22T04:00:00Z' },
+		{ startsAt: '2026-11-22T10:00:00Z', endsAt: '2026-11-22T13:00:00Z' }
+	],
+	existingGaps: [{ ...defined(defined(preview.births[2]).existingGaps[0]), startsAt: '2026-11-22T04:00:00Z', endsAt: '2026-11-22T10:00:00Z' }]
+};
+
 const created = (id: string, covering?: string) => ({ id, engagementId: id, staffId: 'staff-2', staffName: 'R', startsAt: '', endsAt: '', coveringStaffId: covering });
 
 function recordWith(response: Response) {
@@ -320,6 +356,25 @@ describe('check the time', () => {
 		await expect.element(testPage.getByText('Nobody covering')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Add to 2 births' })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: /Change/ }).first()).toHaveAttribute('href', base);
+	});
+
+	it('says which part of the time is recorded where the rest is already added, and counts the birth once', async () => {
+		const rest = 'Sat Nov 21, 10:00pm to 11:00pm and Sun Nov 22, 5:00am to 8:00am';
+		answer({ preview: { births: [partlyAdded, { ...partlyAdded, engagementId: 'engagement-9', clientName: 'Ana Ruiz', coverOptions: [] }] } });
+		at('/check');
+		await render(Check);
+
+		await expect.element(testPage.getByText(`Marguerite Okonkwo-Fitzgerald covering, ${rest}`)).toBeVisible();
+		await expect.element(testPage.getByText(`Nobody covering, ${rest}`)).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Change' }).last()).toHaveAttribute('href', `${base}/when`);
+
+		recordWith(jsonResponse({ gaps: [created('engagement-1', 'staff-3'), created('engagement-1', 'staff-3'), created('engagement-9'), created('engagement-9')] }, 201));
+		const landing = captureLanding(goto);
+		await testPage.getByRole('button', { name: 'Add to 2 births' }).click();
+
+		await vi.waitFor(() =>
+			expect(landing.message).toBe("Persephone's time away is added to 2 births. Every Owner and Admin is told of the 1 with nobody covering.")
+		);
 	});
 
 	it('shows "Not given" for no reason, and leaves out the Doula row for a Doula', async () => {
@@ -427,6 +482,21 @@ describe('the layout', () => {
 
 		expect(draft.scope).toBe(practiceId);
 	});
+
+	it('leaves one Practice’s answers behind when the address moves to another', async () => {
+		seedDraft();
+		at('');
+		await render(Layout, { children: (() => {}) as never });
+		expect(draft.answers.staffId).toBe('staff-2');
+
+		overridePage({ ...pageState, params: { practiceId: 'practice-2' } } as never);
+
+		await vi.waitFor(() => expect(draft.scope).toBe('practice-2'));
+		expect(draft.answers.staffId).toBe('');
+		draft.start(practiceId);
+		expect(draft.answers.staffId).toBe('staff-2');
+		clearPageOverride();
+	});
 });
 
 const solo = (roles: string[], extra: { staffId?: string; hasOtherOwnerOrAdmin?: boolean } = {}) => {
@@ -435,7 +505,7 @@ const solo = (roles: string[], extra: { staffId?: string; hasOtherOwnerOrAdmin?:
 	return { session: { ...session, hasMultipleDoulas: false, ...rest } };
 };
 const aloneOnBirths: GapPreview = {
-	births: preview.births.filter((birth) => birth.existingGap === undefined).map((birth) => ({ ...birth, coverOptions: [] }))
+	births: preview.births.filter((birth) => birth.times.length > 0).map((birth) => ({ ...birth, coverOptions: [] }))
 };
 const soloDoula = solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherOwnerOrAdmin: false });
 

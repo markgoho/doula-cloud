@@ -53,22 +53,28 @@ const EFFECT = 'GET /api/practices/{practiceId}/on-call-settings/effect' as cons
 const SAVE_START = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/on-call-rule' as const;
 const START_EFFECT = 'GET /api/practices/{practiceId}/engagements/{engagementId}/on-call-rule/effect' as const;
 
+// The BFF's own sentences for a week or a count of days outside the bounds
+// (`MsgStartWeekRange`, `MsgGraceDaysRange`); a spec holds the two the same.
+export const START_WEEK_RANGE = `Enter a week from ${START_WEEK_FROM} to ${START_WEEK_TO}.`;
+export const GRACE_DAYS_RANGE = `Enter from ${GRACE_DAYS_FROM} to ${GRACE_DAYS_TO} days.`;
+
 function isWholeNumberFrom(value: string, from: number, to: number): boolean {
 	return /^\d{1,3}$/.test(value.trim()) && Number(value) >= from && Number(value) <= to;
 }
 
-/** Whether what was typed is a rule the BFF would accept, so the preview
- * asks only about a rule that could be saved. The BFF still says the bounds
- * in its own words when a save is refused. */
-export function isTypedRuleSavable(
+/**
+ * What is wrong with a typed rule, by the field it is in: nothing for a rule
+ * the BFF would accept. The week counts only where on call starts at one.
+ */
+export function typedRuleProblems(
 	startRule: OnCallSettings['startRule'],
 	startWeek: string,
 	graceDays: string
-): boolean {
-	return (
-		(startRule === 'attachment_granted' || isStartWeekSavable(startWeek)) &&
-		isWholeNumberFrom(graceDays, GRACE_DAYS_FROM, GRACE_DAYS_TO)
-	);
+): { startWeek?: string; graceDays?: string } {
+	return {
+		...(startRule === 'gestational_week' && !isStartWeekSavable(startWeek) && { startWeek: START_WEEK_RANGE }),
+		...(!isWholeNumberFrom(graceDays, GRACE_DAYS_FROM, GRACE_DAYS_TO) && { graceDays: GRACE_DAYS_RANGE })
+	};
 }
 
 export function isStartWeekSavable(startWeek: string): boolean {

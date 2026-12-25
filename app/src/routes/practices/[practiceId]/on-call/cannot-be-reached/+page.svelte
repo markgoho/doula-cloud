@@ -40,6 +40,7 @@
 		choices = undefined;
 		try {
 			choices = await loadDoulaChoices(apiFetchWithSession, journey.practiceId, onCallDayOf(new Date(), onCallClockOf(journey.session)));
+			if (choices.every((choice) => choice.staffId !== chosen)) chosen = '';
 			const only = choices.length === 1 ? choices[0] : undefined;
 			if (only && !journey.asksWhich) {
 				draft.update({ staffId: only.staffId, staffName: only.name, cover: {} });

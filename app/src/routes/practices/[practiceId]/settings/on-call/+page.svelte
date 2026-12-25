@@ -21,10 +21,11 @@
 	import {
 		describeOnCallEffect,
 		describeSavedOnCall,
-		isTypedRuleSavable,
+		isStartWeekSavable,
 		loadOnCallEffect,
 		loadOnCallSettings,
 		saveOnCallSettings,
+		typedRuleProblems,
 		type OnCallSettings,
 		type OnCallSettingsRead
 	} from '#lib/onCallRule.js';
@@ -110,15 +111,23 @@
 		}, SERVICE_PROBLEM);
 	}
 
+	function typedErrors(): FormError[] {
+		const problems = typedRuleProblems(startRule, startWeek, graceDays);
+		return [
+			...(problems.startWeek ? [{ message: problems.startWeek, targetId: startWeekId }] : []),
+			...(problems.graceDays ? [{ message: problems.graceDays, targetId: graceDaysId }] : [])
+		];
+	}
+
 	async function save() {
 		savedMessage = undefined;
 		await submission.run(async () => {
+			const errors = typedErrors();
+			if (errors.length > 0) return errors;
 			const saved = await saveOnCallSettings(apiFetchWithSession, practiceId, {
 				startRule,
-				// The BFF holds the bounds and says them in its own words, so
-				// the screen sends what was typed rather than checking it
-				// twice and risking two different sentences for one rule.
-				startWeek: Number(startWeek),
+				// A week left unfit behind the other choice is not sent: its field is not on screen to be put right.
+				startWeek: Number(isStartWeekSavable(startWeek) ? startWeek : ruleRead.value?.startWeek),
 				graceDays: Number(graceDays),
 				changesAt
 			});
@@ -130,6 +139,18 @@
 		}, mapRefusal);
 	}
 
+	const isHeld = $derived(
+		startRule === ruleRead.value?.startRule &&
+			Number(startWeek) === ruleRead.value.startWeek &&
+			Number(graceDays) === ruleRead.value.graceDays
+	);
+	const isAsSaved = $derived(isHeld && changesAt === ruleRead.value?.changesAt);
+
+	// What the last save said is about the rule it saved, not one typed since.
+	$effect(() => {
+		if (!isAsSaved) savedMessage = undefined;
+	});
+
 	// The preview asks only about a rule that could be saved and that is not
 	// the one held, once typing has settled; a newer value drops the older
 	// question and its answer.
@@ -137,11 +158,7 @@
 		const held = ruleRead.value;
 		if (!held) return;
 		const typed = { startRule, startWeek, graceDays };
-		const isHeld =
-			typed.startRule === held.startRule &&
-			Number(typed.startWeek) === held.startWeek &&
-			Number(typed.graceDays) === held.graceDays;
-		if (isHeld || !isTypedRuleSavable(typed.startRule, typed.startWeek, typed.graceDays)) {
+		if (isHeld || Object.keys(typedRuleProblems(typed.startRule, typed.startWeek, typed.graceDays)).length > 0) {
 			effectLines = [];
 			return;
 		}

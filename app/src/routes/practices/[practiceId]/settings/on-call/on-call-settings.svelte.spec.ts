@@ -17,6 +17,7 @@ import { toPageState } from '../../../../routeFixture.js';
 import { asDoula, fixture, settings } from './page.fixture.js';
 import '#lib/styles/app.css';
 import { pageState } from '#testing/routePage.js';
+import { defined } from '#testing/defined.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
 const invalidate = vi.hoisted(() => vi.fn());
@@ -272,32 +273,44 @@ describe('the on-call rule screen', () => {
 		expect(savedStatus().query()).toBeNull();
 	});
 
-	it('says a refused week on its field and in the summary, with the typed values kept', async () => {
+	it('refuses a week and days outside the bounds before anything is sent, with the typed values kept', async () => {
 		await setup();
-		answerSaveWith(
-			jsonResponse(
-				{
-					code: 'INVALID_ARGUMENT',
-					message: 'The on-call rule could not be saved.',
-					details: { startWeek: 'Enter a week from 20 to 42.' }
-				},
-				400
-			)
-		);
+		answerSaveWith(jsonResponse(settings));
 
 		await week().fill('50');
-		await grace().fill('9');
+		await grace().fill('43');
 		await save();
 
-		await expect.element(testPage.getByText('Enter a week from 20 to 42.').first()).toBeVisible();
-		await expect
-			.element(testPage.getByRole('alert').filter({ hasText: 'Enter a week from 20 to 42.' }).first())
-			.toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Enter a week from 20 to 42.' })).toHaveAttribute('href', '#on-call-start-week');
+		await expect.element(testPage.getByRole('link', { name: 'Enter from 0 to 42 days.' })).toHaveAttribute('href', '#on-call-grace-days');
+		await expect.element(week()).toHaveAccessibleDescription(/Enter a week from 20 to 42\./);
 		await expect.element(week()).toHaveValue('50');
-		await expect.element(grace()).toHaveValue('9');
-		await expect
-			.element(testPage.getByRole('link', { name: 'Enter a week from 20 to 42.' }))
-			.toHaveAttribute('href', '#on-call-start-week');
+		await expect.element(grace()).toHaveValue('43');
+		expect(savesSent()).toEqual([]);
+	});
+
+	it('takes down what the last save said once another rule is typed', async () => {
+		await setup();
+		answerSaveWith(jsonResponse({ ...settings, startWeek: 39 }));
+		await week().fill('39');
+		await save();
+		await expect.element(savedStatus()).toBeVisible();
+
+		await week().fill('50');
+
+		await expect.element(savedStatus()).not.toBeInTheDocument();
+	});
+
+	it('sends the week it holds when an unfit one is left behind the other choice', async () => {
+		await setup();
+		answerSaveWith(jsonResponse({ ...settings, startRule: 'attachment_granted' }));
+		await week().fill('50');
+		await testPage.getByRole('radio', { name: 'From the day a Doula takes the birth' }).click();
+		await save();
+
+		await expect.element(savedStatus()).toBeVisible();
+		const [, sent] = defined(savesSent()[0]);
+		expect(sentJson(sent)).toMatchObject({ startRule: 'attachment_granted', startWeek: 37 });
 	});
 
 	it('says a rule it could not read, and offers no Save', async () => {

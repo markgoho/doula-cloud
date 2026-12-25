@@ -40,6 +40,7 @@ test('with no signal, the Staff side and the portal open on the app, which says 
 
 	await expectUnreachable(page, '/');
 	await expectUnreachable(page, '/practices/practice-1/clients');
+	await expectUnreachable(page, '/practices/practice-1/on-call');
 	await expectUnreachable(page, '/portal/engagements/engagement-1');
 });
 

@@ -356,10 +356,10 @@ describe('entryValue', () => {
 		expect(value({ kind: 'reason', values: { reason: 'spam' } })).toBeUndefined();
 		expect(value({ kind: 'reason', values: {} })).toBeUndefined();
 		expect(value({ kind: 'gap', values: { after: { startsAt: '2026-12-16T14:00:00Z', endsAt: '2026-12-16T20:00:00Z' } } })).toEqual({
-			fact: 'Dec 16, 9:00am to 3:00pm'
+			fact: 'Dec 16, 9:00am to 3:00pm, nobody covering'
 		});
 		expect(value({ kind: 'gap', values: { before: { startsAt: '2026-12-16T14:00:00Z', endsAt: '2026-12-18T20:00:00Z' } } })).toEqual({
-			fact: 'Dec 16, 9:00am to Dec 18, 3:00pm'
+			fact: 'Dec 16, 9:00am to Dec 18, 3:00pm, nobody covering'
 		});
 		expect(value({ kind: 'decline', values: { reason: 'I am away that week' } })).toEqual({ typed: 'I am away that week' });
 		expect(value({ kind: 'decline', values: {} })).toBeUndefined();
@@ -509,5 +509,39 @@ describe('the family picks their Doula (#4289)', () => {
 		['family_pick_new_day', {}, undefined]
 	])('%s carries %o', (action, values, expected) => {
 		expect(change(action, values)).toEqual(expected);
+	});
+});
+
+const awaySide = (overrides: Record<string, unknown> = {}) => ({
+	staffName: 'Priya Raman',
+	startsAt: '2026-12-16T14:00:00Z',
+	endsAt: '2026-12-16T20:00:00Z',
+	...overrides
+});
+const awayChange = (before: unknown, after: unknown) => value({ kind: 'gap', values: { before, after } }, 'coverage_gap_updated');
+
+describe('a time away (#2945)', () => {
+	it('says who is away, when, and who covers', () => {
+		expect(value({ kind: 'gap', values: { after: awaySide({ coveringStaffName: 'Bo Ng' }) } }, 'coverage_gap_created')).toEqual({
+			fact: 'Priya Raman, Dec 16, 9:00am to 3:00pm, Bo Ng covering'
+		});
+	});
+
+	it('says the time and the cover before and after a change', () => {
+		expect(awayChange(awaySide(), awaySide({ coveringStaffName: 'Bo Ng', endsAt: '2026-12-16T21:00:00Z' }))).toEqual({
+			was: 'Priya Raman, Dec 16, 9:00am to 3:00pm, nobody covering',
+			now: 'Dec 16, 9:00am to 4:00pm, Bo Ng covering'
+		});
+	});
+
+	it('names the new Doula when the time moves to another', () => {
+		expect(awayChange(awaySide(), awaySide({ staffName: 'Bo Ng' }))).toEqual({
+			was: 'Priya Raman, Dec 16, 9:00am to 3:00pm, nobody covering',
+			now: 'Bo Ng, Dec 16, 9:00am to 3:00pm, nobody covering'
+		});
+	});
+
+	it('says it once when only the reason changed', () => {
+		expect(awayChange(awaySide(), awaySide())).toEqual({ fact: 'Priya Raman, Dec 16, 9:00am to 3:00pm, nobody covering' });
 	});
 });
