@@ -90,6 +90,13 @@ describe('RecordPanels', () => {
 		expect(page.getByRole('link', { name: 'Invoices' }).elements()).toHaveLength(0);
 	});
 
+	it('leaves the names out where the open row is the only one to pick', async () => {
+		await setupWide({ panels, picked: 'invoices' });
+
+		expect(page.getByRole('navigation').elements()).toHaveLength(0);
+		expect(page.getByRole('link').elements()).toHaveLength(0);
+	});
+
 	it('keeps the panels where the open id belongs to no row', async () => {
 		await setupWide({ panels, picked: 'messages' });
 

@@ -13,7 +13,7 @@
 	 * the closed content is shown by undoing the user agent's own
 	 * `content-visibility: hidden` on `::details-content`.
 	 * With `picked`, a row's address is open: the panels give way to the
-	 * names of that panel's other rows.
+	 * names of that panel's other rows, or to nothing where it has no other.
 	 */
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -37,6 +37,7 @@
 	const uid = $props.id();
 
 	const home = $derived(picked ? panels.find((panel) => panel.rows.some((row) => row.href === `#${picked}`)) : undefined);
+	const choices = $derived(home?.rows.filter((row) => row.href) ?? []);
 </script>
 
 <div class="record-panels">
@@ -57,13 +58,15 @@
 			{/each}
 		</div>
 	{:else if home}
-		<nav class="siblings" aria-label={home.heading}>
-			<JoinedChoices isRow>
-				{#each home.rows.filter((row) => row.href) as row (row.href)}
-					<Link href={row.href!} label={row.name} variant="part" current={row.href === `#${picked}`} />
-				{/each}
-			</JoinedChoices>
-		</nav>
+		{#if choices.length > 1}
+			<nav class="siblings" aria-label={home.heading}>
+				<JoinedChoices isRow>
+					{#each choices as row (row.href)}
+						<Link href={row.href!} label={row.name} variant="part" current={row.href === `#${picked}`} />
+					{/each}
+				</JoinedChoices>
+			</nav>
+		{/if}
 	{:else}
 		<div class="grid" data-count={panels.length}>
 			{#each panels as panel (panel.id)}
