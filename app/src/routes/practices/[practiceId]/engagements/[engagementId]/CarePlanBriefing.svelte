@@ -6,6 +6,7 @@
 	 * a line after a Visit is one press and a few words. The caller owns the
 	 * save, so its error and its busy state arrive as props.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -204,7 +205,7 @@
 								onsubmit={(event) => save(event, field)}
 								{@attach focusFirstControl}
 								{@attach cancelOnEscape(() => cancel(field))}
-							>
+							 {@attach keepsTyped(() => `care-plan:${field.id}`)}>
 								{#if refused.errors.length > 0}
 									<ErrorSummary errors={refused.errors} />
 								{/if}

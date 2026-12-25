@@ -38,6 +38,7 @@
 	/>
 {:else if section.isShown}
 	<MessageThread
+		keeps="message"
 		{timeZone}
 		messages={section.messages}
 		error={section.threadError}

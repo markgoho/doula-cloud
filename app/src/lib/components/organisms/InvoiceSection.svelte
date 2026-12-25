@@ -40,6 +40,7 @@
 	 * one of these, or a screen reader user, hears why billing is
 	 * unavailable rather than finding the control silently gone.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import {
 		billingModeOptions,
@@ -963,6 +964,7 @@
 		{#key `${act.kind}-${act.invoiceId}`}
 			{#if act.kind === 'record'}
 				<RecordPaymentForm
+					keeps="record-payment:{actingInvoice.id}"
 					label="Record payment"
 					amountCents={actingInvoice.amountCents}
 					dateLabel="Date received"
@@ -973,6 +975,7 @@
 				/>
 			{:else if act.kind === 'reverse'}
 				<ReversePaymentForm
+					keeps="reverse-payment:{actingInvoice.id}"
 					label="Reverse this payment"
 					amountCents={actingInvoice.amountCents}
 					reasonMissingMessage="Enter a reason for reversing this payment"
@@ -1138,7 +1141,7 @@
 -->
 {#snippet createForm()}
 	{#if createStanding === 'ask'}
-		<StackedForm onSubmit={handleCreate} onCancel={closeBillingModeQuestion}>
+		<StackedForm onSubmit={handleCreate} onCancel={closeBillingModeQuestion} keeps="create-invoice">
 			<Heading level={3} text="Create an Invoice" focusOnAppearing />
 			{#if createFormErrors.length > 0}
 				<ErrorSummary errors={createFormErrors} />
@@ -1152,7 +1155,7 @@
 		</StackedForm>
 	{:else if createStanding === 'hours' && fill}
 		{@const current = fill}
-		<StackedForm onSubmit={handleCreate} onCancel={cancelHours}>
+		<StackedForm onSubmit={handleCreate} onCancel={cancelHours} keeps="bill-hours">
 			<Heading level={3} text="Bill hours worked" focusOnAppearing />
 			{#if createFormErrors.length > 0}
 				<ErrorSummary errors={createFormErrors} />
@@ -1188,7 +1191,7 @@
 			hidden={!isChangingDefaults && createFormErrors.length === 0}
 			onsubmit={handleCreate}
 			{@attach isChangingDefaults && cancelOnEscape(cancelChange)}
-		>
+		 {@attach keepsTyped(() => 'invoice-defaults')}>
 			<stack-l space="var(--space-field)">
 				{#if createFormErrors.length > 0}
 					<ErrorSummary errors={createFormErrors} />

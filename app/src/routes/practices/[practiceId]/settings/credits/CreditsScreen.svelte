@@ -168,7 +168,7 @@
 		</stack-l>
 	{/if}
 
-	<StackedForm onSubmit={handlePurchase}>
+	<StackedForm onSubmit={handlePurchase} keeps="buy-credits">
 		{#if purchaseSubmission.errors.length > 0}
 			<ErrorSummary errors={purchaseSubmission.errors} />
 		{/if}

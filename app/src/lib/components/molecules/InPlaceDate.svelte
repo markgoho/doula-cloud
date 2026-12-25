@@ -50,7 +50,7 @@
 </script>
 
 <div {@attach focusField}>
-	<StackedForm onSubmit={save} {onCancel}>
+	<StackedForm onSubmit={save} {onCancel} keeps="date:{label}">
 		<LabeledField {id} {label} {error}>
 			{#snippet children({ id: fieldId, describedBy, invalid })}
 				<TextInput id={fieldId} {describedBy} {invalid} type="date" value={typed} onInput={(next) => (typed = next)} />

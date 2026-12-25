@@ -12,6 +12,7 @@
 	 * the record said once written is the caller's status line, because
 	 * this form is gone by then.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { tick, untrack } from 'svelte';
 	import {
 		formatAmount,
@@ -45,8 +46,13 @@
 		dateMissingMessage,
 		practiceTimezone,
 		onConfirm,
-		onCancel
+		onCancel,
+		keeps
 	}: {
+		/**
+		 * Which form this is, for `keepsTyped`; left out where nothing typed is kept on the device.
+		 */
+		keeps?: string;
 		/**
 		The section's accessible name.
 		*/
@@ -160,7 +166,7 @@
 	}
 </script>
 
-<section aria-label={label} {@attach cancelOnEscape(cancel)}>
+<section aria-label={label} {@attach cancelOnEscape(cancel)} {@attach keepsTyped(() => keeps)}>
 	{#if heading}<Heading level={3} text={heading} focusOnAppearing />{/if}
 	<!-- Above the step switch: an untargeted refusal leaves the review step
 	     up, and this is still where it shows (#1228). -->
@@ -168,6 +174,7 @@
 		<ErrorSummary errors={submission.errors} />
 	{/if}
 	{#if step === 'form'}
+		<!-- typed-work:ignore: kept by the section around it, which holds the check step too. -->
 		<StackedForm onSubmit={review}>
 			<PaymentMethodFields
 				legend="Method"

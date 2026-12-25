@@ -185,6 +185,7 @@
 			</stack-l>
 		{/each}
 		{#if overview.missing.length === 0}
+			<!-- typed-work:ignore: one choice from a list. -->
 			<LabeledField label="Payer to enroll with">
 				{#snippet children({ id, describedBy, invalid })}
 					<Select {id} {describedBy} {invalid} {options} bind:value={chosen} placeholder="Choose a payer" />

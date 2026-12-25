@@ -136,6 +136,7 @@
 {/snippet}
 
 {#snippet periodForm()}
+	<!-- typed-work:ignore: a filter, kept in the address. -->
 	<!-- stacked-form:ignore: a GET filter of two dates and Apply, which reaches the right address with no script, as FilterRow's does -->
 	<form method="get" action={basePath} aria-label="Choose which days to show" class="period" novalidate onsubmit={applyDays}>
 		<DateRangeFields

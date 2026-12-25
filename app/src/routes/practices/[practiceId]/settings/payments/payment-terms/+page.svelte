@@ -17,6 +17,7 @@
 	 * one column, so no <form> inside it could hold both. Round the outside,
 	 * Enter in the box saves.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
@@ -105,7 +106,7 @@
 	/>
 {:else}
 	<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` renders the control and the button as two separate regions of one column and stacks each itself, so the `<form>` here exists to put the submit button inside the form that owns the input, not to arrange anything. -->
-	<form onsubmit={save} novalidate>
+	<form onsubmit={save} novalidate {@attach keepsTyped(() => 'payment-terms')}>
 		<QuestionPage
 			journey="Getting paid"
 			steps={[]}

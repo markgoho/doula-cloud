@@ -66,7 +66,7 @@
 	{#if submission.errors.length > 0}
 		<ErrorSummary errors={submission.errors} />
 	{/if}
-	<StackedForm onSubmit={record}>
+	<StackedForm onSubmit={record} keeps="mailing:{id}">
 		<LabeledField id={fieldIds.mailedOn} label="Day you mailed it" error={submission.errorFor(fieldIds.mailedOn)}>
 			{#snippet children(control)}
 				<TextInput {...control} type="date" value={mailedOn} onInput={(value) => (mailedOn = value)} />

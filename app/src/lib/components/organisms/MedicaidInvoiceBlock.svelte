@@ -72,7 +72,7 @@
 
 <Notice variant="info" message={MEDICAID_REFUSAL} />
 {#if block.canOverride}
-	<StackedForm onSubmit={handleSubmit}>
+	<StackedForm onSubmit={handleSubmit} keeps="not-covered-invoice">
 		<Heading level={3} text="An Invoice for a service Medicaid does not cover" />
 		<Text text="Only an Owner or Admin can say this. It is recorded with your name and the service." />
 		{#if errors.length > 0}

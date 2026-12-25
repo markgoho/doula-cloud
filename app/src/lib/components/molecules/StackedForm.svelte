@@ -28,6 +28,7 @@
 	 */
 	import type { Snippet } from 'svelte';
 	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 
 	interface Properties {
 		/**
@@ -42,17 +43,23 @@
 		 */
 		onCancel?: () => void;
 		/**
+		 * Which form this is, for what is typed in it to come back after a reload
+		 * (`keepsTyped.svelte.ts`). A Staff form gives it; a form on the portal or
+		 * a signed-out page keeps nothing on the device.
+		 */
+		keeps?: string;
+		/**
 		 * The fields, and whatever else the form asks for, in source order.
 		 */
 		children: Snippet;
 	}
 
-	let { onSubmit, onCancel, children }: Properties = $props();
+	let { onSubmit, onCancel, keeps, children }: Properties = $props();
 
 	const isCancelable = $derived(onCancel !== undefined);
 </script>
 
-<form onsubmit={onSubmit} novalidate {@attach isCancelable && cancelOnEscape(() => onCancel?.())}>
+<form onsubmit={onSubmit} novalidate {@attach isCancelable && cancelOnEscape(() => onCancel?.())} {@attach keepsTyped(() => keeps)}>
 	<stack-l space="var(--space-field)">
 		{@render children()}
 	</stack-l>

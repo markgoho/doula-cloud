@@ -89,6 +89,7 @@
 		</stack-l>
 	</section>
 {:else}
+	<!-- typed-work:ignore: only the portal draws it, where nothing typed is kept on the device. -->
 	<StackedForm onSubmit={handleSubmit}>
 		{#if signSubmission.errors.length > 0}
 			<ErrorSummary errors={signSubmission.errors} />

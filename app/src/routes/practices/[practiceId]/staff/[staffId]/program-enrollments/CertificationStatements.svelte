@@ -5,6 +5,7 @@
 	 * that adds another. Earlier dates stay listed: each covers the care given
 	 * in its own year (#4000).
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { refusalErrors } from '#lib/formErrors.js';
 	import { orServiceProblem, type FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { formatCalendarDay } from '#lib/dates.js';
@@ -62,7 +63,7 @@
 		}, 'Date added.');
 </script>
 
-<stack-l space="var(--space-related)">
+<stack-l space="var(--space-related)" {@attach keepsTyped(() => 'certification-date')}>
 	{#if message}
 		<Notice variant="status" {message} />
 	{/if}

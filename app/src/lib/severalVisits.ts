@@ -7,6 +7,7 @@ import type { EngagementSummary } from './engagementDetail.js';
 import { namedRefusals, type FormError } from './formErrors.js';
 import { WEEKDAYS, weekOf } from './scheduleMonth.js';
 import { newVisitRefusal, type VisitAssignee } from './staff.js';
+import { forgetTyped, keepTyped, typed } from './typedForms.js';
 import { endInstantOn, instantOn, isVisitOver } from './visitWhen.js';
 import { dayIn } from './zonedTime.js';
 
@@ -53,18 +54,19 @@ export interface SeveralVisitsDraft {
 	assignees: VisitAssignee[] | undefined;
 }
 
-const held: { draft?: SeveralVisitsDraft } = {};
+const HELD = 'several-visits-draft';
 
 export function holdSeveralVisits(draft: SeveralVisitsDraft): void {
-	held.draft = draft;
+	keepTyped(HELD, draft);
 }
 
 export function heldSeveralVisits(engagementId: string): SeveralVisitsDraft | undefined {
-	return held.draft?.engagementId === engagementId ? held.draft : undefined;
+	const draft = typed<SeveralVisitsDraft>(HELD);
+	return draft?.engagementId === engagementId ? draft : undefined;
 }
 
 export function dropSeveralVisits(): void {
-	held.draft = undefined;
+	forgetTyped(HELD);
 }
 
 export const answerIds = {

@@ -211,6 +211,7 @@
 {/snippet}
 
 {#snippet content()}
+	<!-- typed-work:ignore: a search, with nothing to send; what was typed goes on into the intake, which keeps it. -->
 	<StackedForm onSubmit={handleSearch}>
 		<LabeledField id={nameId} label="Name" error={submission.errorFor(nameId)}>
 			{#snippet children({ id, describedBy, invalid })}

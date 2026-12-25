@@ -53,7 +53,7 @@
 	{#if submission.errors.length > 0}
 		<ErrorSummary errors={submission.errors} />
 	{/if}
-	<StackedForm onSubmit={record}>
+	<StackedForm onSubmit={record} keeps="payer-answer:{reference.claimId}">
 		<RadioGroup
 			name={radioName}
 			legend="What did the payer say by phone?"

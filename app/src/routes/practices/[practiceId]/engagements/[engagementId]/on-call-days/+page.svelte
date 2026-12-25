@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsAnswers } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -86,6 +87,12 @@
 		}, 'We could not load who is on call.');
 	});
 
+	// Only for the Doulas who are still on this birth.
+	keepsAnswers('on-call-days', () => (read.value ? { doulas, first, chosenSecond, turns, from } : undefined), (kept) => {
+		({ first, chosenSecond, turns, from } = kept);
+		doulas = doulas.map((doula) => kept.doulas.find(({ staffId }) => staffId === doula.staffId) ?? doula);
+	});
+
 	const blocked = $derived.by(() => {
 		if (!read.value) return '';
 		if (!window) return describeNoWindow(read.value.noWindowReason!);
@@ -164,6 +171,7 @@
 {/snippet}
 
 {#snippet fillIn()}
+	<!-- typed-work:ignore: `keepsAnswers` keeps these with the days they fill in. -->
 	<StackedForm onSubmit={fill}>
 		<Heading level={2} text="Alternate two Doulas" />
 		{#if filling.errors.length > 0}

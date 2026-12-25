@@ -5,6 +5,7 @@
 	 * optional here; a Superbill asks for the ones it needs when it is
 	 * issued. The BFF is the authority on who may read and change it.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
@@ -183,7 +184,7 @@
 {/snippet}
 
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks each fieldset's content itself, so the `<form>` here owns the submit and arranges nothing; a `StackedForm` would put a second, empty stack around one child. -->
-<form onsubmit={save} novalidate>
+<form onsubmit={save} novalidate {@attach keepsTyped(() => 'billing-details')}>
 	<FormPage
 		title="Billing details"
 		fieldsets={[{ content: canChange ? fields : readOnlyFields }]}

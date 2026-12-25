@@ -165,6 +165,7 @@
 		{#key form}
 			{#if form.kind === 'record'}
 				<RecordPaymentForm
+					keeps="record-fee:{fee.attachmentId}"
 					label="Record fee payment"
 					heading="Record paying {fee.doulaName} {formatAmount(fee.amountCents)}"
 					amountCents={fee.amountCents}
@@ -176,6 +177,7 @@
 				/>
 			{:else}
 				<ReversePaymentForm
+					keeps="remove-fee-payment:{form.paymentId}"
 					label="Remove this fee payment"
 					heading="Remove the {formatAmount(fee.amountCents)} paid to {fee.doulaName}"
 					amountCents={fee.amountCents}

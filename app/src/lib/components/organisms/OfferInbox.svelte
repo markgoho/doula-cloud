@@ -220,7 +220,7 @@
 {/if}
 
 {#key declining}
-	<DeclineOfferDialog bind:open={isConfirmOpen} {practiceName} onConfirm={confirmDecline} />
+	<DeclineOfferDialog bind:open={isConfirmOpen} {practiceName} keeps="decline-offer:{declining}" onConfirm={confirmDecline} />
 {/key}
 
 <style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsAnswers } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
@@ -43,11 +44,13 @@
 
 	const isWriting = $derived(canChange && !isStarting);
 
+	const kept = keepsAnswers('contract-terms', () => (isWriting && read.status === 'loaded' ? terms : undefined), (typedTerms) => (terms = typedTerms));
+
 	async function load() {
 		try {
 			const template = await loadContractTemplate(apiFetchWithSession, page.params.practiceId!);
 			terms = readTerms(template.prose);
-			isStarting = canChange && template.isStarting;
+			isStarting = canChange && template.isStarting && !kept.isKept;
 			read = LOADED_PAGE;
 		} catch (error) {
 			read = { status: 'failed', message: (error as Error).message };
@@ -68,6 +71,7 @@
 		}
 		try {
 			await saveContractTemplate(apiFetchWithSession, page.params.practiceId!, writeTerms(terms));
+			kept.sent();
 			isSaved = true;
 			onSaved();
 		} catch (error) {

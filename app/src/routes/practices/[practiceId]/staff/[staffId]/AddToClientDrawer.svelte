@@ -116,6 +116,7 @@
 <Drawer bind:open heading="Add to a Client" description={who}>
 	{#if open}
 		{#if chosen}
+			<!-- typed-work:ignore: nothing is typed in it; the Client is chosen from a search. -->
 			<StackedForm onSubmit={save}>
 				<ErrorSummary errors={submission.errors} />
 				<ChosenPerson name={chosen.clientName} line={chosen.line} personId={chosen.engagementId} changeLabel="Change whose care" onChange={change} />

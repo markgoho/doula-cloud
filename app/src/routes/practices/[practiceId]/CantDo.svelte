@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { tick, type Snippet } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
@@ -196,20 +197,22 @@
 		error={reasonError ? undefined : askError}
 		onConfirm={ask}
 	>
-		<LabeledField label="Reason (optional)" hint="Seen by Owners and Admins only" error={reasonError}>
-			{#snippet children({ id, describedBy, invalid })}
-				<Textarea
-					{id}
-					{describedBy}
-					{invalid}
-					rows={askError ? 2 : 3}
-					maxLines={askError ? 2 : 3}
-					maxLength={CANT_DO_REASON_MAX}
-					value={reason}
-					onInput={(value) => (reason = value)}
-				/>
-			{/snippet}
-		</LabeledField>
+		<div {@attach keepsTyped(() => (isAsking ? `cant-do:${engagementId}` : undefined))}>
+			<LabeledField label="Reason (optional)" hint="Seen by Owners and Admins only" error={reasonError}>
+				{#snippet children({ id, describedBy, invalid })}
+					<Textarea
+						{id}
+						{describedBy}
+						{invalid}
+						rows={askError ? 2 : 3}
+						maxLines={askError ? 2 : 3}
+						maxLength={CANT_DO_REASON_MAX}
+						value={reason}
+						onInput={(value) => (reason = value)}
+					/>
+				{/snippet}
+			</LabeledField>
+		</div>
 	</ConfirmDialog>
 {/if}
 

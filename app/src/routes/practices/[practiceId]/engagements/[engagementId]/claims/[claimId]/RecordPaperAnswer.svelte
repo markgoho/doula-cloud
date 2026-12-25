@@ -83,7 +83,7 @@
 	{#if submission.errors.length > 0}
 		<ErrorSummary errors={submission.errors} />
 	{/if}
-	<StackedForm onSubmit={record}>
+	<StackedForm onSubmit={record} keeps="paper-answer:{reference.claimId}">
 		<LabeledField id={fieldIds.answeredOn} label="Date on the remittance" error={submission.errorFor(fieldIds.answeredOn)}>
 			{#snippet children(control)}
 				<TextInput {...control} type="date" value={answeredOn} onInput={(value) => (answeredOn = value)} />

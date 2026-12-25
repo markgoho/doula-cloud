@@ -181,6 +181,21 @@ describe('the end of the session', () => {
 		expect(typed('intake:p1')).toBeUndefined();
 	});
 
+	it('waits, on a page of no Practice, for one that can open it', async () => {
+		await signedInWith(allowed('staff-1'));
+		keepTyped('intake:p1', TYPED);
+		await isOnDisk();
+		giveSecret(LATER_SECRET);
+		forgetTypedForms();
+
+		await openTypedForms();
+		expect(typed('intake:p1')).toBeUndefined();
+
+		hold.mockImplementation(() => replaceCopy(PRACTICE, LATER_SECRET, allowed('staff-1')));
+		await openTypedForms(hold);
+		expect(typed('intake:p1')).toEqual(TYPED);
+	});
+
 	it('cannot be read after a session that timed out, until the same person signs in', async () => {
 		await signedInWith(allowed('staff-1'));
 		keepTyped('intake:p1', TYPED);
