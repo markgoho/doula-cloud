@@ -654,7 +654,7 @@ describe('deleting your own login', () => {
 		await setupDeleteLogin({
 			ok: false,
 			message:
-				'cannot delete your account while you are the only Owner of Riverside Doula Collective: hand ownership to someone else, or delete the practice first'
+				"You can't delete your account while you're the only Owner of Riverside Doula Collective: hand ownership to someone else, or delete the Practice first"
 		});
 
 		await deleteButton().first().click();

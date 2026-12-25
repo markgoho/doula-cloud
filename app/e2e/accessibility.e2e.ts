@@ -446,7 +446,7 @@ test('Archetype A -- the two screens behind a session with no Practice', async (
 	// above, which depends on the real 404 for its own screen.
 	await page.route(
 		(url) => url.pathname === bffPath('GET /api/staff/session', {}),
-		(route) => route.fulfill({ status: 200, json: { email } })
+		(route) => route.fulfill({ status: 200, json: { email, memberships: [] } })
 	);
 	await stubTotpFactor(page, request);
 

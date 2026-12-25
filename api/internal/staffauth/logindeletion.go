@@ -164,8 +164,8 @@ func DeleteLoginHandler(accounts authn.AccountManager, db *sql.DB, store objects
 				names[i] = p.name
 			}
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition,
-				"cannot delete your account while you are the only Owner of "+strings.Join(names, ", ")+
-					": hand ownership to someone else, or delete the practice first", nil)
+				"You can't delete your account while you're the only Owner of "+strings.Join(names, ", ")+
+					": hand ownership to someone else, or delete the Practice first", nil)
 			return
 		}
 
@@ -247,7 +247,7 @@ func lockOwnStaffRow(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid str
 	if deletedAt.Valid {
 		// coverage:ignore reason: reachable only by two genuinely concurrent deletions racing this row's lock -- a sequential second call finds the sentinel identity_uid instead and 404s above, and holds no live session to reach here with anyway
 		apierr.Write(w, http.StatusConflict, apierr.CodeConflict,
-			"this account has already been deleted", nil)
+			"This account has already been deleted", nil)
 		return "", false
 	}
 	return staffID, true

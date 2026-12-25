@@ -9,7 +9,16 @@
 	import { takeArrival } from '#lib/outcome.js';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 
-	let message = $state(takeArrival());
+	interface Properties {
+		/**
+		A message to draw with no act behind it, for the style guide.
+		*/
+		sample?: string;
+	}
+
+	const { sample }: Properties = $props();
+
+	let message = $state(sample ?? takeArrival());
 
 	beforeNavigate(() => {
 		message = undefined;
