@@ -319,10 +319,9 @@ describe('the Feedback drawer (#1528, #3441)', () => {
 			(call: unknown[]) => call[0] === '/api/portal/feedback'
 		) as [string, RequestInit];
 		expect(JSON.parse(init.body as string)).toMatchObject({ kind: 'not_working', engagementId: 'engagement-1' });
-		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 		await expect
 			.element(
-				page.getByText(
+				page.getByRole('dialog').getByText(
 					'Feedback sent. Thank you. If a reply would help, the DoulaCloud team will email you at tasha.bell@example.test.'
 				)
 			)

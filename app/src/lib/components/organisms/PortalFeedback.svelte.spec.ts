@@ -92,7 +92,7 @@ describe('PortalFeedback', () => {
 		await expectNoRoleLine(openDrawer);
 	});
 
-	it('calls onSend with the form input, closes the drawer, and shows a focused Notice naming the sender', async () => {
+	it('calls onSend with the form input, and shows a focused Notice in the drawer naming the sender', async () => {
 		await expectNoticeAfterSend(
 			setup,
 			openDrawer,
