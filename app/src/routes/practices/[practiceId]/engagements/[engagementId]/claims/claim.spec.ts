@@ -30,6 +30,7 @@ describe('paidWords', () => {
 describe('limitWords', () => {
 	it.each([
 		[{ kind: 'count', max: 8, per: 'pregnancy' }, 'Up to 8 per pregnancy'],
+		[{ kind: 'count', max: 1, per: 'day' }, 'Up to 1 per day'],
 		[{ kind: 'count', max: 1, per: 'months', length: 9 }, 'Up to 1 in 9 months'],
 		[{ kind: 'count', max: 1, per: 'days', length: 280 }, 'Up to 1 in 280 days'],
 		[{ kind: 'count', max: 12, per: 'months', length: 12, startsAt: 'first-claim' }, 'Up to 12 in 12 months from the first claim'],

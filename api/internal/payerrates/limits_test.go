@@ -61,12 +61,15 @@ func TestParse_RefusesASpanNobodyCanCount(t *testing.T) {
 }
 
 func TestParse_TakesAnUnmodeledLimitFromAPageItsRatesCameFrom(t *testing.T) {
-	data := strings.Replace(limited("", ""), `"sources":[]`, `"unmodeled":[{"text":"x","source":"u"}],"sources":[{"url":"u","title":"t","checked":"2026-12-23"}]`, 1)
+	data := strings.Replace(limited("", ""), `"sources":[]`, `"unmodeled":[{"text":"x","source":"u","because":"b"}],"sources":[{"url":"u","title":"t","checked":"2026-12-23"}]`, 1)
 	if _, err := payerrates.Parse([]byte(data)); err != nil {
 		t.Error(err)
 	}
 	if _, err := payerrates.Parse([]byte(strings.Replace(data, `"source":"u"`, `"source":"v"`, 1))); err == nil {
 		t.Error("Parse took an unmodeled limit from a page the payer does not list")
+	}
+	if _, err := payerrates.Parse([]byte(strings.Replace(data, `,"because":"b"`, "", 1))); err == nil {
+		t.Error("Parse took an unmodeled limit that does not say why it is not counted")
 	}
 }
 
@@ -191,8 +194,12 @@ func TestAStatePaysFromTheFirstDayItsSourceGives(t *testing.T) {
 	}
 }
 
-func TestNewYorksLimitsAreWrittenOnALineAsTheyAlwaysWere(t *testing.T) {
-	if got := limitsText(t, "NY", "perinatal"); got != `[{"kind":"count","max":8,"per":"pregnancy"},{"kind":"minimum-minutes","min":30}]` {
+func TestNewYorkPaysForOnePerinatalVisitADayAndEveryLimitIsCounted(t *testing.T) {
+	newYork, _ := payerrates.Must().Medicaid("NY")
+	if len(newYork.Unmodeled) != 0 {
+		t.Errorf("New York's unmodeled limits = %+v, want none, so no Claim warns of one", newYork.Unmodeled)
+	}
+	if got := limitsText(t, "NY", "perinatal"); got != `[{"kind":"count","max":8,"per":"pregnancy"},{"kind":"count","max":1,"per":"day"},{"kind":"minimum-minutes","min":30}]` {
 		t.Errorf("perinatal limits = %s", got)
 	}
 	if got := limitsText(t, "NY", births); got != `[{"kind":"count","max":1,"per":"pregnancy"}]` {
@@ -220,7 +227,7 @@ func TestAStatesDollarCapIsAPool(t *testing.T) {
 }
 
 func TestALimitTheFileCannotCountIsSaid(t *testing.T) {
-	for state, words := range map[string]string{"AZ": "up to 2 hours", "DE": "5 more visits after the birth", "IL": "began on May 1, 2026", "NJ": "or 12 visits and the birth", "NV": "one more after a dental service", "OR": "2 before the birth and 2 after", "PA": "2 in 365 days", "WA": "6 of the 80 units"} {
+	for state, words := range map[string]string{"AZ": "up to 2 hours", "DE": "5 more visits after the birth", "NJ": "or 12 visits and the birth", "NV": "one more after a dental service", "OR": "2 before the birth and 2 after", "WA": "6 of the 80 units"} {
 		payer, _ := payerrates.Must().Medicaid(state)
 		if !slices.ContainsFunc(payer.Unmodeled, func(u payerrates.Unmodeled) bool { return strings.Contains(u.Text, words) }) {
 			t.Errorf("%s's unmodeled limits = %+v, want one that says %q", state, payer.Unmodeled, words)
@@ -287,7 +294,8 @@ func TestAPayerWithALimitTheCheckDoesNotCountIsNotBillable(t *testing.T) {
 		"a pregnancy and minutes":      {`{"kind":"count","max":8,"per":"pregnancy"},{"kind":"minimum-minutes","min":30}`, "", "", true},
 		"a birth in a pregnancy":       {`{"kind":"count","max":1,"per":"pregnancy"}`, "", births, true},
 		"a year":                       {`{"kind":"count","max":8,"per":"year"}`, "", "", false},
-		"a day":                        {`{"kind":"count","max":8,"per":"day"}`, "", "", false},
+		"a day":                        {`{"kind":"count","max":8,"per":"day"}`, "", "", true},
+		"units of time in a day":       {`{"kind":"count","max":8,"per":"day"}`, "", "15-minute", false},
 		"9 months":                     {`{"kind":"count","max":1,"per":"months","length":9}`, "", births, false},
 		"280 days":                     {`{"kind":"count","max":1,"per":"days","length":280}`, "", births, false},
 		"units of time in a pregnancy": {`{"kind":"count","max":48,"per":"pregnancy"}`, "", "15-minute", false},

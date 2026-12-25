@@ -38,8 +38,8 @@ const (
 const StatusRateNotPublished = "rate-not-published"
 
 // LimitKind names how a Limit counts. A limit the model cannot express yet
-// is not a Limit: it is recorded as unmodeled, with its source, and the
-// check warns and never refuses on it.
+// is not a Limit: it is recorded as unmodeled, with its source and why it is
+// not counted, and the check warns and never refuses on it.
 type LimitKind string
 
 // The limit kinds. KindCount caps how many of a service's unit a Period
