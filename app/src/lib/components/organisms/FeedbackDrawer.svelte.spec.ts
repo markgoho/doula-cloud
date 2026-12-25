@@ -2,12 +2,12 @@ import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { componentOf } from '#testing/componentOf.js';
-import BetaFeedback from './BetaFeedback.svelte';
-import type { Properties } from './BetaFeedback.types.js';
+import FeedbackDrawer from './FeedbackDrawer.svelte';
+import type { Properties } from './FeedbackDrawer.types.js';
 
 async function setup({ roleAndPractice }: { roleAndPractice?: string } = {}) {
 	const onSend = vi.fn<Properties['onSend']>().mockResolvedValue(undefined);
-	const screen = await render(componentOf<Properties, { open: () => void }>(BetaFeedback), {
+	const screen = await render(componentOf<Properties, { open: () => void }>(FeedbackDrawer), {
 		email: 'alex@example.test',
 		drawerHeading: 'Send feedback',
 		introText: 'We read every piece.',
@@ -19,7 +19,7 @@ async function setup({ roleAndPractice }: { roleAndPractice?: string } = {}) {
 	return { onSend, component: screen.component };
 }
 
-describe('BetaFeedback', () => {
+describe('FeedbackDrawer', () => {
 	it('draws no bar, and opens the drawer with its heading and intro when the host calls open()', async () => {
 		const { component } = await setup();
 

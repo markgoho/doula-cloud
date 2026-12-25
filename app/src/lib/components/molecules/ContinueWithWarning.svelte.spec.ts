@@ -25,4 +25,15 @@ describe('ContinueWithWarning', () => {
 		await expect.element(page.getByRole('status')).toHaveTextContent('Continuing signs you out of your Practice.');
 		await expect.element(page.getByRole('button', { name: 'Continue and sign out' })).toBeVisible();
 	});
+
+	it("stands in a form's place with a heading that takes focus and a way back", async () => {
+		const onClick = vi.fn();
+		const onCancel = vi.fn();
+		await render(ContinueWithWarning, { warning: 'Continuing signs you out of your Practice.', onClick, onCancel });
+
+		await expect.element(page.getByRole('heading', { name: 'Before you continue' })).toHaveFocus();
+		await page.getByRole('button', { name: 'Cancel' }).click();
+		expect(onCancel).toHaveBeenCalledOnce();
+		expect(onClick).not.toHaveBeenCalled();
+	});
 });
