@@ -14,6 +14,9 @@ const (
 
 // notExported is keyed by table, or by table.column.
 var notExported = map[string]string{
+	"assistant_connections":             secret,
+	"assistant_suggestions":             "wording an assistant proposed and nobody has saved, so not the Practice's record yet",
+	"assistant_tokens":                  secret,
 	"billing_date_reminders":            bookkeeping,
 	"clearinghouse_consent_withdrawals": auditCarries,
 	"clearinghouse_providers":           clearinghouse,
@@ -63,6 +66,7 @@ var notExported = map[string]string{
 
 	"practice_invitations.token_digest":             secret,
 	"practice_memberships.requests_seen_through":    bookkeeping,
+	"practices.assistants_off":                      auditCarries,
 	"practices.stripe_connect_card_payments_status": stripeCopy,
 	"practices.stripe_connect_payouts_status":       stripeCopy,
 	"practices.stripe_connect_requirements_due":     stripeCopy,

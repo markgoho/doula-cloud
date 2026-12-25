@@ -14,6 +14,7 @@ _A summary of the decision as amended, added on [#1680](https://github.com/markg
 - **MFA recovery** is a code plus her password, never a mailbox alone: an Owner, or an Admin for a person who is not an Owner, vouches with a code sent to their own mailbox, a sole Owner holds saved recovery codes, and an operator is the last resort. It is recorded in a person-scoped auth-events table.
 - **One browser holds one population at a time.** Signing into the other ends the live session after a warning, on every mint seam; a same-population sign-in replaces the old session.
 - **Passkeys are deferred** until the launch domain is settled.
+- **An AI assistant a Staff person connects holds no session.** It has tokens of its own that open one address and nothing else, and a request with one passes the same Practice gates as the person's session ([ADR-0086](0086-an-owner-or-admin-connects-an-ai-assistant-to-one-practice-and-nothing-about-a-client-goes-through-it.md)).
 
 ## Amendments
 

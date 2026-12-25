@@ -20,6 +20,7 @@ import (
 var wantDefinerFunctions = map[string][]string{
 	"app_runtime": {
 		"acknowledge_birth_plan(uuid)",
+		"assistant_connection_for_token(text)",
 		"claim_settlements_to_compare(timestamp with time zone)",
 		"client_agree_added_hours(uuid,text,boolean,timestamp with time zone,text,text)",
 		"client_hold_added_hours(uuid)",
@@ -34,6 +35,7 @@ var wantDefinerFunctions = map[string][]string{
 		"credit_purchase_by_payment(text)",
 		"current_staff_id()",
 		"dispute_alert(uuid)",
+		"end_assistant_connections(text)",
 		"engagement_doula_names(uuid)",
 		"engagement_hours_bought(uuid)",
 		"erase_client_feedback(uuid)",
