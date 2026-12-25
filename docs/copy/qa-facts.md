@@ -54,8 +54,9 @@
 ### A practice's records
 
 - An owner can download the practice's records as one ZIP file. It includes spreadsheets (CSV), signed contracts as PDFs, and the files attached to messages. <!-- source: api/internal/export/entities.go, api/internal/export/storedfiles.go -->
-- An owner can delete the practice without a call, and can undo it for 30 days. <!-- source: api/internal/practicedeletion/deletion.go -->
+- An owner can delete the practice without a call. The owner has to download the practice's records first, and can undo the deletion for 30 days. <!-- source: api/internal/practicedeletion/deletion.go -->
 - With no signal, you can still read the records of the clients you're caring for. Your phone or computer keeps an encrypted copy. <!-- source: app/src/lib/deviceCopy.ts, app/src/lib/deviceStore.ts -->
+- With no signal, you can add a visit, write its notes, change its day, time or place, and write a message. Your phone or computer keeps an encrypted copy. Once the signal is back and you have DoulaCloud open, your visits are saved and your messages are sent. <!-- source: app/src/lib/unsentWrites.svelte.ts, app/src/lib/deviceStore.ts -->
 - Every connection to DoulaCloud is encrypted, and Google Cloud encrypts the data it stores. <!-- source: site/src/lib/legalTexts/PrivacyPolicy20270101.svelte -->
 - Each person at a practice can turn on a second step for signing in, a code from an authenticator app. <!-- source: app/src/lib/mfaChallenge.ts, site/src/lib/legalTexts/PrivacyPolicy20270101.svelte -->
 - If HIPAA covers a practice, DoulaCloud signs a business associate agreement (BAA) with it. The agreement is in the Terms of Service dated January 1, 2027, which every practice that signs up agrees to. <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte -->
@@ -72,7 +73,7 @@
 - DoulaCloud has no security certification, such as SOC 2. <!-- source: docs/compliance/risk-analysis.md, docs/compliance/security-policies.md -->
 - DoulaCloud doesn't import clients from another tool. A practice adds each client. <!-- source: api/internal/client/create.go, app/src/routes/practices/[practiceId]/clients/new/name/+page.svelte -->
 - DoulaCloud's screens are in English only. <!-- source: app/src/app.html -->
-- With no signal, a doula can't save anything new. A visit note waits until the signal is back. <!-- source: app/src/lib/deviceCopy.ts, docs/adr/0059-going-offline-is-adopted-for-its-principles-and-the-app-is-offline-maybe-by-launch.md -->
+- Only part of DoulaCloud works offline. With no signal, you can't add a client, send a contract or an invoice, record a payment, or attach a file to a message. You can still read the records of the clients you're caring for, write visit notes and write messages. <!-- source: app/src/lib/unsentWrites.svelte.ts, docs/adr/0059-going-offline-is-adopted-for-its-principles-and-the-app-is-offline-maybe-by-launch.md -->
 - DoulaCloud doesn't send a reminder about an unpaid invoice. The practice sees which invoices are overdue. <!-- source: api/internal/overdue/overdue.go -->
 - DoulaCloud doesn't pay doulas. A practice pays its doulas itself and can record what it paid a contractor. <!-- source: api/internal/feepayment/feepayment.go -->
 - DoulaCloud doesn't make tax forms, such as a 1099. The practice has its record of what it paid each contractor. <!-- source: api/internal/feepayment/feepayment.go -->
