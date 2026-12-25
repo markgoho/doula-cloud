@@ -312,6 +312,8 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// same shape, so self-edit only.
 	g.Write("PUT /api/staff/credentials",
 		UpdateCredentialsHandler(db, registry).Through(ratelimit.Wrap(db, "staff_credentials", credentialsRules)))
+	// The person's own phone number (#2937): same shape, so self-edit only.
+	g.Write("PUT /api/staff/phone", UpdatePhoneHandler(db))
 	g.OpenGet("/api/staff/npi-check",
 		"the caller's own NPI beside the registry's entry for it, on /account before any {practiceId} is chosen -- the row is the one the session resolves to",
 		OwnNPICheckHandler(db))

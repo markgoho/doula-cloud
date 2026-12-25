@@ -620,7 +620,7 @@
 				<li class="card" tabindex="-1" data-covered>
 					<span class="name">{row.clientName}</span>
 					<span class="muted">
-						{#if isSolo}{describeBirth(row)}{:else}<OnCallDoulas doulas={holders} readerId={session.staffId} />{/if}
+						{#if isSolo}{describeBirth(row)}{:else}<OnCallDoulas doulas={holders} readerId={session.staffId} canCall />{/if}
 					</span>
 				</li>
 			{/each}

@@ -237,6 +237,23 @@ describe('the on-call section on a birth (#1093)', () => {
 		expect(testPage.getByRole('heading', { name: 'Doulas on this birth' }).query()).toBeNull();
 	});
 
+	it('links the number of each Doula the reader may call, and lists nobody else', async () => {
+		await setupOnCall();
+
+		const calls = testPage.getByRole('list', { name: 'Phone numbers' });
+		await expect
+			.element(calls.getByRole('link', { name: 'Call Persephone Vandermeulen-Achterberg, CD(DONA), (585) 555-0142' }))
+			.toHaveAttribute('href', 'tel:+15855550142');
+		expect(calls.getByRole('listitem').elements()).toHaveLength(1);
+	});
+
+	it('draws no list of numbers where none was sent', async () => {
+		await setupOnCall(answer({ ...onCallPanel, doulas: onCallPanel.doulas.map((doula) => ({ ...doula, phone: undefined })) }));
+
+		await expect.element(testPage.getByRole('list', { name: 'Segments' }).or(testPage.getByText('Starts')).first()).toBeVisible();
+		expect(testPage.getByRole('list', { name: 'Phone numbers' }).elements()).toHaveLength(0);
+	});
+
 	it('shows a gap nobody is covering as the hole it is, beside one somebody is covering', async () => {
 		await setupAway();
 

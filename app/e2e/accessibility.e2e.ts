@@ -1188,6 +1188,12 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		h1: 'Which state do you work from?'
 	},
 	{
+		key: 'account/phone',
+		archetype: 'E',
+		url: () => '/account/phone',
+		h1: 'What is your phone number?'
+	},
+	{
 		key: 'account/credentials',
 		archetype: 'E',
 		url: () => '/account/credentials',

@@ -87,6 +87,9 @@ describe('membershipChangeSentence', () => {
 	it('says a picture was added, changed or removed, without the picture', () => {
 		expect(membershipChangeSentence(change({ action: 'picture_added' }))).toBe('Picture added');
 		expect(membershipChangeSentence(change({ action: 'picture_changed' }))).toBe('Picture changed');
+		expect(membershipChangeSentence(change({ action: 'phone_added' }))).toBe('Phone number added');
+		expect(membershipChangeSentence(change({ action: 'phone_changed' }))).toBe('Phone number changed');
+		expect(membershipChangeSentence(change({ action: 'phone_removed' }))).toBe('Phone number removed');
 		expect(membershipChangeSentence(change({ action: 'picture_removed' }))).toBe('Picture removed');
 	});
 
