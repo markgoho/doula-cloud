@@ -6,9 +6,8 @@ import PrivacyPolicy20261211 from './legalTexts/PrivacyPolicy20261211.svelte';
 import PrivacyPolicy20261217 from './legalTexts/PrivacyPolicy20261217.svelte';
 import PrivacyPolicy20261225 from './legalTexts/PrivacyPolicy20261225.svelte';
 import PrivacyPolicy20261226 from './legalTexts/PrivacyPolicy20261226.svelte';
-import PrivacyPolicy20270101 from './legalTexts/PrivacyPolicy20270101.svelte';
 import TermsOfService20261003 from './legalTexts/TermsOfService20261003.svelte';
-import TermsOfService20270101 from './legalTexts/TermsOfService20270101.svelte';
+import TermsOfService20261226 from './legalTexts/TermsOfService20261226.svelte';
 
 /**
  * The text of each version of the Terms of Service and the Privacy
@@ -27,7 +26,7 @@ export type LegalText = Component<{ effective: string }>;
 
 // By each document's address, so a copy of a document finds its texts.
 const TEXTS = new Map<string, Record<string, LegalText>>([
-	[TERMS.path, { '2026-10-03': TermsOfService20261003, '2027-01-01': TermsOfService20270101 }],
+	[TERMS.path, { '2026-10-03': TermsOfService20261003, '2026-12-26': TermsOfService20261226 }],
 	[
 		PRIVACY.path,
 		{
@@ -36,8 +35,7 @@ const TEXTS = new Map<string, Record<string, LegalText>>([
 			'2026-12-11': PrivacyPolicy20261211,
 			'2026-12-17': PrivacyPolicy20261217,
 			'2026-12-25': PrivacyPolicy20261225,
-			'2026-12-26': PrivacyPolicy20261226,
-			'2027-01-01': PrivacyPolicy20270101
+			'2026-12-26': PrivacyPolicy20261226
 		}
 	]
 ]);

@@ -12,6 +12,7 @@ This changes how findings are handled:
 - **Do not rank work by user impact or severity.** There are no users to impact. Where order matters at all, it is because one piece of work depends on another, not because one gap hurts more. Do not spend a session producing a priority ranking unless asked for one directly.
 - **There is no backwards compatibility to preserve** and no migration of live data to plan. Schema and API changes are cheap right now, and get expensive in January.
 - Nothing is in front of a customer, so a broken or absent path is not an incident.
+- **A change to the Terms or the Privacy Policy takes effect when it merges**, until the first Practice that is not for testing signs up, which can be after launch. Never date one ahead. See "Until the first customer" in `docs/adr/0053-a-practice-agrees-through-its-owner-and-a-change-that-matters-asks-again.md`.
 
 ## Cross-cutting expectations
 

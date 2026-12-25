@@ -20,7 +20,7 @@ import Page from './+page.svelte';
 export const agreement: ClaimsAgreement = {
 	accepted: true,
 	consentWithdrawn: false,
-	baaVersion: '2027-01-01',
+	baaVersion: '2026-12-26',
 	consentVersion: '2026-12-15',
 	consentText:
 		'You consent to Stedi, the clearinghouse DoulaCloud uses, signing enrollment forms for this Practice with the Payers you ask to enroll with. DoulaCloud files a form only for a Payer you ask for. You can withdraw this consent on this page at any time, and DoulaCloud then files no new enrollment form.',

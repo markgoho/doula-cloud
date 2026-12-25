@@ -155,7 +155,7 @@ describe('the Privacy Policy at /privacy (#1556)', () => {
 			.element(testPage.getByText('We keep that address for up to a day', { exact: false }))
 			.toBeVisible();
 		await expect
-			.element(testPage.getByText('The IP address of a request is kept for up to a day', { exact: false }))
+			.element(testPage.getByText(/The IP address of a request(?:, or of a question asked at \/ask,)? is kept for up to a day/))
 			.toBeVisible();
 	});
 

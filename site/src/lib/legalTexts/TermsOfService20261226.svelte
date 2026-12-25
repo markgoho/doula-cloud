@@ -1,6 +1,6 @@
 <!--
 @component
-The text of the version of the Terms of Service that takes effect on 2027-01-01
+The text of the version of the Terms of Service that takes effect on 2026-12-26
 (#3409): the 2026-10-03 text, with HIPAA and insurance billing rewritten, the
 business associate agreement, and the Stripe services a covered practice
 does not use. Copy, and the record behind each sentence:

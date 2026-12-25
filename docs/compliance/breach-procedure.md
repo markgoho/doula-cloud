@@ -10,7 +10,7 @@ Implements 45 CFR 164.308(a)(6)(i) and (ii) (security incident procedures: ident
 
 | Clock | Source | Length | Starts | DoulaCloud's own limit |
 | --- | --- | --- | --- | --- |
-| DoulaCloud to Practice | 45 CFR 164.410(b): "without unreasonable delay and in no case later than 60 calendar days after discovery of a breach" | 60 calendar days | Discovery (below) | **30 calendar days** to notify, as the Terms of 2027-01-01 promise (the Practice BAA). Internal target: **10 calendar days**. Never plan to the 60 |
+| DoulaCloud to Practice | 45 CFR 164.410(b): "without unreasonable delay and in no case later than 60 calendar days after discovery of a breach" | 60 calendar days | Discovery (below) | **30 calendar days** to notify, as the Terms of 2026-12-26 promise (the Practice BAA). Internal target: **10 calendar days**. Never plan to the 60 |
 | Stedi to DoulaCloud | Stedi BAA v2.1: security incidents "without unreasonable delay, no later than 5 business days"; breaches "no later than 5 business days after a determination of a Breach is made" (`docs/research/hipaa-role-on-the-claims-route.md`) | 5 business days | Stedi's determination | Not ours to shorten. We plan for it |
 | Google Cloud to DoulaCloud | Google's BAA terms (not read in detail for this draft; the founder reads the Console copy when adopting) | | | Same planning as Stedi |
 

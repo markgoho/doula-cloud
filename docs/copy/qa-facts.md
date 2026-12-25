@@ -8,8 +8,8 @@
 
 - DoulaCloud is software for running a doula practice, for one doula or a team. <!-- source: site/src/routes/+page.svelte, api/internal/staffauth/invite.go -->
 - DoulaCloud runs in the browser, on a phone or a computer, and you can add it to a phone's Home Screen. <!-- source: app/static/manifest.webmanifest, site/src/routes/support/+page.svelte -->
-- DoulaCloud is for practices in the United States. <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte -->
-- DoulaCloud keeps its data in the United States, on Google Cloud. <!-- source: terraform/cloud_sql.tf, site/src/lib/legalTexts/PrivacyPolicy20270101.svelte -->
+- DoulaCloud is for practices in the United States. <!-- source: site/src/lib/legalTexts/TermsOfService20261226.svelte -->
+- DoulaCloud keeps its data in the United States, on Google Cloud. <!-- source: terraform/cloud_sql.tf, site/src/lib/legalTexts/PrivacyPolicy20261226.svelte -->
 
 ## Who builds it
 
@@ -57,9 +57,9 @@
 - An owner can delete the practice without a call. The owner has to download the practice's records first, and can undo the deletion for 30 days. <!-- source: api/internal/practicedeletion/deletion.go -->
 - With no signal, you can still read the records of the clients you're caring for. Your phone or computer keeps an encrypted copy. <!-- source: app/src/lib/deviceCopy.ts, app/src/lib/deviceStore.ts -->
 - With no signal, you can add a visit, write its notes, change its day, time or place, and write a message. Your phone or computer keeps an encrypted copy. Once the signal is back and you have DoulaCloud open, your visits are saved and your messages are sent. <!-- source: app/src/lib/unsentWrites.svelte.ts, app/src/lib/deviceStore.ts -->
-- Every connection to DoulaCloud is encrypted, and Google Cloud encrypts the data it stores. <!-- source: site/src/lib/legalTexts/PrivacyPolicy20270101.svelte -->
-- Each person at a practice can turn on a second step for signing in, a code from an authenticator app. <!-- source: app/src/lib/mfaChallenge.ts, site/src/lib/legalTexts/PrivacyPolicy20270101.svelte -->
-- If HIPAA covers a practice, DoulaCloud signs a business associate agreement (BAA) with it. The agreement is in the Terms of Service dated January 1, 2027, which every practice that signs up agrees to. <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte -->
+- Every connection to DoulaCloud is encrypted, and Google Cloud encrypts the data it stores. <!-- source: site/src/lib/legalTexts/PrivacyPolicy20261226.svelte -->
+- Each person at a practice can turn on a second step for signing in, a code from an authenticator app. <!-- source: app/src/lib/mfaChallenge.ts, site/src/lib/legalTexts/PrivacyPolicy20261226.svelte -->
+- If HIPAA covers a practice, DoulaCloud signs a business associate agreement (BAA) with it. The agreement is in the Terms of Service, which every practice that signs up agrees to. <!-- source: site/src/lib/legalTexts/TermsOfService20261226.svelte -->
 
 ## What it does not do today, and what it does instead
 
@@ -92,18 +92,18 @@
 
 - One Credit costs $20 and covers one birth, however many babies, with the visits before and after it. <!-- source: site/src/lib/legal.ts, api/internal/billing/creditprice.go -->
 - Sales tax is added where it applies. <!-- source: api/internal/billing/purchase.go -->
-- Postpartum care sold on its own uses one Credit. A past client's next baby uses another. <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte, api/internal/engagement/kind.go -->
+- Postpartum care sold on its own uses one Credit. A past client's next baby uses another. <!-- source: site/src/lib/legalTexts/TermsOfService20261226.svelte, api/internal/engagement/kind.go -->
 - Adding a client uses no Credit. Adding care for a birth uses one, and so does adding postpartum care sold on its own. The Credit is used the day the care is added, which can be months before the birth. <!-- source: api/internal/client/create.go, api/internal/engagementrequest/approve.go, api/internal/billing/billing.go -->
-- A new practice gets three free Credits, once. You don't need a card until you buy a Credit. <!-- source: api/internal/staffauth/signup.go, site/src/lib/legalTexts/TermsOfService20270101.svelte -->
-- There's no monthly fee. A practice that takes on nobody in a month pays nothing that month. <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte -->
+- A new practice gets three free Credits, once. You don't need a card until you buy a Credit. <!-- source: api/internal/staffauth/signup.go, site/src/lib/legalTexts/TermsOfService20261226.svelte -->
+- There's no monthly fee. A practice that takes on nobody in a month pays nothing that month. <!-- source: site/src/lib/legalTexts/TermsOfService20261226.svelte -->
 - Adding a doula to a practice doesn't change the price. <!-- source: api/internal/billing/billing.go -->
 - A Credit includes every feature. <!-- source: site/src/routes/pricing/+page.svelte -->
 - The price isn't a percentage of what a practice charges. <!-- source: api/internal/billing/creditprice.go -->
-- Credits don't expire. <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte -->
+- Credits don't expire. <!-- source: site/src/lib/legalTexts/TermsOfService20261226.svelte -->
 - You can get a refund on a Credit you bought and haven't used, at the price you paid, for three years after you buy it. <!-- source: api/internal/billing/refund.go -->
-- If you delete your practice, you lose any Credits you haven't used. If you want a refund, ask for it before you delete the practice. <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte -->
+- If you delete your practice, you lose any Credits you haven't used. If you want a refund, ask for it before you delete the practice. <!-- source: site/src/lib/legalTexts/TermsOfService20261226.svelte -->
 - Free Credits and used Credits aren't refunded. <!-- source: api/internal/billing/refund.go -->
-- If the price of a Credit rises, each owner gets an email at least 60 days before. A rise doesn't change a Credit already bought. <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte -->
+- If the price of a Credit rises, each owner gets an email at least 60 days before. A rise doesn't change a Credit already bought. <!-- source: site/src/lib/legalTexts/TermsOfService20261226.svelte -->
 - There's no discount for buying several Credits. <!-- source: api/internal/billing/purchase.go -->
 
 ## Beta
