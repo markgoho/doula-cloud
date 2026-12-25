@@ -52,15 +52,15 @@ describe('landOnRow', () => {
 	it('scrolls to the row and focuses it when focus is still on the page', () => {
 		const { row } = setup();
 
-		landOnRow(['row']);
+		landOnRow('row');
 
 		expect(document.activeElement).toBe(row);
 	});
 
-	it('does nothing when no row is shown', () => {
+	it('does nothing when the page has no such row', () => {
 		setup();
 
-		landOnRow(['missing']);
+		landOnRow('missing');
 
 		expect(document.activeElement).toBe(document.body);
 	});
@@ -69,7 +69,7 @@ describe('landOnRow', () => {
 		const { elsewhere } = setup();
 		elsewhere.focus();
 
-		landOnRow(['row']);
+		landOnRow('row');
 
 		expect(document.activeElement).toBe(elsewhere);
 	});
@@ -78,7 +78,7 @@ describe('landOnRow', () => {
 		const { row } = setup();
 		row.focus();
 
-		landOnRow(['row']);
+		landOnRow('row');
 
 		expect(document.activeElement).toBe(row);
 	});

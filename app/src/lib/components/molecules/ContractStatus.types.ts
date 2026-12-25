@@ -27,7 +27,7 @@ export interface Properties {
 	*/
 	reminded?: ContractReminder;
 	/**
-	The Practice-zone day it can next be sent again, said in words while "Send it again" is not offered (#2978).
+	The Practice-zone day a reminder can next go, said in words while "Send a reminder" is not offered (#2978).
 	*/
 	canRemindOn?: string;
 	/**

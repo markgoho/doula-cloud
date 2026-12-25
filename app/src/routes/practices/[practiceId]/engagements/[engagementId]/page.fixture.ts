@@ -198,6 +198,7 @@ export const detail: EngagementDetail = {
 	clientId: 'client-1',
 	clientEmailSuppressed: false,
 	clientHasEmail: true,
+	clientHasPhone: false,
 	clientStanding: 'live',
 	clientsCanPay: true,
 	// #2004: the conversation name the page's sentences use, and the

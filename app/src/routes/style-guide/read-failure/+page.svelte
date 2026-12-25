@@ -16,4 +16,9 @@
 		<h2>Another list</h2>
 		<ReadFailure message="Your Invoices didn't load." onRetry={retry} />
 	</section>
+
+	<section>
+		<h2>One part of a page</h2>
+		<ReadFailure message="We couldn't load the Claims." onRetry={retry} variant="secondary" />
+	</section>
 </stack-l>

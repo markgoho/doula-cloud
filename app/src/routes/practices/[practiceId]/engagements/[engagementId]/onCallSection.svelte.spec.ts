@@ -196,7 +196,7 @@ describe('OnCallSection line and gap', () => {
 	it.each([
 		[{ kind: 'postpartum' as const }, 'Postpartum care has no on-call days.', 'No on-call days'],
 		[{ status: 'completed' as const }, 'On call has ended.', 'Ended'],
-		[{ birthOutcome: 'live_birth' as const, pregnancyEndedOn: '2026-11-02' }, 'On call ended on Nov 2, 2026.', 'Ended Nov 2']
+		[{ birthOutcome: 'live_birth' as const, pregnancyEndedOn: '2026-11-02' }, 'On call ended on Nov 2.', 'Ended Nov 2']
 	])('has ended for %o', (engagement, words, line) => {
 		const { section } = setup({ engagement });
 

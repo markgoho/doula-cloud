@@ -1,4 +1,3 @@
-import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -207,7 +206,12 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 	it('says when the list could not be read', async () => {
 		await setup(() => down());
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent(SERVICE_PROBLEM);
+		await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't load the Superbills.");
+
+		apiFetchWithSession.mockImplementation(() => jsonResponse({ ...list, items: [] }));
+		await page.getByRole('button', { name: 'Try again' }).click();
+
+		await expect.element(page.getByText('No Superbill yet.')).toBeVisible();
 	});
 
 	it('keeps the list, says it may be out of date and offers to try again when a second read fails (#4100)', async () => {

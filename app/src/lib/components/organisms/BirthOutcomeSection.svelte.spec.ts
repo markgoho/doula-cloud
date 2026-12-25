@@ -1,5 +1,6 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
+import { fixToday } from '#testing/fixedToday.js';
 import { render } from 'vitest-browser-svelte';
 import BirthOutcomeSection from './BirthOutcomeSection.svelte';
 import { type BirthOutcomeResult } from '#lib/engagementDetail.js';
@@ -73,6 +74,7 @@ async function setup({
 		endedOn,
 		babies,
 		babiesBornAlive,
+		timeZone: 'America/New_York',
 		kind,
 		recordedBy,
 		recordedOn,
@@ -103,6 +105,8 @@ async function recordLiveBirth() {
 const REFUSED_CLEAR = "Once care has ended, its birth outcome can't be removed, even if the care is reopened. Correct what was recorded instead.";
 
 const frozenHeading = () => page.getByRole('heading', { name: 'This care already has a recorded outcome' });
+
+fixToday('2026-12-10');
 
 describe('BirthOutcomeSection', () => {
 	it('is the question itself while nothing is recorded, with no opener and no Cancel', async () => {
@@ -225,7 +229,7 @@ describe('BirthOutcomeSection', () => {
 		});
 
 		await expect.element(page.getByText('The baby was born alive')).toBeVisible();
-		await expect.element(page.getByText('Aug 14, 2026')).toBeVisible();
+		await expect.element(page.getByText('Aug 14')).toBeVisible();
 		await expect.element(page.getByText('Recorded Nov 28 by Priya Raman')).toBeVisible();
 		await expect.element(page.getByText('What happened to the pregnancy?')).not.toBeInTheDocument();
 	});
@@ -471,6 +475,7 @@ describe('BirthOutcomeSection', () => {
 		await render(BirthOutcomeSection, {
 			outcome: 'loss',
 			endedOn: '2026-08-14',
+			timeZone: 'America/New_York',
 			kind: 'birth',
 			canRecord: true,
 			canCorrect: true,

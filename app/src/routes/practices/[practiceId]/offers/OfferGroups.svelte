@@ -76,7 +76,7 @@
 			const label = offer.getsWork === 'family_pick' ? 'Booked on' : 'Accepted on';
 			rows.push({ label, value: formatCalendarDay(offer.acceptedOn) });
 		}
-		if (offer.feePaid) rows.push({ label: 'Paid', value: feePaidLine(offer.feePaid) });
+		if (offer.feePaid) rows.push({ label: 'Paid', value: feePaidLine(offer.feePaid, formatCalendarDay(offer.feePaid.paidOn)) });
 		if (offer.terms) rows.push({ label: 'Terms', value: offer.terms });
 		return rows;
 	}

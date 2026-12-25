@@ -1,6 +1,14 @@
 package oncall_test
 
-import "testing"
+import (
+	"net/http"
+	"testing"
+
+	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/oncall"
+	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/testdb"
+)
 
 // #2755: the panel says who holds the birth tonight, by the roster's own
 // rule.
@@ -46,7 +54,7 @@ func TestPanel_CountsTheOtherBirthsEachDoulaHoldsTonight(t *testing.T) {
 	held := func() map[string]int {
 		got := map[string]int{}
 		for _, d := range e.panel().Doulas {
-			got[d.StaffID] = d.OtherBirthsTonight
+			got[d.StaffID] = *d.OtherBirthsTonight
 		}
 		return got
 	}
@@ -71,6 +79,30 @@ func TestPanel_CountsTheOtherBirthsEachDoulaHoldsTonight(t *testing.T) {
 			t.Errorf("held = %d, want 2", got)
 		}
 	})
+}
+
+// #3047: as on the roster, a contractor reads their own other births and not a
+// colleague's.
+func TestPanel_AContractorIsNotToldHowManyOtherBirthsAColleagueHolds(t *testing.T) {
+	e := newEnv(t, dueOn(octEighth))
+	contractor := fixture.Staff(t, e.DB, e.Practice, fixture.Contractor())
+	testdb.SeedGrantedAttachment(t, e.DB, e.Birth.ID, contractor.ID)
+	e.birthDue("Bea Both", octEighth, e.Doula)
+	e.birthDue("Cy Contracted", octEighth, contractor)
+
+	panel := reqtest.Expect[oncall.EngagementOnCall](t, http.MethodGet, e.panelURL(), http.StatusOK, e.As(contractor))
+	if len(panel.Doulas) != 2 {
+		t.Fatalf("doulas = %+v, want both on the birth", panel.Doulas)
+	}
+	for _, d := range panel.Doulas {
+		own := d.StaffID == contractor.ID
+		switch {
+		case own && (d.OtherBirthsTonight == nil || *d.OtherBirthsTonight != 1):
+			t.Errorf("own count = %v, want 1", d.OtherBirthsTonight)
+		case !own && d.OtherBirthsTonight != nil:
+			t.Errorf("a colleague's count = %d, want none", *d.OtherBirthsTonight)
+		}
+	}
 }
 
 func TestPanel_HasNoTonightOutsideTheBirthsDays(t *testing.T) {

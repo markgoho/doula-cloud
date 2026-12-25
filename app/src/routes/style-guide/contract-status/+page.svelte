@@ -45,7 +45,7 @@
 	</section>
 
 	<section>
-		<h2>Sent, not signed &mdash; the latest send, the first one, and Send it again</h2>
+		<h2>Sent, not signed &mdash; the latest send, the first one, and Send a reminder</h2>
 		<ContractStatus
 			timeZone="America/New_York"
 			{clientName}

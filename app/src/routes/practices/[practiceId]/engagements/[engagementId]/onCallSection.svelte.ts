@@ -1,6 +1,6 @@
 import { SvelteDate } from 'svelte/reactivity';
 import { apiFetchWithSession } from '#lib/api.js';
-import { formatCalendarDay, formatCalendarDayNear, weeksAlong } from '#lib/dates.js';
+import { formatCalendarDayNear, weeksAlong } from '#lib/dates.js';
 import { clearGap, loadEngagementOnCall, nobodyWhen, saveGap, type EngagementOnCall, type GapDraft } from '#lib/onCall.js';
 import { hasDoulaChoice } from '#lib/roles.js';
 import { SectionState } from '#lib/sectionState.svelte.js';
@@ -136,7 +136,7 @@ export class OnCallSection {
 	get endedWords(): string {
 		const { kind, pregnancyEndedOn } = this.#screen.facts.current;
 		if (kind === 'postpartum') return 'Postpartum care has no on-call days.';
-		return pregnancyEndedOn ? `On call ended on ${formatCalendarDay(pregnancyEndedOn)}.` : 'On call has ended.';
+		return pregnancyEndedOn ? `On call ended on ${formatCalendarDayNear(pregnancyEndedOn, this.session.timezone)}.` : 'On call has ended.';
 	}
 
 	get line(): LineState {

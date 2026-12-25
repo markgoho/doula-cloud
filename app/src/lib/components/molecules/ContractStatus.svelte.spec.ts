@@ -174,39 +174,39 @@ describe('ContractStatus.svelte', () => {
 		});
 	});
 
-	describe('Send it again', () => {
-		it('sends the Contract again when pressed, and says it went', async () => {
+	describe('Send a reminder', () => {
+		it('sends a reminder when pressed, and says it went', async () => {
 			const onRemind = vi.fn().mockResolvedValue(undefined);
 			await setup({ status: 'sent', sent: SENT, onRemind });
-			await page.getByRole('button', { name: 'Send it again' }).click();
+			await page.getByRole('button', { name: 'Send a reminder' }).click();
 			expect(onRemind).toHaveBeenCalledOnce();
-			await expect.element(page.getByText('Sent again.')).toBeVisible();
+			await expect.element(page.getByRole('status').filter({ hasText: /Reminder on its way to .+\./ })).toHaveFocus();
 		});
 
 		it('shows the refusal beside the button', async () => {
 			const onRemind = vi.fn().mockRejectedValue(new Error('This Client was already emailed about a Contract today.'));
 			await setup({ status: 'sent', sent: SENT, onRemind });
-			await page.getByRole('button', { name: 'Send it again' }).click();
+			await page.getByRole('button', { name: 'Send a reminder' }).click();
 			await expect.element(page.getByRole('alert')).toHaveTextContent('already emailed');
 		});
 
 		it('says it plainly when the refusal carries no message', async () => {
 			const onRemind = vi.fn().mockRejectedValue('no');
 			await setup({ status: 'sent', sent: SENT, onRemind });
-			await page.getByRole('button', { name: 'Send it again' }).click();
-			await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't send the Contract again. Try again.");
+			await page.getByRole('button', { name: 'Send a reminder' }).click();
+			await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't send the reminder. Try again.");
 		});
 
 		it('is not offered without onRemind or once the Contract is not sent', async () => {
 			await setup({ status: 'sent', sent: SENT });
-			await expect.element(page.getByRole('button', { name: 'Send it again' })).not.toBeInTheDocument();
+			await expect.element(page.getByRole('button', { name: 'Send a reminder' })).not.toBeInTheDocument();
 			await setup({ status: 'signed', sent: SENT, signed: SIGNED, onRemind: vi.fn() });
-			await expect.element(page.getByRole('button', { name: 'Send it again' })).not.toBeInTheDocument();
+			await expect.element(page.getByRole('button', { name: 'Send a reminder' })).not.toBeInTheDocument();
 		});
 
 		it('says the day it can go again while it is withheld for today', async () => {
 			await setup({ status: 'sent', sent: SENT, canRemindOn: `${YEAR}-08-26` });
-			await expect.element(page.getByText('You can send it again on Aug 26.')).toBeVisible();
+			await expect.element(page.getByText('You can send a reminder on Aug 26.')).toBeVisible();
 		});
 
 		it.each([
@@ -214,7 +214,7 @@ describe('ContractStatus.svelte', () => {
 			{ remindWithheld: 'reminded_today' as const, said: 'The Client was emailed a reminder today.' }
 		])('names what went today: $remindWithheld', async ({ remindWithheld, said }) => {
 			await setup({ status: 'sent', sent: SENT, remindWithheld, canRemindOn: `${YEAR}-08-26` });
-			await expect.element(page.getByText(`${said} You can send it again on Aug 26.`)).toBeVisible();
+			await expect.element(page.getByText(`${said} You can send a reminder on Aug 26.`)).toBeVisible();
 		});
 
 		it('keeps the year on a day that is not this year', async () => {
@@ -229,7 +229,7 @@ describe('ContractStatus.svelte', () => {
 
 		it.each(['emailed_today', 'reminded_today'] as const)('says nothing when it is %s and no day is known', async (remindWithheld) => {
 			await setup({ status: 'sent', sent: SENT, remindWithheld });
-			await expect.element(page.getByText('You can send it again')).not.toBeInTheDocument();
+			await expect.element(page.getByText('You can send a reminder')).not.toBeInTheDocument();
 		});
 	});
 

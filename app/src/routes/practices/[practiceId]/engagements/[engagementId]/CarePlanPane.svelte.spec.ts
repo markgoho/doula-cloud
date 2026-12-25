@@ -7,6 +7,7 @@ import '#lib/styles/app.css';
 import { jsonResponse } from '#lib/testResponse.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import { componentOf } from '#testing/componentOf.js';
+import { fixToday } from '#testing/fixedToday.js';
 import { planOf, planSetup, type PlanSetup } from '#testing/planSection.js';
 import { expectRefusedOver, expectSavedAnswerTaken, loadFailure } from '#testing/sectionPane.js';
 import { settle } from '#testing/sectionCalls.js';
@@ -38,6 +39,8 @@ async function setup(options?: PlanSetup, properties: Partial<Properties> = {}) 
 }
 
 const button = (name: string) => page.getByRole('button', { name, exact: true });
+
+fixToday('2026-12-10');
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
@@ -78,7 +81,7 @@ describe('the Care Plan pane', () => {
 		await button('Save').click();
 
 		await expect.element(page.getByText('Low', { exact: true })).toBeVisible();
-		await expect.element(page.getByText(/Last changed Dec 1, 2026 by Renata Alvarez/)).toBeVisible();
+		await expect.element(page.getByText(/Last changed Dec 1 by Renata Alvarez/)).toBeVisible();
 		await expect.element(page.getByRole('status')).toHaveTextContent('Saved.');
 		await expect.element(page.getByRole('status')).toHaveFocus();
 	});
@@ -184,7 +187,7 @@ describe('the Care Plan pane', () => {
 
 		await button('Start the Care Plan').click();
 
-		await expect.element(page.getByText(/Started Oct 26, 2026 by Renata Alvarez\./)).toBeVisible();
+		await expect.element(page.getByText(/Started Oct 26 by Renata Alvarez\./)).toBeVisible();
 		expect(page.getByText(/Last changed/).elements()).toHaveLength(0);
 		expect(page.getByRole('textbox').elements()).toHaveLength(0);
 	});
@@ -197,7 +200,7 @@ describe('the Care Plan pane', () => {
 			})
 		});
 
-		await expect.element(page.getByText(/Last changed Oct 24, 2026 by Priya Raman\./)).toBeVisible();
+		await expect.element(page.getByText(/Last changed Oct 24 by Priya Raman\./)).toBeVisible();
 		expect(page.getByText(/Started/).elements()).toHaveLength(0);
 	});
 

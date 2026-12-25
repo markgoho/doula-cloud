@@ -16,6 +16,7 @@ export const engagement = {
 	dueDate: '2099-12-20',
 	clientStanding: 'live',
 	clientHasEmail: true,
+	clientHasPhone: false,
 	clientEmailSuppressed: false,
 	clientPortalInviteStatus: 'accepted',
 	clientsCanPay: true

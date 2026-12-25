@@ -78,7 +78,7 @@ func tonightFor(e engagementOnCall, clk practicetimezone.OnCallClock, now time.T
 // engagementID that she holds tonight, each by tonightOf over that birth's
 // own days and live gaps. It reads the whole Practice's live births, not
 // only the ones the caller is attached to: what comes back is a count, and
-// the caller already reads the panel it is for.
+// the panel leaves out a colleague's for a contractor.
 func otherBirthsHeldTonight(ctx context.Context, tx *sql.Tx, practiceID string, settings practiceSettings, now time.Time, engagementID string) (map[string]int, error) {
 	engagements, err := loadEngagements(ctx, tx, practiceID, settings, engagementsFilter{})
 	if err != nil {
@@ -130,8 +130,9 @@ type EngagementDoula struct {
 	OnCall    []Window  `json:"onCall"`
 	// OtherBirthsTonight is how many other births she holds tonight, by
 	// the same tonightOf the panel's own Tonight is made with: on call
-	// for it, or covering a gap on it. A count only (#3028).
-	OtherBirthsTonight int `json:"otherBirthsTonight"`
+	// for it, or covering a gap on it. A count only (#3028), and absent for
+	// a contractor reading a colleague, as the roster's AtOnce is (#3047).
+	OtherBirthsTonight *int `json:"otherBirthsTonight,omitzero"`
 	// Phone is the Doula's own number, present only for a reader
 	// phonesInReach gives it to.
 	Phone string `json:"phone,omitempty"`
@@ -255,7 +256,12 @@ func EngagementHandler() apierr.Endpoint[EngagementOnCall] {
 				return
 			}
 			for i := range resp.Doulas {
-				resp.Doulas[i].OtherBirthsTonight = held[resp.Doulas[i].StaffID]
+				id := resp.Doulas[i].StaffID
+				if c.Reader.IsAmbientContractor() && id != c.StaffID {
+					continue
+				}
+				count := held[id]
+				resp.Doulas[i].OtherBirthsTonight = &count
 			}
 		}
 		w.JSON(http.StatusOK, resp)

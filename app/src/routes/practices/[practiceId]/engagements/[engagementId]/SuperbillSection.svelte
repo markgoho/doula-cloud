@@ -13,6 +13,8 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
+	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
+	import { connectionOr } from '#lib/formErrors.js';
 	import OutOfDateNotice from './OutOfDateNotice.svelte';
 	import {
 		VOID_REASON_LIMIT,
@@ -42,7 +44,9 @@
 	const STATUS_WORDS: Record<SuperbillStatus, string> = { draft: 'Draft', issued: 'Issued', voided: 'Voided' };
 	const STATUS_VARIANTS: Record<SuperbillStatus, 'neutral' | 'success'> = { draft: 'neutral', issued: 'success', voided: 'neutral' };
 
-	onMount(() => read.load(() => loadSuperbills(practiceId, engagementId), "We couldn't load the Superbills."));
+	const failure = (cause: unknown) => connectionOr(cause, "We couldn't load the Superbills.");
+	const readAgain = async () => void (await read.refresh(() => loadSuperbills(practiceId, engagementId), failure));
+	onMount(() => read.load(() => loadSuperbills(practiceId, engagementId), failure));
 
 	const prepareHref = (superbillId: string) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]/superbills/[superbillId]', { practiceId, engagementId, superbillId });
@@ -90,7 +94,7 @@
 			...list!,
 			items: list!.items.map((row) => (row.superbillId === item.superbillId ? { ...row, status: 'voided', voidReason: reason } : row))
 		});
-		await read.refresh(() => loadSuperbills(practiceId, engagementId), "We couldn't load the Superbills.");
+		await readAgain();
 	}
 
 	async function start() {
@@ -114,12 +118,12 @@
 	{#if read.state.status === 'loading'}
 		<Skeleton label="Loading the Superbills" />
 	{:else if read.state.status === 'failed'}
-		<Notice variant="error" message={read.state.message} />
+		<ReadFailure message={read.state.message} variant="secondary" onRetry={readAgain} />
 	{:else if list}
 		<OutOfDateNotice
 			what="Superbills"
 			isOutOfDate={read.refreshError !== ''}
-			onRetry={() => read.refresh(() => loadSuperbills(practiceId, engagementId), "We couldn't load the Superbills.")}
+			onRetry={readAgain}
 		/>
 		{#if list.outOfDate && !read.refreshError}
 			<Notice
