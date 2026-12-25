@@ -187,6 +187,11 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, clients stripemode.
 		"refuses unless the Invoice is open and by-hand, so a retry 409s instead of writing off twice",
 		false, staffauth.OwnerAndAdmin, PostWriteOffInvoiceHandler(clients))
 
+	// Reminding the Client of an unpaid Invoice (#3299): Owner and Admin, who
+	// record what the Invoice is paid with. Replayable, since a retry must not
+	// mail the Client twice.
+	ir.ReplayableGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/remind", false, staffauth.OwnerAndAdmin, PostRemindInvoiceHandler(enq))
+
 	// The Client's own money read (#1011): her Invoices on the one
 	// Engagement her session resolved, behind clientauth.Middleware and
 	// never a Staff role. Reads only, so no idempotency.Router applies.

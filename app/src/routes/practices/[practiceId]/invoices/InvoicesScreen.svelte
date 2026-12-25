@@ -159,9 +159,9 @@
 		rememberRecordNames(entries.map(({ invoice }) => ({ engagementId: invoice.engagementId, name: invoice.clientName })));
 	});
 
-	let recorded = $state('');
-	async function didRecord(message: string) {
-		recorded = message;
+	let acted = $state('');
+	async function didAct(message: string) {
+		acted = message;
 		await book.readAgain();
 	}
 
@@ -333,8 +333,8 @@
 				{timeZone}
 				{canRecord}
 				avatarId={avatarId(shownEntry.invoice)}
-				{recorded}
-				onRecorded={didRecord}
+				{acted}
+				onActed={didAct}
 			/>
 		{/key}
 	{/if}

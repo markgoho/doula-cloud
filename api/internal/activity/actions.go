@@ -761,6 +761,11 @@ const (
 	// for each Invoice a sent mail told her about, as the system; the diff names which. Kept from a Client, though not from a contractor: the mail names no amount.
 	ActionInvoiceNoticeSent EngagementAction = "invoice_notice_sent"
 
+	// ActionInvoiceReminded records a Staff member reminding the Client of an
+	// unpaid Invoice by email (#3299), one entry per reminder. Kept from a
+	// Client, as ActionContractReminded is.
+	ActionInvoiceReminded EngagementAction = "invoice_reminded"
+
 	// ActionInvoiceReceiptDownloaded records a Client downloading the payment
 	// receipt of a paid Invoice (#3981). Always a ClientActor.
 	ActionInvoiceReceiptDownloaded EngagementAction = "invoice_receipt_downloaded"

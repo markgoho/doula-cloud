@@ -382,6 +382,12 @@ describe('InvoicesSection acts on an Invoice', () => {
 			request: ['POST', `${invoice}/payments`, { method: 'check', paidOn: '2026-11-20' }]
 		},
 		{
+			name: 'reminds the Client',
+			change: 'invoiceReminded',
+			act: (section: InvoicesSection) => section.remind('invoice-1'),
+			request: ['POST', `${invoice}/remind`, undefined]
+		},
+		{
 			name: 'reverses a Payment',
 			change: 'paymentChanged',
 			act: (section: InvoicesSection) => section.reversePayment('invoice-1', 'payment-1', 'The check bounced'),

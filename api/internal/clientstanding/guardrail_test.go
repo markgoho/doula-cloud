@@ -36,6 +36,7 @@ var gatedRoutes = map[string][]string{
 	"offer/familypick.go":          {"ActOfferWork", "ActAttachDoula"},
 	"doulapick/doulapick.go":       {"ActPickDoula"},
 	"payments/invoice.go":          {"ActCreateInvoice"},
+	"payments/remind.go":           {"ActRemindInvoice"},
 	"engagement/attach_self.go":    {"ActAttachDoula"},
 	"handoff/notes.go":             {"ActAddHandoffNote"},
 	"engagement/payer.go":          {"ActRecordPayer"},

@@ -55,6 +55,7 @@ export function invoicesPaneSection(section: Partial<Properties['section']> = {}
 		create: async () => {},
 		loadHours: async () => ({ visits: [], missing: [], totals: [] }),
 		recordPayment: async () => {},
+		remind: async () => {},
 		reversePayment: async () => {},
 		refundPayment: async () => {},
 		voidInvoice: async () => {},

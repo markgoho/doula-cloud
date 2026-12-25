@@ -15,7 +15,7 @@ import {
 	type PaymentMethod,
 	type RefundPaymentInput
 } from '#lib/invoice.js';
-import { RefusalError } from '#lib/formErrors.js';
+import { CONNECTION_PROBLEM, RefusalError } from '#lib/formErrors.js';
 import type { HoursDays, InvoiceHours, InvoiceHoursChoice } from '#lib/invoiceHours.js';
 
 interface SetupOptions {
@@ -52,6 +52,7 @@ interface SetupOptions {
 		invoiceId: string,
 		input: { method: PaymentMethod; note?: string; paidOn: string }
 	) => Promise<void>;
+	onRemind?: (invoiceId: string) => Promise<void>;
 	onVoidInvoice?: (invoiceId: string) => Promise<void>;
 	onWriteOffInvoice?: (invoiceId: string) => Promise<void>;
 	onReversePayment?: (invoiceId: string, paymentId: string, reason: string) => Promise<void>;
@@ -180,6 +181,7 @@ async function setup({
 	isSoldByTheHour = false,
 	onLoadHours,
 	onRecordPayment = vi.fn().mockResolvedValue(undefined),
+	onRemind = vi.fn().mockResolvedValue(undefined),
 	onVoidInvoice = vi.fn().mockResolvedValue(undefined),
 	onWriteOffInvoice = vi.fn().mockResolvedValue(undefined),
 	onReversePayment = vi.fn().mockResolvedValue(undefined),
@@ -216,13 +218,14 @@ async function setup({
 		isSoldByTheHour,
 		onLoadHours,
 		onRecordPayment,
+		onRemind,
 		onVoidInvoice,
 		onWriteOffInvoice,
 		onReversePayment,
 		onRefundPayment
 	});
 	if (isMenusOpened) await openMenus();
-	return { rerender, onCreate, onRecordPayment, onVoidInvoice, onWriteOffInvoice, onReversePayment, onRefundPayment };
+	return { rerender, onCreate, onRecordPayment, onRemind, onVoidInvoice, onWriteOffInvoice, onReversePayment, onRefundPayment };
 }
 
 describe('a reader who came to raise an Invoice (#4728)', () => {
@@ -2564,5 +2567,39 @@ describe('An Invoice filled in from the hours worked (#4285)', () => {
 
 		await page.getByText('1 Visit, 4 hours').click();
 		await expect.element(page.getByText('4 hours, daytime')).toBeVisible();
+	});
+});
+
+describe('a reminder about an unpaid Invoice (#3299)', () => {
+	const remindable: Invoice = { ...invoiceOpen, canRemind: true };
+
+	it('goes to the Client and says so', async () => {
+		const { onRemind } = await setup({ invoices: [remindable], isOwnerOrAdmin: true, clientName: 'Amara Osei' });
+
+		await page.getByRole('button', { name: 'Send a reminder' }).click();
+
+		await expect.element(page.getByRole('status').getByText('Reminder on its way to Amara Osei.')).toBeVisible();
+		expect(onRemind).toHaveBeenCalledExactlyOnceWith(remindable.id);
+	});
+
+	it.each([
+		{ why: 'refused', error: new Error('This Client was already emailed about an Invoice today.'), said: 'This Client was already emailed about an Invoice today.' },
+		{ why: 'sent with no connection', error: new TypeError('Failed to fetch'), said: CONNECTION_PROBLEM }
+	])('says why on the Invoice when it is $why', async ({ error, said }) => {
+		await setup({ invoices: [remindable, { ...invoiceOpen, id: 'inv-9' }], isOwnerOrAdmin: true, onRemind: vi.fn().mockRejectedValue(error) });
+
+		await page.getByRole('button', { name: 'Send a reminder' }).click();
+
+		await expect.element(page.getByRole('alert').getByText(said)).toBeVisible();
+	});
+
+	it.each([
+		{ why: 'the BFF would refuse one', invoice: invoiceOpen, isOwnerOrAdmin: true },
+		{ why: 'the reader is a Doula', invoice: remindable, isOwnerOrAdmin: false }
+	])('is not offered where $why', async ({ invoice, isOwnerOrAdmin }) => {
+		await setup({ invoices: [invoice], isOwnerOrAdmin });
+
+		await expect.element(page.getByText(/^Due /)).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Send a reminder' })).not.toBeInTheDocument();
 	});
 });

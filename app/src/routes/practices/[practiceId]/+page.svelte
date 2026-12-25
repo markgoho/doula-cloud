@@ -276,10 +276,9 @@
 		if (!next) document.querySelector<HTMLElement>('#main')?.focus();
 	}
 
-	function reminded(contractId: string) {
+	function reminded() {
 		offerOutcome = undefined;
 		resolvedNote = 'Reminder sent';
-		void contractId;
 	}
 
 	function requestState({ state, decidedAt }: MyRequest): string {

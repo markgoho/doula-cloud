@@ -55,7 +55,7 @@ A by-hand Payment is reversed as a DoulaCloud-only act on any Invoice, whichever
 
 ### 8. Notifications and webhooks
 
-A Client gets a content-free Practice Notification ([ADR-0009](0009-notification-is-one-term-two-voices-keyed-by-recipient.md)'s rule: no Client name, no amount, no Practice name, one link) when an Invoice is raised and when a card payment arrives. There are no reminders and no overdue mail, as [ADR-0038](0038-overdue-is-derived-and-notifies-nobody.md) holds. The Connect destination acts on `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.processing`, `payment_intent.canceled` and `refund.created`, finds each Invoice by its stored PaymentIntent id and the connected account, and never by Stripe metadata.
+A Client gets a content-free Practice Notification ([ADR-0009](0009-notification-is-one-term-two-voices-keyed-by-recipient.md)'s rule: no Client name, no amount, no Practice name, one link) when an Invoice is raised and when a card payment arrives. A third goes out only when the Practice asks for it, a reminder about an unpaid Invoice ([ADR-0043](0043-a-date-is-a-trigger-only-when-someone-set-it.md), amended 2026-12-25). There is no overdue mail, as [ADR-0038](0038-overdue-is-derived-and-notifies-nobody.md) holds. The Connect destination acts on `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.processing`, `payment_intent.canceled` and `refund.created`, finds each Invoice by its stored PaymentIntent id and the connected account, and never by Stripe metadata.
 
 ## What this replaces and amends
 

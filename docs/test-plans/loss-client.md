@@ -47,7 +47,7 @@ Walked as Maya. Nadia is not in the app.
 | --- | --- | --- | --- |
 | 3.1 | With her thread open, have Maya send a message | The tab refetches and the message appears. The push itself carries no content (ADR-0002) — asserted at the in-app fetch level, which is where the map draws the transport boundary | `automated (push-notification.e2e.ts)` |
 | 3.1-a | Close the tab and repeat | Nothing arrives carrying content, and no email: the catcher holds only the sign-in links she asked for. Real device delivery is out of scope for this effort | `manual` |
-| 3.2 | Wait, and watch for a reminder, a nudge, or a countdown | **Nothing happens**, and that is the finding. Visits now carry a date (**[MO-G1](https://github.com/markgoho/doula-cloud/issues/250)** closed), but no Client reminder exists in `api/` (the only reminders are Practice deletion's and the Connect nudge, both to Staff), and the only push fires on a Message | `manual` |
+| 3.2 | Wait, and watch for a reminder, a nudge, or a countdown | **Nothing happens**, and that is the finding. Visits now carry a date (**[MO-G1](https://github.com/markgoho/doula-cloud/issues/250)** closed), but nothing in `api/` writes to a Client because a date arrived: the reminders about a Contract and an Invoice go only when an Owner or an Admin sends one, and the only push fires on a Message | `manual` |
 
 ### Stage 4 — She opens the portal — moment of truth
 

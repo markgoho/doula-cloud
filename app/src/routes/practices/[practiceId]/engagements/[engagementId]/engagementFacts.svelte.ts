@@ -54,6 +54,7 @@ const STALE = {
 	invoiceRaised: ['owed', 'contract', 'activity'],
 	paymentChanged: ['invoices', 'contract', 'hours', 'superbills', 'activity'],
 	invoiceClosed: ['invoices', 'contract', 'activity'],
+	invoiceReminded: ['invoices', 'activity'],
 	doulaFeeChanged: ['doulaFees', 'activity'],
 	offerChanged: ['offers', 'activity'],
 	offerBooked: ['offers', 'engagement', 'visits', 'onCall', 'doulaFees', 'activity'],

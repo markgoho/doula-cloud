@@ -27,6 +27,7 @@ export interface Properties {
 		| 'create'
 		| 'loadHours'
 		| 'recordPayment'
+		| 'remind'
 		| 'reversePayment'
 		| 'refundPayment'
 		| 'voidInvoice'

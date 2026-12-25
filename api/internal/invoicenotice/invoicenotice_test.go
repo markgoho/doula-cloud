@@ -497,3 +497,58 @@ func TestInvoicesNotificationWorkerDoor_OpensOnlyForTheWorker(t *testing.T) {
 }
 
 // jscpd:ignore-end
+
+func (f fixture) queueReminder(t *testing.T) {
+	t.Helper()
+	tx := f.db.BeginAdmin(t)
+	if err := invoicenotice.QueueReminder(t.Context(), tx, f.practiceID, f.invoiceID, f.staffID); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("queue reminder: %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+}
+
+// #3299: the same words before and after the due day, never that it is late.
+// The Staff member who asked for it is already on Activity, so the send adds
+// nothing there.
+func TestWorker_RemindsAClientOfAnInvoiceToPay(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.acceptedClient(t)
+	f.queueReminder(t)
+
+	sent := f.mails(t)
+
+	if len(sent) != 1 || sent[0].To != clientAddress || sent[0].Subject != "A reminder about your invoice" {
+		t.Fatalf("sent = %+v, want one reminder", sent)
+	}
+	link := appBaseURL + "/portal/engagements/" + f.engagementID + "/invoices/" + f.invoiceID
+	if want := "Hello,\n\nThis is a reminder that you have an invoice to pay.\n\n" + link + "\n\nIf you've already paid, you can ignore this email.\n"; sent[0].Text != want {
+		t.Fatalf("text = %q, want %q", sent[0].Text, want)
+	}
+	requireContentFree(t, sent[0])
+	if entries := f.sentEntries(t); len(entries) != 0 {
+		t.Fatalf("activity = %v, want none beside the reminder's own", entries)
+	}
+}
+
+func TestWorker_DropsAReminderWithNothingLeftToPay(t *testing.T) {
+	for name, change := range map[string]string{
+		"voided":                    `UPDATE invoices SET status = 'void' WHERE id = $1`,
+		"a bank payment on its way": `UPDATE invoices SET payment_processing_since = now() WHERE id = $1`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t, clientAddress)
+			f.acceptedClient(t)
+			f.queueReminder(t)
+			if _, err := f.db.Admin.ExecContext(t.Context(), change, f.invoiceID); err != nil {
+				t.Fatalf("change the Invoice: %v", err)
+			}
+
+			if sent := f.mails(t); len(sent) != 0 {
+				t.Fatalf("sent %d messages, want 0", len(sent))
+			}
+		})
+	}
+}

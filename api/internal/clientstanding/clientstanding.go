@@ -104,6 +104,9 @@ var (
 	// ActRemindContract is contracts.PostRemindContractHandler, through
 	// remindRules, which the Contracts list and the Engagement read too.
 	ActRemindContract = Act{Does: "remind this Client about the Contract"}
+	// ActRemindInvoice is payments.PostRemindInvoiceHandler, through
+	// setInvoiceReminding, which both Invoice reads ask too.
+	ActRemindInvoice = Act{Does: "remind this Client about the Invoice"}
 	// ActAddHours is contracts.PostAddedHoursHandler (#4284). Withdrawing
 	// hours is an ending and not an Act.
 	ActAddHours = Act{Does: "add hours to the Contract"}
@@ -167,7 +170,7 @@ var Acts = []Act{
 	ActEdit, ActErase, ActMerge, ActMergeInto,
 	ActRequestEngagement, ActApproveRequest,
 	ActAddVisit, ActSendMessage,
-	ActCreateContract, ActSendContract, ActRemindContract,
+	ActCreateContract, ActSendContract, ActRemindContract, ActRemindInvoice,
 	ActAddHandoffNote, ActStartPlan, ActInviteToPortal, ActOfferWork, ActCreateInvoice,
 	ActAttachDoula, ActAddNote, ActChangeNote, ActRecordTelehealthConsent, ActRecordRecommendation, ActRecordPayer,
 	ActRequestVisit, ActChangeVisitRequest,

@@ -10,6 +10,7 @@ import {
 	loadPaymentTerms,
 	recordPayment,
 	refundPayment,
+	remindInvoice,
 	reversePayment,
 	voidInvoice,
 	writeOffInvoice,
@@ -126,6 +127,11 @@ export class InvoicesSection {
 	recordPayment = async (invoiceId: string, input: { method: PaymentMethod; note?: string; paidOn: string }): Promise<void> => {
 		await recordPayment(apiFetchWithSession, this.#screen.reference().practiceId, invoiceId, input);
 		await this.#screen.facts.changed('paymentChanged');
+	};
+
+	remind = async (invoiceId: string): Promise<void> => {
+		await remindInvoice(apiFetchWithSession, this.#screen.reference().practiceId, invoiceId);
+		await this.#screen.facts.changed('invoiceReminded');
 	};
 
 	reversePayment = async (invoiceId: string, paymentId: string, reason: string): Promise<void> => {

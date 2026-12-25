@@ -57,9 +57,11 @@
 		raiseInvoiceWords,
 		type ContractBilling,
 		paymentRecordedMessage,
+		reminderOnItsWayMessage,
 		invoiceRefundedLine,
 		invoiceRefundFacts,
 		invoiceSentWords,
+		invoiceReminderFacts,
 		invoiceStampFacts,
 		invoiceRowStatusLabel,
 		invoiceRowStatusIcon,
@@ -153,6 +155,7 @@
 		onLoadHours,
 		onCreateNotCovered,
 		onRecordPayment,
+		onRemind,
 		onVoidInvoice,
 		onWriteOffInvoice,
 		onReversePayment,
@@ -260,6 +263,10 @@
 			invoiceId: string,
 			input: { method: PaymentMethod; note?: string; paidOn: string }
 		) => Promise<void>;
+		/**
+		Emails the Client that an Invoice is still to pay (#3299), offered where the BFF would send one.
+		*/
+		onRemind: (invoiceId: string) => Promise<void>;
 		onVoidInvoice: (invoiceId: string) => Promise<void>;
 		onWriteOffInvoice: (invoiceId: string) => Promise<void>;
 		onReversePayment: (invoiceId: string, paymentId: string, reason: string) => Promise<void>;
@@ -675,6 +682,7 @@
 					]
 				: []),
 			...invoiceStampFacts(invoice, practiceTimezone),
+			...invoiceReminderFacts(invoice, practiceTimezone, canAct),
 			...(invoice.hoursCents !== undefined && invoice.hoursCents !== invoice.amountCents
 				? [{ label: 'Hours worked', icon: 'clock' as const, value: `Hours came to ${formatAmount(invoice.hoursCents)}` }]
 				: []),
@@ -769,6 +777,23 @@
 	const raising = $derived(raiseInvoiceWords(who, notEmailed));
 	const raiseLabel = $derived(`${raising.verb} Invoice`);
 	const whoFirst = $derived(who.charAt(0).toUpperCase() + who.slice(1));
+
+	let remindingId = $state('');
+	let remindFailure = $state<{ invoiceId: string; message: string } | undefined>();
+
+	async function remind({ id }: Invoice) {
+		invoicesActed.clear();
+		remindFailure = undefined;
+		remindingId = id;
+		try {
+			await onRemind(id);
+			invoicesActed.say(reminderOnItsWayMessage(who));
+		} catch (error_) {
+			remindFailure = { invoiceId: id, message: refusalWords(error_, "We couldn't send the reminder. Try again.") };
+		} finally {
+			remindingId = '';
+		}
+	}
 
 	function startSettling(kind: Settling['kind'], invoiceId: string) {
 		settleError = '';
@@ -870,7 +895,13 @@
 			<Text text={isOwnerOrAdmin ? `${PAYMENT_ON_ITS_WAY_STATUS}. ${paymentOnItsWayLine}` : `${PAYMENT_ON_ITS_WAY_STATUS}.`} />
 		{/if}
 		{#if canAct && isSettleOffered}
-			<div><Button label="Record payment" describedBy={nameId} onClick={() => startAct('record', invoice)} /></div>
+			<cluster-l space="var(--space-related)">
+				<Button label="Record payment" describedBy={nameId} onClick={() => startAct('record', invoice)} />
+				{#if invoice.canRemind}
+					<Button label="Send a reminder" variant="secondary" describedBy={nameId} loading={remindingId === invoice.id} onClick={() => remind(invoice)} />
+				{/if}
+			</cluster-l>
+			{#if remindFailure?.invoiceId === invoice.id}<Notice variant="error" message={remindFailure.message} />{/if}
 		{/if}
 		{#if hasMenu}
 			{#if settling && isSettling}

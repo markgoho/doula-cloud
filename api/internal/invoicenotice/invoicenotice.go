@@ -1,7 +1,8 @@
 // Package invoicenotice is the Practice Notification (ADR-0009) a Client gets
 // from DoulaCloud about an Invoice (#3427, spec #3417): that she has a new
 // invoice, when one is raised in either billing mode, or several, in one mail
-// for a whole payment schedule (#4010), and that her card payment arrived. One outbox, invoice_notice_outbox, with one kind per
+// for a whole payment schedule (#4010), that her card payment arrived, and,
+// when a Staff member asks for it, that an Invoice is still to pay (#3299). One outbox, invoice_notice_outbox, with one kind per
 // message; the mail is content-free (no Client name, no amount, no Practice
 // name) and carries one link. A Client with no way into the portal is
 // dead-lettered at send time. Each send is recorded on the Engagement's
@@ -18,6 +19,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/invoicestatus"
 	"doula-cloud/api/internal/outbox"
 	"doula-cloud/api/internal/portalinvite"
 )
@@ -27,10 +29,11 @@ const table = "invoice_notice_outbox"
 // Kind is which message a row sends.
 type Kind string
 
-// The two messages.
+// The three messages.
 const (
 	Raised          Kind = "raised"
 	PaymentReceived Kind = "payment_received"
+	Reminder        Kind = "reminder"
 )
 
 // QueueRaised writes a pending "you have a new invoice" row for invoiceID in
@@ -50,6 +53,12 @@ func QueueScheduleRaised(ctx context.Context, tx *sql.Tx, practiceID string, inv
 // paymentID, a card Payment on invoiceID, in the transaction that recorded it.
 func QueuePaymentReceived(ctx context.Context, tx *sql.Tx, practiceID, invoiceID, paymentID string) error {
 	return queue(ctx, tx, practiceID, invoiceID, PaymentReceived, nil, sql.NullString{String: paymentID, Valid: true}, sql.NullString{})
+}
+
+// QueueReminder writes a pending "you have an invoice to pay" row for
+// invoiceID, in the transaction that recorded staffID asking for it.
+func QueueReminder(ctx context.Context, tx *sql.Tx, practiceID, invoiceID, staffID string) error {
+	return queue(ctx, tx, practiceID, invoiceID, Reminder, nil, sql.NullString{}, sql.NullString{String: staffID, Valid: true})
 }
 
 // queue always writes the row, as the Contract notice's does: a Client who
@@ -91,6 +100,7 @@ type pendingRow struct {
 	invoiceID    string
 	isSchedule   bool
 	openIDs      string
+	isBeingPaid  bool
 	practiceID   string
 	engagementID string
 	email        sql.NullString
@@ -109,6 +119,7 @@ type pendingRow struct {
 const claimQuery = `SELECT o.id, o.attempt_count, o.id, o.kind::text, i.id, o.schedule_invoice_ids IS NOT NULL,
 	        COALESCE((SELECT string_agg(s.id::text, ',' ORDER BY s.created_at) FROM invoices s
 	                   WHERE s.id = ANY (COALESCE(o.schedule_invoice_ids, ARRAY[o.invoice_id])) AND s.status = 'open'), ''),
+	        ` + invoicestatus.PaymentOnItsWayExpr + `,
 	        o.practice_id, e.id, c.email,
 	        ` + portalinvite.HerAccessColumns + `
 	   FROM invoice_notice_outbox o
@@ -121,7 +132,7 @@ const claimQuery = `SELECT o.id, o.attempt_count, o.id, o.kind::text, i.id, o.sc
 
 func scanRow(rows *sql.Rows) (outbox.RowMeta, pendingRow, error) {
 	var p pendingRow
-	meta, err := outbox.ScanMeta(rows, &p.id, &p.kind, &p.invoiceID, &p.isSchedule, &p.openIDs, &p.practiceID, &p.engagementID, &p.email, &p.state, &p.expiresAt, &p.delivery)
+	meta, err := outbox.ScanMeta(rows, &p.id, &p.kind, &p.invoiceID, &p.isSchedule, &p.openIDs, &p.isBeingPaid, &p.practiceID, &p.engagementID, &p.email, &p.state, &p.expiresAt, &p.delivery)
 	if err != nil {
 		// coverage:ignore reason: DB scan failure, not exercised by unit tests
 		return meta, p, fmt.Errorf("invoicenotice: scan outbox row: %w", err)
@@ -132,7 +143,7 @@ func scanRow(rows *sql.Rows) (outbox.RowMeta, pendingRow, error) {
 // compose rechecks the row at send time. A new-invoice mail for an Invoice no
 // longer open (paid by hand, voided, written off since) has nothing left to
 // say and is skipped; a schedule's is skipped once none of its Invoices is
-// open. A receipt is sent whatever became of the Invoice, since
+// open. A reminder is skipped too while a bank payment is on its way. A receipt is sent whatever became of the Invoice, since
 // the money moved. A Client with no way into the portal, or no address on
 // file, is dead-lettered: nothing about waiting fixes it. The
 // address it goes to is written on the row before the send, so the row says
@@ -140,7 +151,8 @@ func scanRow(rows *sql.Rows) (outbox.RowMeta, pendingRow, error) {
 func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, time.Time) (string, string, string, error) {
 	return func(ctx context.Context, tx *sql.Tx, p pendingRow, now time.Time) (string, string, string, error) {
 		access := portalinvite.Derive(p.state, p.expiresAt, p.delivery, now)
-		if p.kind == Raised && p.openIDs == "" {
+		isSettled := p.kind != PaymentReceived && p.openIDs == ""
+		if isSettled || (p.kind == Reminder && p.isBeingPaid) {
 			return "", "", "", outbox.ErrAlreadyDone
 		}
 		if access == nil || access.State != portalinvite.StateAccepted {
@@ -169,8 +181,12 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 // recordSent writes the Engagement's Activity entry for a mail that went out:
 // DoulaCloud sent it, and the diff says which one. A new-invoice mail gets an
 // entry for each Invoice it announced, so each one's history says when the
-// Client was told.
+// Client was told. A reminder gets none: the Staff member asking for it is
+// already the entry, activity.ActionInvoiceReminded.
 func recordSent(ctx context.Context, tx *sql.Tx, p pendingRow, _ time.Time) error {
+	if p.kind == Reminder {
+		return nil
+	}
 	diff, err := json.Marshal(map[string]string{"notice": string(p.kind)})
 	if err != nil {
 		// coverage:ignore reason: a map of plain strings always marshals

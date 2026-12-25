@@ -318,6 +318,7 @@ function respondForPopulatedPractice(path: string): Response {
 					amountCents: 1_500_000,
 					raisedOn: '2026-06-01',
 					dueOn: '2026-06-15',
+					canRemind: true,
 					daysOverdue: 339
 				}
 			],

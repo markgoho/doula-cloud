@@ -27,15 +27,15 @@ import type {
 	ContractsInvoicesChangedConflict,
 	ContractsEarlierContract,
 	ContractsListResponse,
-	ContractsRemindWithheld,
-	ContractsReminderDelivery,
 	ContractsVoidRequestAwaitingItem,
 	ContractsVoidRequestsAwaitingResponse,
-	ContractsVoidRequestSummary
+	ContractsVoidRequestSummary,
+	ReminderDelivery as BffReminderDelivery,
+	ReminderWithheld
 } from './bff.generated.js';
 
-export type ReminderDelivery = ContractsReminderDelivery;
-export type RemindWithheld = ContractsRemindWithheld;
+export type ReminderDelivery = BffReminderDelivery;
+export type RemindWithheld = ReminderWithheld;
 export type ContractReminder = BffContractReminder;
 export type Contract = BffContractResponse;
 export type EarlierContract = ContractsEarlierContract;

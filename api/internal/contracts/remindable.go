@@ -9,23 +9,8 @@ import (
 
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/portalinvite"
 	"doula-cloud/api/internal/practicetimezone"
-)
-
-// ReminderDelivery is what became of a reminder's mail, as the Engagement
-// says it.
-type ReminderDelivery string
-
-// RemindWithheld is why a reminder is not offered, as the list and the
-// Engagement carry it.
-type RemindWithheld string
-
-// A reminder's delivery, as the Engagement says it.
-const (
-	deliveryQueued       ReminderDelivery = "queued"
-	deliverySent         ReminderDelivery = "sent"
-	deliveryNotDelivered ReminderDelivery = "not_delivered"
+	"doula-cloud/api/internal/reminder"
 )
 
 // ContractReminder is the latest reminder a Staff member asked for, read
@@ -33,23 +18,9 @@ const (
 // and what became of the mail. The Activity entry records the act; the row
 // is what knows whether it arrived.
 type ContractReminder struct {
-	At       time.Time        `json:"at"`
-	By       string           `json:"by,omitempty"`
-	Delivery ReminderDelivery `json:"delivery"`
-}
-
-// deliveryOf maps an outbox status to what a reader is told. A skipped
-// row is one the Contract moved past before it went out; she was not
-// emailed, so it reads as not delivered.
-func deliveryOf(status string) ReminderDelivery {
-	switch status {
-	case "pending":
-		return deliveryQueued
-	case "sent":
-		return deliverySent
-	default:
-		return deliveryNotDelivered
-	}
+	At       time.Time         `json:"at"`
+	By       string            `json:"by,omitempty"`
+	Delivery reminder.Delivery `json:"delivery"`
 }
 
 // latestReminder is the newest reminder asked for since contractID was sent, whatever
@@ -81,7 +52,7 @@ func readLatestReminder(ctx context.Context, tx *sql.Tx, contractID string) (r C
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return r, false, fmt.Errorf("contracts: read contract reminder: %w", err)
 	}
-	r.By, r.Delivery = by.String, deliveryOf(status)
+	r.By, r.Delivery = by.String, reminder.DeliveryOf(status)
 	return r, true, nil
 }
 
@@ -91,8 +62,8 @@ func readLatestReminder(ctx context.Context, tx *sql.Tx, contractID string) (r C
 // was dead-lettered or skipped never reached her and does not count, so
 // it frees the day. This is the one place the once-a-day rule is read:
 // the reminder endpoint, the Contracts list and the Engagement all ask it.
-func clientsEmailedSince(ctx context.Context, tx *sql.Tx, clientIDs []string, since time.Time) (map[string]RemindWithheld, error) {
-	emailed := map[string]RemindWithheld{}
+func clientsEmailedSince(ctx context.Context, tx *sql.Tx, clientIDs []string, since time.Time) (map[string]reminder.Withheld, error) {
+	emailed := map[string]reminder.Withheld{}
 	rows, err := tx.QueryContext(ctx,
 		`SELECT e.client_id::text, bool_or(o.kind = 'reminder')
 		   FROM contract_notice_outbox o
@@ -113,10 +84,7 @@ func clientsEmailedSince(ctx context.Context, tx *sql.Tx, clientIDs []string, si
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("contracts: scan mail to client: %w", err)
 		}
-		emailed[id] = withheldEmailedToday
-		if wasReminded {
-			emailed[id] = withheldRemindedToday
-		}
+		emailed[id] = reminder.TodayReason(wasReminded)
 	}
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: row iteration failure, not exercised by unit tests
@@ -124,19 +92,6 @@ func clientsEmailedSince(ctx context.Context, tx *sql.Tx, clientIDs []string, si
 	}
 	return emailed, nil
 }
-
-// The reasons a reminder is withheld, as the list and the Engagement carry
-// them in remindWithheld. The screen words each one; the endpoint refuses
-// with the sentence in remindRule.Refusal.
-const (
-	withheldEmailedToday  RemindWithheld = "emailed_today"
-	withheldRemindedToday RemindWithheld = "reminded_today"
-	withheldOnItsWay      RemindWithheld = "on_its_way"
-	withheldNotInvited    RemindWithheld = "not_invited"
-	withheldInviteLost    RemindWithheld = "invite_lost"
-	withheldNoAccess      RemindWithheld = "no_access"
-	withheldMerged        RemindWithheld = "merged"
-)
 
 // msgRemindOnItsWay is the refusal while an earlier reminder for this
 // Contract is still queued (retrying), whichever day it was asked for.
@@ -149,7 +104,7 @@ const msgRemindOnItsWay = "A reminder for this Contract is already on its way."
 type remindRule struct {
 	Can     bool
 	On      string
-	Why     RemindWithheld
+	Why     reminder.Withheld
 	Refusal string
 }
 
@@ -174,10 +129,10 @@ func remindRules(ctx context.Context, tx *sql.Tx, targets []remindTarget, zone *
 	}
 	now := clock.Now(ctx)
 	today := practicetimezone.DayOf(now, zone)
-	reached, err := clientsReach(ctx, tx, clientIDs, now)
+	reached, err := reminder.ClientsReach(ctx, tx, clientIDs, now, clientstanding.ActRemindContract.Check)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, err
+		return nil, fmt.Errorf("contracts: %w", err)
 	}
 	emailed, err := clientsEmailedSince(ctx, tx, clientIDs, today.Start(zone))
 	if err != nil {
@@ -192,73 +147,17 @@ func remindRules(ctx context.Context, tx *sql.Tx, targets []remindTarget, zone *
 	tomorrow := string(today.AddDays(1))
 	for _, t := range targets {
 		switch r := reached[t.ClientID]; {
-		case r.withheld != "":
-			out[t.ContractID] = remindRule{Why: r.withheld, Refusal: r.refusal}
+		case r.Withheld != "":
+			out[t.ContractID] = remindRule{Why: r.Withheld, Refusal: r.Refusal}
 		case emailed[t.ClientID] != "":
 			out[t.ContractID] = remindRule{Why: emailed[t.ClientID], On: tomorrow, Refusal: msgRemindedToday}
 		case queued[t.ContractID]:
-			out[t.ContractID] = remindRule{Why: withheldOnItsWay, Refusal: msgRemindOnItsWay}
+			out[t.ContractID] = remindRule{Why: reminder.OnItsWay, Refusal: msgRemindOnItsWay}
 		default:
 			out[t.ContractID] = remindRule{Can: true}
 		}
 	}
 	return out, nil
-}
-
-const clientsReachQuery = `SELECT c.id::text, c.standing::text, ` + portalinvite.HerAccessColumns + `
-	   FROM clients c` + portalinvite.HerAccessJoin + `
-	  WHERE c.id::text = ANY($1)`
-
-// reach is whether a reminder can reach a Client at all and, when not, why.
-type reach struct {
-	withheld RemindWithheld
-	refusal  string
-}
-
-// clientsReach reads, for each of clientIDs, whether a reminder can reach
-// her: she must be a live record, and the portal must be open to her.
-func clientsReach(ctx context.Context, tx *sql.Tx, clientIDs []string, now time.Time) (map[string]reach, error) {
-	rows, err := tx.QueryContext(ctx, clientsReachQuery, clientIDs)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, fmt.Errorf("contracts: read clients' reach: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-	out := map[string]reach{}
-	for rows.Next() {
-		var (
-			id, standing     string
-			stored, delivery sql.NullString
-			expiresAt        sql.NullTime
-		)
-		if err := rows.Scan(&id, &standing, &stored, &expiresAt, &delivery); err != nil {
-			// coverage:ignore reason: row scan failure, not exercised by unit tests
-			return nil, fmt.Errorf("contracts: scan client's reach: %w", err)
-		}
-		out[id] = reachOf(clientstanding.Standing(standing), portalinvite.Derive(stored, expiresAt, delivery, now))
-	}
-	if err := rows.Err(); err != nil {
-		// coverage:ignore reason: row iteration failure, not exercised by unit tests
-		return nil, fmt.Errorf("contracts: iterate clients' reach: %w", err)
-	}
-	return out, nil
-}
-
-func reachOf(s clientstanding.Standing, access *portalinvite.Access) reach {
-	if ok, refusal := clientstanding.ActRemindContract.Check(s); !ok {
-		return reach{withheldMerged, refusal}
-	}
-	if access.CanReachPortal() {
-		return reach{}
-	}
-	refusal := remindRefusal(access)
-	switch {
-	case access == nil:
-		return reach{withheldNotInvited, refusal}
-	case access.State == portalinvite.StateRefused || access.State == portalinvite.StateUnlinked:
-		return reach{withheldNoAccess, refusal}
-	}
-	return reach{withheldInviteLost, refusal}
 }
 
 // contractsWithQueuedReminder reports which of contractIDs has a reminder

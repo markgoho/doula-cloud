@@ -15,6 +15,7 @@ import type { IconName } from './components/atoms/Icon/manifest.js';
 import type { RecordFact } from './components/molecules/RecordFacts.types.js';
 
 import { formatCalendarDay, formatCalendarDayNear } from './dates.js';
+import { reminderDeliveryWords } from './contract.js';
 import { refusalError } from './formErrors.js';
 import { dollarsToCents } from './money.js';
 import { formatMoney } from './money.js';
@@ -30,6 +31,7 @@ import type {
 	PaymentsListInvoicesResponse,
 	PaymentsContractBilling,
 	PaymentsContractorInvoiceView,
+	PaymentsInvoiceReminding,
 	PaymentsInvoiceTransitionView,
 	PaymentsInvoiceView,
 	PaymentsMedicaidBlock,
@@ -39,11 +41,13 @@ import type {
 	PaymentsRaisedInvoice,
 	PaymentsSavedBillingMode,
 	PaymentTermsResponse,
-	PaymentView
+	PaymentView,
+	ReminderWithheld
 } from './bff.generated.js';
 
 export type Invoice = PaymentsInvoiceView;
 export type RaisedInvoice = PaymentsRaisedInvoice;
+export type InvoiceReminding = PaymentsInvoiceReminding;
 export type InvoiceTransition = PaymentsInvoiceTransitionView;
 export type ContractorInvoice = PaymentsContractorInvoiceView;
 export type BillingMode = BillingmodeBillingMode;
@@ -195,6 +199,7 @@ const REVERSE_PAYMENT = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/p
 const REFUND_PAYMENT = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/refund' as const;
 const VOID = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/void' as const;
 const WRITE_OFF = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/write-off' as const;
+const REMIND = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/remind' as const;
 const READ_TERMS = 'GET /api/practices/{practiceId}/payments/payment-terms' as const;
 const SAVE_TERMS = 'PUT /api/practices/{practiceId}/payments/payment-terms' as const;
 
@@ -537,6 +542,17 @@ export async function recordPayment(
 	return readRoute(RECORD_PAYMENT, response);
 }
 
+/**
+Emails the Client that an open Invoice is still to pay (#3299), Owner and Admin only, and resolves to what the Invoice now says about reminding. Throws with the refusal on a non-2xx response, such as one the same day.
+*/
+export async function remindInvoice(fetcher: Fetcher, practiceId: string, invoiceId: string): Promise<InvoiceReminding> {
+	const response = await fetcher(...routeRequest(REMIND, { practiceId, invoiceId }));
+	if (!response.ok) {
+		throw await refusalError(response);
+	}
+	return readRoute(REMIND, response);
+}
+
 /** Reverses a manually recorded Payment (#945): a new, additive
  * payments row that nets paymentId's amount to zero and returns
  * invoiceId to 'open' once nothing covers it any more. Owner and Admin
@@ -808,6 +824,32 @@ export function invoiceStampFacts(
 		...(writtenOff ? [stampFact('Written off', 'minus-circle', writtenOff, timeZone)] : [])
 	];
 }
+
+// Why no reminder can go to this Client, whichever Invoice it is about. The rest say when one can, or are said by the last reminder.
+const REMINDER_BLOCKS: Partial<Record<ReminderWithheld, string>> = {
+	not_invited: 'not invited to the portal',
+	invite_lost: 'portal invite not open',
+	no_access: 'no portal access',
+	merged: 'Client record joined with another'
+};
+
+/**
+The last reminder about an unpaid Invoice (#3299), and for a reader who may send one, what stands in the way of the next. An Invoice sent today says so already, so it has nothing to add.
+*/
+export function invoiceReminderFacts({ reminded, canRemindOn, remindWithheld }: InvoiceReminding, timeZone: string, canAct: boolean): RecordFact[] {
+	const became = reminded && reminderDeliveryWords(reminded.delivery);
+	const last = reminded && stampFact('Reminded', 'paper-plane-tilt', reminded, timeZone);
+	const block = remindWithheld && REMINDER_BLOCKS[remindWithheld];
+	return [
+		...(last ? [{ ...last, value: [last.value, became].filter(Boolean).join(', ') }] : []),
+		...(canAct && remindWithheld === 'reminded_today' && canRemindOn
+			? [{ label: 'Next reminder', icon: 'calendar-blank' as const, value: `Next reminder from ${formatCalendarDayNear(canRemindOn, timeZone)}`, datetime: canRemindOn }]
+			: []),
+		...(canAct && block ? [{ label: 'Reminders', icon: 'minus-circle' as const, value: `No reminders: ${block}` }] : [])
+	];
+}
+
+export const reminderOnItsWayMessage = (who: string): string => `Reminder on its way to ${who}.`;
 
 /**
 Each Refund of an Invoice, oldest first: the day, and who made it unless it came from the Practice's Stripe Dashboard. `sum` is what went back in all, where the screen does not say it elsewhere. Last, a Refund that never reached the Client (#1410), until another is made.

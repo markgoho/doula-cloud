@@ -143,6 +143,7 @@ type InvoiceView struct {
 	HoursCents *int64         `json:"hoursCents,omitempty"`
 	Visits     []InvoiceVisit `json:"visits,omitempty"`
 	InvoiceStamps
+	InvoiceReminding
 }
 
 // ContractorInvoiceView is one Invoice as a contractor Doula reads it on an
@@ -672,9 +673,16 @@ func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
 			return
 		}
 		page := make([]stampedRow, len(items))
+		reminding := make(map[string]*InvoiceReminding, len(items))
 		for i := range items {
 			it := &items[i]
 			page[i] = it.row(c.EngagementID, it.ID, it.Status, it.ActivePaymentKind, it.RefundedCents)
+			reminding[it.ID] = &it.InvoiceReminding
+		}
+		if err := setInvoiceReminding(r.Context(), c.Tx, reminding, zone); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
 		}
 		if err := setInvoiceStamps(r.Context(), c.Tx, c.PracticeID, page); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
