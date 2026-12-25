@@ -35,6 +35,14 @@ describe('/on-the-list', () => {
 			.toBeVisible();
 	});
 
+	it('asks what brought the reader here, by email, and keeps Clients out of it (ADR-0088)', async () => {
+		await render(Page);
+		await expect.element(testPage.getByText('what was going on when you went looking', { exact: false })).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'hello@doula.cloud' }))
+			.toHaveAttribute('href', 'mailto:hello@doula.cloud?subject=What%20brought%20me%20here');
+	});
+
 	it('is signed by the founder', async () => {
 		await render(Page);
 		await expect.element(testPage.getByText('Building DoulaCloud')).toBeVisible();

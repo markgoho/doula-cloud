@@ -1,105 +1,153 @@
 <!--
-The contractor-doulas job page (#3090, ADR-0069). Copy word for word from
-docs/copy/contractor-doulas-page.md, which carries each fact and where it
-was read on trunk.
+/contractor-doulas (#3090): written to an owner who offers births to
+contractor doulas (ADR-0088). Copy, each fact and where it was read:
+docs/copy/contractor-doulas-page.md.
 
-The waitlist card is the home page's own, unchanged: DoulaCloud opens in
-January 2027, so the page asks for nothing else.
+The price is printed from the Terms in force (#1841), never typed.
 -->
 <script lang="ts">
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
 	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
+	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
+	import { PRODUCT_NAME } from '#lib/product.js';
 	import page from './search.js';
+
+	const version = versionInForce(TERMS, new Date());
+	const price = creditPriceForCopy(version);
+	const fiveBirths = creditPriceForCopy(version, 5);
 </script>
 
 <SearchPageFrame {page}>
 	{#snippet pitch()}
 		<p class="lead">
-			If some of your doulas are contractors, DoulaCloud lets you keep each contractor to the births
-			you offered. You offer a birth and the contractor says yes or no. DoulaCloud then records the fee you agreed.
+			It's Saturday night, two clients are in labor, and you're reading back through a group text to see who said
+			yes to what.
 		</p>
-		<p>DoulaCloud doesn't pay your doulas, so you pay them yourself.</p>
-		<p>DoulaCloud opens in January 2027, so you can't try this yet.</p>
+		<p class="lead">
+			In {PRODUCT_NAME}, one screen shows each birth and who's on call for it tonight. If a birth has nobody, it
+			says so.
+		</p>
+		<p>{PRODUCT_NAME} is software for running a doula agency, and it opens in January 2027.</p>
+		<a class="start" href="#waitlist">Join the waitlist</a>
 	{/snippet}
 
-	<EntrySection heading="Contractor or employee">
+	<EntrySection heading="When a birth has nobody on call">
 		<p>
-			You choose whether someone you invite is an employee or a contractor. You can change it later.
+			An owner or an admin presses Add a Doula. For each employee, you see whether that doula is free that day or
+			on call for other births. Contractors are on the list too, but {PRODUCT_NAME} doesn't know when a contractor
+			is free, so ask.
 		</p>
+		<p>An employee goes on call right away. A contractor gets an offer first, and can say no.</p>
+		<p>{PRODUCT_NAME} shows who's on call. It can't tell you who's already at a birth, so you'd still call.</p>
+	</EntrySection>
+
+	<EntrySection heading="Every client your agency has">
 		<p>
-			An employee doula can see every client in your practice. A contractor can see only the work you
-			offered and the contractor accepted. A contractor who is also an owner or an admin can see the
-			whole practice, because those roles do.
-		</p>
-		<p>
-			I can't tell you whether a doula is a contractor. DoulaCloud doesn't check.
+			The client list shows who each client's doula is, what the client owes, and what needs you first: nobody on
+			call, no doula yet, or an unsigned contract.
 		</p>
 	</EntrySection>
 
-	<EntrySection heading="Offering a birth">
+	<EntrySection heading="Put the fee in writing before the yes">
 		<p>
-			You send an offer from the birth. Pick a doula who's already in your practice, or type an email
-			address and DoulaCloud emails an invitation along with the offer. A doula who joins that way
-			joins as a contractor.
+			Maybe you agreed on the fee in a text, and now it's three months later and you're scrolling for the number.
 		</p>
 		<p>
-			An offer says the client's first initial, the general area, the due date, the fee, and any terms you write. An offer doesn't say the client's name, so a doula who says no never learns who
-			the client was.
+			In {PRODUCT_NAME}, you send an offer. The contractor sees the due date, the general area, the fee, and any
+			terms you write, like how many prenatal visits you expect. It gives your client's first initial, and no
+			name.
 		</p>
+		<p>The contractor has seven days to answer. After that the offer closes, and you can send another.</p>
+		<p>You can offer the same birth to more than one doula. Whoever says yes first takes it.</p>
 		<p>
-			The contractor has seven days to accept or decline. Accepting puts that contractor on the birth.
-			If the contractor declines, that offer is over, and you can send another one.
-		</p>
-		<p>
-			You can offer the same birth to more than one doula at once. Whoever says yes first takes it, and the other
-			offers show as taken by someone else.
+			If you haven't settled on a fee, the <a href="/tools/contractor-doula-pay">contractor doula pay
+			calculator</a> shows what you'd pay and what your agency keeps.
 		</p>
 	</EntrySection>
 
 	<EntrySection heading="What a contractor can see">
 		<p>
-			Before saying yes, the contractor sees only the offer. After saying yes, the contractor can open
-			that one birth and work in it.
+			After saying yes, a contractor can open that one birth and work in it. Your other births stay closed.
 		</p>
 		<p>
-			A contractor can't open your other births or see the balance of credits you've bought. A contractor can't see the price on the client's contract either. The contractor sees the agreed fee. On that birth's invoices, the contractor sees the dates and the status (open, overdue, paid or void), but not the amounts.
+			A contractor sees the agreed fee, not what the client pays you. Invoices on that birth show the dates and
+			whether they're paid, without amounts.
 		</p>
 		<p>
-			When the work ends, the birth page says so. The fee, the terms and what you paid stay on the
-			contractor's list of offers.
-		</p>
-	</EntrySection>
-
-	<EntrySection heading="The agreed fee">
-		<p>
-			An offer to a contractor carries a fee, one dollar amount for the whole job. The contractor sees it on the
-			offer, and again on the birth after accepting, with the terms you wrote.
+			When you mark the care complete, the birth closes to the contractor. The fee, the terms and what you paid
+			stay on the contractor's list of offers.
 		</p>
 		<p>
-			DoulaCloud keeps the amount and doesn't work it out. If you're deciding what to offer, the <a
-				href="/tools/contractor-doula-pay">contractor doula pay calculator</a
-			> shows what you'd pay and what your agency keeps.
+			An employee doula can see every client your agency has. You choose employee or contractor when you invite
+			each person, and you can change it later.
 		</p>
 	</EntrySection>
 
 	<EntrySection heading="Paying a contractor">
 		<p>
-			DoulaCloud sends no money to a doula. You pay each contractor the way you do
-			now, by check, bank transfer, cash or something else.
+			{PRODUCT_NAME} doesn't pay the doulas you work with. You pay them the way you do now, then mark the fee
+			paid, with the day and how you paid.
 		</p>
-		<p>
-			Once you've paid, you can record it. On the birth, choose to mark the fee paid, then say how you
-			paid and on what day. You can add a note. The contractor sees what was paid, how and
-			when, next to the fee. Until you record it, the contractor sees "Not recorded yet".
-		</p>
-		<p>
-			If you record one by mistake, you remove it and give a reason. DoulaCloud keeps both.
-		</p>
-		<p>DoulaCloud doesn't prepare tax forms for contractors.</p>
+		<p>The contractor sees that too, next to the fee. Until you record it, it says "Not recorded yet".</p>
 	</EntrySection>
 
-	<WaitlistPanel heading="Get an email when DoulaCloud opens">
-		<p>Put your name down and I'll write when it's open.</p>
-	</WaitlistPanel>
+	<EntrySection heading="What each doula has to do">
+		<p>
+			Each doula opens an email and sets up a sign-in. {PRODUCT_NAME} runs in the browser on a phone, so there's
+			no app to install.
+		</p>
+	</EntrySection>
+
+	<EntrySection heading="What it costs">
+		<p>
+			A Credit is {price}, and one Credit covers one birth. Your first three births are free, and after that five
+			births is {fiveBirths}.
+		</p>
+		<p>
+			You buy Credits when you need them, and there's no monthly fee. The price is the same with two doulas or
+			fourteen. Sales tax is added where it applies.
+		</p>
+		<p>
+			I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it.
+		</p>
+	</EntrySection>
+
+	<EntrySection heading="If you have births under way now">
+		<p>
+			You can't import clients from a spreadsheet or another tool. The simplest start is to add each new birth and
+			let the ones under way finish where they are.
+		</p>
+		<p>
+			Until they're all in, the On call screen shows only the births you've added. If you'd rather move everyone,
+			you'd add each client yourself, and each birth uses a Credit.
+		</p>
+	</EntrySection>
+
+	<EntrySection heading="What it doesn't do">
+		<p>
+			{PRODUCT_NAME} doesn't prepare tax forms for contractors, and I can't tell you whether a doula is a
+			contractor or an employee.
+		</p>
+		<p>
+			It doesn't send texts or sync with your calendar. On call is for births, so postpartum care doesn't show
+			there.
+		</p>
+	</EntrySection>
+
+	<EntrySection heading="Who built DoulaCloud">
+		<p>
+			I'm Mark. I built {PRODUCT_NAME} in Rochester, New York. If you run an agency and something here doesn't fit
+			how you work, email me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.
+		</p>
+	</EntrySection>
+
+	<div id="waitlist">
+		<WaitlistPanel>
+			<p class="lead">
+				Put your name down and I'll write to you when it opens. Joining the waitlist doesn't sign your agency up for
+				anything, and you can set up later without a credit card.
+			</p>
+		</WaitlistPanel>
+	</div>
 </SearchPageFrame>

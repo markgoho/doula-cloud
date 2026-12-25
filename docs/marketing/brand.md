@@ -92,7 +92,7 @@ Three sentences show it. Each is from the teaser copy that [#362](https://github
 
 > I'm building the thing you keep rebuilding in a spreadsheet.
 
-A headline. It names the reader's work, not the product's features.
+An old headline, kept for its voice. It names the reader's work, not the product's features.
 
 > I need an email address I can actually write to.
 
@@ -105,6 +105,7 @@ A promise. It says what will not happen.
 The rules:
 
 - **Say "I", not "we".** One person signs.
+- **Start with the reader.** The headline and the first lines are about the reader, not the founder. The founder signs the page further down ([ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md)).
 - **Use contractions.** Write the way the founder talks.
 - **Say what is not ready.** Make no claim that the product cannot show.
 - **Name work that a solo doula and an agency both do.**

@@ -7,7 +7,7 @@ nothing links here, it is noindexed, and sitemap.xml leaves it out.
 	import Ask from '#lib/components/Ask.svelte';
 	import LinkedWords from '#lib/components/LinkedWords.svelte';
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
-	import { PRODUCT_NAME } from '#lib/product.js';
+	import { formatPageTitle } from '#lib/product.js';
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
@@ -16,7 +16,7 @@ nothing links here, it is noindexed, and sitemap.xml leaves it out.
 </script>
 
 <svelte:head>
-	<title>{copy.page.title} | {PRODUCT_NAME}</title>
+	<title>{formatPageTitle(copy.page.title)}</title>
 	<meta name="description" content={copy.page.description} />
 	<meta name="robots" content="noindex" />
 </svelte:head>

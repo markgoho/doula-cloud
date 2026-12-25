@@ -1,6 +1,6 @@
 # `/` — the home page, and the site's pages
 
-**Draft of 2026-12-06, written on [#868](https://github.com/markgoho/doula-cloud/issues/868) from [`docs/marketing/message.md`](../marketing/message.md).** It is not final until the founder has read it aloud ([`docs/agents/copy-review.md`](../agents/copy-review.md), pass two). [#284](https://github.com/markgoho/doula-cloud/issues/284) builds from it and writes no sentence of its own.
+**Draft of 2026-12-06, written on [#868](https://github.com/markgoho/doula-cloud/issues/868) from [`docs/marketing/message.md`](../marketing/message.md).** **Rewritten 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md): the headline, the scene under it, the links that sort readers, and the feature list.** The reader is a solo birth doula; the page starts at the problem, says the promise, and sends each reader to the page that fits. It is not final until the founder has read it aloud ([`docs/agents/copy-review.md`](../agents/copy-review.md), pass two). [#284](https://github.com/markgoho/doula-cloud/issues/284) builds from it and writes no sentence of its own.
 
 The pricing page is [`pricing-page.md`](pricing-page.md).
 
@@ -13,9 +13,9 @@ This document is the copy for the day DoulaCloud opens. Until then the live page
 | Header: Pricing · Sign in · Start | The mark and the name, then Pricing and the site's sections. No Sign in, no Start |
 | Footer | Adds the site's sections and keeps Pricing · Support · Terms of Service · Privacy Policy · hello@doula.cloud |
 | The first screen | Adds "Coming January 2027" above the headline, as the waitlist page has it |
-| **Start** (four places on `/`, one on `/pricing`) | **Join the waitlist**, going to the one waitlist form on `/` (the form's own heading) |
+| **Take my first three births free** on `/`, and **Start** on `/pricing` | **Join the waitlist**, going to the one waitlist form on `/` (the form's own heading) |
 | Beta: "DoulaCloud is in Beta. I'm still changing it, so if something breaks, email me." | "DoulaCloud opens in January 2027 as a beta. Things will change as I hear from doulas, so if something doesn't work the way you'd expect, email me." (the support page's sentence) |
-| Who built DoulaCloud: "It opened in January 2027." | "It opens in January 2027." |
+| Who built DoulaCloud: "DoulaCloud opened in January 2027." | Cut. The first screen and Beta say when it opens |
 | Set up your practice, on `/`: the heading | No heading. The paragraph and the button stay |
 | Set up your practice, on `/pricing`: the heading | Join the waitlist |
 | `/support`: "DoulaCloud opened in January 2027." | "DoulaCloud opens in January 2027 as a beta." |
@@ -68,21 +68,21 @@ No pop-up, no bar that follows the reader down the page, and no chat window (ADR
 |---|---|
 | `<title>` | Software for running a doula practice — DoulaCloud |
 | Meta description | DoulaCloud is software for running a doula practice. $20 for each birth you take on. If you don't take on anyone in a month, you won't be charged. |
-| `og:title` | I built software for running a doula practice. You pay for each birth, not each month. |
-| `og:description` | $20 for each birth you take on. Your first three are free. I'll only ask for a credit card when you buy your first Credit. |
-| The social card, and its alt text | The mark and the name, and under them the headline, word for word: I built software for running a doula practice. You pay for each birth, not each month. |
+| `og:title` | One place for every birth you take on |
+| `og:description` | The contract, the birth plan, your visit notes, the messages and the invoices. $20 for each birth you take on. Your first three are free. |
+| The social card, and its alt text | The mark and the name, and under them the headline, word for word: One place for every birth you take on |
 
 The teaser's card ("Doula. Scheduler. Bookkeeper. Contract writer.") comes down with the teaser. #284 draws the new one in the brand sheet's tokens.
 
 ---
 
-# I built software for running a doula practice. You pay for each birth, not each month.
+# One place for every birth you take on
 
-$20 for each birth you take on. Your first three are free. I'll only ask for a credit card when you buy your first Credit.
+The contract, the birth plan, your visit notes, the messages and the invoices. $20 for each birth you take on. Your first three are free.
 
-DoulaCloud keeps each client's contract, birth plan, visits, messages and invoices.
+DoulaCloud is software for running a doula practice, on your phone or your computer.
 
-**[Start]**
+**[Take my first three births free]**
 
 Or write to me at hello@doula.cloud.
 
@@ -97,11 +97,27 @@ Beside it, the bill:
 
 Sales tax is added where it applies.
 
+## It's 3 a.m. and your client is in labor
+
+The birth plan is a PDF somewhere in your email. The contract is in another app. Your notes from the last visit are in a notebook in the car.
+
+You could find all of it if you had ten minutes. If your backup is the one going, your backup doesn't know where to look.
+
+In DoulaCloud, you open the birth on your phone and it's all there. If your backup is in your practice, hand over the birth and your backup can open it too.
+
+## What do you want to fix first?
+
+- [I need to know who covers me](doula-on-call-schedule.md)
+- [I'm tired of monthly fees](pay-per-birth-page.md)
+- [I send births to contractors](contractor-doulas-page.md)
+
 ## What DoulaCloud does
 
-**Contracts.** You write your contract once. Each client signs it online.
+**Contracts.** You write your contract once, and each client signs it online.
 
-**Birth plans.** You write the birth plan. Your client downloads it as a PDF.
+**Getting paid.** You set every payment at once, such as a retainer now and the rest by 36 weeks. Your client pays by card or from a bank account, and the money goes to your Stripe account.
+
+**Birth plans.** You write the birth plan, and your client downloads it as a PDF.
 
 **Visits.** You schedule each visit and keep notes on it.
 
@@ -109,19 +125,19 @@ Sales tax is added where it applies.
 
 **Messages.** You and your client write to each other in one thread.
 
-**Invoices.** Your client pays your invoice by card or from a bank account. The money goes to your Stripe account.
+**Handing over a birth.** Another doula in your practice reads who's on call, new messages, the last visit and the birth plan on one screen.
+
+**Postpartum care by the hour.** You and your client both see how many hours are left.
 
 **Your client's side.** Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.
 
-**Working with other doulas.** You can ask another doula in your practice to take a client. That doula accepts or declines.
-
-**Your website.** You get a link to put on your website. A family uses it to send you a name and an email address, and can add a phone number and a message.
+**Working with other doulas.** You ask another doula in your practice to take a client, and that doula accepts or declines.
 
 ## What DoulaCloud costs
 
 A Credit is $20. One Credit covers one birth, with the visits before and after it.
 
-You use a Credit when you start work with a client. If you don't take on anyone in a month, you won't be charged.
+You use a Credit when you start work with a client. If you don't take on anyone in a month, you won't be charged. Adding another doula to your practice doesn't change what you pay.
 
 Sales tax is added where it applies.
 
@@ -131,19 +147,11 @@ Sales tax is added where it applies.
 
 I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it. Just email me, you don't need a reason.
 
-The three years is for the refund. Credits don't expire.
-
-## How you start
-
-1. Set up your practice. You can do it without a credit card.
-2. Add a client.
-3. Start work with that client. Your first three births are free.
-
-**[Start]**
+Credits don't expire.
 
 ## What DoulaCloud doesn't have
 
-In DoulaCloud, a client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
+DoulaCloud doesn't send texts, remind a client about a late invoice, or sync with your calendar. A client can't book a visit or fill in an intake form, and you can't import clients from another tool. There's no app in an app store.
 
 ## Beta
 
@@ -157,13 +165,21 @@ I built this because I want you to be able to focus more on caring for your clie
 
 ## If you leave
 
-You can download everything and delete your practice yourself, without a call.
+You can download everything and delete your practice yourself, without a call. If you want a refund, ask before you delete.
+
+## How you start
+
+1. Set up your practice. You can do it without a credit card.
+2. Add a client.
+3. Start work with that client. Your first three births are free.
+
+**[Take my first three births free]**
 
 ## Set up your practice
 
 Your first three births are free. DoulaCloud is for practices in the United States.
 
-**[Start]**
+**[Take my first three births free]**
 
 Or write to me at hello@doula.cloud.
 
@@ -173,13 +189,18 @@ Or write to me at hello@doula.cloud.
 
 | Part | What it is doing | The record |
 |---|---|---|
-| The headline and the line under it | Fixed word for word. The price is in the first screen, and it is said per birth (2026-12-22, #4022) | `message.md`; [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md) |
+| The headline and the line under it | The promise, then what is in the one place, then the price in the first screen, said per birth (#4022) | `message.md`; ADR-0088; [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md) |
+| It's 3 a.m. and your client is in labor | The problem, as a scene: everything about a birth is somewhere, and not where it is needed. Nobody is quoted | ADR-0088 |
+| What do you want to fix first? | Sorts readers to the page that starts with what each came to fix. A new page is added when it is live | ADR-0088 |
+| "Getting paid" | A payment schedule of 2 to 12 invoices, each due on a date or in a week of pregnancy | `api/internal/payments/payment_schedule.go` |
+| "Handing over a birth" | The handoff page | `app/src/routes/practices/[practiceId]/engagements/[engagementId]/handoff/` |
+| "Postpartum care by the hour" | Hours bought, used and left, on both sides | [ADR-0084](../adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md) |
 | "A month when you don't take on anyone" | "No new birth" would be untrue of a month that starts postpartum care on its own, which is another Credit. "Anyone" covers both | [#4022](https://github.com/markgoho/doula-cloud/issues/4022) |
-| "DoulaCloud keeps each client's contract, birth plan, visits, messages and invoices." | #868 and #284 require that "is this for doulas" and "does it do birth plans" are answered before the reader is asked to start. The headline answers the first. This line answers the second, above the first "Start" | #868's third criterion; `message.md`, the script, part 7 |
-| "Start", and "Or write to me" | The one ask, and the smaller step | ADR-0044 |
+| "DoulaCloud is software for running a doula practice, on your phone or your computer." | Says plainly what this is, now that the headline doesn't | `copy-review.md`, R13 |
+| The button, and "Or write to me" | The one ask, and the smaller step | ADR-0044 |
 | What DoulaCloud does | The work that comes with each family, as what the product does on trunk. Each line is a label and one sentence. No line says how the work feels | `message.md`, the script, part 2, and the check against trunk; Voice rule 5 |
 | "the money goes to your Stripe account" | Every card payment is charged on the Practice's own Stripe account, and DoulaCloud takes no part of it | The Terms, "Your practice is the merchant"; [ADR-0007](../adr/0007-connect-account-state-is-two-capabilities-and-a-requirements-list.md) |
-| "Working with other doulas" | An Offer, in plain words. It is the one line written for a Practice with more than one doula, because the copy has no primary buyer | `GLOSSARY.md`, **Offer**; [ADR-0066](../adr/0066-positioning-proceeds-before-the-calls-and-no-primary-buyer-is-named.md) |
+| "Working with other doulas" | An Offer, in plain words. It is written for a Practice with more than one doula | `GLOSSARY.md`, **Offer**; [ADR-0066](../adr/0066-positioning-proceeds-before-the-calls-and-no-primary-buyer-is-named.md) |
 | What DoulaCloud costs | The agreement's first sentence, word for word, which also puts plain words beside "Credit" the first time the page uses it. Then when a Credit is used, and the sales tax the Terms state | `message.md`; `copy-review.md`, R14; the Terms |
 | Refunds | The agreement's refund sentence, word for word. It is the only guarantee | `message.md`; ADR-0042 |
 | How you start | The plan, word for word | `message.md` |
@@ -191,7 +212,7 @@ Or write to me at hello@doula.cloud.
 
 **Not on the page, and why.**
 
-- **No stakes section** and nothing about how the work feels. No doula has been heard ([ADR-0047](../adr/0047-a-doula-sees-what-moves-her-and-her-own-words-do-the-moving.md)).
+- **No quotation and no count of doulas who feel this way.** The scene is ours ([ADR-0047](../adr/0047-a-doula-sees-what-moves-her-and-her-own-words-do-the-moving.md)).
 - **No testimonial, no count, no logos** (ADR-0044).
 - **No HIPAA claim.** The home page says nothing about HIPAA. From the Terms of 2027-01-01 DoulaCloud signs a business associate agreement with a practice covered by HIPAA, and the comparison pages say so from that day ([#3484](https://github.com/markgoho/doula-cloud/issues/3484)).
 - **Nothing about working with no signal,** and nothing about free Credits for each further doula. Neither is built (`message.md`).
