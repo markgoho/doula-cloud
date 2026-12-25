@@ -88,5 +88,5 @@ export default {
 			]
 		}
 	],
-	next: [{ to: 'your-account' }]
+	related: [{ to: 'your-account' }]
 } satisfies HelpSection;

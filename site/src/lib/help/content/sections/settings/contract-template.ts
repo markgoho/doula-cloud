@@ -51,5 +51,5 @@ export default {
 			words: "A change here is only for Contracts written after it. The ones already written keep the words they have, even if they haven't been sent."
 		}
 	],
-	next: [{ to: 'contracts' }, { to: 'settings/rates', readers: ['work-alone', 'run-a-team'] }]
+	related: [{ to: 'contracts' }, { to: 'settings/rates', readers: ['work-alone', 'run-a-team'] }]
 } satisfies HelpSection;

@@ -40,7 +40,7 @@ export function checked(source: HelpSource): HelpSource {
 	return source;
 }
 
-const MOST_NEXT = 3;
+const MOST_RELATED = 3;
 
 function repeated(keys: readonly string[]): string[] {
 	return keys.filter((key, index) => keys.indexOf(key) !== index);
@@ -119,7 +119,7 @@ function notInMenuProblems(source: HelpSource, section: HelpSection, reader: str
 
 function versionProblems(source: HelpSource, section: HelpSection, reader: string | undefined): string[] {
 	const parts = partsFor(section, reader);
-	const next = (section.next ?? []).filter((each) => isFor(each.readers, reader));
+	const related = (section.related ?? []).filter((each) => isFor(each.readers, reader));
 	const screens = picturesFor(section.screens, reader);
 	const markers = screens.flatMap((screen) => factsOf(source, section.page, screen)?.markers ?? []);
 	const isMarked = screens.length > 0;
@@ -149,8 +149,8 @@ function versionProblems(source: HelpSource, section: HelpSection, reader: strin
 					: [])
 			].map((problem) => `"${part.key}" ${problem}`);
 		}),
-		...(next.length > MOST_NEXT ? [`has ${next.length} pages to read next, and ${MOST_NEXT} is the most.`] : []),
-		...next.flatMap(({ to }) => targetProblems(source, to, reader).map((problem) => `read next: ${problem}`)),
+		...(related.length > MOST_RELATED ? [`has ${related.length} related pages, and ${MOST_RELATED} is the most.`] : []),
+		...related.flatMap(({ to }) => targetProblems(source, to, reader).map((problem) => `related pages: ${problem}`)),
 		...every.flatMap((words) => linesFor(words, reader)).flatMap(({ text }) => linkProblems(source, text, reader))
 	];
 }

@@ -43,6 +43,6 @@ export default {
 			]
 		}
 	],
-	next: [{ to: 'settings/export' }],
+	related: [{ to: 'settings/export' }],
 	notInMenu: "This isn't in your Settings. Only an Owner has it, so ask one."
 } satisfies HelpSection;

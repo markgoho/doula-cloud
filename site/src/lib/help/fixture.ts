@@ -52,7 +52,7 @@ export const madeUpHelp: HelpSource = {
 					]
 				}
 			],
-			next: [{ to: 'staff', readers: ['run-a-team'] }, { to: 'signing-in' }]
+			related: [{ to: 'staff', readers: ['run-a-team'] }, { to: 'signing-in' }]
 		},
 		{
 			page: 'staff',

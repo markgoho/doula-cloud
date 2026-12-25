@@ -90,7 +90,7 @@ export default {
 			pages: ['settings/credits', 'settings/activity', 'settings/export', 'settings/delete']
 		}
 	],
-	next: [
+	related: [
 		{ to: 'your-account' },
 		{ to: 'contracts' },
 		{ to: 'staff', readers: ['run-a-team'] },

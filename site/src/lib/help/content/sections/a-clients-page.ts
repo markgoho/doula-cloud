@@ -184,5 +184,5 @@ export default {
 			]
 		}
 	],
-	next: [{ to: 'a-clients-care' }, { to: 'clients' }, { to: 'contracts' }]
+	related: [{ to: 'a-clients-care' }, { to: 'clients' }, { to: 'contracts' }]
 } satisfies HelpSection;

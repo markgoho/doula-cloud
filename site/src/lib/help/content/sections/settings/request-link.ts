@@ -33,6 +33,6 @@ export default {
 			]
 		}
 	],
-	next: [{ to: 'clients' }, { to: 'settings/website' }],
+	related: [{ to: 'clients' }, { to: 'settings/website' }],
 	notInMenu: "This isn't in your Settings. An Owner or an Admin looks after it, so ask one of them."
 } satisfies HelpSection;

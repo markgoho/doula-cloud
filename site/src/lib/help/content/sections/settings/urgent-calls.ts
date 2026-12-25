@@ -18,6 +18,6 @@ export default {
 			words: 'It is on the first page of the portal, and beside their Messages.'
 		}
 	],
-	next: [{ to: 'on-call' }],
+	related: [{ to: 'on-call' }],
 	notInMenu: "This isn't in your Settings. An Owner or an Admin looks after it, so ask one of them."
 } satisfies HelpSection;

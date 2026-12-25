@@ -83,7 +83,7 @@ export interface PartGroup {
 export type HelpBody =
 	| { kind: 'choice'; choices: ChoiceView[]; others: ListedView[] }
 	| { kind: 'list'; pages: ListedView[] }
-	| { kind: 'section'; screen?: PictureView; markers: MarkerView[]; groups: PartGroup[]; foot?: NoteView; next: LinkView[] }
+	| { kind: 'section'; screen?: PictureView; markers: MarkerView[]; groups: PartGroup[]; foot?: NoteView; related: LinkView[] }
 	| { kind: 'notInMenu'; words: RunView[][] };
 
 export interface HelpPage {
@@ -102,6 +102,9 @@ export interface HelpPage {
 	// Empty where the page is the same for everyone.
 	tabs: ChoiceView[];
 	menu: LinkView[];
+	// The pages either side of this one in that menu.
+	previous?: LinkView;
+	next?: LinkView;
 	body: HelpBody;
 }
 
@@ -156,6 +159,13 @@ function menu(source: HelpSource, reader: string, current?: string): LinkView[] 
 	}));
 }
 
+// The pages before and after `current`, in the menu as that page shows it.
+function besideKeys(source: HelpSource, reader: string | undefined, current: string): [string | undefined, string | undefined] {
+	const keys = reader === undefined ? [] : menuKeys(source, reader, current);
+	const place = keys.indexOf(current);
+	return place === -1 ? [undefined, undefined] : [keys[place - 1], keys[place + 1]];
+}
+
 function withPurpose(source: HelpSource, reader: string | undefined, link: LinkView, page: string): ListedView {
 	return { ...link, purpose: viewOf(source, purposeOf(source, page, reader), reader) };
 }
@@ -208,6 +218,7 @@ function sectionBody(source: HelpSource, section: HelpSection, name: string, rea
 		y: marker.y
 	}));
 	const numbers = new Map(marked.map(({ part }, index) => [part.key, index + 1]));
+	const beside: (string | undefined)[] = besideKeys(source, reader, section.page);
 	const waits = source.sections.some(({ key, startsWithFirstClient }) => key === section.page && startsWithFirstClient === true);
 	return {
 		kind: 'section',
@@ -217,7 +228,9 @@ function sectionBody(source: HelpSource, section: HelpSection, name: string, rea
 		foot: waits
 			? { question: [{ text: `${name} isn't in your menu?` }], answer: viewOf(source, source.firstClientNote, reader) }
 			: undefined,
-		next: (section.next ?? []).filter((next) => isFor(next.readers, reader)).map(({ to }) => linkTo(source, to, reader))
+		related: (section.related ?? [])
+			.filter(({ to, readers }) => isFor(readers, reader) && !beside.includes(to))
+			.map(({ to }) => linkTo(source, to, reader))
 	};
 }
 
@@ -275,6 +288,7 @@ function versionPage(source: HelpSource, page: HelpSectionPage | HelpSharedPage,
 	const body = bodyOf(source, page.key, page.name, reader?.key);
 	const purpose = body.kind === 'section' ? purposeOf(source, page.key, reader?.key) : '';
 	const parent = sectionNamed(source, page.under);
+	const [previous, next] = besideKeys(source, reader?.key, page.key).map((key) => (key === undefined ? undefined : linkTo(source, key, reader?.key)));
 	return {
 		path: helpPath(reader?.key, page.key),
 		heading: page.name,
@@ -287,6 +301,8 @@ function versionPage(source: HelpSource, page: HelpSectionPage | HelpSharedPage,
 		purpose: viewOf(source, purpose, reader?.key),
 		tabs: reader === undefined ? [] : choices(source, page.key, reader.key),
 		menu: reader === undefined ? [] : menu(source, reader.key, page.key),
+		previous,
+		next,
 		body
 	};
 }

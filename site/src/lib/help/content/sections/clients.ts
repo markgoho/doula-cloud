@@ -186,5 +186,5 @@ export default {
 			]
 		}
 	],
-	next: [{ to: 'a-clients-page' }, { to: 'a-clients-care' }, { to: 'on-call' }]
+	related: [{ to: 'a-clients-page' }, { to: 'a-clients-care' }, { to: 'on-call' }]
 } satisfies HelpSection;

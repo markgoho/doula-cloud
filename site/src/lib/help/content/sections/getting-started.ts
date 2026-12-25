@@ -181,7 +181,7 @@ export default {
 			]
 		}
 	],
-	next: [
+	related: [
 		{ to: 'overview' },
 		{ to: 'clients' },
 		{ to: 'settings', readers: ['work-alone', 'run-a-team'] },

@@ -73,10 +73,10 @@ describe('a section one reader has', () => {
 		expect(problems({ sections, written: [{ ...clients, parts: [{ ...first, pages: ['a-clients-page'] }, ...rest] }, staff, signingIn, ...others] })).toEqual([]);
 	});
 
-	it('takes three pages to read next at most', () => {
-		const next = (['clients', 'clients', 'clients', 'signing-in'] as const).map((to) => ({ to }));
-		expect(withStaff({ next: next.slice(1) })).toEqual([]);
-		expect(withStaff({ next })).toEqual(['staff, run-a-team, has 4 pages to read next, and 3 is the most.']);
+	it('takes three related pages at most', () => {
+		const related = (['clients', 'clients', 'clients', 'signing-in'] as const).map((to) => ({ to }));
+		expect(withStaff({ related: related.slice(1) })).toEqual([]);
+		expect(withStaff({ related })).toEqual(['staff, run-a-team, has 4 related pages, and 3 is the most.']);
 	});
 });
 
@@ -122,7 +122,7 @@ describe('pictures', () => {
 });
 
 describe('links', () => {
-	it('refuses one that goes nowhere, in the words, read next or a short page', () => {
+	it('refuses one that goes nowhere, in the words, the related pages or a short page', () => {
 		expect(linking('See [this](nowhere).')).toEqual(['staff, run-a-team, Help has no page "nowhere". In: "See [this](nowhere)."']);
 		expect(linking('See [this](/nowhere).')).toEqual([
 			'staff, run-a-team, the site has no page at /nowhere. In: "See [this](/nowhere)."'
@@ -133,7 +133,7 @@ describe('links', () => {
 		expect(withStaff({ notInMenu: 'See [this](nowhere).' })).toEqual([
 			'staff, contractor, Help has no page "nowhere". In: "See [this](nowhere)."'
 		]);
-		expect(withClients({ next: [{ to: 'staff' }] })).toEqual(['clients, contractor, read next: this reader doesn\'t have "staff".']);
+		expect(withClients({ related: [{ to: 'staff' }] })).toEqual(['clients, contractor, related pages: this reader doesn\'t have "staff".']);
 	});
 
 	it('refuses one to a page that is not written, and says each page that is missing', () => {

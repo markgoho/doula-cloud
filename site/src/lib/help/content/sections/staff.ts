@@ -175,7 +175,7 @@ export default {
 			]
 		}
 	],
-	next: [
+	related: [
 		{ to: 'on-call' },
 		{ to: 'settings' },
 		{ to: 'offers', readers: ['run-a-team'] },

@@ -41,5 +41,5 @@ export default {
 			]
 		}
 	],
-	next: [{ to: 'a-clients-care' }, { to: 'settings/birth-plan' }]
+	related: [{ to: 'a-clients-care' }, { to: 'settings/birth-plan' }]
 } satisfies HelpSection;
