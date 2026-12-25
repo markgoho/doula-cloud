@@ -174,19 +174,19 @@ type refusedError string
 
 func (e refusedError) Error() string { return string(e) }
 
-// question is a request to one of ops' own endpoints.
-type question struct {
+// inquiry is a request to one of ops' own endpoints.
+type inquiry struct {
 	method string
 	values []string
 	params url.Values
 	body   any
 }
 
-func get(pathValues ...string) question {
-	return question{method: http.MethodGet, values: pathValues, params: url.Values{}}
+func get(pathValues ...string) inquiry {
+	return inquiry{method: http.MethodGet, values: pathValues, params: url.Values{}}
 }
 
-func (q question) query(name, value string) question {
+func (q inquiry) query(name, value string) inquiry {
 	if value != "" {
 		q.params.Set(name, value)
 	}
@@ -197,7 +197,7 @@ func (q question) query(name, value string) question {
 // whose key it is, so the connector and the screen cannot answer differently.
 // The routes' own session and fresh-code checks are not in the way, which is
 // why only addTools decides what is asked.
-func ask[T any](c call, e apierr.Endpoint[T], q question) (T, error) {
+func ask[T any](c call, e apierr.Endpoint[T], q inquiry) (T, error) {
 	var out T
 	raw, _ := json.Marshal(q.body)
 	r, err := http.NewRequestWithContext(c.request.Context(), q.method, "/?"+q.params.Encode(), bytes.NewReader(raw))
@@ -392,8 +392,8 @@ func trimAct(row opsapi.LogRow) actForClaude {
 
 const msgConnectorOtherName = "No Practice has both this ID and this name, so nothing has changed. Look the Practice up again."
 
-func post(body any, pathValues ...string) question {
-	return question{method: http.MethodPost, values: pathValues, params: url.Values{}, body: body}
+func post(body any, pathValues ...string) inquiry {
+	return inquiry{method: http.MethodPost, values: pathValues, params: url.Values{}, body: body}
 }
 
 // requireName refuses a Practice whose name is not the one given, so what the

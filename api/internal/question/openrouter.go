@@ -99,38 +99,39 @@ type usageReply struct {
 // nanos rounds up, so that a call is never counted as free.
 func (u usageReply) nanos() int64 { return int64(math.Ceil(u.Cost * nanosPerDollar)) }
 
-// post sends body and reads the reply into out. sent is false when the call
-// can't have cost anything: OpenRouter refused it. No error holds what was sent
-// or what came back.
-func (o OpenRouter) post(ctx context.Context, path string, body, out any) (sent bool, err error) {
+// post sends body and reads the reply into out. It sets used's cost to nothing
+// when OpenRouter refused the call. No error holds what was sent or what came
+// back.
+func (o OpenRouter) post(ctx context.Context, path string, body, out any, used *Usage) error {
 	raw, err := json.Marshal(body)
 	if err != nil {
 		// coverage:ignore reason: only a value this package built itself could fail to marshal
-		return false, fmt.Errorf("question: build request: %w", err)
+		return fmt.Errorf("question: build request: %w", err)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, openRouterURL+path, bytes.NewReader(raw))
 	if err != nil {
 		// coverage:ignore reason: the method and URL are constants
-		return false, fmt.Errorf("question: build request: %w", err)
+		return fmt.Errorf("question: build request: %w", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+o.Key)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := o.Client.Do(req)
 	if err != nil {
-		return true, fmt.Errorf("question: call OpenRouter: %w", err)
+		return fmt.Errorf("question: call OpenRouter: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return false, fmt.Errorf("question: OpenRouter answered %d", resp.StatusCode)
+		used.NanoUSD = 0
+		return fmt.Errorf("question: OpenRouter answered %d", resp.StatusCode)
 	}
 	reply, err := io.ReadAll(io.LimitReader(resp.Body, maxReplyBytes))
 	if err != nil {
-		return true, fmt.Errorf("question: read OpenRouter's reply: %w", err)
+		return fmt.Errorf("question: read OpenRouter's reply: %w", err)
 	}
 	if json.Unmarshal(reply, out) != nil {
-		return true, errUnreadable
+		return errUnreadable
 	}
-	return true, nil
+	return nil
 }
 
 // errUnreadable is a reply that is not the shape asked for. The decoder's own
@@ -204,10 +205,7 @@ func (o OpenRouter) Sort(ctx context.Context, in SortInput) (Sorted, error) {
 	}
 	got := Sorted{Usage: Usage{Model: sortModel, NanoUSD: unknownSortNanos}}
 	var reply decisionReply
-	if sent, err := o.post(ctx, "/decisions", req, &reply); err != nil {
-		if !sent {
-			got.Usage.NanoUSD = 0
-		}
+	if err := o.post(ctx, "/decisions", req, &reply, &got.Usage); err != nil {
 		return got, err
 	}
 	got.Usage = Usage{Model: reply.Model, Host: reply.Provider, NanoUSD: reply.Usage.nanos()}
@@ -298,10 +296,7 @@ func (o OpenRouter) Answer(ctx context.Context, in AnswerInput) (Answered, error
 	}
 	got := Answered{Usage: Usage{Model: answerModel, NanoUSD: unknownAnswerNanos}}
 	var reply chatReply
-	if sent, err := o.post(ctx, "/chat/completions", req, &reply); err != nil {
-		if !sent {
-			got.Usage.NanoUSD = 0
-		}
+	if err := o.post(ctx, "/chat/completions", req, &reply, &got.Usage); err != nil {
 		return got, err
 	}
 	got.Usage = Usage{Model: reply.Model, Host: reply.Provider, NanoUSD: reply.Usage.nanos()}

@@ -21,6 +21,7 @@ var wantInternalRoutes = []string{
 	"POST /api/internal/feedback/process-issue-outbox",
 	"POST /api/internal/consultation-requests/expire-waiting",
 	"POST /api/internal/consultation-requests/sweep-rate-limits",
+	"POST /api/internal/questions/process-fix-outbox",
 	"POST /api/internal/questions/sweep",
 	"POST /api/internal/contracts/sweep-signed-pdfs",
 	"POST /api/internal/enrollment-tasks/sweep-pdfs",

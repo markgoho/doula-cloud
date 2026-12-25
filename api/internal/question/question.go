@@ -38,6 +38,8 @@ const (
 	nanosPerDollar = 1_000_000_000
 	dayStop        = 2 * nanosPerDollar
 	totalStop      = 45 * nanosPerDollar
+	// KeyLimit is what the key itself stops at, set by hand at OpenRouter.
+	KeyLimit = 50 * nanosPerDollar
 )
 
 // Kind is what the first model takes a question to be.

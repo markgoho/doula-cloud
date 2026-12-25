@@ -93,12 +93,7 @@ func (e *env) clock() time.Time { return time.Unix(0, e.now.Load()).UTC() }
 
 func (e *env) advance(d time.Duration) { e.now.Add(int64(d)) }
 
-func (e *env) exec(query string, args ...any) {
-	e.t.Helper()
-	if _, err := e.db.Admin.ExecContext(e.t.Context(), query, args...); err != nil {
-		e.t.Fatalf("exec %q: %v", query, err)
-	}
-}
+func (e *env) exec(query string, args ...any) { testdb.Exec(e.t, e.db, query, args...) }
 
 func (e *env) flag(on bool) {
 	e.t.Helper()
@@ -113,6 +108,7 @@ type reply struct {
 
 func (e *env) send(ip, contentType, body string) reply {
 	e.t.Helper()
+	// jscpd:ignore-start -- a browser's post, as consultationrequest's tests send one; a _test.go helper cannot be imported across packages
 	req, err := http.NewRequestWithContext(e.t.Context(), http.MethodPost, e.srv.URL+path, strings.NewReader(body))
 	if err != nil {
 		e.t.Fatalf("build request: %v", err)
@@ -120,6 +116,7 @@ func (e *env) send(ip, contentType, body string) reply {
 	req.Header.Set("Content-Type", contentType)
 	req.Header.Set("Origin", publicOrigin)
 	req.Header.Set("X-Forwarded-For", ip)
+	// jscpd:ignore-end
 	resp, err := e.srv.Client().Do(req)
 	if err != nil {
 		e.t.Fatalf("post: %v", err)

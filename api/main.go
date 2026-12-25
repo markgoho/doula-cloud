@@ -461,6 +461,7 @@ func main() {
 		WelcomeCreditsWorker:      welcomeCreditsOutboxWorker,
 		LegalNoticeWorker:         legalNoticeOutboxWorker,
 		FeedbackIssueWorker:       feedbackIssueWorker,
+		QuestionFixWorker:         question.FixWorker{Issues: issueCreator, OpsBaseURL: os.Getenv("OPS_BASE_URL"), Now: now},
 		ClaimSubmissionWorker:     claim.Worker{Client: clearinghouseClient, Now: now},
 
 		LegalDocuments:  legalHistory,

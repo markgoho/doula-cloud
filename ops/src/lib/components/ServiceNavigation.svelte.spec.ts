@@ -12,6 +12,7 @@ const SECTIONS = [
 	['Disputes', '/disputes'],
 	['Unit cost', '/costs'],
 	['Feedback', '/feedback'],
+	['Questions', '/questions'],
 	['Reset two-factor authentication', '/staff'],
 	['Signup allowlist', '/signup-allowlist'],
 	['Signup gate', '/signup-gate'],

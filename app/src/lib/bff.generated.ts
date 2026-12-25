@@ -4482,6 +4482,7 @@ export interface BffRoutes {
 	'POST /api/internal/notifications/process-visit-request-notice-outbox': void;
 	'POST /api/internal/notifications/process-welcome-credits-outbox': void;
 	'POST /api/internal/outboxes/drain': void;
+	'POST /api/internal/questions/process-fix-outbox': void;
 	'POST /api/internal/questions/sweep': void;
 	'POST /api/internal/sealed-reads/sweep': void;
 	'POST /api/internal/site/process-build-outbox': void;

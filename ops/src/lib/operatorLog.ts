@@ -6,6 +6,7 @@ import { credits } from './foundingGrant.ts';
 import { longDate, newYorkDay } from './dates.ts';
 import { money } from './money.ts';
 import { monthName } from './monthlyCredits.ts';
+import { MARK_LABELS } from './questions.ts';
 
 export type { LogPage, LogRow, LogSubject } from './bff.generated.ts';
 
@@ -35,7 +36,10 @@ export const ACTION_LABELS: Record<LogRow['action'], string> = {
 	segment_practice_changed: 'Changed who is in a Segment',
 	segment_deleted: 'Deleted a Segment',
 	connector_key_made: 'Made a Claude connector key',
-	connector_key_turned_off: 'Turned off a Claude connector key'
+	connector_key_turned_off: 'Turned off a Claude connector key',
+	question_marked: 'Marked a question',
+	question_unmarked: 'Took a mark off a question',
+	question_deleted: 'Deleted a question'
 };
 
 const LEGAL_DOCUMENTS: Record<LegalDocumentKey, string> = { terms: 'The Terms of Service', privacy: 'The Privacy Policy' };
@@ -50,7 +54,7 @@ const REFUSAL_REASONS: Record<StepUpRefusalReason, string> = {
 
 const CONTACT_LISTS: Record<ContactList, string> = { practices: 'The Practices list', deleted: 'The Deleted Practices list' };
 
-const SUBJECT_LABELS: Record<SubjectKind, string> = { practice: 'Practice', staff: 'Staff member', feedback: 'Feedback' };
+const SUBJECT_LABELS: Record<SubjectKind, string> = { practice: 'Practice', staff: 'Staff member', feedback: 'Feedback', question: 'Question' };
 
 function count(n: number, one: string, many: string): string {
 	return `${n} ${n === 1 ? one : many}`;
@@ -129,6 +133,11 @@ export function logDetail(row: LogRow): string | undefined {
 		case 'connector_key_made': {
 			return `Stops working on ${newYorkDay(row.details.expiresAt)}`;
 		}
+		case 'question_marked':
+		case 'question_unmarked': {
+			return MARK_LABELS[row.details.mark];
+		}
+		case 'question_deleted':
 		case 'connector_key_turned_off':
 		case 'sign_in':
 		case 'sign_out':

@@ -168,6 +168,9 @@ type Deps struct {
 	// FeedbackIssueWorker is #1524's second worker that mails nobody: it
 	// opens a private GitHub issue for a piece of Feedback.
 	FeedbackIssueWorker feedback.IssueWorker
+	// QuestionFixWorker opens the issue behind a "Fix this" in ops, with the
+	// same issue client.
+	QuestionFixWorker question.FixWorker
 	// ClaimSubmissionWorker files a sent Claim version with the
 	// clearinghouse (#3474).
 	ClaimSubmissionWorker claim.Worker

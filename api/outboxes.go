@@ -69,6 +69,8 @@ const (
 	// sweep of the endpoint's rate-limit rows, neither nudged.
 	consultationRequestExpiryPath = "/api/internal/consultation-requests/expire-waiting"
 	consultationRequestBucketPath = "/api/internal/consultation-requests/sweep-rate-limits"
+	// #4581: opens and closes the issue behind a "Fix this", not nudged.
+	questionFixOutboxPath = "/api/internal/questions/process-fix-outbox"
 	// #4575 and #4576: the Q&A's sweep of questions past 24 months and of
 	// its rate-limit rows, not nudged.
 	questionSweepPath = "/api/internal/questions/sweep"
@@ -380,6 +382,13 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Path:   consultationRequestBucketPath,
 			Door:   outbox.NotificationDoor,
 			Worker: consultationrequest.BucketSweeper{},
+		},
+		{
+			// The issue behind a "Fix this" in ops (#4581). ops queues it, and
+			// it is read once a day, so the drain is soon enough.
+			Path:   questionFixOutboxPath,
+			Door:   outbox.NotificationDoor,
+			Worker: d.QuestionFixWorker,
 		},
 		{
 			// #4576's and #4575's sweeps: questions after 24 months, and

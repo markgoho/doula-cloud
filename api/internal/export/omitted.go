@@ -39,6 +39,8 @@ var notExported = map[string]string{
 	"operators":                         platformOwn,
 	"payout_outbox":                     sendQueue,
 	"practice_deletion_outbox":          sendQueue,
+	"qa_fix_outbox":                     sendQueue,
+	"qa_question_marks":                 platformOwn,
 	"qa_questions":                      platformOwn,
 	"qa_spend_days":                     platformOwn,
 	"refused_stored_objects":            bookkeeping,

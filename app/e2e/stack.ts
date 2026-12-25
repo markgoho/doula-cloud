@@ -757,6 +757,19 @@ export function seedDeadLetteredClientFeedback(practiceId: string, clientName: s
 }
 
 /**
+ * Seeds a question the Q&A answered, asked just after previousId when one
+ * is given (#4579). Returns its id.
+ */
+export function seedQuestion(question: string, answer: string, previousId?: string): string {
+	const id = randomUUID();
+	execSQL(
+		`INSERT INTO qa_questions (id, question, answer, pages, asked_at, kind, outcome, source_version, previous_id)
+		 VALUES (${sqlLiteral(id)}, ${sqlLiteral(question)}, ${sqlLiteral(answer)}, ARRAY['/pricing'], now(), 'product', 'answered', 'e2e', ${previousId === undefined ? 'NULL' : sqlLiteral(previousId)});`
+	);
+	return id;
+}
+
+/**
  * How many times ops recorded a read of one piece of Feedback (#2478).
  */
 export function countFeedbackReads(feedbackId: string): number {
