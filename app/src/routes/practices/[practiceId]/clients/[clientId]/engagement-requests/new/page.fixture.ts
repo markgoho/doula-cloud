@@ -88,6 +88,16 @@ export const soloRoster: RequestDoulas = {
 	callerIsOnlyDoula: true
 };
 
+// What an Owner's form reads: the balance, the Doulas it may name, and the Client.
+function respondToOwner(roster: RequestDoulas): NonNullable<RouteVariant['respond']> {
+	return (path) => {
+		if (path.includes('/billing')) {
+			return jsonResponse({ balance: 1284, price: PRICE, ledger: { items: [], hasMore: false } });
+		}
+		return jsonResponse(path.includes(DOULAS_PATH) ? roster : detail);
+	};
+}
+
 /*
  * The approver's screen (#928), and the two things that make it a screen
  * of its own rather than the Doula's with a word changed.
@@ -112,13 +122,7 @@ export const soloRoster: RequestDoulas = {
 export const asApprover: RouteVariant = {
 	name: 'Requesting a new Engagement, as an Owner',
 	pageData: practiceSession(['owner']),
-	respond: (path) => {
-		if (path.includes('/billing')) {
-			return jsonResponse({ balance: 1284, price: PRICE, ledger: { items: [], hasMore: false } });
-		}
-		if (path.includes(DOULAS_PATH)) return jsonResponse(agencyRoster);
-		return jsonResponse(detail);
-	},
+	respond: respondToOwner(agencyRoster),
 	readyText: 'Add care for Persephone Ochieng-Whitfield'
 };
 
@@ -161,13 +165,7 @@ export const asSoloOwner: RouteVariant = {
 export const asTeamOwner: RouteVariant = {
 	name: 'Requesting a new Engagement, as an Owner of seven Doulas',
 	pageData: practiceSession(['owner']),
-	respond: (path) => {
-		if (path.includes('/billing')) {
-			return jsonResponse({ balance: 1284, price: PRICE, ledger: { items: [], hasMore: false } });
-		}
-		if (path.includes(DOULAS_PATH)) return jsonResponse(teamRoster);
-		return jsonResponse(detail);
-	},
+	respond: respondToOwner(teamRoster),
 	readyText: 'Add care for Persephone Ochieng-Whitfield'
 };
 
