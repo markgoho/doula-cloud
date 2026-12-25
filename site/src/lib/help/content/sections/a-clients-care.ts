@@ -79,8 +79,8 @@ export default {
 				"The Client can read it after signing in, and tell you it's been read, but can't change it. **Read** shows if that has happened. After you change the plan, it goes back to not read."
 			],
 			pictures: [
-				{ name: 'birth-plan-work-alone', readers: ['work-alone'], alt: 'A Birth Plan with 3 of 7 questions answered, last changed January 5. Elena has not read it yet. The buttons are Print or save as a PDF and Change the Birth Plan.' },
-				{ name: 'birth-plan', readers: ['run-a-team', 'on-a-team', 'contractor'], alt: 'A Birth Plan with 13 of 15 questions answered, last changed February 16. Millie has not read it yet. The buttons are Print or save as a PDF and Change the Birth Plan.' }
+				{ name: 'birth-plan-work-alone', readers: ['work-alone'], alt: "A Birth Plan with 3 of 7 questions answered, last changed January 5. Elena hasn't read it yet. The buttons are Print or save as a PDF and Change the Birth Plan." },
+				{ name: 'birth-plan', readers: ['run-a-team', 'on-a-team', 'contractor'], alt: "A Birth Plan with 13 of 15 questions answered, last changed February 16. Millie hasn't read it yet. The buttons are Print or save as a PDF and Change the Birth Plan." }
 			],
 			notes: [
 				{

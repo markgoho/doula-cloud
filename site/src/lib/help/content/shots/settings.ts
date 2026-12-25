@@ -26,7 +26,7 @@ export default {
 			eachReader: ['on-a-team', 'contractor'],
 			path: 'settings',
 			markers: [
-				{ part: 'care-plan', at: { role: 'link', name: 'Care Plan', isPartial: true }, nudge: RIGHT_END },
+				{ part: 'care-plan', at: { css: 'a.row[href$="/plan-templates"]' }, nudge: RIGHT_END },
 				{ part: 'birth-plan', at: { role: 'link', name: 'Birth Plan', isPartial: true }, nudge: { x: 170 } },
 				{ part: 'contract-template', at: { css: 'a.row[href$="/contract-template"]' }, nudge: RIGHT_END },
 				{ part: 'activity', at: { role: 'link', name: 'Activity' }, nudge: RIGHT_END }

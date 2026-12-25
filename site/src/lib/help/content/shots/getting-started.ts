@@ -36,7 +36,7 @@ export default {
 			reader: 'work-alone',
 			signIn: { practice: 'fresh-practice' },
 			path: '',
-			crop: { to: [{ role: 'heading', name: 'Overview' }, { role: 'link', name: 'Add your first Client' }, { text: '3 Welcome credits' }] }
+			crop: { to: [{ role: 'heading', name: 'Overview' }, { role: 'link', name: 'Add your first Client' }, { text: 'Free, birth or postpartum' }] }
 		},
 		{
 			name: 'join',

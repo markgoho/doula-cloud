@@ -380,7 +380,7 @@ export default {
 				'**History** shows each Credit you bought or used, and which Client it was for.'
 			],
 			pictures: [
-				{ name: 'credits', alt: 'History. Five lines say Work started, each with a Client and one Credit used. Below are a Purchase of 5 and 3 Welcome credits.' }
+				{ name: 'credits', alt: 'History. Five lines say Care added, each with a Client and one Credit used. Below are a Purchase of 5 and 3 Welcome credits.' }
 			],
 			notes: [
 				{

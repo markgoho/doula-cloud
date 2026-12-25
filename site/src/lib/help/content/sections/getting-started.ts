@@ -57,7 +57,7 @@ export default {
 			pictures: [
 				{
 					name: 'first-overview',
-					alt: 'Overview on the first day. The button is Add your first Client. Your roles: Owner, Admin, Doula. Adding a Client: Free. 1 Credit: 1 birth, or postpartum care on its own. You have: 3 Welcome credits.'
+					alt: 'Overview on the first day. The button is Add your first Client. Your roles: Owner, Admin, Doula. Adding a Client: Free. 1 Credit: 1 birth, or postpartum care on its own. Your first three: Free, birth or postpartum.'
 				}
 			],
 			notes: [

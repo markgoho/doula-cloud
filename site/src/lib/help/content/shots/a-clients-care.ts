@@ -90,7 +90,7 @@ export default {
 			...ELENA,
 			path: 'engagements/{engagement}#birth-plan',
 			width: 600,
-			crop: { to: [{ role: 'heading', name: 'Birth Plan' }, { text: 'Elena has not read it yet' }, { role: 'button', name: 'Change the Birth Plan' }] }
+			crop: { to: [{ role: 'heading', name: 'Birth Plan' }, { text: "Elena hasn't read it yet" }, { role: 'button', name: 'Change the Birth Plan' }] }
 		},
 		{
 			name: 'birth-plan',
@@ -98,7 +98,7 @@ export default {
 			...MILLIE,
 			path: 'engagements/{engagement}#birth-plan',
 			width: 600,
-			crop: { to: [{ role: 'heading', name: 'Birth Plan' }, { text: 'Millie has not read it yet' }, { role: 'button', name: 'Change the Birth Plan' }] }
+			crop: { to: [{ role: 'heading', name: 'Birth Plan' }, { text: "Millie hasn't read it yet" }, { role: 'button', name: 'Change the Birth Plan' }] }
 		},
 		{
 			name: 'care-plan',
