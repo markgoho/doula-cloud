@@ -98,6 +98,7 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 	it('sends each reader on to the page that starts with what that reader came to fix (ADR-0088)', async () => {
 		await setup();
 		for (const [name, href] of [
+			['I hate asking clients for money', '/doula-payment-schedule'],
 			['I need to know who covers me', '/doula-on-call-schedule'],
 			["I'm tired of monthly fees", '/pay-per-birth'],
 			['I send births to contractors', '/contractor-doulas']

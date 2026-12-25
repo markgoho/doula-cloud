@@ -912,6 +912,11 @@ const (
 	// from her own Stripe Dashboard, since no Staff member of this system
 	// did it.
 	ActionPaymentRefunded EngagementAction = "payment_refunded"
+	// ActionPaymentRefundFailed records that a card Refund did not reach the
+	// Client after all (#1410): the bank sent the money back, or the Practice
+	// canceled it from her own Stripe Dashboard. An additive payments row
+	// pointing at the Refund. Always a SystemActor: Stripe reports it.
+	ActionPaymentRefundFailed EngagementAction = "payment_refund_failed"
 
 	// ActionContractorFeePaid records an Owner or Admin recording that the
 	// Practice paid a contractor Doula her accepted fee outside DoulaCloud

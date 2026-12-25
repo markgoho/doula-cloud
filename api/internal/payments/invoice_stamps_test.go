@@ -16,12 +16,13 @@ import (
 )
 
 const (
-	stampSent       = "a sent Invoice"
-	stampRecorded   = "a payment recorded"
-	stampReversed   = "a payment reversed"
-	stampRefund     = "a refund"
-	stampVoided     = "a void stamp"
-	stampWrittenOff = "a write-off"
+	stampSent         = "a sent Invoice"
+	stampRecorded     = "a payment recorded"
+	stampReversed     = "a payment reversed"
+	stampRefund       = "a refund"
+	stampRefundFailed = "a refund that failed"
+	stampVoided       = "a void stamp"
+	stampWrittenOff   = "a write-off"
 )
 
 // handMade is each state of an Invoice a person puts it in, with the acts that
@@ -71,7 +72,7 @@ var handMade = map[string]struct {
 func byKey(s payments.InvoiceStamps) map[string][]activitypage.Stamp {
 	out := map[string][]activitypage.Stamp{}
 	for key, stamp := range map[string]*activitypage.Stamp{
-		stampSent: s.Sent, stampVoided: s.Voided, stampWrittenOff: s.WrittenOff, stampRecorded: s.PaymentRecorded, stampReversed: s.PaymentReversed,
+		stampSent: s.Sent, stampVoided: s.Voided, stampWrittenOff: s.WrittenOff, stampRecorded: s.PaymentRecorded, stampReversed: s.PaymentReversed, stampRefundFailed: s.RefundFailed,
 	} {
 		if stamp != nil {
 			out[key] = []activitypage.Stamp{*stamp}

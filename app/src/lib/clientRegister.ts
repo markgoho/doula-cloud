@@ -314,12 +314,15 @@ const CLIENT_ACTIVITY_PHRASES = {
 	invoice_payment_processing: 'Your payment is on its way.',
 	payment_recorded: 'A payment from you was recorded.',
 	payment_reversed: 'A payment recorded earlier was reversed.',
-	// #1009. "Returned to you", never "refunded": she hears a refund as a
+	// #1009. "Sent back to you", never "refunded": she hears a refund as a
 	// store's word for something going wrong, and nothing went wrong -- a
 	// deposit came back because her care ended before it began. Plain
 	// about the money and silent on why, the same restraint the voided
-	// and written-off phrase below keeps.
-	payment_refunded: 'Money was returned to you.',
+	// and written-off phrase below keeps. "Sent", not "returned" (#1410):
+	// a card can turn the money away days later, and this line stays above
+	// the one that says so, so it claims only what is true either way.
+	payment_refunded: 'Money was sent back to you.',
+	payment_refund_failed: 'Money sent back to you did not arrive.',
 	invoice_voided: 'You no longer owe an invoice.',
 	invoice_written_off: 'You no longer owe an invoice.',
 	// #3393. Her register's name for a Superbill is "receipt for

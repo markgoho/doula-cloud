@@ -107,6 +107,7 @@ In DoulaCloud, you open the birth on your phone and it's all there. If your back
 
 ## What do you want to fix first?
 
+- [I hate asking clients for money](doula-payment-schedule.md)
 - [I need to know who covers me](doula-on-call-schedule.md)
 - [I'm tired of monthly fees](pay-per-birth-page.md)
 - [I send births to contractors](contractor-doulas-page.md)

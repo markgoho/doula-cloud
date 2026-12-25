@@ -5,6 +5,7 @@
 	 * empty stays a blank in the draft, which the editor marks and a save
 	 * refuses.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { fillProse } from '#lib/contract.js';
 	import { sampleValues } from '#lib/contractTemplate.js';
 	import { draftTerms, exampleAnswers, TOPICS, topicText, type Topic } from '#lib/contractTopics.js';
@@ -47,7 +48,7 @@
 	}
 </script>
 
-<stack-l space="var(--space-field)">
+<stack-l space="var(--space-field)" {@attach keepsTyped(() => 'contract-terms-start')}>
 	{#if isAsking}
 		<Heading level={3} text="Your numbers" focusOnAppearing />
 		{#each asking as topic (topic.key)}

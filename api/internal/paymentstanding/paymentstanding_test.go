@@ -122,6 +122,9 @@ func TestStanding_EveryReaderAndWriterIsTheDeclaredOne(t *testing.T) {
 		"payments/refund_payment.go": "lockPaymentFor(ctx, tx, ActRefundPayment,",
 		refundWebhookFile:            "resolveRefundTarget(",
 	}
+	if !strings.Contains(src[refundWebhookFile], "lockPaymentFor(ctx, tx, ActRefundFailed,") {
+		t.Errorf("%s no longer asks ActRefundFailed before writing a failure", refundWebhookFile)
+	}
 	for file, call := range pointing {
 		if !strings.Contains(src[file], call) {
 			t.Errorf("%s no longer asks its act before writing (want %q)", file, call)

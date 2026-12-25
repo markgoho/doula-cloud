@@ -96,6 +96,7 @@
 		<Notice variant="error" message={error} />
 	{:else}
 		<MessageThread
+			keeps="message:{engagementId}"
 			{timeZone}
 			messages={sinceLastReply}
 			{error}

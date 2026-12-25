@@ -44,6 +44,7 @@
 	{/if}
 {/snippet}
 
+<!-- typed-work:ignore: a search, with nothing to send. -->
 <!-- stacked-form:ignore: one search field beside its label, not a stack of questions -->
 <form role="search" novalidate onsubmit={submit} bind:this={form}>
 	<label for={id}>{label}</label>

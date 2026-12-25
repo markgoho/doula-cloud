@@ -211,3 +211,11 @@ Rejected: a non-extractable key kept in IndexedDB, because it outlives the sessi
 - **It is still one tab's.** The tab's `sessionStorage` holds one random name for its copy and nothing typed. A copy whose tab was closed is deleted by the first sync a day later.
 - **A form reads and writes it in memory, at once.** The Practice layout opens the tab's copy before any form draws, and each change is encrypted and written behind the typing.
 - **A return address is outside the guard.** `engagementRequest.ts` keeps the address of the approval screen in `sessionStorage` while an approver buys Credits. It holds two ids and no Client field.
+
+**Amended, 2026-12-25 ([#1936](https://github.com/markgoho/doula-cloud/issues/1936)):** position 6 gives every form but intake the in-tab mirror, or a recorded reason. This says how, in `app/src/lib/components/keepsTyped.svelte.ts`.
+
+- **A Staff form is given a name, and that is all.** `keeps` on a `StackedForm`, or the `keepsTyped` attachment on a form of its own, records each answer under the guard of #1934 as it is given, and gives it back when the form is drawn again. The name carries the record's id, so one Client's words never open in another's form. A page of rows that a person adds and removes, or of several steps, keeps its answers with `keepsAnswers`.
+- **What was typed is not a second draft.** It goes when the form is sent, canceled, closed or left for another page in the app. A trip to the sign-in page is not leaving: a session that ends by itself, or a new sign-in in another tab, gives the text back to the same person. A pressed sign-out deletes it.
+- **After a reload the page opens as it always does.** A drawer or an in-place form is closed, and opening it again shows what was typed.
+- **Never kept:** a password, a code from a phone, a chosen file, and what is typed to search.
+- **`app/src/lib/typedWork.usage.spec.ts` holds the rule.** A new Staff form fails the build until it keeps what is typed or says why not beside itself, and a form on the portal or a signed-out page fails it if it keeps anything.

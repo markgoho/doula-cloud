@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { tick } from 'svelte';
 	/**
 	 * Returning money a Client paid (#1009) -- the form an Owner or Admin
@@ -191,7 +192,7 @@
 	}
 </script>
 
-<section aria-label="Refund payment" {@attach cancelOnEscape(cancel)}>
+<section aria-label="Refund payment" {@attach cancelOnEscape(cancel)} {@attach keepsTyped(() => `refund:${invoice.id}`)}>
 	{#if heading}<Heading level={3} text={heading} />{/if}
 	{#if hint}
 		<Text text={hint} tone="variant" />
@@ -203,6 +204,7 @@
 		<ErrorSummary errors={submission.errors} />
 	{/if}
 	{#if step === 'form'}
+		<!-- typed-work:ignore: kept by the section around it, which holds the check step too. -->
 		<StackedForm onSubmit={review}>
 			{#if isCardPayment}
 				{@render amountField()}

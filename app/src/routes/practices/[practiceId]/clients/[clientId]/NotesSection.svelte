@@ -258,7 +258,7 @@
 </div>
 
 {#if canAdd && isFormOpen}
-<StackedForm onSubmit={add}>
+<StackedForm onSubmit={add} keeps="client-note:{clientId}">
 		<LabeledField
 			id={ADD_FIELD}
 			label="Add a note"
@@ -310,7 +310,7 @@
 		{#each notes.items as note (note.id)}
 			<li data-note={note.id}>
 				{#if editingId === note.id}
-					<StackedForm onSubmit={(event) => saveChange(event, note)}>
+					<StackedForm onSubmit={(event) => saveChange(event, note)} keeps="change-note:{note.id}">
 							<LabeledField id={EDIT_FIELD} label="Change note" error={editError}>
 								{#snippet children({ id, describedBy, invalid })}
 									<Textarea

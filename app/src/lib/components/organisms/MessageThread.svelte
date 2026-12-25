@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { tick, untrack } from 'svelte';
 	import { formatClockRange, formatMessageDay, scheduledVisitParts } from '../../dates.js';
@@ -48,7 +49,8 @@
 		composeRequest = 0,
 		landsOnNewest = true,
 		isDocked = true,
-		showsFaces = false
+		showsFaces = false,
+		keeps
 	}: Properties = $props();
 
 	function isFrom(side: Message['senderType'] | undefined, message: Message): boolean {
@@ -307,7 +309,7 @@
 		<Text text={cannotSendReason} />
 	{:else}
 		<!-- stacked-form:ignore: a one-row reply field, not a stack of labeled fields -->
-		<form class="reply" class:is-empty={messages.length === 0} class:is-docked={isDocked} bind:this={form} {@attach observeDock} onsubmit={handleSubmit} novalidate>
+		<form class="reply" class:is-empty={messages.length === 0} class:is-docked={isDocked} bind:this={form} {@attach observeDock} {@attach keepsTyped(() => keeps)} onsubmit={handleSubmit} novalidate>
 			<!-- In the docked row, so what a send says and what it refused are never under it. -->
 			{#if messageSent.message || connectionProblem || submission.errors.length > 0}
 				<div class="above">

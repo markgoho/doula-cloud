@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -148,7 +149,7 @@
 	<MailClaim {claim} {reason} arrives={arrivalWords(reason.days, reason.dateLabel ?? causeDateLabel ?? 'Date of the cause', delayEnded)} isRecording={isSending} onRecord={record} />
 {/snippet}
 
-<section class="send" aria-labelledby="send-claim"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+<section class="send" {@attach keepsTyped(() => `send-claim:${reference.claimId}`)} aria-labelledby="send-claim"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 	<Heading level={2} variant="section" id="send-claim" text={heading} />
 	{#if claim.status === 'draft'}
 		{#if !isAnswered}

@@ -11,6 +11,7 @@
 	 * Admin, since the two records share no key. Anyone else reads what it
 	 * would do, in the BFF's own sentence, and has no act.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { portalEnd } from '#lib/portalEndConsent.svelte.js';
 	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -147,7 +148,7 @@
 {/snippet}
 
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` renders the controls and the actions as two separate regions of one column and stacks each itself, so the `<form>` here exists to put the submit button inside the form that owns the inputs, not to arrange anything. -->
-<form onsubmit={handleContinue} novalidate>
+<form onsubmit={handleContinue} novalidate {@attach keepsTyped(() => `join-on-file:${clientId}:${otherId}`)}>
 	<QuestionPage
 		journey={detailsQuestions.label}
 		{steps}

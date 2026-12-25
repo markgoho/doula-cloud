@@ -92,6 +92,7 @@ var titles = titleByAction{ //nolint:gosec // G101: titles of actions such as cr
 	"invoice_payment_processing":             "Payment on its way",
 	"payment_recorded":                       "Payment recorded",
 	"payment_reversed":                       "Payment reversed",
+	"payment_refund_failed":                  "Refund failed",
 	"payment_refunded":                       "Refund recorded",
 	"invoice_voided":                         "Invoice voided",
 	"invoice_written_off":                    "Invoice written off",

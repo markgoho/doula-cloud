@@ -5,6 +5,7 @@
 	 * one page, as the invite form asks them. An Owner's or an Admin's, as
 	 * the endpoint is; an Admin is told who can where it invites an Owner.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -96,7 +97,7 @@
 {/snippet}
 
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks its own regions, so the `<form>` here owns the submit and arranges nothing. -->
-<form onsubmit={handleSubmit} novalidate>
+<form onsubmit={handleSubmit} novalidate {@attach keepsTyped(() => `invitation:${page.params.invitationId}`)}>
 	<FormPage
 		title="Change invitation"
 		{backHref}

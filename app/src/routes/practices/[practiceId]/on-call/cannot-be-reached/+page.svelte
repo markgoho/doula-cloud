@@ -69,6 +69,7 @@
 	<ErrorSummary {errors} />
 {/snippet}
 
+<!-- typed-work:ignore: `cannotBeReachedDraft` keeps every step. -->
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` renders the controls and the actions as two separate regions of one column and stacks each itself, so the `<form>` here exists to put the submit button inside the form that owns the inputs, not to arrange anything. -->
 <form onsubmit={next} novalidate>
 	<QuestionPage

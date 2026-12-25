@@ -17,6 +17,7 @@
 	 * here pushes towards that failure, not away from it. The consequence
 	 * is stated in the question's one hint instead, before the choice.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -98,7 +99,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	#420 records the tax actually charged on each purchase row.
 -->
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` renders the controls and the actions as two separate regions of one column and stacks each itself, so the `<form>` here exists to put the submit button inside the form that owns the inputs, not to arrange anything. -->
-<form onsubmit={handleSave} novalidate>
+<form onsubmit={handleSave} novalidate {@attach keepsTyped(() => 'account-work-state')}>
 	<QuestionPage
 		journey="Changing where you work"
 		steps={[]}

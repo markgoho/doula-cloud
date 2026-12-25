@@ -6,7 +6,7 @@
 // a row recording money arriving -- kind 'manual' or 'stripe' -- is
 // changed only by other rows pointing at it through target_payment_id. A
 // 'reversal' says the money never arrived; 'refund' rows say how much of
-// it went back. So a Payment's standing is derived, never stored, and it
+// it went back, less any a 'refund_failed' row points at in turn (#1410). So a Payment's standing is derived, never stored, and it
 // is derived here, once: Lateral. Before this package the derivation was
 // retyped at five readers and four guards (an Invoice list, the
 // Practice-wide list, the Client portal, the refund webhook, the
@@ -64,12 +64,16 @@ var Standings = []Standing{Live, PartlyRefunded, FullyRefunded, Reversed}
 // it stands.
 func (s Standing) Stands() bool { return s != Reversed }
 
-// The payment_kind values (00025, 00095, 00103, 00115).
+// The payment_kind values (00025, 00095, 00103, 00115, and #1410's
+// migration for the last).
 const (
 	KindManual   = "manual"
 	KindStripe   = "stripe"
 	KindReversal = "reversal"
 	KindRefund   = "refund"
+	// KindRefundFailed points at a card Refund that never reached the
+	// Client: the Practice still has the money, and it is left to refund.
+	KindRefundFailed = "refund_failed"
 )
 
 // ArrivedExpr is whether a payments row aliased p records money arriving
@@ -95,8 +99,17 @@ func PaidOn(paidAt time.Time, recordedByHand bool, zone *time.Location) string {
 // Invoice is still covered" stays one SUM over its rows.
 const RefundedSumExpr = `COALESCE(-SUM(pt.amount_cents), 0)`
 
-// IsRefundExpr is whether a payments row aliased pt is a Refund.
-const IsRefundExpr = `pt.kind = 'refund'`
+// refundFailed and a Refund's id, closed with a parenthesis, is whether that
+// Refund failed, riding payments_one_failure_per_refund.
+const refundFailed = `EXISTS (SELECT 1 FROM payments pf WHERE pf.kind = 'refund_failed' AND pf.target_payment_id = `
+
+// IsRefundExpr is whether a payments row aliased pt is a Refund that
+// returned its money: one that did not fail (#1410).
+const IsRefundExpr = `(pt.kind = 'refund' AND NOT ` + refundFailed + `pt.id))`
+
+// FailedRefundsExpr is how many Refunds against a payments row aliased p
+// failed.
+const FailedRefundsExpr = `(SELECT count(*) FROM payments pt WHERE pt.target_payment_id = p.id AND pt.kind = 'refund' AND ` + refundFailed + `pt.id))`
 
 // Lateral derives the standing of a payments row aliased p already in the
 // FROM list, as alias ps: ps.standing (one of Standings, as text) and
@@ -157,6 +170,24 @@ func Read(ctx context.Context, q Queryer, paymentID string) (standing Standing, 
 		return "", 0, fmt.Errorf("paymentstanding: read %s: %w", paymentID, err)
 	}
 	return standing, refundedCents, nil
+}
+
+// CardRefund is a Refund Stripe made, as payments holds it.
+type CardRefund struct {
+	ID     string
+	Failed bool
+}
+
+// ReadCardRefund finds the Refund carrying Stripe's reference, and whether
+// it has failed; sql.ErrNoRows when none is recorded.
+func ReadCardRefund(ctx context.Context, q Queryer, reference string) (CardRefund, error) {
+	var r CardRefund
+	if err := q.QueryRowContext(ctx,
+		`SELECT pt.id, `+refundFailed+`pt.id) FROM payments pt WHERE pt.kind = 'refund' AND pt.stripe_payment_reference = $1`, reference,
+	).Scan(&r.ID, &r.Failed); err != nil {
+		return CardRefund{}, fmt.Errorf("paymentstanding: read card refund: %w", err)
+	}
+	return r, nil
 }
 
 // FeeReversedExpr is whether a Fee Payment aliased f has been reversed: a

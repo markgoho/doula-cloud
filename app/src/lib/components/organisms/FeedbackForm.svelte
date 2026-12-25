@@ -45,6 +45,7 @@
 		detailsSummary,
 		roleAndPractice,
 		submitLabel = 'Send feedback',
+		keeps,
 		onSend,
 		onSent
 	}: Properties = $props();
@@ -112,7 +113,7 @@
 	{#if errors.length > 0}
 		<ErrorSummary {errors} />
 	{/if}
-	<StackedForm onSubmit={handleSubmit}>
+	<StackedForm onSubmit={handleSubmit} {keeps}>
 		<RadioGroup
 			{legend}
 			name={kindName}

@@ -429,6 +429,7 @@ describe('entryView', () => {
 		const failed = entryView(entry({ action: 'invoice_payment_failed', small: true }), { here, zone: ZONE, now: NOW });
 		expect(failed.isAlarm).toBe(true);
 		expect(failed.isSmall).toBe(true);
+		expect(entryView(entry({ action: 'payment_refund_failed' }), { here, zone: ZONE, now: NOW })).toMatchObject({ title: 'Refund failed', isAlarm: true });
 	});
 
 	it('titles a new Engagement as work, with its kind of care (#4115)', () => {

@@ -47,6 +47,7 @@
 </script>
 
 <StackedForm
+	keeps="correction-line:{line.lineId}"
 	onSubmit={(event) => {
 		event.preventDefault();
 		void save();

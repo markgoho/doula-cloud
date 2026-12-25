@@ -146,6 +146,7 @@ export type ActivityAction =
 	| 'payer_enrollment_status_changed'
 	| 'payer_recorded'
 	| 'payment_recorded'
+	| 'payment_refund_failed'
 	| 'payment_refunded'
 	| 'payment_reversed'
 	| 'payment_terms_changed'
@@ -1096,6 +1097,7 @@ export type ClientActivityAction =
 	| 'invoice_voided'
 	| 'invoice_written_off'
 	| 'payment_recorded'
+	| 'payment_refund_failed'
 	| 'payment_refunded'
 	| 'payment_reversed'
 	| 'portal_account_linked'
@@ -3110,6 +3112,7 @@ export interface PaymentsInvoiceView {
 	paymentRecorded?: ActivitypageStamp;
 	paymentReversed?: ActivitypageStamp;
 	refunds?: ActivitypageStamp[];
+	refundFailed?: ActivitypageStamp;
 }
 
 export interface PaymentsInvoiceVisit {
@@ -3175,6 +3178,7 @@ export interface PaymentsPracticeInvoiceView {
 	paymentRecorded?: ActivitypageStamp;
 	paymentReversed?: ActivitypageStamp;
 	refunds?: ActivitypageStamp[];
+	refundFailed?: ActivitypageStamp;
 }
 
 export interface PaymentsPracticeInvoicesResponse {

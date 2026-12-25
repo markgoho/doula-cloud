@@ -135,6 +135,7 @@ const TITLES = {
 	payment_recorded: 'Payment recorded',
 	payment_reversed: 'Payment reversed',
 	payment_refunded: 'Refund recorded',
+	payment_refund_failed: 'Refund failed',
 	invoice_voided: 'Invoice voided',
 	invoice_written_off: 'Invoice written off',
 
@@ -833,7 +834,7 @@ export interface ViewOptions {
 	now?: Date;
 }
 
-const ALARMS: ReadonlySet<string> = new Set(['invoice_payment_failed', 'claim_send_failed']);
+const ALARMS: ReadonlySet<string> = new Set(['invoice_payment_failed', 'payment_refund_failed', 'claim_send_failed']);
 
 /**
 One entry as a screen draws it.
