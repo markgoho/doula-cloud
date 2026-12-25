@@ -99,7 +99,7 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 	});
 
 	it('points a field no line holds to where it is fixed', async () => {
-		await setup({ ...correctionDraft, correction: { ofVersion: 1, placesOfService: ['12'], namedField: 'client', namedBecause: 'Member ID not on file' } });
+		await setup({ ...correctionDraft, correction: { ofVersion: 1, placesOfService: ['12'], diagnoses: ['Z32.2'], namedField: 'client', namedBecause: 'Member ID not on file' } });
 
 		await expect.element(page.getByText("Correct the Client's details on the Payer, then send.")).toBeVisible();
 	});
@@ -256,6 +256,15 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 		const [path, init] = apiFetchWithSession.mock.calls.find(([, options]) => options?.method === 'POST')!;
 		expect(path).toMatch(/\/claims\/claim-1\/review-answer$/);
 		expect(sentJson(init)).toEqual({ answer: 'allowed', answeredOn: '2029-04-20' });
+	});
+
+	it('offers only the ways the payer takes a request (#4542)', async () => {
+		const { claimStatus } = deniedOverTwoYears;
+		await setup({ ...deniedOverTwoYears, claimStatus: { ...claimStatus, review: { ...claimStatus.review!, askBy: ['mail'] } } });
+		await page.getByText('Record that you asked for the review').click();
+
+		await expect.element(page.getByRole('radio', { name: 'Mail', exact: true })).toBeVisible();
+		await expect.element(page.getByRole('radio', { name: 'Fax' })).not.toBeInTheDocument();
 	});
 
 	it('puts a refused day on its field (#4233)', async () => {

@@ -7,6 +7,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import type { FormError } from '#lib/formErrors.js';
@@ -126,6 +127,8 @@
 				<Checkbox checked={isAttestation} onChange={(checked) => (attestedVersion = checked ? version : undefined)} required {...control} />
 			{/snippet}
 		</LabeledField>
-		<Button label={signLabel} type="submit" loading={signSubmission.isSubmitting} />
+		<FormActions>
+			<Button label={signLabel} type="submit" loading={signSubmission.isSubmitting} />
+		</FormActions>
 	</StackedForm>
 {/if}

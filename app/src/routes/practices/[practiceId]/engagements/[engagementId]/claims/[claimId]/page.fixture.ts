@@ -57,7 +57,7 @@ export const draft: ClaimDraft = {
 	status: 'draft',
 	lines: [
 		line(1),
-		line(2, { serviceId: 'birth', procedureCode: 'T1033', placeOfService: '21', rateCents: 67_500, expectedCents: 67_500, chargeCents: undefined, minutes: undefined,
+		line(2, { serviceId: 'birth', asksAttestation: true, procedureCode: 'T1033', placeOfService: '21', rateCents: 67_500, expectedCents: 67_500, chargeCents: undefined, minutes: undefined,
 			exceptionOptions: [{ id: 'illness', label: 'Illness' }, { id: 'emergency', label: 'Emergency' }, { id: 'precipitous_birth', label: 'Precipitous birth' }] }),
 		line(3, { expectedCents: undefined, rateCents: undefined, daysLeft: undefined, timelyBy: undefined })
 	],
@@ -164,7 +164,7 @@ export const correctionDraft: ClaimDraft = {
 	...readyDraft,
 	version: 2,
 	frequencyCode: '7',
-	correction: { ofVersion: 1, placesOfService: ['02', '10', '12', '21', '77'], namedField: 'units', namedBecause: 'The payer counts this service as part of another service it already paid.' },
+	correction: { ofVersion: 1, placesOfService: ['02', '10', '12', '21', '77'], diagnoses: ['Z32.2', 'Z32.3'], namedField: 'units', namedBecause: 'The payer counts this service as part of another service it already paid.' },
 	claimStatus: {
 		canVoid: false,
 		state: 'not_sent',
@@ -328,7 +328,7 @@ export const noPayerToSend: ClaimDraft = {
 
 export const departedBirth: ClaimDraft = {
 	...readyDraft,
-	lines: [line(1, { serviceId: 'birth', procedureCode: 'T1033', renderingHasLeft: true })],
+	lines: [line(1, { serviceId: 'birth', asksAttestation: true, procedureCode: 'T1033', renderingHasLeft: true })],
 	problems: [
 		{
 			code: 'birth_attestation_missing',
@@ -404,6 +404,7 @@ export const lateDraft: ClaimDraft = {
 			answer: {
 				form: 'Default ETIN Selection Form, EMEDNY-401103',
 				formUrl: 'https://www.emedny.org/info/ProviderEnrollment/ProviderMaintForms/401103_ETINDFLT_Default_ETIN_Selection_Form.pdf',
+				namesLabel: 'Default ETIN on the form',
 				names: 'The ETIN on your Certification Statement, once it is enrolled for remittances',
 				sendTo: ['eMedNY, Attn: Provider Enrollment Support, PO Box 4614, Rensselaer, NY 12144', 'Fax 518-257-4632'],
 				source: 'https://www.emedny.org/info/ProviderEnrollment/ProviderMaintForms/401103_ETINDFLT_Default_ETIN_Selection_Form.pdf'
@@ -481,7 +482,8 @@ export const pastTwoYears: ClaimDraft = {
 				'New York State Department of Health, Two Year Claim Review, 1 Commerce Plaza, Room 1206, Albany, NY 12260',
 				'Fax 518-473-6708',
 				'pend@health.ny.gov'
-			]
+			],
+			askBy: ['fax', 'email', 'mail']
 		}
 	}
 };

@@ -4,6 +4,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import { stateClaimException, type ClaimDraft, type ClaimLine, type ClaimReference } from '../claim.js';
@@ -74,9 +75,9 @@
 			onChange={(value) => (chosen = value)}
 			error={problem}
 		/>
-		<div>
+		<FormActions>
 			<Button label="Save the reason" type="submit" variant="secondary" loading={isSaving} />
-		</div>
+		</FormActions>
 	</StackedForm>
 {:else if rows.length > 0}
 	<SummaryList {rows} />

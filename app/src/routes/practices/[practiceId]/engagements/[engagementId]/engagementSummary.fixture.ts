@@ -22,6 +22,7 @@ export const engagementSummary: EngagementSummary & { session: PracticeSession }
 	statusMoves: ['completed'],
 	clientEmailSuppressed: false,
 	clientHasEmail: true,
+	clientHasPhone: false,
 	clientStanding: 'live',
 	clientPortalInviteStatus: 'accepted',
 	clientsCanPay: true,

@@ -73,29 +73,3 @@ export function rowTarget(row: HTMLElement) {
 		row.removeEventListener('auxclick', onauxclick);
 	};
 }
-
-/*
- * Makes a row or a record card press to open (#3034): a plain primary click
- * anywhere on it that is not on a control, not the end of a drag and not the
- * end of a text selection calls `onPress`. A pointer convenience only; the
- * row's own button does the same for the keyboard and a screen reader.
- */
-export function rowPress(onPress: () => void) {
-	return (row: HTMLElement) => {
-		const { onpointerdown, isOnControl, wasDragged } = trackPress(row);
-
-		const onclick = (event: MouseEvent) => {
-			const isDrag = wasDragged(event);
-			if (isDrag || event.defaultPrevented || event.button !== 0 || isOnControl(event)) return;
-			if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.detail > 1) return;
-			onPress();
-		};
-
-		row.addEventListener('pointerdown', onpointerdown);
-		row.addEventListener('click', onclick);
-		return () => {
-			row.removeEventListener('pointerdown', onpointerdown);
-			row.removeEventListener('click', onclick);
-		};
-	};
-}

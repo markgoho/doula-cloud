@@ -28,7 +28,8 @@ const (
 // ReviewChannel is how a request for a review went.
 type ReviewChannel string
 
-// The three ways New York takes a request.
+// Every way a request can be recorded, payerrates.ReviewChannels. The payer's
+// own are Review.AskBy.
 const (
 	ReviewByFax   ReviewChannel = "fax"
 	ReviewByEmail ReviewChannel = "email"
@@ -162,7 +163,7 @@ func (req ReviewRequest) wrong(review *Review, today string) (field, message str
 		return fieldAskedOn, msgReviewAskedEarly + prettyDate(review.deniedOn)
 	case req.AskedOn > review.lastDay:
 		return fieldAskedOn, msgReviewAskedLate + prettyDate(review.lastDay)
-	case req.SentBy != ReviewByFax && req.SentBy != ReviewByEmail && req.SentBy != ReviewByMail:
+	case !slices.Contains(review.AskBy, req.SentBy):
 		return fieldSentBy, MsgReviewSentByNeeded
 	}
 	return "", ""

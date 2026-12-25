@@ -27,11 +27,11 @@
 
 <style>
 	.wide {
-		inline-size: 900px;
-		block-size: 1px;
+		inline-size: 900px; /* tokens:ignore: a box made to break the check */
+		block-size: 1px; /* tokens:ignore: a box made to break the check */
 	}
 
 	.tall {
-		block-size: 900px;
+		block-size: 900px; /* tokens:ignore: a box made to break the check */
 	}
 </style>

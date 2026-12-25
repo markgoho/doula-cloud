@@ -211,7 +211,7 @@
 		iframe {
 			display: block;
 			inline-size: 100%;
-			block-size: 40rem;
+			block-size: 40rem; /* tokens:ignore: a window's own height, which no token names */
 			border: 0;
 		}
 

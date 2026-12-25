@@ -71,7 +71,7 @@
 		await onRecord(fee.attachmentId, input);
 		close();
 		await tick();
-		feeActed.say(`Recorded: ${fee.doulaName} paid ${feePaidLine({ amountCents: fee.amountCents, ...input })}.`);
+		feeActed.say(`Recorded: ${fee.doulaName} paid ${feePaidLine({ amountCents: fee.amountCents, method: input.method }, day(input.paidOn))}.`);
 	}
 
 	async function remove(fee: DoulaFee, paymentId: string, reason: string) {

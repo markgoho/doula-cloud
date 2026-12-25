@@ -16,11 +16,11 @@ const (
 	basisBoth    = "order_and_written"
 
 	// pregnancyRecommendations is the days a recommendation for the
-	// Engagement's pregnancy could have been signed: the pregnancy, and the year
-	// after it, up to the Client's next one.
+	// Engagement's pregnancy could have been signed: the pregnancy, and the days
+	// after it the payer still counts, up to the Client's next one.
 	pregnancyRecommendations = `
 SELECT e.client_id, COALESCE((mine.day - $2::int)::text, ''),
-       COALESCE(LEAST(mine.day + 365, (
+       COALESCE(LEAST(mine.day + $3::int, (
            SELECT min(COALESCE(o.pregnancy_ended_on, o.due_date)) - $2::int - 1 FROM engagements o
             WHERE o.client_id = e.client_id AND COALESCE(o.pregnancy_ended_on, o.due_date) > mine.day + $2::int))::text, '')
   FROM engagements e CROSS JOIN LATERAL (SELECT COALESCE(e.pregnancy_ended_on, e.due_date) AS day) mine
@@ -75,7 +75,7 @@ func readWritten(ctx context.Context, tx *sql.Tx, engagementID string, payer pay
 		return w, wrap(err)
 	}
 	var clientID, from, to string
-	if err := tx.QueryRowContext(ctx, pregnancyRecommendations, engagementID, pregnancyWindowDays).Scan(&clientID, &from, &to); err != nil {
+	if err := tx.QueryRowContext(ctx, pregnancyRecommendations, engagementID, pregnancyWindowDays, payer.WrittenRecommendation.DaysAfter).Scan(&clientID, &from, &to); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return w, wrap(err)
 	}

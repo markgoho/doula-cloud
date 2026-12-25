@@ -650,9 +650,14 @@
 			--link-inset-end: var(--space-3);
 		}
 
+		/* As tall as the name over a line that ends in an act, which is what
+		   the loading header draws (#3043): a line without an act, or no line,
+		   then leaves what is under the header where it was. */
 		.title-with-line {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr);
+			align-content: center;
+			min-block-size: calc(var(--text-heading-lg-size) * var(--text-heading-lg-leading) + var(--hit-target-min));
 			justify-items: start;
 			min-inline-size: 0;
 		}

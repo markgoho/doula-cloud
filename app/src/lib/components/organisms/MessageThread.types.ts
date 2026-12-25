@@ -30,6 +30,10 @@ export interface Properties {
 	 */
 	onSend: (body: string, attachment: File | undefined) => Promise<void>;
 	onDownloadAttachment: (messageId: string, filename: string) => void;
+	/**
+	 * Each picture's object URL by message id: absent while it loads, and `''`
+	 * where it did not, which leaves the file's name and its download.
+	 */
 	attachmentPreviewURLs: Record<string, string>;
 	/**
 	 * The side the reader writes on: its Messages sit at the right,

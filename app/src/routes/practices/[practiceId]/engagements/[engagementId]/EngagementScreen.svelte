@@ -47,12 +47,11 @@
 	import { isErased } from '#lib/clientStanding.js';
 	import type { PageData } from './$types';
 	import { EngagementFacts } from './engagementFacts.svelte.js';
-	import { stampText } from '#lib/stamp.js';
 	import { landOnSection } from '#lib/landOnRow.js';
 	import ActivityEntries from '#lib/components/molecules/ActivityEntries.svelte';
 	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 	import { isSearchShown } from '#lib/listSearch.js';
-	import { formatActivityTimestamp, formatCalendarDay, formatCalendarDayNear, formatInstant, formatPostpartum, weeksAlong } from '#lib/dates.js';
+	import { formatActivityTimestamp, formatCalendarDayNear, formatPostpartum, weeksAlong } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 	import { callHref, formatPhoneNumber } from '#lib/contactDetails.js';	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
@@ -86,7 +85,7 @@
 	import InvoicesPane from './InvoicesPane.svelte';
 	import { InvoicesSection } from './invoicesSection.svelte.js';
 	import { OnCallSection } from './onCallSection.svelte.js';
-	import { BILLING_HEADINGS, gistOf, lineWithNoSignal, rowWords, sharedCareRow } from './panelRows.js';
+	import { BILLING_HEADINGS, gistOf, lineWithNoSignal, rowWords, sharedCareRow, visitGist } from './panelRows.js';
 	import { signalState, unreadWords } from '#lib/signalState.svelte.js';
 	import { KEPT_NOT_SENT, unsentState } from '#lib/unsentWrites.svelte.js';
 	import type { Panel, PanelRow } from '#lib/components/molecules/RecordPanels.svelte';
@@ -155,6 +154,7 @@
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
@@ -440,7 +440,7 @@
 			}
 			saved = result.dueDate;
 			openChange = undefined;
-			recordActed.say(`The due date is now ${formatCalendarDay(result.dueDate)}.`);
+			recordActed.say(`The due date is now ${formatDay(result.dueDate)}.`);
 		}, orThrownErrors(dueFieldIds));
 		if (saved) await facts.changed('dueDateChanged', { dueDate: saved });
 		if (dueTooFar && !saved) {
@@ -1216,7 +1216,7 @@
 				status: status || undefined,
 				statusId: FACT_PHASE_ID,
 				...(headerStatusMoves.length > 0 && { act: phaseActs }),
-				gist: gistOf(careRows, displayStatus === 'completed' || !visitsValue ? status : `Visit ${visitsValue}`),
+				gist: gistOf(careRows, displayStatus === 'completed' || !visitsValue ? status : visitGist(visitsValue)),
 				rows: careRows
 			},
 			...(billingRows.length > 0
@@ -1512,14 +1512,14 @@
 					{#if dueTooFar}
 						<WarningText message={dueTooFar.message} />
 					{/if}
-					<cluster-l space="var(--space-3)">
+					<FormActions>
 						{#if dueTooFar}
 							<Button label="Save this date anyway" type="button" size="sm" variant="destructive" loading={dueSubmission.isSubmitting} onClick={() => saveDueDate(true)} />
 						{:else}
 							<Button label="Save due date" type="submit" size="sm" loading={dueSubmission.isSubmitting} />
 						{/if}
 						<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('due')} />
-					</cluster-l>
+					</FormActions>
 				</StackedForm>
 			</stack-l>
 		{/if}
@@ -1564,10 +1564,10 @@
 								<Textarea {id} {describedBy} value={completeNoteValue} onInput={(value) => (completeNoteValue = value)} />
 							{/snippet}
 						</LabeledField>
-						<cluster-l space="var(--space-3)">
+						<FormActions>
 							<Button label="End care" type="submit" size="sm" variant="destructive" loading={completeSubmission.isSubmitting} />
 							<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('carePhase')} />
-						</cluster-l>
+						</FormActions>
 					</StackedForm>
 				{/if}
 			</stack-l>
@@ -1656,10 +1656,10 @@
 								error={attachSubmission.errorFor(attachFieldId())}
 							/>
 						{/if}
-						<cluster-l space="var(--space-3)">
+						<FormActions>
 							<Button label={attachWords.button} type="submit" size="sm" loading={attachSubmission.isSubmitting} />
 							<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('doula')} />
-						</cluster-l>
+						</FormActions>
 					</StackedForm>
 				{/if}
 				{#if isPutOnByPress}
@@ -1687,7 +1687,7 @@
 	{#if !isClientErased}
 		{#if callNumber && callAddress}
 			<Link href={callAddress} label={callNumber} ariaLabel={`Call ${clientFirstName}, ${callNumber}`} variant="outline" icon="phone-call" />
-		{:else if !isClientRecordSettled}
+		{:else if detail.clientHasPhone && !isClientRecordSettled}
 			<span class="reserved" aria-hidden="true"><Link href="#messages" label="(585) 555-0142" variant="outline" icon="phone-call" /></span><!-- contact:ignore -- a hidden placeholder that holds the number's width -->
 		{/if}
 	{/if}
@@ -2032,6 +2032,7 @@
 		endedOn={birthOutcome.pregnancyEndedOn}
 		babies={birthOutcome.babies}
 		babiesBornAlive={birthOutcome.babiesBornAlive}
+		{timeZone}
 		kind={displayKind}
 		recordedBy={birthOutcome.birthOutcomeRecordedBy}
 		recordedOn={birthOutcome.birthOutcomeRecordedAt ? formatInstantDay(birthOutcome.birthOutcomeRecordedAt) : undefined}

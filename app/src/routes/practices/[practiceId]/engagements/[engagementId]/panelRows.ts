@@ -101,6 +101,13 @@ export function gistOf(rows: readonly PanelRow[], fallback?: string): { text: st
 }
 
 /**
+The folded Care panel's line about Visits, from its row's value: "Visit Sun Dec 27", "Last Visit Sat Dec 5".
+*/
+export function visitGist(value: string): string {
+	return value.startsWith('Last ') ? value.replace('Last ', 'Last Visit ') : `Visit ${value}`;
+}
+
+/**
 The one other person the Client shares their care with (ADR-0083), as Staff read it: a name and what that person can open. Only the Client changes it.
 */
 export function sharedCareRow(person: SupportpersonStaffView): PanelRow {

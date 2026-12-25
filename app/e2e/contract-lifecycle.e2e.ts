@@ -69,8 +69,7 @@ test('A Contract can be built, sent, signed by the Client, and its Signed PDF re
 	// The hub's Contract card (#2007), which asks her to sign one that
 	// waits on her. Scoped to #main beside the shell's own nav.
 	await clientPage.locator('#main').getByRole('link', { name: 'Sign your contract' }).click();
-	// #212: the Client register's own label, not the Staff ContractStatus
-	// component's raw "Status: sent".
+	// #212: the Client register's own words for a sent contract.
 	await expect(clientPage.getByText('Ready for your signature')).toBeVisible();
 	await clientPage.getByRole('button', { name: 'I agree to sign electronically' }).click();
 	await clientPage.getByLabel('Full legal name').fill('Pat Client');
@@ -100,9 +99,6 @@ test('A Contract can be built, sent, signed by the Client, and its Signed PDF re
 		clientPage.getByRole('button', { name: 'Sign', exact: true }).click()
 	]);
 	expect(signResponse.ok(), `sign failed: ${signResponse.status()}`).toBe(true);
-	// #212: the Client register's label -- "Signed" reads the same as the
-	// raw enum value here, but it comes from clientRegister.ts rather than
-	// the Staff ContractStatus component's "Status: signed".
 	await expect(clientPage.getByText('Signed', { exact: true })).toBeVisible();
 	await clientContext.close();
 

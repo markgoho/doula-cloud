@@ -154,6 +154,14 @@ describe('The Claim draft screen (#3473)', () => {
 		await expect.element(page.getByRole('list', { name: /cannot be sent/ })).not.toBeInTheDocument();
 	});
 
+	it('asks for no attestation at a payer that wants none', async () => {
+		await setup(() => jsonResponse({ ...draft, lines: draft.lines.map((line) => ({ ...line, asksAttestation: false })) }));
+
+		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+		await expect.element(page.getByText('T1033', { exact: true })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: /Attest/ })).not.toBeInTheDocument();
+	});
+
 	it('records the birth attestation and shows who gave it', async () => {
 		const attested = {
 			...draft,

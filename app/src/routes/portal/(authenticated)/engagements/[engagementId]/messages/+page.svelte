@@ -7,6 +7,7 @@
 	 * and a nav item pointing at a section of another page is a nav item
 	 * that lies about where it goes.
 	 */
+	import { previewURLs } from '#lib/attachmentPreviews.js';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { page } from '#lib/appState.svelte.js';
@@ -77,20 +78,12 @@
 	const ATTACHMENT = 'GET /api/portal/engagements/{engagementId}/messages/{messageId}/attachment' as const;
 
 	async function loadAttachmentPreviews(items: Message[]) {
-		await Promise.all(
-			items
-				.filter(
-					(m) =>
-						m.attachmentContentType?.startsWith('image/') &&
-						!Object.hasOwn(attachmentPreviewURLs, m.messageId)
-				)
-				.map(async (m) => {
-					const response = await apiFetchWithSession(routePath(ATTACHMENT, { engagementId: page.params.engagementId!, messageId: m.messageId }));
-					if (!response.ok) return;
-					const blob = await response.blob();
-					attachmentPreviewURLs[m.messageId] = URL.createObjectURL(blob);
-				})
+		const { urls } = await previewURLs(
+			(messageId) => apiFetchWithSession(routePath(ATTACHMENT, { engagementId: page.params.engagementId!, messageId })),
+			items,
+			attachmentPreviewURLs
 		);
+		Object.assign(attachmentPreviewURLs, urls);
 	}
 
 	function rememberThreadFaces(items: Message[]) {

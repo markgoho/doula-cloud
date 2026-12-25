@@ -19,6 +19,8 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FieldRow from '#lib/components/molecules/FieldRow.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
@@ -351,16 +353,18 @@
 												<TextInput {id} {describedBy} {invalid} {width} value={line.modifier} onInput={(value) => (line.modifier = value)} />
 											{/snippet}
 										</LabeledField>
-										<LabeledField id="line-{index}-minutes" label="Minutes" width={5} error={submission.errorFor(`line-${index}-minutes`)}>
-											{#snippet children({ id, describedBy, invalid, width })}
-												<TextInput {id} {describedBy} {invalid} {width} inputmode="numeric" value={line.minutes} onInput={(value) => (line.minutes = value)} />
-											{/snippet}
-										</LabeledField>
-										<LabeledField id="line-{index}-units" label="Units" hint="Leave blank to work them out from the minutes" width={5} error={submission.errorFor(`line-${index}-units`)}>
-											{#snippet children({ id, describedBy, invalid, width })}
-												<TextInput {id} {describedBy} {invalid} {width} inputmode="numeric" value={line.units} onInput={(value) => (line.units = value)} />
-											{/snippet}
-										</LabeledField>
+										<FieldRow>
+											<LabeledField id="line-{index}-minutes" label="Minutes" width={5} error={submission.errorFor(`line-${index}-minutes`)}>
+												{#snippet children({ id, describedBy, invalid, width })}
+													<TextInput {id} {describedBy} {invalid} {width} inputmode="numeric" value={line.minutes} onInput={(value) => (line.minutes = value)} />
+												{/snippet}
+											</LabeledField>
+											<LabeledField id="line-{index}-units" label="Units" hint="Leave blank to work them out from the minutes" width={5} error={submission.errorFor(`line-${index}-units`)}>
+												{#snippet children({ id, describedBy, invalid, width })}
+													<TextInput {id} {describedBy} {invalid} {width} inputmode="numeric" value={line.units} onInput={(value) => (line.units = value)} />
+												{/snippet}
+											</LabeledField>
+										</FieldRow>
 										<LabeledField id="line-{index}-place" label="Place of service" error={submission.errorFor(`line-${index}-place`)}>
 											{#snippet children({ id, describedBy, invalid })}
 												<Select {id} {describedBy} {invalid} options={offered.placesOfService} bind:value={line.placeOfService} />
@@ -437,11 +441,11 @@
 							{/if}
 						{/if}
 
-						<cluster-l space="var(--space-3)">
+						<FormActions>
 							<Button label="Add a line" variant="secondary" onClick={addLine} />
 							<Button label="Save lines" type="submit" variant="secondary" loading={submission.isSubmitting} />
 							<Button label="Save and check your answers" type="submit" onClick={() => (shouldCheck = true)} loading={submission.isSubmitting} />
-						</cluster-l>
+						</FormActions>
 				</StackedForm>
 
 				<stack-l space="var(--space-3)">

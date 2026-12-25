@@ -34,7 +34,9 @@
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import LengthFields from '#lib/components/molecules/LengthFields.svelte';
+	import FieldRow from '#lib/components/molecules/FieldRow.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -221,7 +223,7 @@
 			return;
 		}
 		hasLandedOnVisit = true;
-		void tick().then(() => landOnRow([visitEntryId(visit)]));
+		void tick().then(() => landOnRow(visitEntryId(visit)));
 	});
 
 	const VISIT_TYPES = (['prenatal', 'birth', 'postpartum'] as const).map((value) => ({ value, label: visitTypeLabel(value) }));
@@ -486,10 +488,10 @@
 		{#if overlapWarning}
 			<Notice variant="warning" message={overlapWarning} isFocusedOnAppear />
 		{/if}
-		<cluster-l space="var(--space-3)">
+		<FormActions>
 			<Button label={overlapWarning ? 'Reassign anyway' : 'Reassign the Visit'} type="submit" loading={reassignSubmission.isSubmitting} />
 			<Button label="Cancel" variant="secondary" onClick={() => cancelVisitChange(visit, 'reassign')} />
-		</cluster-l>
+		</FormActions>
 	</StackedForm>
 {/snippet}
 
@@ -502,32 +504,34 @@
 		{/if}
 		<!-- #3472: when the Visit began and how long it lasted, asked of every
 		     reader who may write its notes. Each is optional and clears when emptied. -->
-		<LabeledField
-			id={fieldIds.startedAt}
-			label="Started at"
-			hint={visit.scheduledAt
-				? `Leave it empty if it started at ${formatVisitClock({ scheduledAt: visit.scheduledAt }, timeZone)}, as planned.`
-				: "Leave it empty if you haven't recorded it."}
-			error={changeSubmission.errorFor(fieldIds.startedAt)}
-		>
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput
-					{id}
-					{describedBy}
-					{invalid}
-					type="datetime-local"
-					value={changeStartedAt}
-					onInput={(value) => (changeStartedAt = value)}
-				/>
-			{/snippet}
-		</LabeledField>
-		<LengthFields
-			name={durationName(visit)}
-			legend="How long it lasted"
-			parts={changeDuration}
-			error={changeSubmission.errorFor(fieldIds.durationMinutes)}
-			onChange={(parts) => (changeDuration = parts)}
-		/>
+		<FieldRow>
+			<LabeledField
+				id={fieldIds.startedAt}
+				label="Started at"
+				hint={visit.scheduledAt
+					? `Leave it empty if it started at ${formatVisitClock({ scheduledAt: visit.scheduledAt }, timeZone)}, as planned.`
+					: "Leave it empty if you haven't recorded it."}
+				error={changeSubmission.errorFor(fieldIds.startedAt)}
+			>
+				{#snippet children({ id, describedBy, invalid })}
+					<TextInput
+						{id}
+						{describedBy}
+						{invalid}
+						type="datetime-local"
+						value={changeStartedAt}
+						onInput={(value) => (changeStartedAt = value)}
+					/>
+				{/snippet}
+			</LabeledField>
+			<LengthFields
+				name={durationName(visit)}
+				legend="How long it lasted"
+				parts={changeDuration}
+				error={changeSubmission.errorFor(fieldIds.durationMinutes)}
+				onChange={(parts) => (changeDuration = parts)}
+			/>
+		</FieldRow>
 		{#if !isUnsentId(visit.visitId)}
 		<RadioGroup
 			legend="Visit type"
@@ -564,10 +568,10 @@
 		{#if changeForbidden}
 			<Notice variant="error" message={changeForbidden} isFocusedOnAppear />
 		{/if}
-		<cluster-l space="var(--space-3)">
+		<FormActions>
 			<Button label="Save changes" type="submit" loading={changeSubmission.isSubmitting} />
 			<Button label="Cancel" variant="secondary" onClick={() => cancelVisitChange(visit)} />
-		</cluster-l>
+		</FormActions>
 	</StackedForm>
 {/snippet}
 

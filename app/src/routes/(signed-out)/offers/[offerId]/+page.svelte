@@ -33,6 +33,7 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import DeclineOfferDialog from '#lib/components/organisms/DeclineOfferDialog.svelte';
@@ -195,7 +196,9 @@
 					/>
 				{/snippet}
 			</LabeledField>
-			<Button label="Open offer" type="submit" loading={submission.isSubmitting} />
+			<FormActions>
+				<Button label="Open offer" type="submit" loading={submission.isSubmitting} />
+			</FormActions>
 		</StackedForm>
 	{:else}
 		<RecordFacts facts={offerFacts(offer)} arrangement="card" />

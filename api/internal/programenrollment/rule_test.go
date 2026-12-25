@@ -60,3 +60,12 @@ func TestDueOn_IsTheDayBeforeTheAnniversaryAndEmptyForNoDate(t *testing.T) {
 		t.Fatalf("friendly of nonsense = %q", got)
 	}
 }
+
+func TestStatementAsked_IsThePayersOwnWordsAndNothingWhereNoneAsks(t *testing.T) {
+	if got := statementAsked(payerrates.Must()); got == nil || got.Name != "New York Certification Statement" || got.Asks == "" {
+		t.Errorf("asked = %+v, want New York's statement", got)
+	}
+	if got := statementAsked(payerrates.File{Payers: []payerrates.Payer{{Clearinghouse: &payerrates.Clearinghouse{}}}}); got != nil {
+		t.Errorf("asked = %+v, want none", got)
+	}
+}

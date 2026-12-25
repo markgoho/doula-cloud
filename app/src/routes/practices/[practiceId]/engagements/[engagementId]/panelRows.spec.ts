@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gistOf, lineWithNoSignal, rowWords, sharedCareRow } from './panelRows.js';
+import { gistOf, lineWithNoSignal, rowWords, sharedCareRow, visitGist } from './panelRows.js';
 
 describe('rowWords', () => {
 	it('holds a row still loading at its name alone', () => {
@@ -117,5 +117,14 @@ describe('sharedCareRow', () => {
 		['accepted', false, 'Can see care']
 	] as const)('%s, Messages %s, says %s, with nothing to press', (state, seesMessages, value) => {
 		expect(sharedCareRow({ name: 'Alex Rivera', state, seesMessages })).toEqual({ name: 'Alex Rivera', icon: 'user', value });
+	});
+});
+
+describe('visitGist', () => {
+	it.each([
+		['Sun Dec 27', 'Visit Sun Dec 27'],
+		['Last Sat Dec 5', 'Last Visit Sat Dec 5']
+	])('says %s as a folded panel reads it', (value, said) => {
+		expect(visitGist(value)).toBe(said);
 	});
 });

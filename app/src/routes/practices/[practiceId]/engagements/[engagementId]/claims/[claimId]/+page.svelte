@@ -256,6 +256,7 @@
 								{line}
 								position={index + 1}
 								placesOfService={claim.correction.placesOfService}
+								diagnoses={claim.correction.diagnoses}
 								{reference}
 								onChange={(next) => (draft = next)}
 							/>
@@ -263,7 +264,7 @@
 						{#if line.exception || line.exceptionOptions}
 							<LineException {line} position={index + 1} {reference} onChange={(next) => (draft = next)} />
 						{/if}
-						{#if line.serviceId === 'birth'}
+						{#if line.asksAttestation}
 							{#if line.practitionerAttestedAt}
 								<Text text="{line.practitionerAttestedByName} attested that a licensed practitioner attended the birth." />
 							{:else if !line.renderingHasLeft}

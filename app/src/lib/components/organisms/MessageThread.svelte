@@ -281,7 +281,7 @@
 								width="240"
 								height="180"
 							/>
-						{:else if message.attachmentContentType?.startsWith('image/')}
+						{:else if message.attachmentContentType?.startsWith('image/') && attachmentPreviewURLs[message.messageId] === undefined}
 							<!-- The box the preview will fill, so the newest Message does not move when it arrives. -->
 							<div class="attachment-preview" aria-hidden="true"></div>
 						{/if}

@@ -1,4 +1,3 @@
-import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
 import { page } from 'vitest/browser';
@@ -86,7 +85,12 @@ describe('The Claims section of an Engagement (#3473)', () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({ message: 'No' }, 500));
 		await render(ClaimsSection, { practiceId: 'practice-1', engagementId: 'engagement-1' });
 
-		await expect.element(page.getByText(SERVICE_PROBLEM)).toBeVisible();
+		await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't load the Claims.");
+
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ items: [] }));
+		await page.getByRole('button', { name: 'Try again' }).click();
+
+		await expect.element(page.getByText('No Claim yet.')).toBeVisible();
 	});
 
 	it('offers the Visits that can be claimed and says why each other one cannot', async () => {
