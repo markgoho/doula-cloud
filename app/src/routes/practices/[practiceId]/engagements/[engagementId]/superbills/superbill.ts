@@ -123,16 +123,6 @@ export function voidReasonFault(reason: string): string | undefined {
 	return undefined;
 }
 
-export function dollarsToCents(text: string): number | undefined {
-	const match = /^\$?(\d{1,7})(?:\.(\d{1,2}))?$/.exec(text.trim());
-	if (!match) return undefined;
-	return Number(match[1]) * 100 + Number((match.at(2) ?? '').padEnd(2, '0'));
-}
-
-export function centsToDollars(cents: number): string {
-	return (cents / 100).toFixed(2);
-}
-
 export const NOT_ENTERED = 'Not entered';
 
 export const NPI_REFUSAL_LINE = 'An insurer is likely to refuse it.';

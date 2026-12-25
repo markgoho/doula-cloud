@@ -1,8 +1,6 @@
 import { SERVICE_PROBLEM } from './formErrors.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
-	centsToDollars,
-	dollarsToCents,
 	hourlyToCents,
 	hoursPriceCents,
 	hoursToMinutes,
@@ -140,37 +138,5 @@ describe('hours', () => {
 		[15, 4501, 1125]
 	])('prices %i minutes at %i cents, half a cent up', (minutes, rate, cents) => {
 		expect(hoursPriceCents(minutes, rate)).toBe(cents);
-	});
-});
-
-describe('dollarsToCents', () => {
-	it('converts a whole-dollar string to cents', () => {
-		expect(dollarsToCents('150')).toBe(15_000);
-	});
-
-	it('converts a fractional-dollar string to cents, rounding', () => {
-		expect(dollarsToCents('150.005')).toBe(15_001);
-	});
-
-	it('rejects zero', () => {
-		expect(dollarsToCents('0')).toBeUndefined();
-	});
-
-	it('rejects a negative amount', () => {
-		expect(dollarsToCents('-5')).toBeUndefined();
-	});
-
-	it('rejects a non-numeric string', () => {
-		expect(dollarsToCents('not a number')).toBeUndefined();
-	});
-});
-
-describe('centsToDollars', () => {
-	it('renders a whole-dollar amount with two decimal places', () => {
-		expect(centsToDollars(15_000)).toBe('150.00');
-	});
-
-	it('renders a fractional-dollar amount', () => {
-		expect(centsToDollars(15_050)).toBe('150.50');
 	});
 });

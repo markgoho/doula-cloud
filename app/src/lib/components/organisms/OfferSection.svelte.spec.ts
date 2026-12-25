@@ -569,7 +569,7 @@ describe('OfferSection.svelte', () => {
 		await expect.element(page.getByRole('link', { name: 'That address cannot receive email.' })).toHaveAttribute('href', '#offer-email');
 		await expect.poll(() => document.activeElement?.textContent).toContain('There is a problem');
 		await expect.element(page.getByLabelText('Email address')).toHaveValue('new.doula@example.test');
-		await expect.element(page.getByLabelText('Fee (USD)')).toHaveValue(450);
+		await expect.element(page.getByLabelText('Fee (USD)')).toHaveValue('450');
 		await expect.element(page.getByLabelText('General area')).toHaveValue('North side');
 	});
 
@@ -662,7 +662,7 @@ describe('OfferSection.svelte', () => {
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent('Only an Owner or Admin can offer this work.');
 		await expect.element(page.getByRole('alert')).toHaveFocus();
-		await expect.element(page.getByLabelText('Fee (USD)')).toHaveValue(450);
+		await expect.element(page.getByLabelText('Fee (USD)')).toHaveValue('450');
 		await expect.element(page.getByLabelText('General area')).toHaveValue('North side');
 	});
 

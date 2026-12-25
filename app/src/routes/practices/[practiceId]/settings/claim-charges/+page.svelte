@@ -12,14 +12,14 @@
 		type ClaimCharge,
 		type ClaimCharges
 	} from '#lib/claimCharges.js';
-	import { centsToDollars, dollarsToCents } from '#lib/rates.js';
+	import { centsToDollars, dollarsToCents } from '#lib/money.js';
 	import { errorsFromCause, isFormErrors } from '#lib/formErrors.js';
 	import { FormSubmission, type FormError } from '#lib/formSubmission.svelte.js';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RuleSources from '#lib/components/molecules/RuleSources.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
-	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import MoneyInput from '#lib/components/atoms/MoneyInput.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
@@ -114,16 +114,11 @@
 				width={10}
 			>
 				{#snippet children({ id, describedBy, invalid, width })}
-					<TextInput
+					<MoneyInput
 						{id}
 						{describedBy}
 						{invalid}
 						{width}
-						prefix="$"
-						type="number"
-						step={0.01}
-						min={0.01}
-						inputmode="decimal"
 						value={row.dollars}
 						onInput={(value) => {
 							row.dollars = value;

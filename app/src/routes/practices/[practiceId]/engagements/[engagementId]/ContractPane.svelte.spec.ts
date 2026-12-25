@@ -264,7 +264,7 @@ describe('the Contract pane on a Draft', () => {
 
 		await expect.element(page.getByLabelText('Hours')).toHaveValue(24);
 		await expect.element(page.getByText('$1,080.00')).toBeVisible();
-		expect(page.getByRole('textbox').elements()).toHaveLength(0);
+		await expect.element(page.getByRole('textbox')).toHaveAccessibleName('Hourly rate, in dollars');
 	});
 
 	it('shows why a send was refused beside the Contract', async () => {

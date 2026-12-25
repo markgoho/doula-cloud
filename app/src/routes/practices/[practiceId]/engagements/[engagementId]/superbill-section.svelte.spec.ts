@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { bodyText, jsonResponse } from '#lib/testResponse.js';
-import { NOT_ENTERED, addressAnswer, centsToDollars, dollarsToCents, loadSuperbills, missingItems, namedDoulas, type SuperbillList, type SuperbillPreview } from './superbills/superbill.js';
+import { NOT_ENTERED, addressAnswer, loadSuperbills, missingItems, namedDoulas, type SuperbillList, type SuperbillPreview } from './superbills/superbill.js';
 import { PageRead } from '#lib/pageRead.svelte.js';
 import SuperbillSection from './SuperbillSection.svelte';
 import { options } from './superbills/[superbillId]/page.fixture.js';
@@ -235,23 +235,6 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
 		await expect.element(outOfDateNotice()).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible();
-	});
-});
-
-describe('Charges typed as dollars', () => {
-	it.each([
-		['50', 5000],
-		['50.5', 5050],
-		['$1,0', undefined],
-		['0.05', 5],
-		['abc', undefined],
-		['', undefined]
-	])('reads %j as %j cents', (text, cents) => {
-		expect(dollarsToCents(text)).toBe(cents);
-	});
-
-	it('writes cents as dollars', () => {
-		expect(centsToDollars(5050)).toBe('50.50');
 	});
 });
 

@@ -84,7 +84,7 @@
 	import { dayIn } from '#lib/zonedTime.js';
 	import { tick } from 'svelte';
 	import { formatCalendarDay, formatCalendarDayNear } from '#lib/dates.js';
-	import { centsToDollars, dollarsToCents } from '#lib/rates.js';
+	import { centsToDollars, dollarsToCents } from '#lib/money.js';
 	import RecordPaymentForm from '#lib/components/organisms/RecordPaymentForm.svelte';
 	import RefundPaymentForm from '#lib/components/organisms/RefundPaymentForm.svelte';
 	import ReversePaymentForm from '#lib/components/organisms/ReversePaymentForm.svelte';
@@ -98,6 +98,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import { wayTo } from '#lib/components/atoms/Notice.types.js';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import MoneyInput from '#lib/components/atoms/MoneyInput.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -1038,15 +1039,11 @@
 			width={10}
 		>
 			{#snippet children({ id, describedBy, invalid, width })}
-				<TextInput
+				<MoneyInput
 					{id}
 					{describedBy}
 					{invalid}
 					{width}
-					prefix="$"
-					type="number"
-					step={0.01}
-					inputmode="decimal"
 					value={amountDollars}
 					onInput={(value) => (typedAmount = value)}
 				/>
