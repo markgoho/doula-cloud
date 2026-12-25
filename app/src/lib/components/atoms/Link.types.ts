@@ -12,6 +12,7 @@ export interface Properties {
 		| 'rail'
 		| 'chip'
 		| 'part'
+		| 'tab'
 		| 'box'
 		| 'start'
 		| 'nav'

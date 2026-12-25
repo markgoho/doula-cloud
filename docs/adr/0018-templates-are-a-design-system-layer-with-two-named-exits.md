@@ -425,3 +425,11 @@ The interface inventory ([#1908](https://github.com/markgoho/doula-cloud/issues/
 - `organisms/BetaFeedback` is now `organisms/FeedbackDrawer`: the old name was a stage of the product.
 
 `molecules/SignOutConfirmation` is gone. `molecules/ContinueWithWarning` said the same thing with the same button, so it takes an `onCancel` where it stands in a form's place: a heading that takes focus, and the way back. Its consumers are the Staff sign-in, second-factor, invitation and signup screens with it, and the three portal doors without it. The text above keeps the names it was written with.
+
+## Amendment, 2026-12-25: `Tabs` is a molecule, and a pick-one track is for questions
+
+The founder, reviewing the built Engagement record ([#3035](https://github.com/markgoho/doula-cloud/issues/3035)): "I thought we were going with tabbed navigation here where we wanted to show subparts of a parent UI -- these radio options are not the right UI element here".
+
+- **`Tabs` (molecule) is the parts of one page, one shown at a time**, as links in a `nav`. Its consumers are `RecordPanels` (the open panel's rows), the Engagement record's Activity and `ActivityLog` (the kinds), which should change together under the 2026-10-25 bar. It replaces `JoinedChoices` in each.
+- **`Link` gains `tab`**, the look of one name in it.
+- **`JoinedChoices` keeps every question a form asks.** It still holds links on On call, Schedule, the filter row and ops.
