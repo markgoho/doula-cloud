@@ -73,7 +73,7 @@ export interface HelpSection {
 	purpose: Words;
 	// The whole screen, one for each reader. Its numbers point at the parts. Leave it out where there is no one screen.
 	screens?: readonly Picture[];
-	// In the order of the screen.
+	// In the order a person looks: what the screen shows, from the top down, then the buttons beside its title.
 	parts: readonly Part[];
 	// Up to three pages to read next, for each reader.
 	next?: readonly NextPage[];

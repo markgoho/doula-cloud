@@ -1,0 +1,26 @@
+{
+	"width": 1280,
+	"height": 1603,
+	"markers": [
+		{
+			"key": "tonight",
+			"x": 18.75,
+			"y": 8.38
+		},
+		{
+			"key": "births",
+			"x": 20.55,
+			"y": 23.78
+		},
+		{
+			"key": "choose-the-days",
+			"x": 41.38,
+			"y": 27.62
+		},
+		{
+			"key": "add-time-away",
+			"x": 30.89,
+			"y": 3.37
+		}
+	]
+}

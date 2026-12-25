@@ -82,7 +82,7 @@ Every line a person reads on the marketing site, and the copy documents it is tr
 
 ### Help
 
-The public guide to the Staff app at `doula.cloud/help`, decided and not built yet. Until its pages are on trunk, a change to the app owes it nothing. After that, a daily run brings Help in line with trunk, so do not edit Help in the pull request that changes the app; but once the app links to Help, a new Staff screen names its Help page in the app's one table of them, and a test fails until it does. See `docs/adr/0087-help-explains-the-staff-app-to-one-reader-at-a-time-and-a-daily-run-keeps-it-true.md`.
+The public guide to the Staff app at `doula.cloud/help`, decided and not built yet. Until its pages are on trunk, a change to the app owes it nothing. After that, a daily run brings Help in line with trunk, so do not edit Help in the pull request that changes the app; but once the app links to Help, a new Staff screen names its Help page in the app's one table of them, and a test fails until it does. To write, review or correct a page of Help, a line the founder struck included, follow `docs/agents/help-writing.md`. See `docs/adr/0087-help-explains-the-staff-app-to-one-reader-at-a-time-and-a-daily-run-keeps-it-true.md`.
 
 ### Testing
 

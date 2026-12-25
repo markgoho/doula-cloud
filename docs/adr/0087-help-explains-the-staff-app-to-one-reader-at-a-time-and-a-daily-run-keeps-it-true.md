@@ -65,7 +65,7 @@ Decided on [#4303](https://github.com/markgoho/doula-cloud/issues/4303).
 
 - **One command** brings up the local stack with its made-up Practices, puts the app in each state, and takes every picture. Two cold runs of an unchanged app matched on 176 of 176, once the clock and the record ids were fixed. Fixed ids stay behind `stackswitch`'s gate, because invitation tokens come from the same generator.
 - **That was true of the first screenful only.** Below it, a few lists still change order between runs. They get a fixed last sort key where they can.
-- **Desktop pictures**, and a phone one only where the app works differently on a phone (founder). The whole screen is taken in a 1280-wide window and the parts in an 820-wide one, which can be read at 320px. Lossless WebP, at 2x.
+- **Desktop pictures**, and a phone one only where the app works differently on a phone (founder). The whole screen is taken in a 1280-wide window and the parts in a 480-wide one (820 until 2026-12-25, [#4666](https://github.com/markgoho/doula-cloud/issues/4666), when the first real page showed those words at half their size on a 320px page). Lossless WebP, at 2x.
 - **Every picture has a text alternative** that says what it shows.
 - **The made-up Practice is called Lantern Street Doulas in public**, because real doula groups go by nearly the same name as the repo's Rooted Birth Collective. The repo keeps its own name. A check refuses the old name, and any test wording or test address, in a public picture.
 

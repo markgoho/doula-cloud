@@ -1,0 +1,36 @@
+{
+	"width": 1280,
+	"height": 1007,
+	"markers": [
+		{
+			"key": "tonight",
+			"x": 18.75,
+			"y": 13.33
+		},
+		{
+			"key": "births",
+			"x": 18.75,
+			"y": 28.77
+		},
+		{
+			"key": "choose-the-days",
+			"x": 41.38,
+			"y": 33.96
+		},
+		{
+			"key": "find-a-backup",
+			"x": 58.88,
+			"y": 56.7
+		},
+		{
+			"key": "add-time-away",
+			"x": 30.89,
+			"y": 5.36
+		},
+		{
+			"key": "on-call-rule",
+			"x": 46.7,
+			"y": 5.36
+		}
+	]
+}

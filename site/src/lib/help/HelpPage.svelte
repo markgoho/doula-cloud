@@ -212,8 +212,6 @@ the page is narrow. No script.
 
 	@container help (inline-size < 48rem) {
 		.body {
-		--marker-size: 1.9rem; /* tokens:ignore -- a marker's drawn size, on the screen and beside its part */
-		--marker-size-sm: 1.5rem; /* tokens:ignore -- the same over a phone's narrower picture */
 			--help-tabs-room: var(--space-4);
 		}
 

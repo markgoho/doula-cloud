@@ -7,7 +7,7 @@ import { forbiddenLines } from './forbidden';
 import { SHOOT_AT, type Session, type Stack } from './seed';
 
 const SCREEN_WIDTH = 1280;
-const PART_WIDTH = 820;
+const PART_WIDTH = 480;
 const PHONE_WIDTH = 375;
 const FIRST_SCREENFUL = 800;
 // The browser draws nothing past 16,384 device pixels, and a picture has two for each CSS pixel.
@@ -15,6 +15,8 @@ const TALLEST = 8000;
 const CROP_PADDING = 16;
 // A marker sits level with the first line of what it points at, or the middle of something shorter.
 const MARKER_DROP = 20;
+// A button has room at its edge for a marker. Words that start at the edge don't, so theirs sits beside them.
+const MARKER_BESIDE_WORDS = 20;
 const STEP_LIMIT_MS = 10_000;
 const STILL_LIMIT_MS = 30_000;
 
@@ -177,6 +179,18 @@ async function take(page: Page, step: Step): Promise<void> {
 	await settle(page);
 }
 
+// A step can leave a ring around a field, and a window as tall as the screen before it.
+async function comeToRest(page: Page, shot: Shot, width: number): Promise<void> {
+	await page.evaluate(() => {
+		const held = document.activeElement;
+		if (held instanceof HTMLElement && held.matches('input, textarea, select')) held.blur();
+	});
+	if (shot.height !== undefined) return;
+	await page.setViewportSize({ width, height: FIRST_SCREENFUL });
+	await settle(page);
+	await growToFit(page, width);
+}
+
 // The part of the window in the picture, on whole pixels.
 async function frameOf(page: Page, { crop }: Shot): Promise<Box> {
 	const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
@@ -198,7 +212,8 @@ const percent = (part: number, whole: number) => Math.round((part / whole) * 10_
 
 async function placeOf(page: Page, frame: Box, { part, at, nudge }: Marker): Promise<PictureFacts['markers'][number]> {
 	const box = await boxOf(page, at, `the marker ${part}`);
-	const x = percent(box.x + (nudge?.x ?? 0) - frame.x, frame.width);
+	const isWords = 'text' in at || ('role' in at && at.role === 'heading');
+	const x = percent(box.x - (isWords ? MARKER_BESIDE_WORDS : 0) + (nudge?.x ?? 0) - frame.x, frame.width);
 	const y = percent(box.y + Math.min(box.height / 2, MARKER_DROP) + (nudge?.y ?? 0) - frame.y, frame.height);
 	if (x < 0 || x > 100 || y < 0 || y > 100) throw new Error(`the marker ${part} points outside the picture, at ${x}%, ${y}%`);
 	return { key: part, x, y };
@@ -229,7 +244,7 @@ async function addressOf(stack: Stack, session: Session | undefined, { path, cli
 
 function widthOf(shot: Shot): number {
 	if (shot.isPhone) return PHONE_WIDTH;
-	return shot.crop ? PART_WIDTH : SCREEN_WIDTH;
+	return shot.width ?? (shot.crop ? PART_WIDTH : SCREEN_WIDTH);
 }
 
 export async function takePicture(browser: Browser, stack: Stack, picture: Picture): Promise<TakenPicture> {
@@ -246,7 +261,7 @@ export async function takePicture(browser: Browser, stack: Stack, picture: Pictu
 		if (shot.height === undefined) await growToFit(page, width);
 		const steps = shot.steps ?? [];
 		for (const step of steps) await take(page, step);
-		if (shot.height === undefined) await growToFit(page, width);
+		if (steps.length > 0) await comeToRest(page, shot, width);
 		const frame = await frameOf(page, shot);
 		const markers: PictureFacts['markers'][number][] = [];
 		const marked = (shot.markers ?? []).filter(({ readers }) => readers === undefined || readers.includes(reader));

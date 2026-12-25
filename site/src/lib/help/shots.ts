@@ -75,9 +75,12 @@ interface ShotFacts {
 	steps?: readonly Step[];
 	/**
 	 * The part of the screen in the picture. Without it, the picture is the
-	 * whole window: 1280 wide, or 820 wide with it. ADR-0087 has the reason.
+	 * whole window: 1280 wide, or 480 wide with it, so its words can still be
+	 * read when the page is 320 wide.
 	 */
 	crop?: Crop;
+	// How wide the window is, where a part has to be seen wider than 480. Words get smaller on a phone as it grows.
+	width?: number;
 	// True only for a screen that works differently on a phone. The window is 375 wide.
 	isPhone?: true;
 	/**
@@ -93,7 +96,7 @@ interface ShotFacts {
 export interface Marker {
 	// The key of the part, in the section's file, that the number belongs to.
 	part: string;
-	// The thing it points at. The number sits over its left edge, near the top.
+	// The thing it points at. The number sits over its left edge, near the top, and just left of a heading or a text.
 	at: Target;
 	// With `eachReader`: the readers whose screen has it. Left out, all of them.
 	readers?: readonly ReaderKey[];
