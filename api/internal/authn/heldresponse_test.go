@@ -55,3 +55,38 @@ func TestHeldResponse_OnlyAFaultOfTheServersIsAFailure(t *testing.T) {
 		t.Fatal("500 does not read as failed")
 	}
 }
+
+type wrapped struct{ http.ResponseWriter }
+
+func (w wrapped) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+func TestAfterRelease_WritesStraightThroughOnceReleased(t *testing.T) {
+	rec := httptest.NewRecorder()
+	held := authn.Hold(rec)
+	w := wrapped{held}
+	_, _ = w.Write([]byte("held "))
+
+	authn.AfterRelease(w, func() {
+		if rec.Body.String() != "held " {
+			t.Errorf("the rest ran before the held body was sent: %q", rec.Body.String())
+		}
+		_, _ = w.Write([]byte("streamed"))
+	})
+	if rec.Body.Len() != 0 {
+		t.Fatalf("before Release: body %q, want nothing sent", rec.Body.String())
+	}
+
+	held.Release(rec)
+
+	if rec.Body.String() != "held streamed" {
+		t.Fatalf("body = %q, want the held part and then the rest", rec.Body.String())
+	}
+}
+
+func TestAfterRelease_RunsAtOnceWhenNothingIsHeld(t *testing.T) {
+	ran := false
+	authn.AfterRelease(httptest.NewRecorder(), func() { ran = true })
+	if !ran {
+		t.Fatal("the rest never ran")
+	}
+}

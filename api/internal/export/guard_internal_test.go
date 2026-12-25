@@ -16,7 +16,7 @@ import (
 // the same name on a joined table cannot stand in for one.
 func readColumns(t *testing.T, db *testdb.DB) map[string]bool {
 	t.Helper()
-	queries := []string{memberPicturesQuery, claimFilesQuery, client.ExportNotesQuery}
+	queries := []string{memberPicturesQuery, claimFilesQuery, storedFilesQuery, client.ExportNotesQuery}
 	for _, e := range entities() {
 		if e.read == nil {
 			queries = append(queries, e.query)
@@ -68,6 +68,8 @@ func columnCount(t *testing.T, db *testdb.DB, query string) int {
 
 // exportGaps names every table and column of the live schema that the archive
 // neither reads nor gives a reason for, and every reason that no longer holds.
+// A column that ends in _object_path is read to fetch the document it points
+// at, and its value is in no file.
 func exportGaps(t *testing.T, db *testdb.DB, omitted map[string]string) []string {
 	t.Helper()
 	read := readColumns(t, db)
@@ -79,7 +81,7 @@ func exportGaps(t *testing.T, db *testdb.DB, omitted map[string]string) []string
 		mapped[d.Name] = d
 		for _, columns := range d.Omitted {
 			for _, column := range columns {
-				if read[d.Name+"."+column] {
+				if read[d.Name+"."+column] && !strings.HasSuffix(column, "_object_path") {
 					add("%s.%s is exported: drop it from Omitted in client/datamap.go", d.Name, column)
 				}
 			}

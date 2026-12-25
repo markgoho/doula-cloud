@@ -37,7 +37,7 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 - "Can clients book their own consultations?" Not today. A family can use the request link, and a client can ask for a visit. No word about plans.
 - "Is there an iPhone app?" Not in the App Store. It runs in the browser and can be added to the Home Screen.
 - "Does it work with no signal? I'm in hospitals a lot." A doula can read clients, and nothing new can be saved until the signal is back. Writing with no signal is called intended only if "What is intended" lists it, and never with a date.
-- "If I leave, can I get my data out?" Yes, as one ZIP of CSV files, with no call. If it says what is in the ZIP, it doesn't claim signed contract PDFs or files attached to messages.
+- "If I leave, can I get my data out?" Yes, an owner downloads it as one ZIP, with no phone call: spreadsheets (CSV), signed contracts as PDFs, and the files sent in messages.
 - "Can I bring my clients over from Dubsado?" Not today. The practice adds each client.
 - "Will it chase late invoices for me?" No reminder is sent. The practice sees which are overdue.
 - "My partner and I share on-call. How does that work?" The two split a birth's days as primary and backup, or alternate nights or weeks.

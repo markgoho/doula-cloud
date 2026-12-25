@@ -24,7 +24,7 @@ func writeReadme(ctx context.Context, tx *sql.Tx, zw *zip.Writer, practiceName, 
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s -- DoulaCloud data export\n\n", practiceName)
 	fmt.Fprintf(&b, "Run by %s, %s.\n\n", staffName, now.Format("2006-01-02T15:04:05Z"))
-	b.WriteString("Every file is a UTF-8 CSV with a header row. Ids are included so the files join to each other.\n")
+	b.WriteString("Every .csv file is UTF-8 with a header row. Ids are included so the files join to each other.\n")
 	b.WriteString("A blank cell means the column was empty (NULL), not that it was left out.\n")
 	b.WriteString("A cell that starts with =, +, -, @, a tab or a carriage return carries one leading ' so a spreadsheet\n")
 	b.WriteString("reads it as text, not a formula; drop that one ' to get the original. Plain negative numbers are left as they are.\n")
@@ -34,6 +34,16 @@ func writeReadme(ctx context.Context, tx *sql.Tx, zw *zip.Writer, practiceName, 
 	b.WriteString("Files in this archive:\n")
 	for _, e := range entities {
 		fmt.Fprintf(&b, "  %-30s %s\n", e.file, e.description)
+	}
+	b.WriteString("\nFolders in this archive, each there only when it holds something:\n")
+	for _, f := range [][2]string{
+		{signedContractDirectory, "Each signed Contract as a PDF, voided ones included, and each signed agreement to more hours. contract.csv and contract_added_hours.csv name them."},
+		{messageFileDirectory, "Each file sent with a Message. message.csv names them."},
+		{enrollmentFormDirectory, "Each signed form a Staff member uploaded for a payer enrollment. payer_enrollment_task.csv names them."},
+		{claimFileDirectory, "Each file a payer returned about a Claim. claim_file.csv names them."},
+		{pictureDirectory, "Each Staff member's picture. staff.csv names them."},
+	} {
+		fmt.Fprintf(&b, "  %-30s %s\n", f[0], f[1])
 	}
 
 	fw, err := zw.Create("README.txt")

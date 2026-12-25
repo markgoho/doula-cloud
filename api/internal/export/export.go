@@ -14,6 +14,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/csvsafe"
 	"doula-cloud/api/internal/objectstore"
@@ -38,9 +39,10 @@ type exportScope struct {
 // calling Owner. Mounted with staffauth.OwnerOnly, the one place the role
 // is enforced.
 //
-// staffauth.Middleware holds the whole archive until its transaction has
+// staffauth.Middleware holds the archive until its transaction has
 // committed, so the Owner never receives a file whose Activity row did not
-// land (#3456).
+// land (#3456). The documents in the object store are streamed in after that,
+// one at a time, since together they can be larger than the memory there is.
 //
 // The Activity row is written first, in the same transaction as every
 // read that follows. A DB failure partway through (any entity's own
@@ -145,10 +147,24 @@ func Handler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 			log.Printf("export: claim files: %v", pgerr.Loggable(err))
 			return
 		}
-		if err := zw.Close(); err != nil {
-			// coverage:ignore reason: response streaming failure, not exercised by unit tests
-			log.Printf("export: close: %v", err)
+		stored, err := storedFiles(r.Context(), tx, practiceID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			log.Printf("export: stored files: %v", pgerr.Loggable(err))
+			return
 		}
+		authn.AfterRelease(w, func() {
+			if err := writeStoredFiles(r, zw, store, stored); err != nil {
+				log.Printf("export: stored files: %v", err)
+				// The 200 is sent, so cutting the connection is what tells the
+				// browser that the download failed.
+				panic(http.ErrAbortHandler)
+			}
+			if err := zw.Close(); err != nil {
+				// coverage:ignore reason: response streaming failure, not exercised by unit tests
+				log.Printf("export: close: %v", err)
+			}
+		})
 	}))
 }
 

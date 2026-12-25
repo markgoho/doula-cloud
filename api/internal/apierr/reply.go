@@ -96,6 +96,9 @@ func NewReply[T any](w http.ResponseWriter) Reply[T] {
 	return Reply[T]{ResponseWriter: w}
 }
 
+// Unwrap is the writer r types.
+func (r Reply[T]) Unwrap() http.ResponseWriter { return r.ResponseWriter }
+
 // JSON sends status with body v, a T the compiler has checked.
 func (r Reply[T]) JSON(status int, v T) {
 	writeJSON(r.ResponseWriter, status, v)
