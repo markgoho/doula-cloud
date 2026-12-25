@@ -14,6 +14,7 @@
 package ratelimit
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"fmt"
@@ -75,7 +76,21 @@ type Rule struct {
 	Max int
 	// Window is the rolling period Max applies over.
 	Window time.Duration
+	// Reason is what a refusal's body calls this limit, for the caller's
+	// code to read. Empty means Dimension. Set it with WithReason.
+	Reason string
 }
+
+// WithReason is rule under a name of its own in a refusal, for an endpoint
+// whose caller has to tell two limits on one dimension apart, such as an
+// hour's and a day's.
+func (rule Rule) WithReason(reason string) Rule {
+	rule.Reason = reason
+	return rule
+}
+
+// reason is the name a refusal gives rule.
+func (rule Rule) reason() string { return cmp.Or(rule.Reason, rule.Dimension) }
 
 // Wrap enforces every rule in rules against db, keyed per rule by
 // endpoint plus the rule's own Dimension and extracted key. A request
@@ -149,8 +164,7 @@ func Enforce(w http.ResponseWriter, r *http.Request, conn Conn, endpoint string,
 			w.Header().Set("Retry-After", strconv.Itoa(retryAfter))
 			w.Header().Set("RateLimit-Limit", strconv.Itoa(maxRequests))
 			w.Header().Set("RateLimit-Remaining", "0")
-			apierr.WriteError(w, fmt.Sprintf("too many requests -- try again in %d seconds", retryAfter),
-				http.StatusTooManyRequests)
+			apierr.WriteRateLimited(w, fmt.Sprintf("too many requests -- try again in %d seconds", retryAfter), rule.reason())
 			return false
 		}
 
@@ -169,7 +183,9 @@ func Enforce(w http.ResponseWriter, r *http.Request, conn Conn, endpoint string,
 
 // bucketKey namespaces a rate_limit_buckets row by the endpoint and rule
 // it belongs to, so the same email or IP is counted separately per
-// endpoint -- hammering signup does not spend login's budget.
+// endpoint -- hammering signup does not spend login's budget. Two rules on
+// one dimension would share a row, so an hour's limit and a day's limit on
+// the same address are two Wraps with two endpoint names.
 func bucketKey(endpoint, dimension, key string) string {
 	return endpoint + ":" + dimension + ":" + key
 }
