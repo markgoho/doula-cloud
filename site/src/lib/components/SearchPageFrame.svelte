@@ -100,7 +100,7 @@ A page that explains or sells DoulaCloud passes `pitch`, and is drawn as
 	<MarketingPage>
 		<section class="first">
 			<stack-l class="pitch">
-				<h1>{page.title}</h1>
+				<h1>{page.headline ?? page.title}</h1>
 				{@render pitch()}
 			</stack-l>
 			{#if aside}

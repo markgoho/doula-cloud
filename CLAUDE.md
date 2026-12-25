@@ -78,7 +78,7 @@ The Voice section of `docs/design/brief.md` is the rule for every line a person 
 
 ### Copy review
 
-Every line a person reads on the marketing site, and the copy documents it is transcribed from, goes through two passes: a reviewer agent that did not write it, before it merges, then the founder reading it aloud, after. The pull request auto-merges like any other and never waits for the read-aloud. See `docs/agents/copy-review.md` for what is covered, the checks, the list of tells, and the record a pull request carries.
+How a site page is written, before any line of it: one reader, that reader's problem first, and what the product does last. The rule is `docs/adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md`, and "How a page is written now" in `docs/marketing/message.md` is the working version, for ads, emails, captions and listings too. Every line a person reads on the marketing site, and the copy documents it is transcribed from, goes through two passes: a reviewer agent that did not write it, before it merges, then the founder reading it aloud, after. The pull request auto-merges like any other and never waits for the read-aloud. See `docs/agents/copy-review.md` for what is covered, the checks, the list of tells, and the record a pull request carries.
 
 ### Help
 

@@ -1,5 +1,7 @@
 # A doula is heard before she is chosen
 
+> **Changed in part by [ADR-0088](0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md) on 2026-12-25.** What many doulas write in public is now a source for the problems and the words on the site, beside a call and an act on the product. It is no evidence of price, or of which segment buys. Every other position here stands.
+
 > **Two positions superseded by [ADR-0066](0066-positioning-proceeds-before-the-calls-and-no-primary-buyer-is-named.md) on 2026-12-06.** "Both segments are heard once before one is named primary" and "A solo Practice is on real Clients before January" no longer hold: no call was held and no Practice was on real Clients by their dates, so [#999](https://github.com/markgoho/doula-cloud/issues/999) runs before the calls and names no primary buyer, the calls on [#994](https://github.com/markgoho/doula-cloud/issues/994) are deferred with no date, and [#1390](https://github.com/markgoho/doula-cloud/issues/1390) closes as not planned. Every other position here stands, the line on the founder's own knowledge included.
 
 > **One phrase reread by [ADR-0067](0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md) on 2026-12-06.** The founding grant is withdrawn as an offer, so "a Practice whose founding grant has run out" is read as a Practice whose free Credits have run out. The rule that the price is asked only as what she did when they ran out stands.

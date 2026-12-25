@@ -30,4 +30,9 @@ Hosting.
 		Thanks for confirming. A welcome email from me is on its way.
 	</p>
 	<p>If it lands in your Promotions tab, drag it to Primary so you see the next one.</p>
+	<p>
+		One question, if you have a minute: what was going on when you went looking for something like {PRODUCT_NAME}? Tell
+		me at <a href="mailto:hello@doula.cloud?subject=What%20brought%20me%20here">hello@doula.cloud</a>. I read every one.
+		Please leave out your clients' names.
+	</p>
 </SignedNote>

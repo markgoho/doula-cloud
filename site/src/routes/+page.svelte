@@ -22,16 +22,31 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	const price = creditPriceForCopy(terms);
 	const nothing = creditPriceForCopy(terms, 0);
 	const structuredData = structuredDataTag(homeStructuredData());
-	const headline = 'I built software for running a doula practice. You pay for each birth, not each month.';
-	const priceLine = `${price} for each birth you take on. Your first three are free. I don't ask for a card until you buy.`;
+	const headline = 'One place for every birth you take on';
+	const priceLine = `The contract, the birth plan, your visit notes, the messages and the invoices. ${price} for each birth you take on. Your first three are free.`;
+
+	// What a reader came to fix, and the page that starts there (ADR-0088).
+	const jobs = [
+		['I need to know who covers me', '/doula-on-call-schedule'],
+		["I'm tired of monthly fees", '/pay-per-birth'],
+		['I send births to contractors', '/contractor-doulas']
+	];
 
 	const does = [
 		['Contracts', 'You write your contract once, and each client signs it online.'],
+		[
+			'Getting paid',
+			'You set every payment at once, such as a retainer now and the rest by 36 weeks. Your client pays by card or from a bank account, and the money goes to your Stripe account.'
+		],
 		['Birth plans', 'You write the birth plan, and your client downloads it as a PDF.'],
 		['Visits', 'You schedule each visit and keep notes on it.'],
 		['On call', "For each birth, you see who's on call and which days nobody is."],
 		['Messages', 'You and your client write to each other in one thread.'],
-		['Invoices', 'Your client pays your invoice by card or from a bank account, and the money goes to your Stripe account.'],
+		[
+			'Handing over a birth',
+			"Another doula in your practice reads who's on call, new messages, the last visit and the birth plan on one screen."
+		],
+		['Postpartum care by the hour', 'You and your client both see how many hours are left.'],
 		[
 			"Your client's side",
 			'Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.'
@@ -69,7 +84,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 			<p class="eyebrow">Coming January 2027</p>
 			<h1>{headline}</h1>
 			<p class="lead">{priceLine}</p>
-			<p>It keeps each client's contract, birth plan, visits, messages and invoices.</p>
+			<p>{PRODUCT_NAME} is software for running a doula practice, on your phone or your computer.</p>
 			<a class="start" href="#waitlist">Join the waitlist</a>
 			<p>Or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
 		</stack-l>
@@ -140,6 +155,29 @@ agree, and the canonical folds UTM-tagged links into one URL.
 		</div>
 	</section>
 
+	<EntrySection heading="It's 3 a.m. and your client is in labor">
+		<p>
+			The birth plan is a PDF somewhere in your email. The contract is in another app. Your notes from the last visit
+			are in a notebook in the car.
+		</p>
+		<p>
+			You could find all of it if you had ten minutes. If your backup is the one going, your backup doesn't know where
+			to look.
+		</p>
+		<p>
+			In {PRODUCT_NAME}, you open the birth on your phone and it's all there. If your backup is in your practice, hand
+			over the birth and your backup can open it too.
+		</p>
+	</EntrySection>
+
+	<EntrySection heading="What do you want to fix first?">
+		<ul>
+			{#each jobs as [job, href] (href)}
+				<li><a {href}>{job}</a></li>
+			{/each}
+		</ul>
+	</EntrySection>
+
 	<div id="waitlist">
 		<WaitlistCard action={WAITLIST_FORM_ACTION} />
 	</div>
@@ -159,8 +197,8 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	<EntrySection heading="What {PRODUCT_NAME} costs">
 		<p>A Credit is {price}. One Credit covers one birth, with the visits before and after it.</p>
 		<p>
-			You use a Credit when you start work with a client. There's no subscription, so in a month when you don't take on
-			anyone, you pay nothing.
+			You use a Credit when you start work with a client. If you don't take on anyone in a month, you won't be charged.
+			Adding another doula to your practice doesn't change what you pay.
 		</p>
 		<p>Sales tax is added where it applies.</p>
 		<p><a href="/pricing">Pricing</a></p>
@@ -168,25 +206,17 @@ agree, and the canonical folds UTM-tagged links into one URL.
 
 	<EntrySection heading="Refunds">
 		<p>
-			I'll refund any Credit you've bought and not used, for three years from the day you bought it. To ask, email
-			me. I don't need a reason.
+			I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it. Just email
+			me, you don't need a reason.
 		</p>
-		<p>The three years is for the refund. Credits don't expire.</p>
-	</EntrySection>
-
-	<EntrySection heading="How you start">
-		<ol>
-			<li>Set up your practice. You don't need a card.</li>
-			<li>Add a client.</li>
-			<li>Start work with that client. Your first three births are free.</li>
-		</ol>
-		<a class="start" href="#waitlist">Join the waitlist</a>
+		<p>Credits don't expire.</p>
 	</EntrySection>
 
 	<EntrySection heading="What {PRODUCT_NAME} doesn't have">
 		<p>
-			{PRODUCT_NAME} has no page where a client books a visit, no intake form a client fills in, and no app in an app
-			store. It runs in the browser, on your phone or your computer.
+			{PRODUCT_NAME} doesn't send texts, remind a client about a late invoice, or sync with your calendar. A client
+			can't book a visit or fill in an intake form, and you can't import clients from another tool. There's no app in an
+			app store.
 		</p>
 	</EntrySection>
 
@@ -199,7 +229,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 
 	<EntrySection heading="Who built {PRODUCT_NAME}">
 		<p>
-			I'm Mark. I built {PRODUCT_NAME} in Rochester, New York. It opens in January 2027. If you email hello@doula.cloud,
+			I'm Mark. I built {PRODUCT_NAME} in Rochester, New York. If you email hello@doula.cloud,
 			you're emailing me.
 		</p>
 		<p>
@@ -209,7 +239,19 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	</EntrySection>
 
 	<EntrySection heading="If you leave">
-		<p>You can download everything and delete your practice yourself, without a call.</p>
+		<p>
+			You can download everything and delete your practice yourself, without a call. If you want a refund, ask before
+			you delete.
+		</p>
+	</EntrySection>
+
+	<EntrySection heading="How you start">
+		<ol>
+			<li>Set up your practice. You can do it without a credit card.</li>
+			<li>Add a client.</li>
+			<li>Start work with that client. Your first three births are free.</li>
+		</ol>
+		<a class="start" href="#waitlist">Join the waitlist</a>
 	</EntrySection>
 
 	<section class="last stack-l">
@@ -283,6 +325,16 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	dd {
 		margin-inline-start: 0;
 		color: var(--color-on-surface-variant);
+	}
+
+	ul {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		padding: 0;
+		list-style: none;
+		font-size: var(--text-subheading-size);
+		line-height: var(--text-subheading-leading);
 	}
 
 	ol {
