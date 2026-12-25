@@ -263,7 +263,7 @@ func TestQuestionMark_FixThisKeepsTheNoteQueuesTheIssueAndRecordsTheAct(t *testi
 		t.Errorf("marks = %+v", marks)
 	}
 	s.requireAct("question_marked", wantAct{subjectKind: questionKind, subjectID: s.first, at: opsStart,
-		details: `{"mark": string(opsapi.MarkFixThis), "requestKey": "mark-key"}`})
+		details: `{"mark": "fix_this", "requestKey": "mark-key"}`})
 	if n := s.count(`SELECT count(*) FROM qa_fix_outbox WHERE act = 'open'`); n != 1 {
 		t.Errorf("issues queued = %d, want 1", n)
 	}
@@ -296,7 +296,7 @@ func TestQuestionMark_TakenOff(t *testing.T) {
 	if n := s.count(`SELECT issue_number FROM qa_fix_outbox WHERE act = 'close'`); n != 7 {
 		t.Errorf("issue to close = %d, want 7", n)
 	}
-	s.requireAct("question_unmarked", wantAct{subjectKind: questionKind, subjectID: s.first, at: opsStart, details: `{"mark": string(opsapi.MarkFixThis), "requestKey": "off"}`})
+	s.requireAct("question_unmarked", wantAct{subjectKind: questionKind, subjectID: s.first, at: opsStart, details: `{"mark": "fix_this", "requestKey": "off"}`})
 	requireConflict(t, s.mark(s.first, "off again", writeAbout(false)), msgAlreadyUnmarked)
 }
 

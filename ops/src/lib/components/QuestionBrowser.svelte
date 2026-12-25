@@ -69,7 +69,7 @@
 	const found = $derived.by(() => {
 		if (words === '' || questions.state.status !== 'loaded') return '';
 		if (items.length === 0) return 'No questions';
-		return `${items.length}${hasMore ? ' or more' : ''} ${items.length === 1 && !hasMore ? 'question' : 'questions'}`;
+		return `${items.length}${hasMore ? ' or more' : ''} ${!hasMore && items.length === 1 ? 'question' : 'questions'}`;
 	});
 	const isNoneAsked = $derived(filter === 'all' && words === '' && items.length === 0 && questions.state.status === 'loaded');
 
