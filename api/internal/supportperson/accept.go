@@ -22,7 +22,7 @@ import (
 
 // What a link that lets nobody in says. None names the Client or the Practice.
 const (
-	MsgInviteUnusable = "This invite was not found or was already accepted."
+	MsgInviteUnusable = "This invite wasn't found or was already accepted."
 	MsgInviteExpired  = "This invite has expired. Ask the person who invited you to send a new one."
 	MsgInviteIsYours  = "This invite is for someone else. You already see this care when you sign in."
 )

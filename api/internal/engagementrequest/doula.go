@@ -92,7 +92,7 @@ func requireNameableDoula(w http.ResponseWriter, r *http.Request, tx *sql.Tx, pr
 	}
 	if reason := named.WhyNotAttachable(); reason != attachment.Attachable {
 		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			"the named staff member cannot be the Doula on this request: "+string(reason),
+			"the named staff member can't be the Doula on this request: "+string(reason),
 			map[string]string{fieldDoula: detailFor(reason)})
 		return sql.NullString{}, false
 	}
@@ -112,7 +112,7 @@ func (e doulaNotAttachableError) Error() string { return e.message }
 // approver can do: she amends nothing (ADR-0017), so the way on is to
 // refuse the Request and ask again.
 func refusalFor(reason attachment.NotAttachable, name string) string {
-	const wayOn = " Refuse this request, then start the work again and name another Doula or no Doula yet."
+	const wayOn = " Decline this request, then add the care again and name another Doula or no Doula yet."
 	switch reason {
 	case attachment.NotAtPractice:
 		return "The Doula this request names is no longer Staff at this Practice." + wayOn

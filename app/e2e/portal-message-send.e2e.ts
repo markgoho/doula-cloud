@@ -7,7 +7,7 @@ import { seedPortalClient, signInPortalClient } from './portalClient';
 // position 5's words, the draft stays in the box, and nothing says sent.
 const SENT =
 	"Message sent to Riverside Doulas. A reply will show here. If it's urgent, call your doula.";
-const UNREACHABLE = 'We could not reach the service. Check your connection and try again.';
+const UNREACHABLE = "We couldn't reach the service. Check your connection and try again.";
 
 test('A Client is told a message was sent, and is told the truth when there is no signal', async ({
 	page,

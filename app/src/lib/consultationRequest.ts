@@ -42,7 +42,7 @@ export const DISMISSAL_REASONS = [
 	{ value: 'not_a_real_request', label: 'Not a real request' },
 	{ value: 'duplicate', label: 'Already asked, or a duplicate' },
 	{ value: 'not_going_ahead', label: 'Not going ahead' },
-	{ value: 'could_not_reach', label: 'Could not reach them' },
+	{ value: 'could_not_reach', label: "Couldn't reach them" },
 	{ value: 'asked_to_be_deleted', label: 'Asked to be deleted' }
 ] as const satisfies readonly { value: DismissalReason; label: string }[];
 

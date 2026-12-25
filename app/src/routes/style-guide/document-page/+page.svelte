@@ -62,7 +62,7 @@
 	read={shown === 'loading'
 		? { status: 'loading', label: 'Loading invoice' }
 		: (shown === 'loadError'
-			? { status: 'failed', message: 'Failed to load invoice' }
+			? { status: 'failed', message: "We couldn't load the invoice." }
 			: undefined)}
 	empty={shown === 'empty' ? NO_CONTRACT_MESSAGE : undefined}
 />

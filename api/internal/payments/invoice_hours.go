@@ -22,12 +22,12 @@ const (
 	fieldFrom = "from"
 	fieldTo   = "to"
 
-	msgNotByTheHour   = "This Contract is not sold by the hour, so an Invoice cannot fill in from hours worked."
+	msgNotByTheHour   = "This Contract isn't sold by the hour, so an Invoice can't fill in from hours worked."
 	msgNoHoursToBill  = "There are no hours to bill for these dates."
 	msgHoursChanged   = "The hours changed while you had this open. Check them and create the Invoice again."
 	msgFromMalformed  = "Enter the first day as a real date, like 2027-04-23."
 	msgToMalformed    = "Enter the last day as a real date, like 2027-04-23."
-	msgDaysBackwards  = "The last day cannot be before the first day."
+	msgDaysBackwards  = "The last day can't be before the first day."
 	diffKeyHoursCents = "hoursCents"
 	diffKeyVisits     = "visits"
 )

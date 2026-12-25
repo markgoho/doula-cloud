@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	msgClientInvoiceNotPaid = "This invoice has no payment receipt, because it is not paid."
+	msgClientInvoiceNotPaid = "This invoice has no payment receipt, because it isn't paid."
 
 	receiptStatement = "This is a receipt for a payment. It is not a record of care given."
 )

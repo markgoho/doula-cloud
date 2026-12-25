@@ -52,7 +52,7 @@ describe('scheduleErrors', () => {
 			{ message: 'Invoice 1: Enter an amount to bill greater than $0.00', targetId: 'invoice-1-amount' },
 			{ message: 'Invoice 2: Amount to bill must be $150.00 or less', targetId: 'invoice-2-amount' },
 			{ message: 'Invoice 2: Enter the day this Invoice is due', targetId: 'invoice-2-due-on' },
-			{ message: 'Invoice 3: The due day cannot be before today', targetId: 'invoice-3-due-on' },
+			{ message: "Invoice 3: The due day can't be before today", targetId: 'invoice-3-due-on' },
 			{ message: 'Invoice 4: Enter a week of pregnancy from 20 to 42', targetId: 'invoice-4-week' },
 			{ message: 'Invoice 5: Enter an amount to bill greater than $0.00', targetId: 'invoice-5-amount' },
 			{ message: 'Invoice 5: Week 30 is before today. Enter a later week or choose a date', targetId: 'invoice-5-week' }

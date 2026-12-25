@@ -82,13 +82,13 @@ describe('clearEmailSuppression', () => {
 			.fn()
 			.mockResolvedValue(
 				jsonResponse(
-					{ message: 'could not reach the email provider; nothing was changed' },
+					{ message: "couldn't reach the email provider; nothing was changed" },
 					502
 				)
 			);
 
 		await expect(
 			clearEmailSuppression(fetcher, 'practice-1', 'anne-marie@example.test')
-		).rejects.toThrow('could not reach the email provider; nothing was changed');
+		).rejects.toThrow("couldn't reach the email provider; nothing was changed");
 	});
 });

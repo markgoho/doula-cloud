@@ -92,7 +92,7 @@ const FORMS: RecordForm[] = [
 	{ name: 'Create an Invoice', section: 'Invoices', opener: /^Create Invoice$/, respond: answering('/payments/billing-mode', {}) },
 	{ name: 'Record payment', section: 'Invoices', opener: /^Record payment/, respond: answering('/contract/invoices', { items: [openInvoice] }) },
 	{ name: 'Reverse payment', section: 'Invoices', opener: /^More acts/, item: /^Reverse payment$/, respond: answering('/contract/invoices', { items: [paidInvoice] }) },
-	{ name: 'Offer this work', section: 'Offers', opener: /^Offer this work$/ },
+	{ name: 'Offer to a Doula', section: 'Offers', opener: /^Offer to a Doula$/ },
 	{ name: 'Record fee payment', section: 'Doula fees', opener: /^Record fee payment/ },
 	{ name: 'Add time away', section: 'On call', opener: /^Add time away$/, data: beforeTheBirth.props!.data as object, respond: answering('/on-call', { ...onCallPanel, gaps: [] }) },
 	{ name: 'End care', opener: /^End care$/ },

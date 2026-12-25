@@ -116,17 +116,17 @@ describe('the join page', () => {
 		await expect.element(testPage.getByText('Annie Ochieng, Client since Jan 2025, birth care with Rowan Petrosyan')).toBeVisible();
 		await expect.element(testPage.getByText('Record kept')).toBeVisible();
 		await expect.element(testPage.getByText('Record closed')).toBeVisible();
-		await expect.element(testPage.getByText('An invitation to sign in that has not been accepted is withdrawn', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText("An invitation to sign in that hasn't been accepted is withdrawn", { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('Phone number')).toBeVisible();
 		await expect.element(testPage.getByText('Not set → (585) 555-0142')).toBeVisible();
-		await expect.element(testPage.getByText('Stays Anne-Marie. Annie on the other record is not kept.')).toBeVisible();
+		await expect.element(testPage.getByText("Stays Anne-Marie. Annie on the other record isn't kept.")).toBeVisible();
 		await expect.element(testPage.getByText('Not set → Dog')).toBeVisible();
 	});
 
 	it('says what is not kept, and how to keep it, directly above the button', async () => {
 		answer();
 		await setup();
-		const advice = testPage.getByText('To keep a value that is not kept, change that detail on the kept record first', { exact: false });
+		const advice = testPage.getByText("To keep a value that isn't kept, change that detail on the kept record first", { exact: false });
 
 		await expect.element(advice).toBeVisible();
 		const button = continueButton().element();
@@ -140,7 +140,7 @@ describe('the join page', () => {
 		await setup();
 
 		await expect.element(testPage.getByText('Not set → (585) 555-0142')).toBeVisible();
-		await expect.element(testPage.getByText('To keep a value that is not kept', { exact: false })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText("To keep a value that isn't kept", { exact: false })).not.toBeInTheDocument();
 	});
 
 	it('says the join could not be done, without connection words, when the BFF fails', async () => {
@@ -148,7 +148,7 @@ describe('the join page', () => {
 		await setup();
 		await submitJoin();
 
-		await expect.element(testPage.getByText('We could not join the two records. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't join the two records. Try again.")).toBeVisible();
 	});
 
 	it('says to check the connection when the request never arrived', async () => {
@@ -168,7 +168,7 @@ describe('the join page', () => {
 		await setup();
 
 		await expect.element(testPage.getByText('Annie Ochieng, Client since Jan 2025, birth care with Rowan Petrosyan').first()).toBeVisible();
-		await expect.element(testPage.getByText('An invitation to sign in that has not been accepted')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText("An invitation to sign in that hasn't been accepted")).not.toBeInTheDocument();
 	});
 
 	it('asks for an answer before it does anything', async () => {
@@ -235,7 +235,7 @@ describe('the join page', () => {
 		answer({ previewResponse: jsonResponse({ code: 'INTERNAL', message: 'down' }, 500) });
 		await setup();
 
-		await expect.element(testPage.getByText('We could not load what joining would do.').first()).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load what joining would do.").first()).toBeVisible();
 		answer();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 
@@ -304,7 +304,7 @@ describe('the join page', () => {
 
 		await testPage.getByLabelText('No, these are different people').click();
 
-		await expect.element(testPage.getByText('This cannot be undone.', { exact: false })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText("This can't be undone.", { exact: false })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('Each Activity entry stays labeled', { exact: false })).not.toBeInTheDocument();
 	});
 
@@ -312,7 +312,7 @@ describe('the join page', () => {
 		answer();
 		await setup();
 
-		await expect.element(testPage.getByText('This cannot be undone.', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText("This can't be undone.", { exact: false })).toBeVisible();
 	});
 
 	it('does not say it cannot be undone to a reader who cannot join', async () => {
@@ -320,7 +320,7 @@ describe('the join page', () => {
 		await setup(['doula']);
 		await expect.element(testPage.getByText('Only an Owner or an Admin', { exact: false })).toBeVisible();
 
-		await expect.element(testPage.getByText('This cannot be undone.', { exact: false })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText("This can't be undone.", { exact: false })).not.toBeInTheDocument();
 	});
 
 	it('puts focus on the question when the preview arrives after the page has drawn', async () => {

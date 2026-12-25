@@ -56,7 +56,7 @@ describe('clientSignInText', () => {
 	it('says a live invite is invited and not used yet, unless the send failed or was marked as spam', () => {
 		expect(clientSignInText({ portalInviteStatus: 'invited', portalInviteDelivery: 'sent' })).toBe('invited, not used yet');
 		expect(clientSignInText({ portalInviteStatus: 'invited' })).toBe('invited, not used yet');
-		expect(clientSignInText({ portalInviteStatus: 'invited', portalInviteDelivery: 'bounced' })).toBe('invited, but the email did not arrive');
+		expect(clientSignInText({ portalInviteStatus: 'invited', portalInviteDelivery: 'bounced' })).toBe("invited, but the email didn't arrive");
 		expect(clientSignInText({ portalInviteStatus: 'invited', portalInviteDelivery: 'dead_lettered', emailSuppressed: true })).toBe('invited, but the email address is blocked');
 		expect(clientSignInText({ portalInviteStatus: 'invited', portalInviteDelivery: 'complained' })).toBe('invited, and the email was marked as spam');
 	});

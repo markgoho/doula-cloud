@@ -331,7 +331,7 @@ export function invoiceAmountError(typed: string, leftCents: number): string | u
 
 export function invoiceDueDateError(dueOn: string, today: string): string | undefined {
 	if (dueOn.trim() === '') return 'Enter the day this Invoice is due';
-	return dueOn < today ? 'The due day cannot be before today' : undefined;
+	return dueOn < today ? "The due day can't be before today" : undefined;
 }
 
 export function invoiceDueWeekError(typed: string, engagementDueDate: string, today: string): string | undefined {
@@ -392,7 +392,7 @@ export async function createInvoice(
 export const MEDICAID_REFUSAL =
 	"Medicaid pays for this Client's care, so no Invoice can be raised for it. Medicaid-covered care costs the Client nothing.";
 export const MEDICAID_OVERRIDE_REFUSED =
-	'Only an Owner or Admin can say an Invoice is for a service Medicaid does not cover. Ask one of them to raise it.';
+	"Only an Owner or Admin can say an Invoice is for a service Medicaid doesn't cover. Ask one of them to raise it.";
 
 /**
 Reads whether a Medicaid Payer refuses Invoices on the Engagement.
@@ -548,7 +548,7 @@ export interface RefundPaymentInput {
  * DoulaCloud takes no cut of a Client's money (no ApplicationFeeAmount
  * anywhere in the integration), so the fee is Stripe's alone. */
 export const stripeRefundFeeWarning =
-	"Stripe sends this money back to the Client's card. Stripe does not return its processing fee, so this Practice's Stripe account pays it. The Client gets back the full amount above.";
+	"Stripe sends this money back to the Client's card. Stripe doesn't return its processing fee, so this Practice's Stripe account pays it. The Client gets back the full amount above.";
 
 /** Returns money a Client paid (#1009): a new, additive payments row
  * with a negative amount pointing at paymentId. The Invoice stays
@@ -709,7 +709,7 @@ export const PAYMENT_ON_ITS_WAY_STATUS = 'Payment on its way';
 /**
 Where Record payment would be while a payment settles (#2381).
 */
-export const paymentOnItsWayLine = 'You can record a payment by hand if this bank payment does not go through.';
+export const paymentOnItsWayLine = "You can record a payment by hand if this bank payment doesn't go through.";
 
 /** The status every Staff screen shows for an Invoice (#2094, #2122):
  * the days overdue in place of Open once the BFF counts it late, because lateness
@@ -829,11 +829,11 @@ export interface CardPaymentsReader {
 export function cardPaymentsWait(reader: CardPaymentsReader): { message: string; linkLabel?: string } {
 	if (reader.isOwner) {
 		return {
-			message: 'Clients cannot pay you by card yet. To take card payments, connect Stripe.',
+			message: "Clients can't pay you by card yet. To take card payments, connect Stripe.",
 			linkLabel: 'Connect Stripe in Settings'
 		};
 	}
-	const message = 'Clients cannot pay this Practice by card yet. A Practice Owner has to connect Stripe.';
+	const message = "Clients can't pay this Practice by card yet. A Practice Owner has to connect Stripe.";
 	return reader.isOwnerOrAdmin ? { message, linkLabel: 'Go to Settings' } : { message };
 }
 

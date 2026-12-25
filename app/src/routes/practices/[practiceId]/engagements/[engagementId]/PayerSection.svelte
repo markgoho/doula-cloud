@@ -95,7 +95,7 @@
 	const heard = $state<Record<string, PayerPeriod>>({});
 	const submission = new FormSubmission();
 
-	const failureMessage = 'We could not load who pays.';
+	const failureMessage = "We couldn't load who pays.";
 	const load = () => read.load(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
 
 	onMount(async () => {
@@ -284,7 +284,7 @@
 
 		{#if isOfferShown && offer}
 			<stack-l space="var(--space-2)">
-				<Text text="This Client was paid by {offerWords} on earlier work, with a member ID on file." />
+				<Text text="This Client was paid by {offerWords} for earlier care, with a member ID on file." />
 				<div><Button label="Use these details" variant="secondary" focusOnAppearing={refocused === 'offer'} onClick={() => openRecord(offer)} /></div>
 			</stack-l>
 		{/if}

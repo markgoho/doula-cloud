@@ -45,7 +45,7 @@ export class VisitsSection {
 	readonly #earlier = new PaginatedList<Visit>({
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) => loadVisitsPage(apiFetchWithSession, this.#screen.reference(), cursor),
-		failureMessage: 'We could not load more Visits.'
+		failureMessage: "We couldn't load more Visits."
 	});
 
 	readonly #shown = $derived.by(() =>
@@ -174,7 +174,7 @@ export class VisitsSection {
 
 	async load(): Promise<void> {
 		let drawnVisits = 0;
-		await this.#read.load(() => loadVisitsPage(apiFetchWithSession, this.#screen.reference(), ''), 'We could not load the Visits.', {
+		await this.#read.load(() => loadVisitsPage(apiFetchWithSession, this.#screen.reference(), ''), "We couldn't load the Visits.", {
 			hold: 'visits',
 			apply: (first) => {
 				this.#earlier.reset({ ...first, items: first.earlier });

@@ -50,7 +50,7 @@ describe('Enrollment tasks', () => {
 			{ ...mixed, id: 'task-5', asksForDocument: false }
 		]);
 
-		await expect.element(testPage.getByText(/^DoulaCloud cannot complete this task on/)).toBeVisible();
+		await expect.element(testPage.getByText(/^DoulaCloud can't complete this task on/)).toBeVisible();
 		await expect.element(testPage.getByText(/^Needs a step done on/)).toBeVisible();
 		await expect.element(testPage.getByText(/^Needs information on/)).toBeVisible();
 	});

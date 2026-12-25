@@ -99,7 +99,7 @@ describe('when gate two names a possible duplicate', () => {
 		await expect
 			.element(busiest)
 			.toHaveAccessibleDescription(/^Added Nov 14, 2023 · Birth, Postpartum · 1 piece of care under way · Doulas: Bethany Kroll, Priya Raman\s*The name you typed/);
-		await expect.element(empty).toHaveAccessibleDescription(/^Added Oct 20, 2026 · No work started yet\s*The name you typed/);
+		await expect.element(empty).toHaveAccessibleDescription(/^Added Oct 20, 2026 · No care yet\s*The name you typed/);
 	});
 
 	// #2154: which record is kept, from `wouldSurvive`, under each match --
@@ -113,10 +113,10 @@ describe('when gate two names a possible duplicate', () => {
 		const absorbed = defined(radios[1]);
 		await expect
 			.element(survives)
-			.toHaveAccessibleDescription(/Keeps this record\. The record you are changing is closed as a duplicate\.$/);
+			.toHaveAccessibleDescription(/Keeps this record\. The record you're changing is closed as a duplicate\.$/);
 		await expect
 			.element(absorbed)
-			.toHaveAccessibleDescription(/Keeps the record you are changing\. This record is closed as a duplicate\.$/);
+			.toHaveAccessibleDescription(/Keeps the record you're changing\. This record is closed as a duplicate\.$/);
 		await expect
 			.element(testPage.getByText('whichever has more history', { exact: false }))
 			.not.toBeInTheDocument();
@@ -208,9 +208,9 @@ describe('when gate two names a possible duplicate', () => {
 
 		await expect.element(testPage.getByText(`${keptWords}, Client since Sep 2024, no care yet`)).toBeVisible();
 		await expect.element(testPage.getByText('Anne-Marie Okafor-Reid, Client since Oct 2026, no care yet')).toBeVisible();
-		await expect.element(testPage.getByText('Stays Okafor. Okafor-Reid on the other record is not kept.')).toBeVisible();
+		await expect.element(testPage.getByText("Stays Okafor. Okafor-Reid on the other record isn't kept.")).toBeVisible();
 		await expect.element(testPage.getByText('Not set → 555-0199')).toBeVisible();
-		await expect.element(testPage.getByText('To keep a value that is not kept', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText("To keep a value that isn't kept", { exact: false })).toBeVisible();
 
 		await testPage.getByRole('button', { name: 'Join the two records' }).click();
 
@@ -251,7 +251,7 @@ describe('what the page says a merge actually does', () => {
 	it('says each Activity entry keeps its own record, that spent Credits stay spent, and that it cannot be undone', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('Joining cannot be undone', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText("Joining can't be undone", { exact: false })).toBeVisible();
 		await expect
 			.element(testPage.getByText('Each Activity entry stays labeled with the record it was written on', { exact: false }))
 			.toBeVisible();
@@ -261,11 +261,11 @@ describe('what the page says a merge actually does', () => {
 
 	it('takes the join and its warning off the screen once a different person is chosen', async () => {
 		await setup();
-		await expect.element(testPage.getByText('Joining cannot be undone', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText("Joining can't be undone", { exact: false })).toBeVisible();
 
 		await testPage.getByLabelText('No, a different person').click();
 
-		await expect.element(testPage.getByText('Joining cannot be undone', { exact: false })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText("Joining can't be undone", { exact: false })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('Choosing an existing Client joins', { exact: false })).not.toBeInTheDocument();
 	});
 
@@ -303,7 +303,7 @@ describe('the confirm page reads like her record', () => {
 		await setup({ search: `?match=${stored.id}${pending}` });
 
 		await expect
-			.element(testPage.getByText('Stays (585) 555-0199. You typed (585) 555-0142. It is not kept.'))
+			.element(testPage.getByText("Stays (585) 555-0199. You typed (585) 555-0142. It isn't kept."))
 			.toBeVisible();
 		await expect.element(testPage.getByText('Not set → Feb 9, 1988')).toBeVisible();
 	});
@@ -316,7 +316,7 @@ describe('the confirm page reads like her record', () => {
 			.toBeVisible();
 		await expect.element(testPage.getByText('Stays Anne-Marie', { exact: true }).first()).toBeVisible();
 		await expect
-			.element(testPage.getByText('To keep a value that is not kept, change that detail on the kept record first', { exact: false }))
+			.element(testPage.getByText("To keep a value that isn't kept, change that detail on the kept record first", { exact: false }))
 			.toBeVisible();
 	});
 
@@ -326,7 +326,7 @@ describe('the confirm page reads like her record', () => {
 		await setup({ search: `?match=${fills.id}${pending}` });
 
 		await expect.element(testPage.getByText('Not set → (585) 555-0142')).toBeVisible();
-		await expect.element(testPage.getByText('To keep a value that is not kept', { exact: false })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText("To keep a value that isn't kept", { exact: false })).not.toBeInTheDocument();
 	});
 
 	it('says what else comes across to the kept record, and that it cannot be undone, beside the button', async () => {
@@ -335,7 +335,7 @@ describe('the confirm page reads like her record', () => {
 		await expect
 			.element(testPage.getByText('its pieces of care, with their Contracts, Invoices, Visits and Messages', { exact: false }))
 			.toBeVisible();
-		await expect.element(testPage.getByText('This cannot be undone.')).toBeVisible();
+		await expect.element(testPage.getByText("This can't be undone.")).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Join the two records' })).toBeVisible();
 	});
 });
@@ -392,7 +392,7 @@ describe('a refused save', () => {
 
 		await testPage.getByRole('button', { name: 'Join the two records' }).click();
 
-		await expect.element(testPage.getByText('We could not join the two records. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't join the two records. Try again.")).toBeVisible();
 		await expect.element(testPage.getByText('connection', { exact: false })).not.toBeInTheDocument();
 	});
 
@@ -411,7 +411,7 @@ describe('a refused save', () => {
 		await testPage.getByLabelText('No, a different person').click();
 		await testPage.getByRole('button', { name: 'Save without joining' }).click();
 
-		await expect.element(testPage.getByText('We could not save the changes. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't save the changes. Try again.")).toBeVisible();
 	});
 });
 
@@ -480,7 +480,7 @@ describe('a reload of the page', () => {
 		await setup({ search: `?match=${firstMatch.id}${pending}` });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Join the two records into one?' })).toBeVisible();
-		await expect.element(testPage.getByText('You typed (585) 555-0142. It is not kept.', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText("You typed (585) 555-0142. It isn't kept.", { exact: false })).toBeVisible();
 	});
 
 	it('reads nothing back once the draft is cleared', async () => {

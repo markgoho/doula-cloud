@@ -40,7 +40,7 @@
 		{
 			none: USED_FOR,
 			invited: `${USED_FOR} Changing it cancels the invite sent to the old one. Send a new invite from ${journey.knownAs}'s record.`,
-			accepted: `${USED_FOR} Changing it does not change how ${journey.knownAs} signs in to the portal.`
+			accepted: `${USED_FOR} Changing it doesn't change how ${journey.knownAs} signs in to the portal.`
 		}[portalAccess]
 	);
 

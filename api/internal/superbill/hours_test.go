@@ -259,7 +259,7 @@ func TestHours_APostpartumLineWithNoneIsNamedAndStopsTheIssue(t *testing.T) {
 		"no Visit": {func(_ *env, line *superbill.LineRequest) { line.VisitID = nil }, "Not from a Visit, so no hours"},
 		"not a postpartum Visit": {func(e *env, line *superbill.LineRequest) {
 			e.Exec(`UPDATE visits SET recorded_type = 'prenatal' WHERE id = $1`, *line.VisitID)
-		}, "This Visit is not postpartum care on the record"},
+		}, "This Visit isn't postpartum care on the record"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := byTheHour(t)

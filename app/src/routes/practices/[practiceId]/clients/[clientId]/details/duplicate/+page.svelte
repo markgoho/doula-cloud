@@ -103,7 +103,7 @@
 
 	function resultOf(match: CollisionMatch) {
 		if (match.wouldSurvive) {
-			return joinResult(match, editMergeDraft.fields, { dropped: (value) => `You typed ${value}. It is not kept.` });
+			return joinResult(match, editMergeDraft.fields, { dropped: (value) => `You typed ${value}. It isn't kept.` });
 		}
 		return joinResult(editMergeDraft.fields, match);
 	}
@@ -160,9 +160,9 @@
 	 */
 	function keptLine(match: CollisionMatch): string {
 		if (match.wouldSurvive) {
-			return 'Keeps this record. The record you are changing is closed as a duplicate.';
+			return "Keeps this record. The record you're changing is closed as a duplicate.";
 		}
-		return 'Keeps the record you are changing. This record is closed as a duplicate.';
+		return "Keeps the record you're changing. This record is closed as a duplicate.";
 	}
 
 	const options = $derived([
@@ -209,7 +209,7 @@
 			);
 			if (!saved) return [];
 			if (saved.conflict) {
-				return [{ message: 'The Client record could not be saved.' }];
+				return [{ message: "We couldn't save this Client's record. Try again." }];
 			}
 			const id = editMergeDraft.clientId;
 			const message = detailsSavedMessage(editMergeDraft.fields);
@@ -285,7 +285,7 @@
 				<Text
 					step="body-sm"
 					tone="muted"
-					text="The kept record also gets everything on the closed record: its pieces of care, with their Contracts, Invoices, Visits and Messages, its requests and notes, and its portal sign-in. An invitation to sign in that has not been accepted is withdrawn. Each Activity entry stays labeled with the record it was written on."
+					text="The kept record also gets everything on the closed record: its pieces of care, with their Contracts, Invoices, Visits and Messages, its requests and notes, and its portal sign-in. An invitation to sign in that hasn't been accepted is withdrawn. Each Activity entry stays labeled with the record it was written on."
 				/>
 			</stack-l>
 		{/snippet}
@@ -295,7 +295,7 @@
 				{#if result.hasDropped}
 					<Text text={DROPPED_ADVICE} />
 				{/if}
-				<Text text="This cannot be undone." />
+				<Text text="This can't be undone." />
 				<Button label="Join the two records" loading={submission.isSubmitting} onClick={handleSaveChanges} />
 			</stack-l>
 		{/snippet}
@@ -333,7 +333,7 @@
 						/>
 						<Notice
 							variant="info"
-							message="Joining cannot be undone. Each Activity entry stays labeled with the record it was written on. Any Credits already spent stay spent."
+							message="Joining can't be undone. Each Activity entry stays labeled with the record it was written on. Any Credits already spent stay spent."
 						/>
 					{/if}
 				</stack-l>

@@ -22,7 +22,7 @@ import (
 	"doula-cloud/api/internal/tasknudge"
 )
 
-// GetsWork is the answer to "Who gets this work?" (ADR-0008's 2026-12-23
+// GetsWork is the answer to "How is the Doula chosen?" (ADR-0008's 2026-12-23
 // amendment). It belongs to the Engagement's live Offers together, never to
 // one of them: GetsWorkFamilyPick is a family_picks row they share, and
 // GetsWorkFirstYes is having none.
@@ -49,11 +49,11 @@ const (
 
 // What a sender is told about the answer.
 const (
-	MsgSelectGetsWork    = "Select who gets this work"
+	MsgSelectGetsWork    = "Select how the Doula is chosen"
 	MsgEnterDecidesBy    = "Enter the day the family decides by"
 	MsgDecidesByPassed   = "The day the family decides by must be today or later"
-	MsgAlreadyFirstYes   = "This work already goes to the first Doula to say yes"
-	MsgAlreadyFamilyPick = "This work already goes to the Doula the family picks"
+	MsgAlreadyFirstYes   = "This already goes to the first Doula to say yes"
+	MsgAlreadyFamilyPick = "This already goes to the Doula the family picks"
 	MsgOtherDay          = "The family already has another day to decide by"
 	MsgEnterFamilyMetOn  = "Enter the date the family met this Doula"
 	MsgFamilyMetInFuture = "The date the family met this Doula must be today or earlier"
@@ -245,7 +245,7 @@ func (o practiceOffer) requireAvailable(w http.ResponseWriter, act string) bool 
 	}
 	refusal := Transition{Act: act}.refusal(o.state)
 	if o.state == StateDeclined {
-		refusal = "This Doula is not available, so you cannot " + act + "."
+		refusal = "This Doula isn't available, so you can't " + act + "."
 	}
 	apierr.Write(w, http.StatusConflict, apierr.CodeConflict, refusal, nil)
 	return false
@@ -268,7 +268,7 @@ func (o practiceOffer) record(ctx context.Context, tx *sql.Tx, practiceID, actor
 
 // MsgDoulaRoleGone is what an Owner or an Admin is told on booking somebody
 // who no longer holds the Doula role.
-const MsgDoulaRoleGone = "This person no longer has the Doula role, so you cannot book them."
+const MsgDoulaRoleGone = "This person no longer has the Doula role, so you can't book them."
 
 // BookHandler books a Doula who said they are available (#4289). It is what
 // an acceptance is to the other kind of Offer: the Doula is attached with the

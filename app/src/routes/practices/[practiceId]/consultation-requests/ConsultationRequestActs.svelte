@@ -60,7 +60,7 @@
 			);
 			await onReplyChanged(isTakingBack ? 'Mark removed' : 'Marked as replied');
 		} catch (error_) {
-			refusal = error_ instanceof Error ? error_.message : 'We could not save that.';
+			refusal = error_ instanceof Error ? error_.message : "We couldn't save that. Try again.";
 			if (error_ instanceof RefusalError && error_.details?.repliedByName) await onReplyChanged(refusal);
 		} finally {
 			isChangingReply = false;

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import { isLinkKept } from '#lib/emailedLink.testing.js';
-import { continueWith, itKeepsTheLinkUntilSpent } from '../linkKept.testing.js';
+import { continueWith, expectLinkNotComplete, itKeepsTheLinkUntilSpent } from '../linkKept.testing.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { fixture, linkNotComplete } from './page.fixture.js';
@@ -226,9 +226,7 @@ describe('Where an invitation link leads (#2025)', () => {
 	it('ends on the next step when the link is not complete', async () => {
 		Object.assign(pageState, toPageState({ ...fixture, ...linkNotComplete }));
 
-		await render(Page, {});
-
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('This link is not complete.');
+		await expectLinkNotComplete(Page);
 		await expect.element(testPage.getByText('Ask your doula to send the invite again.')).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Continue' }).elements()).toHaveLength(0);
 	});

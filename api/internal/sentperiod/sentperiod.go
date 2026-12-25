@@ -19,7 +19,7 @@ const (
 	msgFromInvalid  = "Use a date like 2026-10-31 for sentFrom."
 	msgToInvalid    = "Use a date like 2026-10-31 for sentTo."
 	msgBothDays     = "Send both sentFrom and sentTo, or neither."
-	msgToBeforeFrom = "Use a sentTo that is not before sentFrom."
+	msgToBeforeFrom = "Use a sentTo that isn't before sentFrom."
 )
 
 // Period is two days, both included, or none.

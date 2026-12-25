@@ -26,7 +26,7 @@ const actionConnectFormReturned = string(activity.ActionStripeConnectFormReturne
 // account behind it. Only a hand-typed address reaches it: Stripe sends
 // an Owner back only from a form PostConnectHandler opened, and that
 // handler stores the account first.
-const MsgConnectReturnNoAccount = "You have not started connecting Stripe yet."
+const MsgConnectReturnNoAccount = "You haven't started connecting Stripe yet."
 
 // PostConnectReturnHandler records that the signed-in Owner came back from
 // Stripe's form (`?connect=return`). The browser is the only place that

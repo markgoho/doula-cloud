@@ -163,33 +163,33 @@ describe('RadioGroup.svelte', () => {
 	 * comes straight after its own option, before the next one.
 	 */
 	it('draws an option’s conditional only while that option is chosen, right under it', async () => {
-		const conditional = createRawSnippet(() => ({ render: () => '<p>Why are you refusing this?</p>' }));
+		const conditional = createRawSnippet(() => ({ render: () => '<p>Why are you declining this?</p>' }));
 		const conditionalOptions = [
 			{ value: 'signup', label: 'Approve' },
-			{ value: 'login', label: 'Refuse', conditional },
+			{ value: 'login', label: 'Decline', conditional },
 			{ value: 'other', label: 'Ask again later' }
 		];
 		const { rerender } = await render(RadioGroup<string>, {
-			legend: 'Do you approve this work?',
+			legend: 'Do you approve this care?',
 			options: conditionalOptions,
 			value: undefined as string | undefined,
 			onChange: vi.fn()
 		});
 
-		await expect.element(page.getByText('Why are you refusing this?')).not.toBeInTheDocument();
+		await expect.element(page.getByText('Why are you declining this?')).not.toBeInTheDocument();
 
 		await rerender({ value: 'login' });
 
-		const revealed = page.getByText('Why are you refusing this?');
+		const revealed = page.getByText('Why are you declining this?');
 		await expect.element(revealed).toBeVisible();
 		const position = (other: string) =>
 			page.getByLabelText(other).element().compareDocumentPosition(revealed.element());
-		expect(position('Refuse') & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(position('Decline') & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		expect(position('Ask again later') & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
 
 		await rerender({ value: 'signup' });
 
-		await expect.element(page.getByText('Why are you refusing this?')).not.toBeInTheDocument();
+		await expect.element(page.getByText('Why are you declining this?')).not.toBeInTheDocument();
 	});
 
 	/*

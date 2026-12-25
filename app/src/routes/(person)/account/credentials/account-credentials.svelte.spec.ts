@@ -123,7 +123,7 @@ describe('the NPI and certification question', () => {
 
 		await saveButton().click();
 
-		await vi.waitFor(() => expect(gotoWithOutcome).toHaveBeenCalledWith('/account', 'Your NPI is not given.'));
+		await vi.waitFor(() => expect(gotoWithOutcome).toHaveBeenCalledWith('/account', "Your NPI isn't given."));
 	});
 
 	it('shows an entry that differs beside her own name, and saves once she goes on with it', async () => {

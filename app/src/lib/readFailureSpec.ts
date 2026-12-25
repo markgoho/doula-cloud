@@ -51,7 +51,7 @@ export function describeReadFailure({ title, ticket, path, loadPage, invalidates
 		it('draws the refusal page for a 403, which trying again cannot cure', async () => {
 			await setupPage(403);
 
-			await expect.element(testPage.getByRole('heading', { name: 'You cannot view this' })).toBeVisible();
+			await expect.element(testPage.getByRole('heading', { name: "You can't view this" })).toBeVisible();
 			await expect.element(testPage.getByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
 		});
 	});

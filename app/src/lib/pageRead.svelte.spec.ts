@@ -74,7 +74,7 @@ describe('PageRead', () => {
 		it('is loaded with what the read resolved to', async () => {
 			const read = new PageRead<string>();
 
-			expect(await read.load(async () => 'rates', 'Failed to load rates')).toBe(true);
+			expect(await read.load(async () => 'rates', "We couldn't load the rates.")).toBe(true);
 
 			expect(read.state).toEqual({ status: 'loaded', value: 'rates' });
 			expect(read.value).toBe('rates');
@@ -171,7 +171,7 @@ describe('PageRead', () => {
 
 			const isWritten = await read.refresh(async () => {
 				throw new Error('Down');
-			}, 'Failed to load this setting');
+			}, "We couldn't load this setting.");
 
 			expect(isWritten).toBe(false);
 			expect(read.state).toEqual({ status: 'loaded', value: 'before' });
@@ -184,8 +184,8 @@ describe('PageRead', () => {
 			await read.refresh(async () => {
 				// eslint-disable-next-line @typescript-eslint/only-throw-error -- the test is of a non-Error rejection
 				throw 'offline';
-			}, 'Failed to load this setting');
-			expect(read.refreshError).toBe('Failed to load this setting');
+			}, "We couldn't load this setting.");
+			expect(read.refreshError).toBe("We couldn't load this setting.");
 
 			await read.refresh(async () => 'after', 'Failed');
 

@@ -23,7 +23,7 @@ if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 const OnCallPane = componentOf<Properties>(OnCallPaneComponent);
 
-const loadFailure = createRawSnippet(() => ({ render: () => '<p>Could not load.</p>' }));
+const loadFailure = createRawSnippet(() => ({ render: () => "<p>Couldn't load.</p>" }));
 
 const comingUp: EngagementOnCall = {
 	...onCallPanel,
@@ -273,6 +273,6 @@ describe('while it reads', () => {
 	it('says what failed, with the screen\'s own retry', async () => {
 		await render(OnCallPane, properties({ panel: undefined, isUnread: true }));
 
-		await expect.element(testPage.getByText('Could not load.')).toBeVisible();
+		await expect.element(testPage.getByText("Couldn't load.")).toBeVisible();
 	});
 });

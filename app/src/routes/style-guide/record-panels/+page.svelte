@@ -47,7 +47,7 @@
 				{ name: 'Invoices', icon: 'receipt', href: '#invoices', value: '$1,000.00 overdue', tone: 'overdue' },
 				{ name: 'Payer', icon: 'credit-card', href: '#payer', value: 'Private pay' },
 				{ name: 'Superbills', icon: 'file-text', href: '#superbills' },
-				{ name: 'Claims', icon: 'file-text', href: '#claims', value: 'Could not be read', tone: 'overdue' }
+				{ name: 'Claims', icon: 'file-text', href: '#claims', value: "Couldn't be read", tone: 'overdue' }
 			]
 		},
 		...(isSolo

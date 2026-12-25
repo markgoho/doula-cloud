@@ -21,8 +21,8 @@ const (
 	MsgBirthsChanged        = "The births on call changed since you checked. Check them again."
 	MsgNoBirthsChosen       = "There are no births to record this time on."
 	MsgIdempotencyKeyNeeded = "Send an Idempotency-Key header with the request."
-	MsgStartsAtMalformed    = "The From day and time is not a real one. Enter it again."
-	MsgEndsAtMalformed      = "The Until day and time is not a real one. Enter it again."
+	MsgStartsAtMalformed    = "The From day and time isn't a real one. Enter it again."
+	MsgEndsAtMalformed      = "The Until day and time isn't a real one. Enter it again."
 	fieldBirths             = "births"
 )
 
@@ -198,7 +198,7 @@ func refuseBulkAsk(w http.ResponseWriter, call staffauth.Call, staffID string, s
 		details[fieldEndsAt] = MsgEndsBeforeStarts
 	}
 	if len(details) > 0 {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "This time could not be saved.", details)
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "We couldn't save this time.", details)
 		return true
 	}
 	if staffID != call.StaffID && !call.Reader.IsOwnerOrAdmin() {
@@ -228,7 +228,7 @@ func PreviewGapsHandler() apierr.Endpoint[GapPreview] {
 			malformed[fieldEndsAt] = MsgEndsAtMalformed
 		}
 		if len(malformed) > 0 {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "This time could not be read.", malformed)
+			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "We couldn't read this time.", malformed)
 			return
 		}
 		if refuseBulkAsk(w, call, staffID, startsAt, endsAt) {
@@ -316,7 +316,7 @@ func RecordGapsHandler(enq tasknudge.Enqueuer) apierr.Endpoint[BulkGapResponse] 
 			return
 		}
 		if len(req.Births) == 0 {
-			apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, "This time could not be saved.",
+			apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, "We couldn't save this time.",
 				map[string]string{fieldBirths: MsgNoBirthsChosen})
 			return
 		}
@@ -352,7 +352,7 @@ func RecordGapsHandler(enq tasknudge.Enqueuer) apierr.Endpoint[BulkGapResponse] 
 			facts[i] = f
 		}
 		if len(details) > 0 {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "This time could not be saved.", details)
+			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "We couldn't save this time.", details)
 			return
 		}
 

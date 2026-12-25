@@ -60,7 +60,7 @@ describe('Who read private details', () => {
 
 	it('says a failure and tries again', async () => {
 		let isDown = true;
-		const { open } = await setup(() => (isDown ? new Response('We could not answer', { status: 500 }) : jsonResponse(sealedReadsPage)));
+		const { open } = await setup(() => (isDown ? new Response("We couldn't answer", { status: 500 }) : jsonResponse(sealedReadsPage)));
 		await open();
 		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 

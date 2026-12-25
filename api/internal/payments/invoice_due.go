@@ -20,14 +20,14 @@ const (
 
 const (
 	msgDueOnMalformed        = "Enter the due day as a real date, like 2027-04-23."
-	msgDueOnPast             = "The due day cannot be before today."
+	msgDueOnPast             = "The due day can't be before today."
 	msgDueDayChoiceAmbiguous = "Give the due day as a date or as a week of pregnancy, not both."
 	msgWeekOutOfRange        = "Enter a week of pregnancy from 20 to 42."
 	msgWeekNeedsBirthDueDate = "A week of pregnancy needs a birth Engagement with a due date. Give a date instead."
 
 	detailDueOnMalformed        = "Due day must be a real date, like 2027-04-23"
-	detailDueOnPast             = "Due day cannot be before today"
-	detailDueDayChoiceAmbiguous = "Due day cannot be a date and a week of pregnancy at once"
+	detailDueOnPast             = "Due day can't be before today"
+	detailDueDayChoiceAmbiguous = "Due day can't be a date and a week of pregnancy at once"
 	detailWeekOutOfRange        = "Week of pregnancy must be from 20 to 42"
 	detailWeekNeedsBirthDueDate = "Week of pregnancy needs a birth Engagement with a due date"
 )

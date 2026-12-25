@@ -214,7 +214,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		// Read before the draft it comes from is cleared. The Overview says
 		// it once, on arrival (#2182, #1710): the act that made the Practice
 		// says so, as saving a Client and starting work do.
-		const message = `You created your Practice, ${practiceName}.`;
+		const message = `${practiceName} is ready. Start with a Client you have now.`;
 		await signOut(getFirebaseAuth());
 		signupDraft.clear();
 		await gotoWithOutcome(resolve('/practices/[practiceId]', { practiceId: created.practiceId }), message);

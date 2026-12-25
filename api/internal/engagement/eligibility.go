@@ -236,16 +236,16 @@ func checkOpens(today, date time.Time) (time.Time, bool) {
 func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period PayerPeriod, date time.Time) (CheckResult, error) {
 	label := payerLabel(string(period.Kind), period.Plan)
 	if e == nil || e.Client == nil || e.Enrollment == nil {
-		return CheckResult{}, &RefusedError{Reason: reasonNotConfigured, Message: "Eligibility checks are not set up on this server. Confirm coverage another way."}
+		return CheckResult{}, &RefusedError{Reason: reasonNotConfigured, Message: "Eligibility checks aren't set up on this server. Confirm coverage another way."}
 	}
 	if err := claimsagreement.RequireClaimsAgreement(ctx, tx, who.practiceID); err != nil {
 		if errors.Is(err, claimsagreement.ErrClaimsAgreementRequired) {
-			message := "Your Practice has not accepted the business associate agreement. Ask an Owner to accept it in Claims in Settings, then check again."
+			message := "Your Practice hasn't accepted the business associate agreement. Ask an Owner to accept it in Claims in Settings, then check again."
 			var isOwner bool
 			if err := tx.QueryRowContext(ctx,
 				`SELECT 'owner' = ANY(roles) FROM practice_memberships WHERE practice_id = $1 AND staff_id = $2`,
 				who.practiceID, who.staffID).Scan(&isOwner); err == nil && isOwner {
-				message = "Your Practice has not accepted the business associate agreement. Accept it in Claims in Settings, then check again."
+				message = "Your Practice hasn't accepted the business associate agreement. Accept it in Claims in Settings, then check again."
 			}
 			return CheckResult{}, &RefusedError{Reason: reasonAgreementRequired, cause: err, Message: message}
 		}
@@ -262,7 +262,7 @@ func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period P
 	}
 	payerID, ok := eligibilityPayerID(period)
 	if !ok {
-		return CheckResult{}, &RefusedError{Reason: reasonUnsupported, Message: "DoulaCloud cannot check " + label + " yet. Confirm coverage another way."}
+		return CheckResult{}, &RefusedError{Reason: reasonUnsupported, Message: "DoulaCloud can't check " + label + " yet. Confirm coverage another way."}
 	}
 	live, err := e.Enrollment.Live(ctx, tx, who.practiceID, payerID, clearinghouse.TransactionEligibility)
 	if err != nil {
@@ -270,7 +270,7 @@ func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period P
 		return CheckResult{}, fmt.Errorf("engagement: eligibility enrollment: %w", err)
 	}
 	if !live {
-		return CheckResult{}, &RefusedError{Reason: reasonNotEnrolled, Message: "Your Practice is not enrolled for eligibility checks with " + label + ". Ask for the enrollment in Claims in Settings, then check again."}
+		return CheckResult{}, &RefusedError{Reason: reasonNotEnrolled, Message: "Your Practice isn't enrolled for eligibility checks with " + label + ". Ask for the enrollment in Claims in Settings, then check again."}
 	}
 
 	var first, last string
@@ -595,31 +595,31 @@ func eligibilityMessage(o EligibilityOutcome, label, payerWords string) string {
 		}
 		return msg + "."
 	case EligibilityNotCovered:
-		return "The payer says the Client is not covered on " + payerDay(o.DateOfService) + ". The Payer stays on the record as not confirmed. You can end it from the day coverage stops."
+		return "The payer says the Client isn't covered on " + payerDay(o.DateOfService) + ". The Payer stays on the record as not confirmed. You can end it from the day coverage stops."
 	case EligibilityPlanNotEnrolled:
-		return "Covered by " + plan + ", which your Practice is not enrolled with. The Payer is recorded. Ask for enrollment with " + plan + " in Claims in Settings, then check again."
+		return "Covered by " + plan + ", which your Practice isn't enrolled with. The Payer is recorded. Ask for enrollment with " + plan + " in Claims in Settings, then check again."
 	case EligibilityFailed, EligibilityRefused:
 	}
 	switch o.Reason {
 	case reasonTimeout:
-		return "The payer did not answer in time. Check again in a few minutes."
+		return "The payer didn't answer in time. Check again in a few minutes."
 	case reasonMismatch:
-		return "The payer could not match the name, date of birth or member ID. Compare them with the Client's card, fix the Payer or the Client's record, and check again."
+		return "The payer couldn't match the name, date of birth or member ID. Compare them with the Client's card, fix the Payer or the Client's record, and check again."
 	case reasonDetailsMissing:
 		return "Add the Client's last name and date of birth to the Client's record, then check again."
 	case reasonNotConfigured:
-		return "Eligibility checks are not set up on this server. Confirm coverage another way."
+		return "Eligibility checks aren't set up on this server. Confirm coverage another way."
 	case reasonDateRefused:
-		return "The payer does not answer about " + payerDay(o.DateOfService) + ". That date is outside the dates it accepts. Confirm coverage another way."
+		return "The payer doesn't answer about " + payerDay(o.DateOfService) + ". That date is outside the dates it accepts. Confirm coverage another way."
 	case reasonNotAnswering:
-		return "The payer does not answer checks from DoulaCloud right now, and checking again will not help. Confirm coverage another way."
+		return "The payer doesn't answer checks from DoulaCloud right now, and checking again won't help. Confirm coverage another way."
 	case reasonPayerRefused:
 		if payerWords != "" {
 			return "The payer answered: " + payerWords + ". Check the details and try again."
 		}
 		return "The payer refused the check. Check the details and try again."
 	}
-	return "The payer could not be reached. Check again in a few minutes."
+	return "The payer couldn't be reached. Check again in a few minutes."
 }
 
 // lastCheck reads the newest stored check of a period.
@@ -649,7 +649,7 @@ func lastCheck(ctx context.Context, tx *sql.Tx, period PayerPeriod) (Eligibility
 // Payer is. Never scheduled: it runs because a person pressed the button.
 func CheckPayerHandler(e *Eligibility) apierr.Endpoint[PayerPeriod] {
 	return staffauth.HandlerOf(func(w apierr.Reply[PayerPeriod], r *http.Request, c staffauth.Call) {
-		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot check who pays for this work") {
+		if refuseFactWrite(w, c.Reader, "A contractor Doula can't check who pays for this care") {
 			return
 		}
 		clientID, period, ok := lockPayerPeriod(w, r, c)

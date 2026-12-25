@@ -113,7 +113,7 @@ var clientPageActions = activity.ActionsWhere(activity.Kind.ClientPage)
 const (
 	paramKind        = "kind"
 	paramPerson      = "person"
-	MsgNotShown      = "Those entries could not be shown."
+	MsgNotShown      = "We couldn't show those entries."
 	MsgKindUnknown   = "Choose care, money, doulas or practice"
 	MsgPersonUnknown = "Choose someone at this Practice"
 	paramClient      = "client"

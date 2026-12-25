@@ -6,7 +6,7 @@ import { page } from 'vitest/browser';
 The screen's "could not load" snippet, as a section pane's spec stands it in: a Button that reads again.
 */
 export const loadFailure = createRawSnippet((what: () => string, retry: () => () => void) => ({
-	render: () => `<button type="button">Could not load ${what()}</button>`,
+	render: () => `<button type="button">Couldn't load ${what()}</button>`,
 	setup: (node) => node.addEventListener('click', () => retry()())
 }));
 

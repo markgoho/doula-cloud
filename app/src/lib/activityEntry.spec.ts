@@ -448,7 +448,7 @@ describe('entryView', () => {
 
 	it('titles a new Engagement as work, with its kind of care (#4115)', () => {
 		const created = entryView(entry({ action: 'engagement_created', facts: { kind: 'care', values: { kind: 'postpartum' } } }), { here, zone: ZONE, now: NOW });
-		expect(created).toMatchObject({ title: 'Work started', value: { fact: 'Postpartum' } });
+		expect(created).toMatchObject({ title: 'Care added', value: { fact: 'Postpartum' } });
 	});
 
 	it('titles care started by a Visit and by Start care the same, and tells them apart by the value (#4434)', () => {

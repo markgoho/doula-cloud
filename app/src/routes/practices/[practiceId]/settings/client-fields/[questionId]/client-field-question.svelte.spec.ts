@@ -113,7 +113,7 @@ describe('a Client field (#2193)', () => {
 		await expect
 			.element(
 				testPage.getByRole('link', {
-					name: '"Email" is already on every Client record as the email field, so it is not a field to add here.'
+					name: '"Email" is already on every Client record as the email field, so it isn\'t a field to add here.'
 				})
 			)
 			.toBeVisible();
@@ -217,7 +217,7 @@ describe('a Client field that cannot be changed here (#2193)', () => {
 	it('says so when the template cannot be read', async () => {
 		await setup({
 			...fixture,
-			respond: () => jsonResponse({ message: 'The Client Field Template could not be read.' }, 500)
+			respond: () => jsonResponse({ message: "The Client Field Template couldn't be read." }, 500)
 		});
 
 		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();

@@ -32,7 +32,7 @@
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 
-	const LOAD_FAILURE = 'Failed to load who sees your care';
+	const LOAD_FAILURE = "We couldn't load who sees your care.";
 	const MESSAGES_LABEL = 'Can read and send messages, including earlier ones';
 	const STATUS_LABEL = 'Status';
 	const fieldIds = { name: 'share-name', email: 'share-email' };
@@ -219,7 +219,7 @@
 			{/snippet}
 		</SummaryList>
 		{#if person.undelivered}
-			<Notice variant="error" message="The invite email did not arrive" />
+			<Notice variant="error" message="The invite email didn't arrive" />
 		{/if}
 		<LabeledField id={messagesId} label={MESSAGES_LABEL} orientation="inline">
 			{#snippet children(control)}

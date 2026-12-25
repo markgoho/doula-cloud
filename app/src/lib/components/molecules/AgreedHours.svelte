@@ -28,7 +28,7 @@
 
 	async function download(id: string) {
 		pressedId = id;
-		await pdf.start(() => fetchPdf!(id), 'added-hours.pdf', 'We could not download the signed hours.');
+		await pdf.start(() => fetchPdf!(id), 'added-hours.pdf', "We couldn't download the signed hours. Try again.");
 	}
 </script>
 

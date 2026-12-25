@@ -35,7 +35,7 @@ const (
 	MsgPictureEmpty     = "The selected file is empty"
 	MsgPictureWrongType = "The selected file must be a JPG or PNG"
 	MsgPictureHEIC      = "The selected file is a HEIC photo. Choose a JPG or PNG instead"
-	MsgPictureUnread    = "The selected file could not be read as a picture. Choose another"
+	MsgPictureUnread    = "The selected file couldn't be read as a picture. Choose another"
 	MsgPictureTooBig    = "The selected picture is too large. Choose one under 16 megapixels"
 	MsgPictureTooSmall  = "The selected picture must be at least 64 by 64 pixels"
 )

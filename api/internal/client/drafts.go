@@ -14,7 +14,7 @@ import (
 
 // msgNotYoursToAdd is what a contractor Doula reads from every write that
 // would add a Client (ADR-0017).
-const msgNotYoursToAdd = "You contract for this Practice, so you cannot add a Client here. Work reaches you as an Offer."
+const msgNotYoursToAdd = "You contract for this Practice, so you can't add a Client here. Work reaches you as an Offer."
 
 // DraftRequest is what the Add a Client form holds, unchecked: a draft is
 // allowed to be wrong. Email and phone are left out of one that adds a

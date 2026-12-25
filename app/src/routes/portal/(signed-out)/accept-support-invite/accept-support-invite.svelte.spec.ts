@@ -90,7 +90,7 @@ describe('Accepting an invite to someone else\'s care (#4243)', () => {
 		Object.assign(pageState, toPageState({ ...fixture, ...linkNotComplete }));
 		await render(Page);
 
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('This link is not complete.');
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent("This link isn't complete.");
 		await expect.element(testPage.getByText(ASK_AGAIN)).toBeVisible();
 	});
 });

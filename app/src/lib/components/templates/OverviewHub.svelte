@@ -13,6 +13,7 @@
 	 * <h1> is the size of every other screen's. It was the display step
 	 * here once (#1632), which made the Overview's title alone larger.
 	 */
+	import { orReload } from '#lib/readWords.js';
 	import type { Snippet } from 'svelte';
 	import PageHeader from '#lib/components/molecules/PageHeader.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -79,7 +80,7 @@
 	     Anything inside that needs a measure asks for one itself. -->
 	<center-l max="none" gutters="var(--page-gutter)">
 		{#if read.status === 'failed'}
-			<Notice variant="error" message={read.message} />
+			<Notice variant="error" message={orReload(read.message)} />
 		{:else if read.status === 'loading'}
 			<stack-l space="var(--space-section)">
 				<PageReadPending {title} {read} skeleton="text" inHeaderRow />
