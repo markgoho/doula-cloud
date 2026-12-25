@@ -12,8 +12,33 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-func idsEnv(value string) func(string) string {
-	return env(map[string]string{stackswitch.MarkerVar: marker, stackswitch.IDsVar: value})
+func idsEnv(value, databaseURL string) func(string) string {
+	return env(map[string]string{stackswitch.MarkerVar: marker, stackswitch.IDsVar: value, stackswitch.DatabaseURLVar: databaseURL})
+}
+
+// countingDB is a stack database that counts its ids, as simclock.RepeatIDs
+// leaves one. That refuses a database with migrations, which this one has.
+func countingDB(t *testing.T) *testdb.DB {
+	t.Helper()
+	db := stackDB(t, "0")
+	if _, err := db.Admin.ExecContext(t.Context(), `
+		CREATE SEQUENCE sim.ids;
+		CREATE FUNCTION sim.gen_random_uuid() RETURNS uuid
+		    LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog
+		    AS $$ SELECT md5('sim' || nextval('sim.ids'))::uuid $$;`); err != nil {
+		t.Fatalf("count ids: %v", err)
+	}
+	return db
+}
+
+// useIDs turns the switch on for db, until the test ends.
+func useIDs(t *testing.T, db *testdb.DB) {
+	t.Helper()
+	release, err := stackswitch.IDs(t.Context(), idsEnv("1", db.AppURL), db.App)
+	if err != nil {
+		t.Fatalf("IDs: %v", err)
+	}
+	t.Cleanup(func() { _ = release() })
 }
 
 // randomAfter puts uuid's own random source back when the test ends.
@@ -29,8 +54,12 @@ func threeIDs() []string {
 func TestIDs_UnsetStaysRandomAndReadsNoDatabase(t *testing.T) {
 	randomAfter(t)
 	start := func() []string {
-		if err := stackswitch.IDs(t.Context(), env(map[string]string{stackswitch.MarkerVar: marker}), nil); err != nil {
+		release, err := stackswitch.IDs(t.Context(), env(map[string]string{stackswitch.MarkerVar: marker}), nil)
+		if err != nil {
 			t.Fatalf("IDs: %v", err)
+		}
+		if err := release(); err != nil {
+			t.Fatalf("release: %v", err)
 		}
 		return threeIDs()
 	}
@@ -39,18 +68,22 @@ func TestIDs_UnsetStaysRandomAndReadsNoDatabase(t *testing.T) {
 	}
 }
 
-func TestIDs_AreTheSameAfterEveryStartOnTheStack(t *testing.T) {
+func TestIDs_ComeFromTheDatabasesCount(t *testing.T) {
 	randomAfter(t)
-	db := stackDB(t, "0")
-	start := func() []string {
-		if err := stackswitch.IDs(t.Context(), idsEnv("1"), db.App); err != nil {
-			t.Fatalf("IDs: %v", err)
+	db := countingDB(t)
+	useIDs(t, db)
+	from := func(place int) []string {
+		if _, err := db.Admin.ExecContext(t.Context(), `SELECT setval('sim.ids', $1)`, place); err != nil {
+			t.Fatalf("move the count: %v", err)
 		}
 		return threeIDs()
 	}
-	first, second := start(), start()
-	if !slices.Equal(first, second) {
-		t.Fatalf("two starts gave %v and %v, want the same ids", first, second)
+	first, other, again := from(1), from(1000), from(1)
+	if !slices.Equal(first, again) {
+		t.Fatalf("one place in the count gave %v and %v, want the same ids", first, again)
+	}
+	if slices.Equal(first, other) {
+		t.Fatalf("two places in the count both gave %v", first)
 	}
 	if first[0] == first[1] || first[1] == first[2] {
 		t.Fatalf("one start repeated an id: %v", first)
@@ -59,9 +92,7 @@ func TestIDs_AreTheSameAfterEveryStartOnTheStack(t *testing.T) {
 
 func TestIDs_StayDistinctWhenRequestsRunAtOnce(t *testing.T) {
 	randomAfter(t)
-	if err := stackswitch.IDs(t.Context(), idsEnv("1"), stackDB(t, "0").App); err != nil {
-		t.Fatalf("IDs: %v", err)
-	}
+	useIDs(t, countingDB(t))
 	const callers, each = 8, 200
 	made := make([][]string, callers)
 	var wg sync.WaitGroup
@@ -82,15 +113,32 @@ func TestIDs_StayDistinctWhenRequestsRunAtOnce(t *testing.T) {
 	}
 }
 
+func TestIDs_FailWhenTheDatabaseCannotCount(t *testing.T) {
+	randomAfter(t)
+	useIDs(t, stackDB(t, "0"))
+	if id, err := uuid.NewRandom(); err == nil {
+		t.Fatalf("drew %s from a database with no count", id)
+	}
+}
+
 func TestIDs_RefusesAnythingButTheStack(t *testing.T) {
 	randomAfter(t)
-	if err := stackswitch.IDs(t.Context(), idsEnv("true"), nil); err == nil {
-		t.Error("accepted a value other than 1")
-	}
-	if err := stackswitch.IDs(t.Context(), env(map[string]string{stackswitch.IDsVar: "1"}), stackDB(t, "0").App); !errors.Is(err, stackswitch.ErrNotTheStack) {
-		t.Errorf("without the marker = %v, want ErrNotTheStack", err)
-	}
-	if err := stackswitch.IDs(t.Context(), idsEnv("1"), testdb.New(t).App); !errors.Is(err, stackswitch.ErrNotTheStack) {
-		t.Errorf("without the sim schema = %v, want ErrNotTheStack", err)
+	stack := stackDB(t, "0")
+	for name, tc := range map[string]struct {
+		getenv func(string) string
+		db     *testdb.DB
+		is     error
+	}{
+		"a value other than 1":   {idsEnv("true", ""), stack, nil},
+		"without the marker":     {env(map[string]string{stackswitch.IDsVar: "1"}), stack, stackswitch.ErrNotTheStack},
+		"without the sim schema": {idsEnv("1", ""), testdb.New(t), stackswitch.ErrNotTheStack},
+		"with no way to its own pool": {
+			idsEnv("1", "postgres://nobody@127.0.0.1:1/none?connect_timeout=1"), stack, nil,
+		},
+	} {
+		_, err := stackswitch.IDs(t.Context(), tc.getenv, tc.db.App)
+		if err == nil || (tc.is != nil && !errors.Is(err, tc.is)) {
+			t.Errorf("%s = %v, want a refusal", name, err)
+		}
 	}
 }

@@ -33,11 +33,11 @@ export default {
 			words: [
 				{
 					readers: ['work-alone'],
-					text: "It's just you for now. Press your name to see your Clients and all that you've done here."
+					text: "It's just you for now. Press your name to see your Clients, and when your roles or details changed."
 				},
 				{
 					readers: ['run-a-team'],
-					text: "Press a name to see that person's Clients and what that person has done. **Change** is there too, for roles, a Doula's color, and whether someone is an employee."
+					text: "Press a name to see that person's Clients, and when that person joined or changed roles. **Change** is there too, for roles, a Doula's color, and whether someone is an employee."
 				},
 				{ readers: ['run-a-team'], text: 'To put a Doula on a birth, press **Add to a Client**. The Doula gets an email about it.' }
 			],
@@ -50,9 +50,15 @@ export default {
 			],
 			notes: [
 				{
+					readers: ['work-alone'],
+					question: 'Lost your phone, or left it somewhere?',
+					answer: "On your own page, press **End sessions everywhere**. It signs you out on every device, this one too. If you can't get back in, [here is what to do](signing-in#lost-phone)."
+				},
+				{
 					readers: ['run-a-team'],
 					question: 'No **Add to a Client** button?',
-					answer: 'It only shows for an employed Doula. A contractor has to say yes first, so [send an Offer](offers#send-an-offer).'
+					answer:
+						"Look at that person's roles. Only a Doula can go on a birth. A contractor has to say yes first, so [send an Offer](offers#send-an-offer). One who is also an Owner or an Admin does have the button."
 				}
 			]
 		},
@@ -89,7 +95,16 @@ export default {
 				},
 				{
 					question: 'Was it the wrong address?',
-					answer: 'Find it on the Staff page under **Pending invitations** and press **Revoke**. The link stops working.'
+					answer: [
+						{
+							readers: ['work-alone'],
+							text: 'Find it on the Staff page under **Pending invitations**. Press **Revoke**, then **Revoke invitation**, and the link stops working. Is an Offer to that address still open? [Take it back](a-clients-care#backup-offer) first.'
+						},
+						{
+							readers: ['run-a-team'],
+							text: 'Find it on the Staff page under **Pending invitations**. Press **Revoke**, then **Revoke invitation**, and the link stops working. Is an Offer to that address still open? [Take it back](offers#take-it-back) first.'
+						}
+					]
 				},
 				{
 					readers: ['work-alone'],
@@ -115,8 +130,8 @@ export default {
 			isOnScreen: false,
 			heading: 'When someone loses a phone',
 			words: [
-				"Open that person's page and press **End sessions everywhere**. It signs that person out on every device, so nobody who finds the phone can read about your Clients.",
-				'Did the phone have the codes for signing in? Then press **Send a recovery code**. The code comes to your email, and you read it out on a call.',
+				"Open that person's page and press **End sessions everywhere**. It signs that person out on every device, the lost phone too.",
+				"Did the phone have the codes for signing in? Then press **Send a recovery code**. You confirm it's you, with your password and a code from your own phone. The recovery code comes to your email, and you read it out on a call.",
 				'It works once, for 24 hours, and it turns off two-factor authentication for that person. Ask for it to be set up again on the new phone.'
 			],
 			notes: [
@@ -137,7 +152,7 @@ export default {
 			heading: 'When someone leaves',
 			words: [
 				"First [find another Doula](a-clients-care#doulas) for that person's Clients. Then open the person's page and press **Remove from this Practice**.",
-				"From that moment the person can't see your Clients, and comes off each Client's care. The notes and visits stay, with the name on them."
+				"That person loses access to your Practice right away, and comes off each Client's care. The notes and visits stay, with the name on them."
 			],
 			pictures: [
 				{

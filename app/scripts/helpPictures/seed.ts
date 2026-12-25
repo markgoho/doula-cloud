@@ -104,6 +104,15 @@ function holdProcess(now: () => number): () => void {
 	};
 }
 
+// A person with no picked color gets one from an id, and the stack hands ids out by counting. Each scenario counts
+// from a place its own name gives, so one added, or made longer, never recolors another's people.
+const IDS_PER_SCENARIO = 1_000_000;
+
+function countIdsFromSQL(scenario: string): string {
+	const place = new Bun.CryptoHasher('md5').update(scenario).digest().readUInt32BE() + 1;
+	return `SELECT setval('sim.ids', ${place * IDS_PER_SCENARIO});`;
+}
+
 const SENDS: ReadonlySet<string | symbol> = new Set(['fetch', 'get', 'post', 'put', 'patch', 'delete']);
 
 // `context`, with each request waiting for the one before it, and `before` run ahead of each.
@@ -168,6 +177,7 @@ export async function startSeededStack(scenarios: ReadonlySet<string>, lap: (nam
 		lap('add the demo Practice');
 		for (const [name, scenario] of Object.entries(SCENARIOS)) {
 			if (!scenarios.has(name)) continue;
+			await sql.unsafe(countIdsFromSQL(name));
 			built.set(name, await scenario.run(seeding, new Set()));
 			lap(`add ${name}`);
 		}

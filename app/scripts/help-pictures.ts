@@ -66,7 +66,7 @@ const repeated = names.filter((name, index) => names.indexOf(name) !== index);
 if (repeated.length > 0) throw new Error(`help:pictures: two shots make ${repeated.join(', ')}`);
 const wanted = all.filter((picture) => isWanted(picture));
 
-// Every scenario any list or menu uses, whichever pages were asked for: ids are handed out in order, so leaving one out would change the colors in the next.
+// Every scenario any list or menu uses, whichever pages were asked for: each write is a second after the last, so leaving one out would change the times in the next.
 const signIns = [...all.map((picture) => signInOf(picture)), ...MENU_SIGN_INS.map(({ signIn }) => signIn)];
 const invitedBy = all.flatMap(({ shot }) => shot.invitedBy ?? []);
 const typedBy = all.flatMap(({ shot }) => shot.typedBy ?? []);
