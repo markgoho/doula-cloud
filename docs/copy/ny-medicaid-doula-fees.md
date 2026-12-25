@@ -86,9 +86,13 @@ The calculator. The no-script line shows until the calculator mounts, so a scrip
 
 The founder chose the first paragraph and the first sentence of the second on 2026-12-10. The second paragraph's last two sentences replace the 2026-12-10 ones on 2026-12-17 ([#3702](https://github.com/markgoho/doula-cloud/issues/3702)), from the stated row in the table above. They wait for the founder to read them aloud.
 
-**Section: About DoulaCloud**
+**Section: For the clients who pay you themselves** (rewritten 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md); not read aloud yet)
 
-> I'm Mark, and I'm building DoulaCloud, software for running a doula practice. DoulaCloud opens in January 2027. If you'd like an email from me when it opens, put your name down below.
+> DoulaCloud doesn't bill Medicaid. For a client who pays you, you set what's due and when, once the contract is signed. [Getting paid by your clients](doula-payment-schedule.md)
+>
+> I'm Mark, and I'm building DoulaCloud. It's software for running a doula practice, and it opens in January 2027. Put your name down and I'll write to you when it opens.
+
+"DoulaCloud doesn't bill Medicaid" is true until claims are turned on for every practice, and changes on that day.
 
 **The waitlist card** (`WaitlistCard`, unchanged, with `WAITLIST_FORM_ACTION`; its own copy is the home page's)
 
