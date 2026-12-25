@@ -49,7 +49,7 @@
 	import { landOnSection } from '#lib/landOnRow.js';
 	import ActivityEntries from '#lib/components/molecules/ActivityEntries.svelte';
 	import { isSearchShown } from '#lib/listSearch.js';
-	import { formatActivityTimestamp, formatCalendarDayNear, formatPostpartum, weeksAlong } from '#lib/dates.js';
+	import { formatActivityTimestamp, formatCalendarDayNear, formatCalendarWeekdayDay, formatPostpartum, weeksAlong } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 	import { formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
@@ -102,6 +102,7 @@
 	import { VisitsSection } from './visitsSection.svelte.js';
 	import HoursPane from './HoursPane.svelte';
 	import { HoursSection } from './hoursSection.svelte.js';
+	import { stillOpenRows } from './stillOpen.js';
 	import OutOfDateNotice from './OutOfDateNotice.svelte';
 	import RequestDrawers from './RequestDrawers.svelte';
 	import VisitRequestCards from '#lib/components/organisms/VisitRequestCards.svelte';
@@ -992,6 +993,16 @@
 		contractStatus: () => contract.status
 	});
 
+	// #4756: ending care leaves all of this as it is, so the question names it.
+	const stillOpen = $derived(
+		stillOpenRows({
+			visits: { isUnread: visits.error !== '' || visits.isOutOfDate, upcoming: visits.upcoming },
+			hours: { isUnread: hours.read.error !== '', value: hours.read.value },
+			invoices: { isUnread: invoices.error !== '' || invoices.isOutOfDate, billing: invoices.billing, owed: invoices.owed },
+			dayOf: (instant) => formatCalendarWeekdayDay(dayIn(new Date(instant), timeZone), timeZone)
+		}).map((row) => ({ ...row, onClick: () => cancelChange('carePhase') }))
+	);
+
 	const headings = $derived(
 		recordHeadings({
 			isOnCallShown: !onCall.isEnded,
@@ -1509,7 +1520,7 @@
 		{/if}
 	</Dialog>
 
-	<Drawer bind:open={() => openChange === 'carePhase', closeChangeDialog('carePhase')} heading={endCareTitle} initialFocus="first-field">
+	<Drawer bind:open={() => openChange === 'carePhase', closeChangeDialog('carePhase')} heading={endCareTitle} initialFocus={stillOpen.length > 0 ? 'panel' : 'first-field'}>
 		{#if openChange === 'carePhase'}
 			<stack-l space="var(--space-4)">
 				<Text text={endCareHint} />
@@ -1531,6 +1542,12 @@
 						<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('carePhase')} />
 					</cluster-l>
 				{:else}
+					{#if stillOpen.length > 0}
+						<stack-l space="var(--space-related)">
+							<Heading level={3} text="Still open after care ends" />
+							<LinkRows rows={stillOpen} />
+						</stack-l>
+					{/if}
 					<StackedForm onSubmit={handleCompleteSubmit} onCancel={() => cancelChange('carePhase')} keeps="end-care:{reference.engagementId}">
 						{#if completeSubmission.errors.length > 0}
 							<ErrorSummary errors={completeSubmission.errors} />

@@ -1,6 +1,6 @@
 import { render } from 'vitest-browser-svelte';
 import { createRawSnippet } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import '#lib/styles/app.css';
 import LinkRows from './LinkRows.svelte';
@@ -18,6 +18,15 @@ describe('LinkRows', () => {
 		const link = page.getByRole('link', { name: 'Timezone Eastern time (New York)' });
 		await expect.element(link).toBeVisible();
 		await expect.element(link).toHaveAttribute('href', '/timezone');
+	});
+
+	it('tells the row it was followed', async () => {
+		const onClick = vi.fn();
+		await render(LinkRows, { rows: [{ label: 'Visits booked', value: 'Sat Dec 26', href: '#visits', onClick }] });
+
+		await page.getByRole('link').click();
+
+		expect(onClick).toHaveBeenCalledOnce();
 	});
 
 	it('draws a value of its own in place of the row text, on a link and on a fact', async () => {

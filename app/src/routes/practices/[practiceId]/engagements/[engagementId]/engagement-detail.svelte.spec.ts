@@ -24,7 +24,8 @@ import {
 	fixture,
 	onCallPanel,
 	session
-	, cantDoRequest
+	, cantDoRequest,
+	hoursAtCareEnd
 } from './page.fixture.js';
 import { type Contract } from '#lib/contract.js';
 import { DOULA_RADIOS_MAX } from '#lib/engagementRequest.js';
@@ -862,6 +863,75 @@ describe('the status-move controls (#253)', () => {
 			.element(testPage.getByRole('link', { name: 'Select why care is ending' }))
 			.toBeVisible();
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
+	});
+
+	// #4756: ending care leaves these as they are, so the question names them.
+	const stillOpen: Record<string, unknown> = {
+		'/hours': { ...hoursAtCareEnd, ended: false },
+		'/contract/invoices': {
+			items: [],
+			hasMore: false,
+			contractBilling: { priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 },
+			owed: { owedCents: 220_000, overdueCents: 0, openCount: 1, overdueCount: 0 }
+		},
+		'/visits': {
+			upcoming: [{ visitId: 'visit-9', staffId: 'staff-1', staffName: 'Bo Ng', createdAt: '2027-03-01T15:00:00Z', scheduledAt: '2027-03-27T02:00:00Z', type: 'postpartum' }],
+			items: [],
+			hasMore: false
+		}
+	};
+	const answerStillOpen = (path: string) => {
+		const answer = Object.entries(stillOpen).find(([end]) => path.endsWith(end));
+		return answer && Promise.resolve(jsonResponse(answer[1]));
+	};
+
+	it('names what is still open in the completion question, at 320px, and still ends care', async () => {
+		const statuses: unknown[] = [];
+		await renderWithFixtureResponder((path, init) => {
+			if (init?.method !== 'PATCH' || !path.endsWith('/status')) return answerStillOpen(path);
+			statuses.push(sentJson(init));
+			return Promise.resolve(jsonResponse({ status: 'completed', statusMoves: ['active'] }));
+		});
+		await testPage.viewport(320, 800);
+
+		await openChange('care phase');
+
+		const question = testPage.getByRole('dialog');
+		await expect.element(question.getByRole('heading', { name: 'Still open after care ends' })).toBeVisible();
+		await expect.element(question.getByRole('link', { name: /^Visits booked Fri Mar 26/ })).toHaveAttribute('href', '#visits');
+		await expect.element(question.getByRole('link', { name: 'Unused hours 4.5 hours daytime, worth $202.50' })).toHaveAttribute('href', '#hours');
+		await expect.element(question.getByRole('link', { name: 'Not billed yet $2,750.00' })).toHaveAttribute('href', '#invoices');
+		await expect.element(question.getByRole('link', { name: 'Invoices not paid $2,200.00' })).toHaveAttribute('href', '#invoices');
+		const panel = question.element();
+		expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
+
+		await testPage.getByLabelText('The care finished as agreed').click();
+		await question.getByRole('button', { name: 'End care' }).click();
+		await expect.poll(() => statuses).toEqual([{ status: 'completed', endingReason: 'care_complete' }]);
+	});
+
+	it('closes the completion question on the way to what is still open', async () => {
+		await renderWithFixtureResponder((path) => answerStillOpen(path));
+		await openChange('care phase');
+
+		await testPage.getByRole('dialog').getByRole('link', { name: /^Invoices not paid/ }).click();
+
+		await expect.element(testPage.getByRole('dialog')).not.toBeInTheDocument();
+	});
+
+	it('shows no Still open list when nothing is', async () => {
+		await renderWithFixtureResponder((path) => {
+			if (path.endsWith('/hours')) return Promise.resolve(jsonResponse({ ...hoursAtCareEnd, balances: [], money: undefined }));
+			if (path.endsWith('/visits')) return Promise.resolve(jsonResponse({ upcoming: [], items: [], hasMore: false }));
+			if (path.endsWith('/contract/invoices')) return Promise.resolve(jsonResponse({ items: [], hasMore: false }));
+			return;
+		});
+
+		await openChange('care phase');
+
+		await expect.element(testPage.getByLabelText('The care finished as agreed')).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Still open after care ends' })).not.toBeInTheDocument();
 	});
 
 	it('shows the refusal when the BFF rejects the move', async () => {

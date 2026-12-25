@@ -25,7 +25,7 @@ type Response struct {
 	Doulas         []DoulaHours        `json:"doulas"`
 	Visits         []VisitHours        `json:"visits"`
 	Missing        []MissingLength     `json:"missing"`
-	// Money is there once care has ended with hours unused.
+	// Money is there while hours are unused, before care ends and after.
 	Money *Money `json:"money,omitzero"`
 }
 
@@ -72,7 +72,7 @@ func Handler() apierr.Endpoint[Response] {
 		resp := Response{Balances: []carehours.Balance{}, Doulas: []DoulaHours{}, Visits: []VisitHours{}, Missing: []MissingLength{}}
 		if err == nil && hours != nil {
 			resp.fill(hours)
-			if hours.Ended && !c.Reader.IsAmbientContractor() && unused(hours.Balances) {
+			if !c.Reader.IsAmbientContractor() && unused(hours.Balances) {
 				resp.Money, err = readMoney(r.Context(), c.Tx, c.EngagementID, hours.Balances)
 			}
 		}
