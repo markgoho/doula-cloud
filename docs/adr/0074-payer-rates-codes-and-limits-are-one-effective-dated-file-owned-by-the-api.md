@@ -46,7 +46,7 @@ Every rate carries `effectiveFrom` and, once superseded, `effectiveTo`. A supers
 | A count that depends on the member | New Jersey: 8 or 12 visits by age |
 | A limit that prior authorization lifts | Arizona, Ohio |
 
-A limit the model cannot express yet is recorded as unmodeled, with its source. The check then warns and never refuses on it, so a missing rule never blocks a real claim.
+A limit the model cannot express yet is recorded as unmodeled, with its source. The check then warns and never refuses on it, so a missing rule never blocks a real claim. Each one says in `because` why it is not counted, and a fact that is not a limit goes in `notes`, which no Claim shows ([#4534](https://github.com/markgoho/doula-cloud/issues/4534)).
 
 ### Payers beyond fee-for-service Medicaid
 

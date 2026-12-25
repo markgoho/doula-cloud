@@ -43,7 +43,7 @@ func (c Call) ID(wildcard string) string {
 type Option func(w http.ResponseWriter, r *http.Request, c *Call) (ok bool)
 
 // PathID declares the path wildcard as a UUID, naming it label in the 400
-// "invalid <label> id" staffauth.ParseUUID writes, and exposes it as
+// "This <label> can't be found" staffauth.ParseUUID writes, and exposes it as
 // Call.ID(wildcard).
 func PathID(label, wildcard string) Option {
 	return func(w http.ResponseWriter, r *http.Request, c *Call) bool {

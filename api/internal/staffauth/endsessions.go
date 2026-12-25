@@ -77,7 +77,7 @@ func EndSessionsHandler(enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
 		tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.SessionNotice))
 
 		w.WriteHeader(http.StatusNoContent)
-	}, PathID("staff", "staffId"), Confirmed()))
+	}, PathID("Staff member", "staffId"), Confirmed()))
 }
 
 // memberToActOn resolves the identity of staffID at the caller's Practice
@@ -95,7 +95,7 @@ func memberToActOn(w http.ResponseWriter, r *http.Request, c Call, staffID strin
 		c.PracticeID, staffID,
 	).Scan(&identityUID, &roles)
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "no membership found for that staff member at this practice", http.StatusNotFound)
+		apierr.WriteError(w, "That person isn't on this Practice's Staff", http.StatusNotFound)
 		return "", false
 	}
 	if err != nil {

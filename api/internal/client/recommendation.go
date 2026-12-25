@@ -68,8 +68,8 @@ type StandingOrderDay struct {
 type RecommendationAsked struct {
 	PayerName     string                 `json:"payerName,omitempty"`
 	Holds         []string               `json:"holds"`
-	StandingOrder *StandingOrderDay      `json:"standingOrder,omitempty"`
-	OnRecord      *WrittenRecommendation `json:"onRecord,omitempty"`
+	StandingOrder *StandingOrderDay      `json:"standingOrder,omitzero"`
+	OnRecord      *WrittenRecommendation `json:"onRecord,omitzero"`
 }
 
 // ReadWrittenRecommendation is the recommendation last recorded for a Client

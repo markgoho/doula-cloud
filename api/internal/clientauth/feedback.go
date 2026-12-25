@@ -28,11 +28,11 @@ const MsgFeedbackTextTooLong = "Shorten the feedback to 5,000 characters or less
 
 // MsgFeedbackEngagementIDInvalid answers an engagementId that is not
 // even a well-formed id.
-const MsgFeedbackEngagementIDInvalid = "engagementId doesn't name an Engagement"
+const MsgFeedbackEngagementIDInvalid = "That care can't be found"
 
 // MsgFeedbackEngagementNotHeld is #1523's own refusal: an engagementId
 // naming a real Engagement this Portal Account does not reach.
-const MsgFeedbackEngagementNotHeld = "engagementId names an Engagement you don't hold"
+const MsgFeedbackEngagementNotHeld = "That care isn't on your account"
 
 // PortalFeedbackRequest is the whole body of a Client's send (#1523).
 // EngagementID is nil when the sending screen was not inside one
@@ -70,7 +70,7 @@ func FeedbackHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[PortalF
 			return
 		}
 
-		if !feedback.RequireValid(w, req.Kind, req.Text, MsgFeedbackKindNeeded, MsgFeedbackTextTooLong) {
+		if !feedback.RequireValid(w, req.ClientInput, MsgFeedbackKindNeeded, MsgFeedbackTextTooLong) {
 			return
 		}
 

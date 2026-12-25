@@ -85,12 +85,12 @@ type Standing struct {
 	Label         string          `json:"label"`
 	Since         string          `json:"since,omitempty"`
 	Reason        string          `json:"reason"`
-	Action        *StatusAction   `json:"action,omitempty"`
-	Deadline      *StatusDeadline `json:"deadline,omitempty"`
+	Action        *StatusAction   `json:"action,omitzero"`
+	Deadline      *StatusDeadline `json:"deadline,omitzero"`
 	TriesLeft     *int            `json:"correctionsLeft,omitempty"`
 	PaidCents     *int64          `json:"paidCents,omitempty"`
 	ExpectedCents int64           `json:"expectedCents,omitzero"`
-	LastCheck     *StatusCheck    `json:"lastCheck,omitempty"`
+	LastCheck     *StatusCheck    `json:"lastCheck,omitzero"`
 	// AnswerWaits is true where the payer has answered a Claim DoulaCloud has no
 	// record of going to it. The answer shows once that is recorded (#4375).
 	AnswerWaits bool `json:"answerWaits,omitzero"`
@@ -105,10 +105,10 @@ type Standing struct {
 	CanCheckStatus bool `json:"canCheckStatus,omitzero"`
 	// PaperAnswer is what recording an answer that came on paper asks, absent
 	// where the Claim was not mailed or the payer has sent its answer (#4234).
-	PaperAnswer *PaperQuestion `json:"paperAnswer,omitempty"`
+	PaperAnswer *PaperQuestion `json:"paperAnswer,omitzero"`
 	// Review is where to ask for a Claim that can no longer be sent, absent
 	// where the payer's rules on file give no route (#3866).
-	Review *Review `json:"review,omitempty"`
+	Review *Review `json:"review,omitzero"`
 
 	isUnsettled  bool
 	reach        reach

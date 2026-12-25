@@ -106,7 +106,7 @@ type Line struct {
 	SentUnderName *string `json:"sentUnderName,omitempty"`
 	// DoulaChange is set where the payer paid this Visit under another NPI and
 	// takes that change only as a new Claim.
-	DoulaChange       *DoulaChange       `json:"doulaChange,omitempty"`
+	DoulaChange       *DoulaChange       `json:"doulaChange,omitzero"`
 	Minutes           *int               `json:"minutes,omitempty"`
 	PayerID           string             `json:"payerId"`
 	PayerName         string             `json:"payerName"`
@@ -119,12 +119,12 @@ type Line struct {
 	// AsksAttestation is true on a birth line whose Payer asks the Doula to
 	// attest that a licensed practitioner attended.
 	AsksAttestation bool       `json:"asksAttestation,omitzero"`
-	AttestedAt      *time.Time `json:"practitionerAttestedAt,omitempty"`
+	AttestedAt      *time.Time `json:"practitionerAttestedAt,omitzero"`
 	AttestedByName  *string    `json:"practitionerAttestedByName,omitempty"`
 	// ExceptionOptions is what a person can state on a draft line the Payer
 	// wants in person, and Exception what was stated.
 	ExceptionOptions []payerrates.Exception `json:"exceptionOptions,omitempty"`
-	Exception        *StatedException       `json:"exception,omitempty"`
+	Exception        *StatedException       `json:"exception,omitzero"`
 	// ChargeCents is the Practice's customary charge for the whole line, read
 	// live on a draft and fixed when the version freezes.
 	ChargeCents *int `json:"chargeCents,omitempty"`
@@ -145,7 +145,7 @@ type Line struct {
 	// RuleIDs name the View's Rules behind this line's amount and limits.
 	RuleIDs []string `json:"ruleIds"`
 	// Paid is what the payer settled on this line, absent until it has.
-	Paid *LinePaid `json:"paid,omitempty"`
+	Paid *LinePaid `json:"paid,omitzero"`
 
 	// filingName is the Doula as the payer is told: frozen with the version,
 	// and never the words RenderingName shows for a deleted login.
@@ -187,20 +187,20 @@ type View struct {
 	// DaysLeft says how long it has.
 	EnrollmentPending bool `json:"enrollmentPending"`
 	// Submission is what became of the send, absent for a draft.
-	Submission *Submission `json:"submission,omitempty"`
+	Submission *Submission `json:"submission,omitzero"`
 	// ClaimStatus is where the Claim stands: one label, reason, action and
 	// deadline (#3475).
 	ClaimStatus Standing `json:"claimStatus"`
 	// Correction is what the person opening a sent Claim as a correction needs:
 	// the version it replaces and the field the payer named (#3476).
-	Correction *Correction `json:"correction,omitempty"`
+	Correction *Correction `json:"correction,omitzero"`
 	// Late is the question a Claim past the payer's filing window asks before
 	// it is sent (#3864), absent on one that is in time or cannot be sent now.
-	Late *Late `json:"late,omitempty"`
+	Late *Late `json:"late,omitzero"`
 	// Mailing is what recording a mailing asks where Late does not say it: on a
 	// Claim that can no longer go but may have been mailed in time, and on one
 	// already mailed (#4232).
-	Mailing *MailingQuestion `json:"mailing,omitempty"`
+	Mailing *MailingQuestion `json:"mailing,omitzero"`
 	// NextPayers are the Payers that cover Visits on this Claim now in place of
 	// its own (#4080), absent while its own Payer has yet to answer.
 	NextPayers []NextPayer `json:"nextPayers,omitempty"`
@@ -208,7 +208,7 @@ type View struct {
 	Rules []payerrates.ShownRule `json:"rules"`
 	// Removable is the Visits no Claim can carry now, absent where there are none
 	// or the payer has not decided this Claim.
-	Removable *Removable `json:"removable,omitempty"`
+	Removable *Removable `json:"removable,omitzero"`
 	// RefusedWithdrawals are the withdrawals the payer did not accept, newest
 	// first. The Claim stands on the version before them (#4146).
 	RefusedWithdrawals []RefusedWithdrawal `json:"refusedWithdrawals,omitempty"`

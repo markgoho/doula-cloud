@@ -19,7 +19,7 @@ Read against the live project, not from documentation. This table supersedes the
 | Cloud Run services | `doula-api` only — `redirecturl` and `shortenurl` (2nd-gen Cloud Functions) were deleted 2026-09-08 (#1043) | `doula-api` yes, minus its image |
 | `doula-api` env vars and secret references | 21 — 12 plain values, 9 Secret Manager references. It was 19 (9 and 10) until [#1183](https://github.com/markgoho/doula-cloud/issues/1183) added the three `INTERNAL_OIDC_*` values and took `NOTIFICATION_WORKER_SECRET` off the service | Yes |
 | Cloud Run service IAM | `allUsers` → `roles/run.invoker` on `doula-api` | Yes, since [#1205](https://github.com/markgoho/doula-cloud/issues/1205). #1044 imported the service and not its IAM policy, so neither `allUsers` disappearing nor a second principal joining `roles/run.invoker` showed up in a diff until this |
-| Cloud Scheduler jobs | `process-outbox-drain` (`*/5 * * * *`), `verify-practice-pages` (`*/15 * * * *`), `ops-check` (`*/15 * * * *`, on `doula-ops`, [#4093](https://github.com/markgoho/doula-cloud/issues/4093)) | Yes |
+| Cloud Scheduler jobs | `process-outbox-drain` (`*/5 * * * *`), `verify-practice-pages` (`*/15 * * * *`), `ops-check` (`*/15 * * * *`, on `doula-ops`, [#4093](https://github.com/markgoho/doula-cloud/issues/4093), [#2487](https://github.com/markgoho/doula-cloud/issues/2487)) | Yes |
 | Cloud Tasks queues | `doula-cloud-notification-nudge` | Yes |
 | Cloud Tasks queue IAM | `doula-api-runtime@` → `roles/cloudtasks.enqueuer` (`850855848778-compute@` until #1051) | Yes |
 | Secret Manager secrets | 16, `doula-cloud-hud-user-api-token` ([#3709](https://github.com/markgoho/doula-cloud/issues/3709), read by `nyc-zips.yml` through its own `*_deploy_accessor` grant since [#3892](https://github.com/markgoho/doula-cloud/issues/3892)), `doula-cloud-openrouter-api-key` ([#3304](https://github.com/markgoho/doula-cloud/issues/3304), which replaced `doula-cloud-anthropic-api-key` when the summaries moved to OpenRouter) and `doula-cloud-legiscan-api-key` ([#3242](https://github.com/markgoho/doula-cloud/issues/3242)) among them, and one fewer when a human `apply` — outstanding — following [#1192](https://github.com/markgoho/doula-cloud/issues/1192) deletes `doula-cloud-notification-worker-secret`. `doula-cloud-qa-openrouter-api-key` ([#4572](https://github.com/markgoho/doula-cloud/issues/4572)), the Q&A's own OpenRouter key ([ADR-0085](adr/0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md)), was created on Google Cloud's website on 2026-12-25 with its first version ([#4582](https://github.com/markgoho/doula-cloud/issues/4582)) and adopted by an `import` block: `doula-api-runtime@` alone has an accessor grant on it, no deploy or ops account does, and `doula-api` mounts it ([#4583](https://github.com/markgoho/doula-cloud/issues/4583)) | 14 shells and their accessor grants yes, versions no; 2 not owned — the 15th (Firebase's own OAuth token), never owned, see the by-hand table, and the 16th (`doula-cloud-notification-worker-secret`), taken out of the configuration by #1192 but not yet destroyed live |
@@ -182,6 +182,17 @@ SELECT id, status, signed_at, signed_pdf_object_path FROM contracts
    ```
 
 **Cost.** Nothing today. From September 1, 2027 at the earliest, Google charges $0.35 a month for each metric an alert policy names, and $0.50 for each million points its query returns ([pricing](https://cloud.google.com/stackdriver/pricing), read 2026-12-23), so this one is about $0.35 a month. A log-based metric is charged by the bytes it stores, after the first 150 MiB a month, and this one stores a point every five minutes.
+
+## The check's alerts and `doula-api`'s 5xx ([#2487](https://github.com/markgoho/doula-cloud/issues/2487))
+
+ADR-0062's table names what reaches the founder's phone. The `ops-check` job asks `doula-ops` every 15 minutes, and each failing signal is one log line that a policy in `terraform/monitoring.tf` matches (`docs/environment.md` lists the lines). A log alert texts when the line appears and at most once every six hours after that while it repeats. A night's failure is texted at 07:00 because each signal stays failing, or is reported for 12 hours, past the hours the policies are off.
+
+Two policies do not read those lines:
+
+- **`api_failing`** counts Cloud Run's own `request_count` for `doula-api`, so a request that never reached the code counts too. It fires on 5 or more `5xx` answers in 15 minutes.
+- **`check_not_running`** fires when `google_logging_metric.ops_check_ran` has had no point for an hour. The check writes its last line whatever it finds, so silence means the job is paused, refused or failing. It is built as the drain's alert is, with a 30-minute window that has to stay empty for 30 minutes.
+
+**A notice owed to Stedi has a clock of 24 hours** ([#3906](https://github.com/markgoho/doula-cloud/issues/3906)). It is texted within about 15 minutes in waking hours, or at 07:00 after a night, and it repeats every six hours until ops has it recorded as sent. The text carries no Practice's name.
 
 ## Log settings ([#4013](https://github.com/markgoho/doula-cloud/issues/4013))
 
@@ -401,6 +412,15 @@ gcloud storage buckets create gs://doula-cloud-tfstate \
   --uniform-bucket-level-access --public-access-prevention
 gcloud storage buckets update gs://doula-cloud-tfstate --versioning
 ```
+
+**How long an old state is kept ([#1332](https://github.com/markgoho/doula-cloud/issues/1332)).** A replaced state is deleted once 90 days have passed since a newer one replaced it and at least 10 newer ones exist. Both have to be true, so the last 10 states before the live one are always there to go back to, however old, and one that is older than that goes at 90 days. A `plan` writes no state, so ten is ten applies. State holds every attribute in plaintext, and one written before [#1183](https://github.com/markgoho/doula-cloud/issues/1183) held the internal worker secret, which no longer opens anything. The rule matches `state/` and `stripe/`, where the states are. It is set by hand, as the bucket is, from [`terraform/tfstate-lifecycle.json`](../terraform/tfstate-lifecycle.json):
+
+```sh
+gcloud storage buckets update gs://doula-cloud-tfstate --lifecycle-file=terraform/tfstate-lifecycle.json
+gcloud storage buckets describe gs://doula-cloud-tfstate --format='default(lifecycle_config)'
+```
+
+The bucket's own 7-day soft delete still holds a deleted one for a week after that.
 
 **Who can read it: `markgoho@gmail.com` through `roles/owner`, and the plan account through `roles/storage.objectUser` on this bucket alone.** Nothing else. The bucket is not owned by Terraform — a configuration that owns its own state bucket can propose to delete it.
 

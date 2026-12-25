@@ -144,7 +144,7 @@ func GetContractSoldAsHandler() apierr.Endpoint[ContractSoldAs] {
 			Hour:      card.hours.HourlyCents != nil,
 			Overnight: card.hours.OvernightHourlyCents != nil,
 		})
-	}, staffauth.EngagementReach("engagement not found"))
+	}, staffauth.EngagementReach("This Engagement can't be found"))
 }
 
 // priced is a Contract's price and what it is made from.

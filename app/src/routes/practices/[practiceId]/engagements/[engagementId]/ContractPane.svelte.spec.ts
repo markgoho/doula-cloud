@@ -377,13 +377,13 @@ describe('the Contract pane once signed, by role', () => {
 
 	it('offers the signed PDF to a reader of money, and says when it cannot be fetched', async () => {
 		const downloadSignedPdf = vi.fn(async () => {
-			throw new Error('signed PDF not found');
+			throw new Error("The signed copy can't be found");
 		});
 		await setup({ section: { contract: signed, downloadSignedPdf } });
 
 		await download().click();
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('signed PDF not found');
+		await expect.element(page.getByRole('alert')).toHaveTextContent("The signed copy can't be found");
 	});
 
 	it('offers a contractor no PDF, and says which words are their terms (#2958)', async () => {

@@ -96,9 +96,7 @@ func PutHandler() apierr.Endpoint[Response] {
 			return
 		}
 		if _, err := ianazone.Parse(req.Timezone); err != nil {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				fmt.Sprintf("timezone %q isn't an IANA zone name", req.Timezone),
-				map[string]string{fieldTimezone: ianazone.MsgNotRecognized})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldTimezone, ianazone.MsgNotRecognized)
 			return
 		}
 

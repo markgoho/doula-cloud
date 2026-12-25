@@ -20,7 +20,7 @@ import (
 func AttachmentHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 	return staffauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c staffauth.Call) {
 		serveAttachment(w, r, c.Tx, store, c.EngagementID, c.ID("messageId"))
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("message", "messageId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("message", "messageId"))
 }
 
 // ClientAttachmentHandler mirrors AttachmentHandler for the Client-portal
@@ -47,7 +47,7 @@ func serveAttachment(w http.ResponseWriter, r *http.Request, tx *sql.Tx, store o
 		messageID, engagementID,
 	).Scan(&objectPath, &contentType, &filename)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && !objectPath.Valid) {
-		apierr.WriteError(w, "attachment not found", http.StatusNotFound)
+		apierr.WriteError(w, "This attachment can't be found", http.StatusNotFound)
 		return
 	}
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -58,7 +58,7 @@ func serveAttachment(w http.ResponseWriter, r *http.Request, tx *sql.Tx, store o
 
 	obj, err := store.Get(r.Context(), objectPath.String)
 	if errors.Is(err, objectstore.ErrNotFound) {
-		apierr.WriteError(w, "attachment not found", http.StatusNotFound)
+		apierr.WriteError(w, "This attachment can't be found", http.StatusNotFound)
 		return
 	}
 	if err != nil {

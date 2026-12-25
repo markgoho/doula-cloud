@@ -111,13 +111,13 @@ describe('the roles question', () => {
 	it("shows the server's refusal and stays on the question", async () => {
 		await setup({
 			fixture: rolesFixture,
-			saveResponse: jsonResponse({ code: 'FAILED_PRECONDITION', message: 'a practice must keep at least one Owner' }, 409)
+			saveResponse: jsonResponse({ code: 'FAILED_PRECONDITION', message: 'A Practice has to keep at least one Owner' }, 409)
 		});
 
 		await testPage.getByRole('checkbox', { name: 'Owner' }).click();
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
-		await expect.element(testPage.getByText('a practice must keep at least one Owner')).toBeVisible();
+		await expect.element(testPage.getByText('A Practice has to keep at least one Owner')).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
 	});
 

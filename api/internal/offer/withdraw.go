@@ -41,7 +41,7 @@ func WithdrawHandler() apierr.Endpoint[DecisionResponse] {
 			clock.Now(r.Context()), actorStaffID, offerID,
 		).Scan(&engagementID)
 		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, "no open offer found at this practice", http.StatusNotFound)
+			apierr.WriteError(w, "There's no open Offer to withdraw", http.StatusNotFound)
 			return
 		}
 		if err != nil {
@@ -56,7 +56,7 @@ func WithdrawHandler() apierr.Endpoint[DecisionResponse] {
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, DecisionResponse{OfferID: offerID, State: StateWithdrawn})
-	}, staffauth.PathID("offer", "offerId"))
+	}, staffauth.PathID("Offer", "offerId"))
 }
 
 // withdrawnOnDeparture is what an Offer withdrawn by a departure says beside

@@ -44,7 +44,7 @@ const (
 
 // StateResponse is the Client's whole answer to "who else sees my care?".
 type StateResponse struct {
-	Person *Person `json:"person,omitempty"`
+	Person *Person `json:"person,omitzero"`
 }
 
 // InviteRequest names the person and says whether they see Messages.

@@ -64,7 +64,7 @@ func updateClient(ctx context.Context, tx *sql.Tx, clientID string, rec Record) 
 func requireRecord(w http.ResponseWriter, r *http.Request, c staffauth.Call, clientID string) (Record, bool) {
 	rec, err := fetchRecord(r.Context(), c.Tx, c.PracticeID, clientID)
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "client not found", http.StatusNotFound)
+		apierr.WriteError(w, "This Client can't be found", http.StatusNotFound)
 		return Record{}, false
 	}
 	if err != nil {

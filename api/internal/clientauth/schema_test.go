@@ -53,7 +53,7 @@ func TestSchema_OnePortalAccountLinkPerClient(t *testing.T) {
 //
 // Built by direct insert on purpose. portalinvite.invite refuses to
 // produce this state -- a Client whose row already carries an
-// identity_uid is a 409, "this client already has portal access" -- so
+// identity_uid is a 409, "This Client can already sign in to the portal" -- so
 // the only way to ask the database what it thinks of a NULL alongside a
 // value is to write the pair itself. The question is worth asking
 // because the answer is what keeps an invitation reachable after this

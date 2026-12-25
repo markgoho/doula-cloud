@@ -64,7 +64,7 @@ const MaxURLLength = 2048
 // online'`) rather than opening with "mode", the wire's own name for the
 // field (#1189).
 const (
-	MsgInvalidBody       = "invalid request body"
+	MsgInvalidBody       = "We couldn't read this request"
 	MsgInvalidMode       = "Choose how Clients will find you online"
 	MsgURLRequired       = "Enter the web address of your website or social profile"
 	MsgURLMalformed      = "Enter a web address in the correct format, like https://example.com/your-practice"

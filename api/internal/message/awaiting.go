@@ -69,7 +69,7 @@ type AwaitingReplyResponse struct {
 // no Doula is on the birth. Must be mounted behind staffauth.Middleware.
 func AwaitingReplyHandler() apierr.Endpoint[AwaitingReplyResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[AwaitingReplyResponse], r *http.Request, c staffauth.Call) {
-		page, ok := pagecursor.Fetch(w, r, "invalid cursor", awaitingPageSize,
+		page, ok := pagecursor.Fetch(w, r, "This page of the list can't be found. Load the list again.", awaitingPageSize,
 			func(after *pagecursor.Cursor) ([]AwaitingReplyItem, error) {
 				if c.Reader.IsOwnerOrAdmin() {
 					return listAwaitingReply(r.Context(), c.Tx, c.PracticeID, after)

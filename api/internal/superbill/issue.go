@@ -295,7 +295,7 @@ func IssueHandler() apierr.Endpoint[DraftView] {
 			return
 		}
 		w.JSON(http.StatusOK, view)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("Superbill", "superbillId"))
 }
 
 func linesTotal(lines []issuableLine) int64 {

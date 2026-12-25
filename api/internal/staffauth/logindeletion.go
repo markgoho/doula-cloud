@@ -164,8 +164,8 @@ func DeleteLoginHandler(accounts authn.AccountManager, db *sql.DB, store objects
 				names[i] = p.name
 			}
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition,
-				"You can't delete your account while you're the only Owner of "+strings.Join(names, ", ")+
-					": hand ownership to someone else, or delete the Practice first", nil)
+				"You're the only Owner of "+strings.Join(names, ", ")+
+					". Make someone else an Owner, or delete the Practice, before you delete your account.", nil)
 			return
 		}
 

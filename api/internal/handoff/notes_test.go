@@ -140,7 +140,7 @@ func TestCreate_RefusesAnEmptyOrOverlongNote(t *testing.T) {
 	}{
 		{"only spaces", reqtest.JSON(handoff.CreateRequest{Body: " \n "}), "Write something in the note before you save it."},
 		{"three over", reqtest.JSON(handoff.CreateRequest{Body: strings.Repeat("é", 2003)}), "Yours is 3 over"},
-		{"not JSON", reqtest.RawJSON([]byte("{")), "invalid request body"},
+		{"not JSON", reqtest.RawJSON([]byte("{")), "We couldn't read this request"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := reqtest.ExpectBody(t, http.MethodPost, e.url(e.Engagement.ID), http.StatusBadRequest, e.SignedIn, tc.send)

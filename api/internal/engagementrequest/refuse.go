@@ -36,7 +36,7 @@ func RefuseHandler() apierr.Endpoint[DecisionResponse] {
 		}
 		reason := strings.TrimSpace(body.Reason)
 		if reason == "" {
-			apierr.WriteError(w, "reason is required", http.StatusBadRequest)
+			apierr.WriteError(w, "Enter a reason", http.StatusBadRequest)
 			return
 		}
 
@@ -78,7 +78,7 @@ func writeRequestNotActionable(w http.ResponseWriter, r *http.Request, tx *sql.T
 		`SELECT requested_by::text, state::text FROM engagement_requests WHERE id = $1`, requestID,
 	).Scan(&requestedBy, &state)
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "engagement request not found", http.StatusNotFound)
+		apierr.WriteError(w, "This request can't be found", http.StatusNotFound)
 		return
 	}
 	if err != nil {
@@ -87,8 +87,8 @@ func writeRequestNotActionable(w http.ResponseWriter, r *http.Request, tx *sql.T
 		return
 	}
 	if onlyStaffID != "" && requestedBy != onlyStaffID {
-		apierr.WriteError(w, "only the staff member who made this request may withdraw it", http.StatusForbidden)
+		apierr.WriteError(w, "Only the person who made this request can withdraw it", http.StatusForbidden)
 		return
 	}
-	apierr.WriteError(w, "that request is no longer pending -- it is "+state, http.StatusConflict)
+	apierr.WriteError(w, "This request is already "+state, http.StatusConflict)
 }

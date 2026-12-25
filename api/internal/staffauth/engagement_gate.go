@@ -23,7 +23,7 @@ func requireEngagementAtPractice(w http.ResponseWriter, r *http.Request, tx *sql
 		return false
 	}
 	if !exists {
-		apierr.WriteError(w, "engagement not found", http.StatusNotFound)
+		apierr.WriteError(w, "This Engagement can't be found", http.StatusNotFound)
 		return false
 	}
 	return true

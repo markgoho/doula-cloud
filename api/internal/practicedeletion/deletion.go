@@ -112,8 +112,8 @@ type finalizedScope struct {
 // live.
 type StatusResponse struct {
 	Pending              bool       `json:"pending"`
-	DeletionRequestedAt  *time.Time `json:"deletionRequestedAt,omitempty"`
-	FinalizeAt           *time.Time `json:"finalizeAt,omitempty"`
+	DeletionRequestedAt  *time.Time `json:"deletionRequestedAt,omitzero"`
+	FinalizeAt           *time.Time `json:"finalizeAt,omitzero"`
 	HasUnsettledInvoices bool       `json:"hasUnsettledInvoices"`
 	// NeedsExport is true while starting a Deletion would be refused for want
 	// of an archive that holds everything there is now.
@@ -282,7 +282,7 @@ func InitiateHandler() apierr.Endpoint[InitiateResponse] {
 		}
 		if blocked {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition,
-				"can't delete a practice with unsettled invoices: settle or void them first", nil)
+				"Settle or void every unpaid Invoice before you delete this Practice", nil)
 			return
 		}
 

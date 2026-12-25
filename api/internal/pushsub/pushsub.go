@@ -39,7 +39,7 @@ func decodeSubscribeRequest(w http.ResponseWriter, r *http.Request) (SubscribeRe
 		return SubscribeRequest{}, false
 	}
 	if req.Endpoint == "" || req.Keys.P256dh == "" || req.Keys.Auth == "" {
-		apierr.WriteError(w, "endpoint and keys.p256dh and keys.auth are required", http.StatusBadRequest)
+		apierr.WriteError(w, "This browser didn't send what notifications need. Turn them on again.", http.StatusBadRequest)
 		return SubscribeRequest{}, false
 	}
 	return req, true

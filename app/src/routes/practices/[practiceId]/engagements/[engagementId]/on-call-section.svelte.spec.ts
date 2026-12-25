@@ -724,7 +724,7 @@ describe('the on-call section on a birth (#1093)', () => {
 	});
 
 	it('reports a section it could not read, rather than rendering nothing', async () => {
-		await setupOnCall((path) => (path.endsWith('/on-call') ? jsonResponse('engagement not found', 404) : undefined));
+		await setupOnCall((path) => (path.endsWith('/on-call') ? jsonResponse("This Engagement can't be found", 404) : undefined));
 
 		await expect.element(testPage.getByText("We couldn't load who is on call.")).toBeVisible();
 	});

@@ -503,8 +503,11 @@ site/src/lib/legalTexts.ts, all in one commit.
 			An account is deleted at once when the person it belongs to deletes it. The section “If you work at a practice” says which records keep the person's name.
 		</li>
 		<li>
-			A picture is deleted at once when you remove it or delete your account. The storage that holds it
-			keeps a deleted file for up to 7 days, and it is then gone.
+			A picture is deleted at once when you remove it or delete your account.
+		</li>
+		<li>
+			The storage that holds pictures and other files keeps a deleted file for up to 7 days, and it is
+			then gone.
 		</li>
 		<li>
 			A request sent to a practice is deleted when the practice dismisses it, 90 days after the

@@ -88,7 +88,7 @@ func CheckStatusHandler(payers clearinghouse.Client) apierr.Endpoint[View] {
 			return
 		}
 		writeView(w, r, c)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("Claim", "claimId"))
 }
 
 func takesStatusCheck(payer payerrates.Payer) bool {

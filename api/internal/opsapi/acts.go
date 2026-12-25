@@ -43,6 +43,7 @@ const (
 	ActQuestionMarked          LogAction = "question_marked"
 	ActQuestionUnmarked        LogAction = "question_unmarked"
 	ActQuestionDeleted         LogAction = "question_deleted"
+	ActOutboxRowRequeued       LogAction = "outbox_row_requeued"
 )
 
 // SubjectKind is what an operator act's subject is.
@@ -198,6 +199,7 @@ func ActVariants() []ActDetails {
 		SegmentPracticeChangedDetails{}, SegmentDeletedDetails{},
 		ConnectorKeyMadeDetails{}, ConnectorKeyTurnedOffDetails{},
 		QuestionMarkedDetails{}, QuestionUnmarkedDetails{}, QuestionDeletedDetails{},
+		OutboxRowRequeuedDetails{},
 	}
 }
 

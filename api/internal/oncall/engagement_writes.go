@@ -13,7 +13,7 @@ import (
 // The refusals the per-Engagement writes own.
 const (
 	MsgNotABirth      = "Only a birth has an on-call window."
-	MsgEngagementGone = "engagement not found"
+	MsgEngagementGone = "This Engagement can't be found"
 )
 
 // RuleRequest is an Engagement's own start rule. A null StartRule clears

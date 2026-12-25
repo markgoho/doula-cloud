@@ -154,7 +154,7 @@ test.describe('while the way to the sign-in page is still loading (#4520)', () =
 			const { headers, goTo } = await setupStaff(page, request);
 			await openRequestLink(page, goTo);
 			await endSession(request, headers);
-			const seen = await watchFor(page, ['invalid session', 'Failed to load']);
+			const seen = await watchFor(page, ['Your session has ended. Sign in again.', 'Failed to load']);
 			await pressWhileLeaving(page, goTo, presses, 401);
 
 			await expect(page).toHaveURL(SESSION_ENDED);

@@ -87,20 +87,20 @@ func PostBounceWebhookHandler(db *sql.DB, signingKey string) apierr.Endpoint[api
 		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxMailgunWebhookBodyBytes))
 		if err != nil {
 			webhookarrival.Mark(r.Context(), webhookarrival.BodyRefused)
-			apierr.WriteError(w, "invalid request body", http.StatusBadRequest)
+			apierr.WriteError(w, "We couldn't read this request", http.StatusBadRequest)
 			return
 		}
 
 		var payload mailgunWebhookPayload
 		if err := json.Unmarshal(body, &payload); err != nil {
 			webhookarrival.Mark(r.Context(), webhookarrival.BodyRefused)
-			apierr.WriteError(w, "invalid request body", http.StatusBadRequest)
+			apierr.WriteError(w, "We couldn't read this request", http.StatusBadRequest)
 			return
 		}
 
 		if signingKey == "" || !validMailgunSignature(signingKey, payload.Signature.Timestamp, payload.Signature.Token, payload.Signature.Signature) {
 			webhookarrival.Mark(r.Context(), webhookarrival.SignatureRefused)
-			apierr.WriteError(w, "invalid signature", http.StatusBadRequest)
+			apierr.WriteError(w, "The signature doesn't match", http.StatusBadRequest)
 			return
 		}
 

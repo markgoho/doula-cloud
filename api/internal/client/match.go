@@ -27,7 +27,7 @@ type EngagementSummary struct {
 	Kind         engagementkind.Kind     `json:"kind"`
 	Status       engagementstatus.Status `json:"status"`
 	CreatedAt    time.Time               `json:"createdAt"`
-	EndedAt      *time.Time              `json:"endedAt,omitempty"`
+	EndedAt      *time.Time              `json:"endedAt,omitzero"`
 }
 
 // Match is one Client the collision predicate found: her record, when it was

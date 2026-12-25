@@ -50,7 +50,7 @@
       ],
       "pools": [],
       "unmodeled": [
-        {"text": "T1032 is billed for up to 2 hours, 8 units, and more with prior authorization. The source does not say whether that is a visit or a day.", "source": "https://azahcccs.gov/PlansProviders/Downloads/OtherProviderProgramsAndInitiatives/DoulaFAQs.pdf"}
+        {"text": "T1032 is billed for up to 2 hours, 8 units, and more with prior authorization. The source does not say whether that is a visit or a day.", "source": "https://azahcccs.gov/PlansProviders/Downloads/OtherProviderProgramsAndInitiatives/DoulaFAQs.pdf", "because": "The source does not say whether the 2 hours are a visit or a day, so counting either could refuse care Arizona pays for."}
       ],
       "sources": [
         {"url": "https://azahcccs.gov/PlansProviders/Downloads/FFSrates/Doula/FY27_FinalDoulaRates.xlsx", "title": "Final Doula Fee Schedule, effective 10/1/2026", "checked": "2026-12-12"},
@@ -250,10 +250,12 @@
       ],
       "pools": [],
       "unmodeled": [
-        {"text": "Up to 5 more visits after the birth are paid with a provider's written recommendation.", "source": "https://www.delawarefirsthealth.com/providers/resources/doula-services.html"},
-        {"text": "From 2025-07-01 Delaware First Health pays for 2 more visits before the birth, billed as T1032 U1.", "source": "https://www.delawarefirsthealth.com/content/dam/centene/delaware/provider-resource-guides/Updated%20Doula%20Quick%20Reference%20Guide_082725_R.pdf"}
+        {"text": "Up to 5 more visits after the birth are paid with a provider's written recommendation.", "source": "https://www.delawarefirsthealth.com/providers/resources/doula-services.html", "because": "DoulaCloud does not record a recommendation for these 5, and refusing at 18 units would stop a visit Delaware pays for. Counting the 18 first needs #4531."}
       ],
-      "notes": ["T5999 HD and T1032 HD are Delaware First Health's codes. AmeriHealth Caritas Delaware's table prints no code for the incentive and no modifier, and none was found from the state."],
+      "notes": [
+        "T5999 HD and T1032 HD are Delaware First Health's codes. AmeriHealth Caritas Delaware's table prints no code for the incentive and no modifier, and none was found from the state.",
+        "From 2025-07-01 Delaware First Health pays for 2 more visits before the birth, billed as T1032 U1. That is one plan's extra benefit and not a limit of the program (its Doula Quick Reference Guide, read 2026-12-25)."
+      ],
       "sources": [
         {"url": "https://www.delawarefirsthealth.com/providers/resources/doula-services.html", "title": "Delaware First Health, Doula Services", "checked": "2026-12-23"},
         {"url": "https://www.delawarefirsthealth.com/content/dam/centene/delaware/provider-resource-guides/Updated%20Doula%20Quick%20Reference%20Guide_082725_R.pdf", "title": "Delaware First Health, Doula Quick Reference Guide, October 2025", "checked": "2026-12-23"},
@@ -296,9 +298,9 @@
       ],
       "pools": [],
       "unmodeled": [
-        {"text": "Up to 12 visits in all across pregnancy, birth and the six months after, and one of them may be the doula consultation. Each visit is paid as one visit however long it lasts.", "source": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Medicaid%20Doula%20Provider%20Manual%20%5BPDF%20RESOURCE%5D.pdf"},
-        {"text": "A postpartum visit is at most 24 units, which is 6 hours.", "source": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Medicaid%20Doula%20Provider%20Manual%20%5BPDF%20RESOURCE%5D.pdf"},
-        {"text": "The incentive is billed only after the client has had her obstetric postpartum visit, 7 to 84 days after the birth, and the doula has done at least one postpartum visit.", "source": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Medicaid%20Doula%20Provider%20Manual%20%5BPDF%20RESOURCE%5D.pdf"}
+        {"text": "Up to 12 visits in all across pregnancy, birth and the six months after, and one of them may be the doula consultation. Each visit is paid as one visit however long it lasts.", "source": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Medicaid%20Doula%20Provider%20Manual%20%5BPDF%20RESOURCE%5D.pdf", "because": "The 12 are visits, and a visit after the birth is billed in units of 15 minutes, so the check has to count visits and not units. That is #4531."},
+        {"text": "A postpartum visit is at most 24 units, which is 6 hours.", "source": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Medicaid%20Doula%20Provider%20Manual%20%5BPDF%20RESOURCE%5D.pdf", "because": "It is a cap on the units of one visit, and the model has caps on a pregnancy, a year, a day or a run of days. #4531 decides how units are counted."},
+        {"text": "The incentive is billed only after the client has had an obstetric postpartum visit, 7 to 84 days after the birth, and the doula has done at least one postpartum visit.", "source": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Medicaid%20Doula%20Provider%20Manual%20%5BPDF%20RESOURCE%5D.pdf", "because": "DoulaCloud cannot know that the client saw an obstetric provider."}
       ],
       "claimSources": [
         {"url": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Medicaid%20Doula%20Provider%20Manual%20%5BPDF%20RESOURCE%5D.pdf", "title": "Medicaid Doula Provider Manual, reimbursement and billing", "checked": "2026-12-15"}
@@ -418,9 +420,7 @@
           ]}
       ],
       "pools": [],
-      "unmodeled": [
-        {"text": "The daily limits began on May 1, 2026. They are counted here on care before that day too.", "source": "https://hfs.illinois.gov/medicalproviders/notices/notice.prn260505a.html"}
-      ],
+      "notes": ["The daily limits began on May 1, 2026. A limit here has no start date, so they are counted on care before that day too (the notice of 2026-05-05, read 2026-12-25)."],
       "sources": [
         {"url": "https://hfs.illinois.gov/content/dam/soi/en/web/hfs/medicalproviders/medicaidreimbursement/doula/doulafsupdated10152026.pdf", "title": "Fee Schedule For Doulas, effective 05/01/2026, updated 10/15/2026", "checked": "2026-12-23"},
         {"url": "https://hfs.illinois.gov/medicalproviders/notices/notice.prn260505a.html", "title": "Provider notice of May 5, 2026, maximum daily quantity limits", "checked": "2026-12-23"}
@@ -755,7 +755,7 @@
       ],
       "pools": [{"id": "shared-cap", "serviceIds": ["prenatal", "postpartum"], "max": 48, "per": "pregnancy"}],
       "unmodeled": [
-        {"text": "The 12-month limits are 6 visits before the birth and 2 after, each up to 90 minutes. The units here are that many visits at their longest.", "source": "https://medicaidprovider.mt.gov/docs/providernotices/2026/DoulaProviderNoticeFinal.pdf"}
+        {"text": "The 12-month limits are 6 visits before the birth and 2 after, each up to 90 minutes. The units here are that many visits at their longest.", "source": "https://medicaidprovider.mt.gov/docs/providernotices/2026/DoulaProviderNoticeFinal.pdf", "because": "The units are the visits at their longest, so short visits could pass 6 with units left. Counting visits billed in units is #4531."}
       ],
       "sources": [
         {"url": "https://medicaidprovider.mt.gov/docs/feeschedules/2026/July2026DoulaServicesFeeSchedule.pdf", "title": "Montana Healthcare Programs Fee Schedule, Doula Services, July 1, 2026", "checked": "2026-12-23"},
@@ -802,8 +802,8 @@
       ],
       "pools": [],
       "unmodeled": [
-        {"text": "Past the 4 visits, one more is paid after 2 prenatal visits with a physician, nurse midwife, APRN or physician assistant, and one more after a dental service in the pregnancy. Each needs form FA-111, completed by whoever gave that care.", "source": "https://www.medicaid.nv.gov/Downloads/provider/web_announcement_3007_20230213.pdf"},
-        {"text": "Any other visit needs prior authorization.", "source": "https://www.medicaid.nv.gov/Downloads/provider/NV_BillingGuidelines_PT90.pdf"}
+        {"text": "Past the 4 visits, one more is paid after 2 prenatal visits with a physician, nurse midwife, APRN or physician assistant, and one more after a dental service in the pregnancy. Each needs form FA-111, completed by whoever gave that care.", "source": "https://www.medicaid.nv.gov/Downloads/provider/web_announcement_3007_20230213.pdf", "because": "DoulaCloud cannot know about the visits and the dental service that earn the 2 more, or the form others complete for them."},
+        {"text": "Any other visit needs prior authorization.", "source": "https://www.medicaid.nv.gov/Downloads/provider/NV_BillingGuidelines_PT90.pdf", "because": "DoulaCloud does not record a prior authorization."}
       ],
       "sources": [
         {"url": "https://www.medicaid.gov/medicaid/spa/downloads/NV-23-0016.pdf", "title": "Nevada State Plan Amendment 23-0016, Doula Rates", "checked": "2026-12-23"},
@@ -887,9 +887,9 @@
       ],
       "pools": [],
       "unmodeled": [
-        {"text": "The first prenatal visit is at most 6 units, and any other visit at most 4.", "source": "https://www.nj.gov/humanservices/dmahs/documents/providers-stakeholders/Newsletter_31-04_Doula.pdf"},
-        {"text": "Each doula can bill for up to 8 visits and the birth with a member, or 12 visits and the birth when the member was 19 or younger at the first one. The last 4 of the 12 carry modifier 22.", "source": "https://www.nj.gov/humanservices/dmahs/documents/providers-stakeholders/Newsletter_31-04_Doula.pdf"},
-        {"text": "Two visits in one day are paid only when one of them is the birth.", "source": "https://www.nj.gov/humanservices/dmahs/documents/providers-stakeholders/Newsletter_31-04_Doula.pdf"}
+        {"text": "The first prenatal visit is at most 6 units, and any other visit at most 4.", "source": "https://www.nj.gov/humanservices/dmahs/documents/providers-stakeholders/Newsletter_31-04_Doula.pdf", "because": "It is a cap on the units of one visit, and the model has caps on a pregnancy, a year, a day or a run of days. #4531 decides how units are counted."},
+        {"text": "Each doula can bill for up to 8 visits and the birth with a member, or 12 visits and the birth when the member was 19 or younger at the first one. The last 4 of the 12 carry modifier 22.", "source": "https://www.nj.gov/humanservices/dmahs/documents/providers-stakeholders/Newsletter_31-04_Doula.pdf", "because": "It counts visits billed in units, for each doula, by the age of the member, and across services with and without modifier 22. The model says none of the four. #4531 counts across services."},
+        {"text": "Two visits in one day are paid only when one of them is the birth.", "source": "https://www.nj.gov/humanservices/dmahs/documents/providers-stakeholders/Newsletter_31-04_Doula.pdf", "because": "It is shared by five services billed in units, so the check has to count visits across services. That is #4531."}
       ],
       "notes": ["The birth is $500 in the State Plan, approved 2022-10-24 and effective 2022-07-01, and $235 in Newsletter 31-04, of February 2021. The State Plan is the newer, so its rate is the one here. The codes are the newsletter's, because the State Plan prints none."],
       "sources": [
@@ -940,7 +940,7 @@
       "regions": ["nyc", "rest-of-state"],
       "services": [
         {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": [
             {"region": "nyc", "cents": 9375, "effectiveFrom": "2024-03-01"},
             {"region": "rest-of-state", "cents": 8437, "effectiveFrom": "2024-03-01"}
@@ -1022,10 +1022,7 @@
         "Still and video photography",
         "Birthing ceremonies"
       ],
-      "unmodeled": [
-        {"text": "A visit that is not kept is not reimbursed.", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
-        {"text": "Two visits in one day are paid only when one is a perinatal visit and the other is the labor and delivery encounter.", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"}
-      ],
+      "notes": ["The manual says a visit that is not kept is not reimbursed (13.2.1). That is not a limit: a Visit goes on a Claim only once it is over, and a perinatal one only with its length recorded (N12 and N13 in rules.json)."],
       "sources": [
         {"url": "https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Fee_Schedule.xlsx", "title": "Doula fee schedule", "checked": "2026-12-10"},
         {"url": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf", "title": "Doula Services Policy Manual", "checked": "2026-12-10"},
@@ -1076,7 +1073,7 @@
       "regions": ["nyc", "rest-of-state"],
       "services": [
         {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": []},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
@@ -1104,7 +1101,7 @@
       "regions": ["nyc", "rest-of-state"],
       "services": [
         {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": []},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
@@ -1132,7 +1129,7 @@
       "regions": ["nyc", "rest-of-state"],
       "services": [
         {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": []},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
@@ -1160,7 +1157,7 @@
       "regions": ["nyc", "rest-of-state"],
       "services": [
         {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": []},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
@@ -1188,7 +1185,7 @@
       "regions": ["nyc", "rest-of-state"],
       "services": [
         {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": []},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
@@ -1217,7 +1214,7 @@
       "regions": ["nyc", "rest-of-state"],
       "services": [
         {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": []},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
@@ -1246,7 +1243,7 @@
       "regions": ["nyc", "rest-of-state"],
       "services": [
         {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": []},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
@@ -1274,7 +1271,7 @@
       "regions": ["nyc", "rest-of-state"],
       "services": [
         {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": []},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
@@ -1302,7 +1299,7 @@
       "regions": ["nyc", "rest-of-state"],
       "services": [
         {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": []},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
@@ -1330,7 +1327,7 @@
       "regions": ["nyc", "rest-of-state"],
       "services": [
         {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": []},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
@@ -1358,7 +1355,7 @@
       "regions": ["nyc", "rest-of-state"],
       "services": [
         {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": []},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
@@ -1386,7 +1383,7 @@
       "regions": ["nyc", "rest-of-state"],
       "services": [
         {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": []},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
@@ -1535,7 +1532,7 @@
       ],
       "pools": [],
       "unmodeled": [
-        {"text": "Of the visits billed one at a time, at most 2 before the birth and 2 after.", "source": "https://www.oregon.gov/oha/HSD/OHP/Tools/Doula-Billing-Guide.pdf"}
+        {"text": "Of the visits billed one at a time, at most 2 before the birth and 2 after.", "source": "https://www.oregon.gov/oha/HSD/OHP/Tools/Doula-Billing-Guide.pdf", "because": "One service covers these visits before and after the birth, so the check would have to count by the side of the birth. That is #4531."}
       ],
       "sources": [
         {"url": "https://www.oregon.gov/oha/HSD/OHP/Tools/Doula-Billing-Guide.pdf", "title": "Birth Doula Fee-for-Service (Open Card) Billing Guide, January 2025", "checked": "2026-12-23"}
@@ -1573,9 +1570,7 @@
           ]}
       ],
       "pools": [{"id": "shared-cap", "serviceIds": ["prenatal", "postpartum"], "max": 12, "per": "year"}],
-      "unmodeled": [
-        {"text": "The bulletin's fee table limits other services to 2 in a calendar year, which is counted here. Its text says 2 in 365 days, which is not counted.", "source": "https://www.pa.gov/content/dam/copapwp-pagov/en/dhs/documents/docs/publications/documents/forms-and-pubs-omap/mab2024122309.pdf"}
-      ],
+      "notes": ["The bulletin's fee table and its covered services chart limit other services to 2 in a calendar year, which is what is counted here. Its text says 2 in 365 days (read 2026-12-25)."],
       "sources": [
         {"url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dhs/documents/docs/publications/documents/forms-and-pubs-omap/mab2024122309.pdf", "title": "Medical Assistance Bulletin 13-25-01 and others, Coverage of and Payment for Doula Services", "checked": "2026-12-23"}
       ],
@@ -1798,7 +1793,7 @@
       ],
       "pools": [],
       "unmodeled": [
-        {"text": "6 of the 80 units are kept for after the birth, so at most 74 are before it.", "source": "https://www.hca.wa.gov/assets/billers-and-providers/birth-doula-services-bg-20260701.pdf"}
+        {"text": "6 of the 80 units are kept for after the birth, so at most 74 are before it.", "source": "https://www.hca.wa.gov/assets/billers-and-providers/birth-doula-services-bg-20260701.pdf", "because": "One service covers the units before and after the birth, so the check would have to count by the side of the birth. That is #4531."}
       ],
       "sources": [
         {"url": "https://www.hca.wa.gov/assets/billers-and-providers/birth-doula-services-20250101.xlsx", "title": "Birth doula services fee schedule, effective January 1, 2025", "checked": "2026-12-12"},

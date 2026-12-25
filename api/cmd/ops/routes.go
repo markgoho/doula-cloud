@@ -88,7 +88,7 @@ func routes(d Deps) (http.Handler, []string) {
 func mount(d Deps) *router {
 	r := &router{mux: http.NewServeMux()}
 	handle(r, http.MethodGet, "/api/health", health(d.DB))
-	handle(r, http.MethodPost, "/api/internal/check", check(d.DB, d.Internal))
+	handle(r, http.MethodPost, "/api/internal/check", check(d))
 	handle(r, http.MethodPost, "/api/session", signIn(d))
 	handle(r, http.MethodGet, "/api/session", withSession(d.DB, session()))
 	handle(r, http.MethodDelete, "/api/session", withSession(d.DB, signOut(d.DB)))
@@ -104,6 +104,9 @@ func mount(d Deps) *router {
 	handle(r, http.MethodGet, "/api/clearinghouse-notices", withSession(d.DB, clearinghouseNoticeList(d.DB)))
 	handle(r, http.MethodPost, "/api/clearinghouse-notices/{noticeId}/sent", withSession(d.DB, clearinghouseNoticeSentAct(d.DB)))
 	handle(r, http.MethodGet, "/api/system", withSession(d.DB, systemRead(d)))
+	handle(r, http.MethodGet, "/api/outbox-failures", withSession(d.DB, outboxFailureList(d.DB)))
+	handle(r, http.MethodGet, "/api/outbox-failures/{outbox}/{rowId}", withSession(d.DB, outboxFailureRead(d.DB)))
+	handle(r, http.MethodPost, "/api/outbox-failures/{outbox}/{rowId}/requeues", withSession(d.DB, outboxRequeueAct(d.DB)))
 	handle(r, http.MethodGet, "/api/operator-log", withSession(d.DB, operatorLog(d.DB)))
 	handle(r, http.MethodGet, "/api/feedback", withSession(d.DB, feedbackList(d.DB, d.FeedbackRepo)))
 	handle(r, http.MethodGet, "/api/feedback/{feedbackId}", withSession(d.DB, feedbackRead(d.DB, d.FeedbackRepo)))

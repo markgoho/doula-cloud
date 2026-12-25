@@ -69,13 +69,13 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		var clientID, staffID, contractorID any
 		if raw := r.URL.Query().Get("clientId"); raw != "" {
-			if !staffauth.ParseUUID(w, "client", raw) {
+			if !staffauth.ParseUUID(w, "Client", raw) {
 				return
 			}
 			clientID = raw
 		}
 		if raw := r.URL.Query().Get("staffId"); raw != "" {
-			if !staffauth.ParseUUID(w, "staff", raw) {
+			if !staffauth.ParseUUID(w, "Staff member", raw) {
 				return
 			}
 			staffID = raw

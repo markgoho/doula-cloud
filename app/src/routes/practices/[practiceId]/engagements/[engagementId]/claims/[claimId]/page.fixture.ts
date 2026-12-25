@@ -38,6 +38,7 @@ const line = (index: number, overrides: Partial<ClaimLine> = {}): ClaimLine => (
 	rateEffectiveFrom: '2024-03-01',
 	limits: [
 		{ kind: 'count', max: 8, per: 'pregnancy' },
+		{ kind: 'count', max: 1, per: 'day' },
 		{ kind: 'minimum-minutes', min: 30 }
 	],
 	timelyBy: '2027-06-08',
@@ -66,7 +67,7 @@ export const draft: ClaimDraft = {
 		{ code: 'no_charge', text: 'Your Practice has no charge for T1033. An Owner or Admin sets it in Settings, Claim charges', overridable: false },
 		{ code: 'birth_attestation_missing', text: `${longDoula} has not attested that a licensed practitioner attended the birth`, lineId: 'line-2', overridable: false }
 	],
-	warnings: ['A visit that is not kept is not reimbursed.'],
+	warnings: ['Your charge for T1032 is below the New York Medicaid rate, so the payer may pay only your charge'],
 	enrollmentPending: true,
 	rules: [regionRule, otherZipsRule, chargeRule],
 	claimStatus: {

@@ -25,11 +25,11 @@ import (
 // (docs/api-design.md section 7), not only the first, keyed by
 // msgMergeFieldValueRequired so a caller can list them without a second
 // round trip.
-const msgIncompleteMergeFields = "every merge field must have a value before this contract can be sent"
+const msgIncompleteMergeFields = "Fill in every blank before you send this Contract"
 
 // msgMergeFieldValueRequired is the per-key Details message
 // msgIncompleteMergeFields carries for each missing merge field key.
-const msgMergeFieldValueRequired = "enter a value for this field"
+const msgMergeFieldValueRequired = "Enter a value for this field"
 
 // msgNoPortalInvite is what a Staff member sees when Send is refused
 // because the Engagement's Client has never been sent a portal invite
@@ -39,7 +39,7 @@ const msgMergeFieldValueRequired = "enter a value for this field"
 // nothing could move out of 'sent'. Named as the reason directly, per
 // the ticket's "a reason a person can act on" -- the Engagement page's
 // own "Send portal invite" action is the way out.
-const msgNoPortalInvite = "this client hasn't been invited to the portal yet"
+const msgNoPortalInvite = "This Client hasn't been invited to the portal yet"
 
 // msgPortalInviteRefused refuses a send while the Client's accept was
 // refused (#2522): she signs in through another record, so nothing sent

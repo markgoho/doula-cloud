@@ -150,7 +150,7 @@ func subjectsOf(w http.ResponseWriter, r *http.Request, c staffauth.Call, client
 }
 
 func readNarrowing(w http.ResponseWriter, r *http.Request, c staffauth.Call) (narrowing, bool) {
-	after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "invalid cursor")
+	after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "This page of the list can't be found. Load the list again.")
 	if !ok {
 		return narrowing{}, false
 	}

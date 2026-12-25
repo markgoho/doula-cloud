@@ -97,5 +97,5 @@ func StateExceptionHandler() apierr.Endpoint[View] {
 			return
 		}
 		writeView(w, r, c)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"), staffauth.PathID("line", "lineId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("Claim", "claimId"), staffauth.PathID("line", "lineId"))
 }

@@ -174,7 +174,7 @@ func isAgreementExemptRoute(r *http.Request, practiceID string) bool {
 // writeTermsAgreementRequired writes the agreement gate's refusal.
 func writeTermsAgreementRequired(w http.ResponseWriter) {
 	apierr.Write(w, http.StatusForbidden, apierr.CodeTermsAgreementRequired,
-		"an Owner of this Practice has to agree to the new Terms of Service or Privacy Policy", nil)
+		"An Owner of this Practice has to agree to the new Terms of Service or Privacy Policy", nil)
 }
 
 // AgreeToTermsHandler answers POST .../terms-agreement: an Owner

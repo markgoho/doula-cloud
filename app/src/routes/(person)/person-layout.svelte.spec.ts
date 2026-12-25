@@ -170,7 +170,7 @@ describe('the account route layout', () => {
 	});
 
 	it('names no one when the session read fails', async () => {
-		await renderLayout({ sessionResponse: jsonResponse('no matching staff account', 404) });
+		await renderLayout({ sessionResponse: jsonResponse('No account at a Practice matches this sign-in', 404) });
 
 		await expect.element(testPage.getByText('account page content')).toBeVisible();
 		expect(testPage.getByRole('button', { name: /Priya/ }).elements()).toHaveLength(0);

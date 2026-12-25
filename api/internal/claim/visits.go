@@ -165,5 +165,5 @@ func VisitsHandler() apierr.Endpoint[VisitsResponse] {
 			items = append(items, opt)
 		}
 		w.JSON(http.StatusOK, VisitsResponse{Items: items})
-	}, staffauth.EngagementReach("engagement not found"))
+	}, staffauth.EngagementReach("This Engagement can't be found"))
 }

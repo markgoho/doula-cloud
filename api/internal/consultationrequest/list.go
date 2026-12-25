@@ -32,7 +32,7 @@ type ListItem struct {
 	// RepliedAt and RepliedByName are set once a Staff member has recorded
 	// that someone replied (#3608). The request keeps waiting and keeps its
 	// deletion day.
-	RepliedAt     *time.Time `json:"repliedAt,omitempty"`
+	RepliedAt     *time.Time `json:"repliedAt,omitzero"`
 	RepliedByName *string    `json:"repliedByName,omitempty"`
 }
 
@@ -52,7 +52,7 @@ type ListResponse struct {
 // answered. Owner and Admin only, declared at the mount.
 func ListHandler() apierr.Endpoint[ListResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
-		page, ok := pagecursor.Fetch(w, r, "invalid cursor", pageSize,
+		page, ok := pagecursor.Fetch(w, r, "This page of the list can't be found. Load the list again.", pageSize,
 			func(after *pagecursor.Cursor) ([]ListItem, error) {
 				return listWaiting(r.Context(), c.Tx, c.PracticeID, r.URL.Query().Get("unreplied") == "true", after)
 			},

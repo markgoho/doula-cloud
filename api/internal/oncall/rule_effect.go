@@ -10,7 +10,7 @@ import (
 // RuleEffect is the window one birth would have under a typed start rule,
 // or the reason it would have none.
 type RuleEffect struct {
-	Window         *Window        `json:"window,omitempty"`
+	Window         *Window        `json:"window,omitzero"`
 	NoWindowReason NoWindowReason `json:"noWindowReason,omitempty"`
 }
 

@@ -88,7 +88,7 @@ type BirthOutcomeResponse struct {
 	// RecordedBy and RecordedAt are who recorded the pair the Engagement
 	// holds now, and when; see birthOutcomeRecord.
 	RecordedBy *string    `json:"birthOutcomeRecordedBy,omitempty"`
-	RecordedAt *time.Time `json:"birthOutcomeRecordedAt,omitempty"`
+	RecordedAt *time.Time `json:"birthOutcomeRecordedAt,omitzero"`
 }
 
 // birthOutcomeRecord is who recorded the birth outcome an Engagement holds
@@ -165,7 +165,7 @@ type birthOutcomeRow struct {
 // staffauth.Middleware.
 func RecordBirthOutcomeHandler() apierr.Endpoint[BirthOutcomeResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[BirthOutcomeResponse], r *http.Request, c staffauth.Call) {
-		if refuseFactWrite(w, c.Reader, "a contractor Doula can't record a birth outcome on this care") {
+		if refuseFactWrite(w, c.Reader, "A contractor Doula can't record a birth outcome on this care") {
 			return
 		}
 
@@ -317,36 +317,28 @@ func validateOutcomeDate(w http.ResponseWriter, req BirthOutcomeRequest) (endedO
 	if req.BirthOutcome == nil {
 		if !req.Correction {
 			apierr.WriteError(w,
-				"birthOutcome may only be cleared as a correction", http.StatusBadRequest)
+				"A birth outcome can only be cleared as a correction", http.StatusBadRequest)
 			return nil, false
 		}
 		if req.PregnancyEndedOn != nil && *req.PregnancyEndedOn != "" {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"care with no birth outcome carries no date either",
-				map[string]string{fieldPregnancyEndedOn: MsgEndedOnUnwanted})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldPregnancyEndedOn, MsgEndedOnUnwanted)
 			return nil, false
 		}
 		return nil, true
 	}
 	if !birthOutcomes[*req.BirthOutcome] {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			"birthOutcome must be 'live_birth', 'loss' or 'unknown'",
-			map[string]string{"birthOutcome": MsgBirthOutcomeUnknown})
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "birthOutcome", MsgBirthOutcomeUnknown)
 		return nil, false
 	}
 	if req.PregnancyEndedOn == nil || *req.PregnancyEndedOn == "" {
 		if *req.BirthOutcome != OutcomeUnknown {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"pregnancyEndedOn is required unless the birth outcome is 'unknown'",
-				map[string]string{fieldPregnancyEndedOn: MsgEndedOnNeeded})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldPregnancyEndedOn, MsgEndedOnNeeded)
 			return nil, false
 		}
 		return nil, true
 	}
 	if _, err := time.Parse(dateLayout, *req.PregnancyEndedOn); err != nil {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			"pregnancyEndedOn must be a date, as YYYY-MM-DD",
-			map[string]string{fieldPregnancyEndedOn: MsgEndedOnMalformed})
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldPregnancyEndedOn, MsgEndedOnMalformed)
 		return nil, false
 	}
 	return req.PregnancyEndedOn, true
@@ -383,13 +375,13 @@ func refuseFrozenWrite(w http.ResponseWriter, reader staffauth.Reader, frozen, c
 	switch {
 	case frozen && !correction:
 		apierr.Write(w, http.StatusConflict, apierr.CodeBirthOutcomeFrozen,
-			"this care already has a birth outcome; only a Practice Owner can correct it", nil)
+			"This care already has a birth outcome. Only an Owner can correct it.", nil)
 		return true
 	case frozen && !reader.Has(ownerRole):
-		apierr.WriteError(w, "only a Practice Owner can correct a recorded birth outcome", http.StatusForbidden)
+		apierr.WriteError(w, "Only an Owner can correct a birth outcome", http.StatusForbidden)
 		return true
 	case !frozen && correction:
-		apierr.WriteError(w, "this care has no birth outcome to correct", http.StatusConflict)
+		apierr.WriteError(w, "This care has no birth outcome to correct", http.StatusConflict)
 		return true
 	}
 	return false

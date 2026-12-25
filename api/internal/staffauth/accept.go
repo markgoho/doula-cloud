@@ -78,7 +78,7 @@ func AcceptInviteHandler(verifier authn.Verifier, accounts authn.AccountManager,
 		req.InviteToken = strings.TrimSpace(req.InviteToken)
 		req.WorkState = strings.TrimSpace(req.WorkState)
 		if req.InviteToken == "" {
-			apierr.WriteError(w, "inviteToken is required", http.StatusBadRequest)
+			apierr.WriteError(w, "The invite link isn't complete", http.StatusBadRequest)
 			return
 		}
 
@@ -125,14 +125,14 @@ type invitation struct {
 // msgInvitationUnusable is accept's answer to a token that opens no
 // Invitation it may accept and is not merely lapsed: none, an accepted
 // one, or a withdrawn one, deliberately alike.
-const msgInvitationUnusable = "invitation not found, already accepted, or revoked"
+const msgInvitationUnusable = "This invitation can't be found. It may have been accepted or taken back."
 
 // MsgNoAddressToAcceptAnInvitation is what acceptInvite answers an
 // invitee whose ID token carries no email claim: with no address there is
 // nothing to compare against the invited one. It is the pair of
 // MsgNoAddressToCreateAPractice (#614) -- one rule, two bootstrap paths,
 // two sentences differing only in the step they name.
-const MsgNoAddressToAcceptAnInvitation = "your account has no verified email address, so it can't accept an invitation"
+const MsgNoAddressToAcceptAnInvitation = "Your account has no confirmed email address, so it can't accept an invitation"
 
 // refuseUnmatchedInvite answers an acceptance whose read or write matched
 // no Invitation as an unusable link, and anything else as our failure.
@@ -198,11 +198,11 @@ func acceptInvite(ctx context.Context, tx *sql.Tx, verified authn.VerifiedToken,
 	// signed in as the wrong person or is fishing with someone else's
 	// link -- either way she is not the invitee.
 	if NormalizeAddress(inv.address) != address {
-		return AcceptInviteResponse{}, http.StatusForbidden, "", "this invitation was sent to a different email address", nil
+		return AcceptInviteResponse{}, http.StatusForbidden, "", "This invitation was sent to a different email address", nil
 	}
 
 	if !acceptable {
-		return AcceptInviteResponse{}, http.StatusGone, apierr.CodeLinkUnusable, "this invitation has expired -- ask for a new one", nil
+		return AcceptInviteResponse{}, http.StatusGone, apierr.CodeLinkUnusable, "This invitation has expired. Ask for a new one.", nil
 	}
 
 	staffID, newWorkState, status, msg, details := resolveStaff(ctx, tx, verified, address, req.FirstName, req.LastName, req.WorkState)
@@ -226,7 +226,7 @@ func acceptInvite(ctx context.Context, tx *sql.Tx, verified authn.VerifiedToken,
 		return AcceptInviteResponse{}, http.StatusInternalServerError, "", apierr.MsgInternalError, nil
 	}
 	if alreadyMember {
-		return AcceptInviteResponse{}, http.StatusConflict, "", "you already hold a membership at this practice", nil
+		return AcceptInviteResponse{}, http.StatusConflict, "", "You're already on this Practice's Staff", nil
 	}
 
 	// TransitionAccept's Requires, stated again where the row moves:

@@ -60,7 +60,7 @@ func activateOnScheduled(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 func lockVisit(w http.ResponseWriter, r *http.Request, tx *sql.Tx, query, visitID, engagementID string, dest ...any) bool {
 	if err := tx.QueryRowContext(r.Context(), query, visitID, engagementID).Scan(dest...); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, "visit not found", http.StatusNotFound)
+			apierr.WriteError(w, "This Visit can't be found", http.StatusNotFound)
 			return false
 		}
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

@@ -185,7 +185,7 @@ type kindRow struct {
 // Must be mounted behind staffauth.Middleware.
 func ChangeKindHandler() apierr.Endpoint[KindChangeResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[KindChangeResponse], r *http.Request, c staffauth.Call) {
-		if refuseFactWrite(w, c.Reader, "a contractor Doula can't change the kind of this care") {
+		if refuseFactWrite(w, c.Reader, "A contractor Doula can't change the kind of this care") {
 			return
 		}
 
@@ -194,9 +194,7 @@ func ChangeKindHandler() apierr.Endpoint[KindChangeResponse] {
 			return
 		}
 		if !kinds[req.Kind] {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"kind must be 'birth' or 'postpartum'",
-				map[string]string{"kind": MsgKindUnknown})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "kind", MsgKindUnknown)
 			return
 		}
 
@@ -247,7 +245,7 @@ func ChangeKindHandler() apierr.Endpoint[KindChangeResponse] {
 // whether the read succeeded.
 func engagementRead(w http.ResponseWriter, err error) bool {
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "engagement not found", http.StatusNotFound)
+		apierr.WriteError(w, "This Engagement can't be found", http.StatusNotFound)
 		return false
 	}
 	if err != nil {
@@ -280,6 +278,6 @@ func refuseUpgradeAfterBirth(w http.ResponseWriter, current kindRow, target Kind
 		return false
 	}
 	apierr.Write(w, http.StatusConflict, apierr.CodeConflict,
-		"the birth outcome of this care is already recorded, so its kind can no longer be changed to 'birth'", nil)
+		"The birth outcome is already recorded, so this can't be changed to birth care", nil)
 	return true
 }

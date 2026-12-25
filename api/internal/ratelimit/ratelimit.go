@@ -121,6 +121,19 @@ type Conn interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 }
 
+// refusal is what the person who hit the limit reads. The exact seconds are in
+// Retry-After; the sentence rounds them up to a wait a person would say.
+func refusal(retryAfter int) string {
+	n, unit := (retryAfter+59)/60, "minute"
+	if n >= 120 {
+		n, unit = (n+59)/60, "hour"
+	}
+	if n != 1 {
+		unit += "s"
+	}
+	return fmt.Sprintf("Too many tries in a short time. Try again in %d %s.", n, unit)
+}
+
 // Enforce is Wrap's check on conn, for a handler that already holds the
 // request's transaction (#2871): it counts the request against every rule
 // and reports whether the handler may go on. When it reports false it has
@@ -164,7 +177,7 @@ func Enforce(w http.ResponseWriter, r *http.Request, conn Conn, endpoint string,
 			w.Header().Set("Retry-After", strconv.Itoa(retryAfter))
 			w.Header().Set("RateLimit-Limit", strconv.Itoa(maxRequests))
 			w.Header().Set("RateLimit-Remaining", "0")
-			apierr.WriteRateLimited(w, fmt.Sprintf("too many requests -- try again in %d seconds", retryAfter), rule.reason())
+			apierr.WriteRateLimited(w, refusal(retryAfter), rule.reason())
 			return false
 		}
 

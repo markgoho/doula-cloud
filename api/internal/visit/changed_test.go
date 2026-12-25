@@ -92,6 +92,19 @@ func TestHeldChange_ToAFieldSomebodyElseChangedSavesNothingUntilOneIsPicked(t *t
 	}
 }
 
+// What the field holds now is nothing, which is an answer and not a missing one
+// (#3712).
+func TestHeldChange_ToAFieldSomebodyElseClearedSaysItIsEmptyNow(t *testing.T) {
+	e := newEnvWithAVisit(t)
+	e.patchVisit("notes", `{"notes":"First"}`, http.StatusOK)
+	e.patchVisit("notes", `{"notes":""}`, http.StatusOK)
+
+	refused := decode[visit.ChangedResponse](t, e.patchVisit("notes", `{"notes":"Mine","was":{"notes":"First"}}`, http.StatusConflict, held))
+	if refused.Now == nil || refused.Now.Notes != nil {
+		t.Fatalf("now = %+v, want it there with no notes", refused.Now)
+	}
+}
+
 func TestHeldChange_MergesWithAChangeToAnotherField(t *testing.T) {
 	e := newEnvWithAVisit(t)
 	e.patchVisit("timing", `{"durationMinutes":90}`, http.StatusOK)

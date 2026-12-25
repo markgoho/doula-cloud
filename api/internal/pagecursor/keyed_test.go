@@ -60,7 +60,7 @@ func fetchKeyed(t *testing.T, query string, items []int) (*httptest.ResponseReco
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/?"+query, nil)
-	page, ok := pagecursor.FetchKeyed(rec, req, "invalid cursor", "name", 2,
+	page, ok := pagecursor.FetchKeyed(rec, req, "This page of the list can't be found. Load the list again.", "name", 2,
 		func(s string) (pagecursor.Keyed, error) { return pagecursor.DecodeKeyed(s, "name") },
 		func(*pagecursor.Keyed) ([]int, error) { return items, nil },
 		func(n int) ([]string, string) { return []string{"k"}, strconv.Itoa(n) })
@@ -98,7 +98,7 @@ func TestFetchKeyedPassesTheDecodedPositionToFetch(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/?cursor="+cursor, nil)
 	var seen *pagecursor.Keyed
-	_, ok := pagecursor.FetchKeyed(rec, req, "invalid cursor", "name", 2,
+	_, ok := pagecursor.FetchKeyed(rec, req, "This page of the list can't be found. Load the list again.", "name", 2,
 		func(s string) (pagecursor.Keyed, error) { return pagecursor.DecodeKeyed(s, "name") },
 		func(after *pagecursor.Keyed) ([]int, error) { seen = after; return nil, nil },
 		func(int) ([]string, string) { return nil, "" })

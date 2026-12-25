@@ -194,9 +194,7 @@ func PutPaymentTermsHandler() apierr.Endpoint[PaymentTermsResponse] {
 			return
 		}
 		if req.NetDays < 1 || req.NetDays > maxPaymentTermsDays {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				fmt.Sprintf("netDays must be between 1 and %d", maxPaymentTermsDays),
-				map[string]string{"netDays": MsgNetDaysOutOfRange})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "netDays", MsgNetDaysOutOfRange)
 			return
 		}
 

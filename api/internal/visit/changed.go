@@ -15,18 +15,18 @@ import (
 // through.
 type ChangedResponse struct {
 	apierr.APIError
-	Now *Values `json:"now,omitempty"`
+	Now *Values `json:"now,omitzero"`
 }
 
 // Values is what the fields a held change is about hold; the others are absent.
 type Values struct {
 	Notes           *string    `json:"notes,omitempty"`
-	StartedAt       *time.Time `json:"startedAt,omitempty"`
+	StartedAt       *time.Time `json:"startedAt,omitzero"`
 	DurationMinutes *int       `json:"durationMinutes,omitempty"`
 	Type            *Type      `json:"type,omitempty"`
 	Place           *Place     `json:"place,omitempty"`
-	ScheduledAt     *time.Time `json:"scheduledAt,omitempty"`
-	ScheduledEndAt  *time.Time `json:"scheduledEndAt,omitempty"`
+	ScheduledAt     *time.Time `json:"scheduledAt,omitzero"`
+	ScheduledEndAt  *time.Time `json:"scheduledEndAt,omitzero"`
 }
 
 // Was is what the screen showed when a change was made. It is read only for a

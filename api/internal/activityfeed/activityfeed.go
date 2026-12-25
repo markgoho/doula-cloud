@@ -44,8 +44,8 @@ type Entry struct {
 	// are absent on every other row and on a reassignment written before
 	// #2666. They are instants only: the reader formats them, as it does
 	// every Visit date.
-	VisitScheduledAt *time.Time `json:"visitScheduledAt,omitempty"`
-	VisitAddedAt     *time.Time `json:"visitAddedAt,omitempty"`
+	VisitScheduledAt *time.Time `json:"visitScheduledAt,omitzero"`
+	VisitAddedAt     *time.Time `json:"visitAddedAt,omitzero"`
 
 	// ReassignedFromName and ReassignedToName are the Doula a
 	// visit_reassigned row moved the Visit from and to (#2672), resolved
@@ -60,7 +60,7 @@ type Entry struct {
 	// no Client's name, and practice_on_call_changed, the on-call rule
 	// before and after, so the Staff feed can say what changed. Every other row sends none, which
 	// keeps a diff off the Client portal and out of this feed (#1150).
-	Diff jsontext.Value `json:"diff,omitempty"`
+	Diff jsontext.Value `json:"diff,omitzero"`
 }
 
 // ListResponse is docs/api-design.md section 4's envelope.
@@ -78,8 +78,8 @@ type PracticeEntry struct {
 	Entry `json:",inline"`
 	ID    string               `json:"id"`
 	Group activity.Group       `json:"group"`
-	Opens *activitypage.Opens  `json:"opens,omitempty"`
-	Facts *activitypage.Detail `json:"facts,omitempty"`
+	Opens *activitypage.Opens  `json:"opens,omitzero"`
+	Facts *activitypage.Detail `json:"facts,omitzero"`
 	Count int                  `json:"count"`
 	// Small is an edit that folds into its run (activity.Kind.Small), drawn
 	// smaller than what matters (#3624). ActorStaffID is the acting Staff
@@ -89,7 +89,7 @@ type PracticeEntry struct {
 	ActorStaffID string `json:"actorStaffId,omitempty"`
 	// WrittenAt is when it was done on a device with no signal, by that
 	// device's clock (#1933); CreatedAt is when it arrived.
-	WrittenAt *time.Time `json:"writtenAt,omitempty"`
+	WrittenAt *time.Time `json:"writtenAt,omitzero"`
 }
 
 // PracticeListResponse is ListResponse of PracticeEntry.

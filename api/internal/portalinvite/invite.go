@@ -70,7 +70,7 @@ func InviteHandler(enq tasknudge.Enqueuer) apierr.Endpoint[InviteResponse] {
 
 		clientID, email, err := resolveEngagementClient(r.Context(), tx, engagementID, practiceID)
 		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, "engagement not found", http.StatusNotFound)
+			apierr.WriteError(w, "This Engagement can't be found", http.StatusNotFound)
 			return
 		}
 		if err != nil {
@@ -176,7 +176,7 @@ func invite(ctx context.Context, tx *sql.Tx, clientID string) (resp InviteRespon
 		return InviteResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError
 
 	case state == StateAccepted:
-		return InviteResponse{}, http.StatusConflict, apierr.CodeConflict, "this client already has portal access"
+		return InviteResponse{}, http.StatusConflict, apierr.CodeConflict, "This Client can already sign in to the portal"
 
 	case !TransitionReinvite.Allows(state):
 		// An invitation another request made since the read above is met on

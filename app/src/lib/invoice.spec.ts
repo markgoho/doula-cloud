@@ -69,9 +69,9 @@ describe('loadInvoices', () => {
 	});
 
 	it('throws with the response body text on a 404 (unlike loadContract, this always means a real error)', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('engagement not found', 404));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse("This Engagement can't be found", 404));
 
-		await expect(loadInvoices(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('engagement not found');
+		await expect(loadInvoices(fetcher, 'practice-1', 'eng-1')).rejects.toThrow("This Engagement can't be found");
 	});
 
 	it('says the service has a problem on a server failure', async () => {
@@ -101,9 +101,9 @@ describe('loadContractorInvoices (#2094)', () => {
 	});
 
 	it('says the service has a problem on a server failure', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('engagement not found', 404));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse("This Engagement can't be found", 404));
 
-		await expect(loadContractorInvoices(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('engagement not found');
+		await expect(loadContractorInvoices(fetcher, 'practice-1', 'eng-1')).rejects.toThrow("This Engagement can't be found");
 	});
 });
 
@@ -229,9 +229,9 @@ describe('createInvoice', () => {
 	});
 
 	it('says the service has a problem on a server failure', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('engagement not found', 404));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse("This Engagement can't be found", 404));
 
-		await expect(createInvoice(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('engagement not found');
+		await expect(createInvoice(fetcher, 'practice-1', 'eng-1')).rejects.toThrow("This Engagement can't be found");
 	});
 
 	// #1775: InvoiceSection reads details.billingMode onto the billing-mode
@@ -473,7 +473,7 @@ describe('recordPayment', () => {
 			jsonResponse(
 				{
 					code: 'INVALID_ARGUMENT',
-					message: 'note is required when method is "other"',
+					message: 'Enter a note for "Other"',
 					details: { note: 'Enter a note for "Other"' }
 				},
 				400
@@ -751,8 +751,8 @@ describe('loadPracticeInvoices', () => {
 	});
 
 	it('says the service has a problem on a server failure', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('invalid cursor', 400));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse("This page of the list can't be found. Load the list again.", 400));
 
-		await expect(loadPracticeInvoices(fetcher, 'practice-1', 'bad')).rejects.toThrow('invalid cursor');
+		await expect(loadPracticeInvoices(fetcher, 'practice-1', 'bad')).rejects.toThrow("This page of the list can't be found. Load the list again.");
 	});
 });

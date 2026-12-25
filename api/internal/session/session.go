@@ -51,7 +51,7 @@ type StatusResponse struct {
 // 404.
 type CreateResponse struct {
 	OK    bool                       `json:"ok"`
-	Staff *staffauth.SessionResponse `json:"staff,omitempty"`
+	Staff *staffauth.SessionResponse `json:"staff,omitzero"`
 }
 
 // CreateHandler accepts an ID token in the Authorization header --
@@ -73,13 +73,13 @@ func CreateHandler(verifier authn.Verifier, db *sql.DB, enq tasknudge.Enqueuer) 
 	return apierr.Bind[CreateResponse](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		idToken, ok := authn.BearerToken(r)
 		if !ok {
-			apierr.WriteError(w, "missing bearer token", http.StatusUnauthorized)
+			apierr.WriteError(w, "Sign in to continue", http.StatusUnauthorized)
 			return
 		}
 
 		verified, err := verifier.VerifyIDToken(r.Context(), idToken)
 		if err != nil {
-			apierr.WriteError(w, "invalid token", http.StatusUnauthorized)
+			apierr.WriteError(w, "That sign-in didn't work. Sign in again.", http.StatusUnauthorized)
 			return
 		}
 		if authn.RefuseOperatorToken(w, *verified) {

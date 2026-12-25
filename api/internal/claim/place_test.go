@@ -62,7 +62,7 @@ func TestDraft_APhoneWarningShowsOnceForTwoLines(t *testing.T) {
 	e.setPlace(first, visit.PlacePhoneHome)
 	e.setPlace(second, visit.PlacePhoneAway)
 
-	if v := e.draft(first, second); len(v.Warnings) != 3 {
+	if v := e.draft(first, second); len(v.Warnings) != 1 {
 		t.Fatalf("warnings = %v", v.Warnings)
 	}
 }

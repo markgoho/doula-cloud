@@ -260,7 +260,7 @@ func TestDraft_FillsALineFromTheRatesFileAndIsReadyToSend(t *testing.T) {
 	if l.Region != restOfState || l.RateCents == nil || *l.RateCents != 8437 || l.ExpectedCents == nil || *l.ExpectedCents != 8437 {
 		t.Fatalf("price = %+v", l)
 	}
-	if l.RateEffectiveFrom == nil || *l.RateEffectiveFrom != "2024-03-01" || len(l.Limits) != 2 || l.PayerID != medicaidNY {
+	if l.RateEffectiveFrom == nil || *l.RateEffectiveFrom != "2024-03-01" || len(l.Limits) != 3 || l.PayerID != medicaidNY {
 		t.Fatalf("checked against = %+v", l)
 	}
 	if l.TimelyBy == nil || *l.TimelyBy != timelyDay || l.DaysLeft == nil || *l.DaysLeft != 80 {
@@ -272,8 +272,8 @@ func TestDraft_FillsALineFromTheRatesFileAndIsReadyToSend(t *testing.T) {
 	if !regexp.MustCompile(`^[A-Z0-9]{1,17}$`).MatchString(v.PatientControlNumber) {
 		t.Fatalf("patient control number %q", v.PatientControlNumber)
 	}
-	if len(v.Warnings) != 2 {
-		t.Fatalf("warnings = %v, want the two unmodeled limits", v.Warnings)
+	if len(v.Warnings) != 0 {
+		t.Fatalf("warnings = %v, want none", v.Warnings)
 	}
 	if e.activityCount("claim_drafted") != 1 {
 		t.Fatal("want one claim_drafted entry")
@@ -433,6 +433,39 @@ func TestDraft_ANinthPerinatalVisitExceedsTheLimit(t *testing.T) {
 	if v.Problems[0].LineID != v.Lines[8].LineID {
 		t.Fatalf("flagged %s, want the ninth line %s", v.Problems[0].LineID, v.Lines[8].LineID)
 	}
+}
+
+func TestDraft_ASecondPerinatalVisitInADayExceedsTheLimit(t *testing.T) {
+	e := newEnv(t)
+	second := e.secondDoula()
+	v := e.draft(e.visit("2027-03-09", 45), e.visit(visitDay, 45), e.visitBy(e.Engagement.ID, second.ID, visitDay, 45))
+
+	e.wantCodes(v, claim.CodeLimitExceeded)
+	if got, want := v.Problems[0], (claim.Problem{Code: claim.CodeLimitExceeded, LineID: v.Problems[0].LineID,
+		Text: "New York Medicaid pays for 1 perinatal visit a day, and this is number 2 on Mar 10, 2027"}); got != want {
+		t.Fatalf("problem = %+v, want %+v", got, want)
+	}
+}
+
+func TestDraft_ADaysPerinatalVisitOnAnotherClaimCountsToo(t *testing.T) {
+	e := newEnv(t)
+	first := e.draft(e.visit(visitDay, 45))
+	e.send(first.ClaimID, http.StatusOK, claim.SendRequest{})
+	e.wantCodes(e.draft(e.visit(visitDay, 60)), claim.CodeLimitExceeded)
+}
+
+func TestDraft_APerinatalVisitAndTheBirthAreBothPaidInOneDay(t *testing.T) {
+	e := newEnv(t)
+	e.endPregnancy(visitDay)
+	birth, after := e.visit(visitDay, 300), e.visit(visitDay, 45)
+	e.Exec(`UPDATE visits SET recorded_type = 'postpartum' WHERE id = $1`, after)
+	v := e.draft(birth, after)
+	for i := range v.Lines {
+		if v.Lines[i].AsksAttestation {
+			e.attest(v, i)
+		}
+	}
+	e.wantCodes(e.read(v.ClaimID))
 }
 
 func TestDraft_TheLimitCountsEveryEngagementOfTheSameClientAndPregnancy(t *testing.T) {

@@ -87,7 +87,7 @@ describe('verifying an email address', () => {
 			token: 'token-1',
 			respond: () =>
 				Promise.resolve(
-					jsonResponse({ code: 'LINK_UNUSABLE', message: 'this link is invalid or has expired -- ask for a new one' }, 400)
+					jsonResponse({ code: 'LINK_UNUSABLE', message: "This link has expired or isn't valid. Ask for a new one." }, 400)
 				)
 		});
 

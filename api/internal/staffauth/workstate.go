@@ -17,7 +17,7 @@ import (
 // something that is not a US state, gets back. One literal, shared by
 // signup and invitation acceptance, because a person meets whichever of
 // the two her Practice sends her to and should read the same sentence.
-const MsgWorkStateRequired = "workState is required, and must be a two-letter US state abbreviation"
+const MsgWorkStateRequired = "Select the state you work in"
 
 // usStates is the 50 states and the District of Columbia as USPS
 // two-letter abbreviations -- the same set 00043's staff_work_state_usps

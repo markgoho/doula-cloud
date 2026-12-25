@@ -64,6 +64,9 @@ func TestFeedback_Refuses(t *testing.T) {
 		{name: "text over five thousand characters",
 			body: `{"kind":"idea_or_request","text":"` + strings.Repeat("a", feedback.MaxTextRunes+1) + `"}`, want: http.StatusBadRequest,
 			detailKey: "text", detail: staffauth.MsgFeedbackTextTooLong},
+		{name: "an address in place of a route pattern",
+			body: `{"kind":"idea_or_request","page":{"url":"/x","route":{"id":"/clients/8c5b1c1e-5a52-4b8e-9d0e-0a5a3a2d9f10"}}}`, want: http.StatusBadRequest,
+			detailKey: "page", detail: "Send the route pattern of the screen, not its address"},
 		{name: "a practice id that is not a uuid", body: `{"kind":"idea_or_request","practiceId":"not-a-uuid"}`, want: http.StatusBadRequest},
 		{name: "a Practice she does not hold", body: `{"kind":"idea_or_request","practiceId":"%s"}`, want: http.StatusForbidden,
 			practiceID: func(e *env) string {
@@ -85,6 +88,9 @@ func TestFeedback_Refuses(t *testing.T) {
 			}
 			if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM feedback`); n != 0 {
 				t.Fatalf("feedback rows = %d, want a refusal to store nothing", n)
+			}
+			if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM feedback_issue_outbox`); n != 0 {
+				t.Fatalf("feedback_issue_outbox rows = %d, want nothing sent to GitHub", n)
 			}
 		})
 	}

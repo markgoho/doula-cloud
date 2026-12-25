@@ -79,8 +79,7 @@ func PutHandler() apierr.Endpoint[Response] {
 		}
 		after := strings.TrimSpace(req.Name)
 		if after == "" {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"name is required", map[string]string{fieldName: msgNameNeeded})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldName, msgNameNeeded)
 			return
 		}
 

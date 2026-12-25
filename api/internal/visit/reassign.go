@@ -45,7 +45,7 @@ func ReassignHandler(enq tasknudge.Enqueuer) apierr.Endpoint[ReassignResponse] {
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		if !staffauth.ParseUUID(w, "staff", req.StaffID) {
+		if !staffauth.ParseUUID(w, "Staff member", req.StaffID) {
 			return
 		}
 		staffID, grants, ok := resolveAssignee(w, r, c, engagementID, &req.StaffID)
@@ -125,7 +125,7 @@ func ReassignHandler(enq tasknudge.Enqueuer) apierr.Endpoint[ReassignResponse] {
 		}
 
 		w.JSON(http.StatusOK, ReassignResponse{VisitID: visitID, StaffID: staffID, NotifiedStaffIDs: notified})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[OverlapResponse]())
+	}, staffauth.PathID("Visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[OverlapResponse]())
 }
 
 // queueReassignNotices queues the email to the Doula a Visit moved onto

@@ -23,8 +23,8 @@ type EngagementDoula struct {
 // signed, SignedAt once signed, VoidedByErasure only on a voided one.
 type EngagementContract struct {
 	State           string     `json:"state"`
-	SentAt          *time.Time `json:"sentAt,omitempty"`
-	SignedAt        *time.Time `json:"signedAt,omitempty"`
+	SentAt          *time.Time `json:"sentAt,omitzero"`
+	SignedAt        *time.Time `json:"signedAt,omitzero"`
 	VoidedByErasure bool       `json:"voidedByErasure,omitzero"`
 }
 
@@ -78,9 +78,9 @@ type RecordEngagement struct {
 	Babies          *int                `json:"babies,omitempty"`
 	BabiesBornAlive *int                `json:"babiesBornAlive,omitempty"`
 	Doulas          []EngagementDoula   `json:"doulas"`
-	Contract        *EngagementContract `json:"contract,omitempty"`
+	Contract        *EngagementContract `json:"contract,omitzero"`
 	// NextVisitAt is the soonest Visit to come, as the Clients card reads it.
-	NextVisitAt *time.Time `json:"nextVisitAt,omitempty"`
+	NextVisitAt *time.Time `json:"nextVisitAt,omitzero"`
 	// NewMessages is the Overview's "new": the Client's Messages since the
 	// last Staff one on the thread (message.AwaitingReplyItem.NewCount).
 	NewMessages int `json:"newMessages"`
@@ -88,7 +88,7 @@ type RecordEngagement struct {
 	OwedCents         *int64     `json:"owedCents,omitempty"`
 	OverdueCents      *int64     `json:"overdueCents,omitempty"`
 	OldestOverdueDays *int       `json:"oldestOverdueDays,omitempty"`
-	OwedDueAt         *time.Time `json:"owedDueAt,omitempty"`
+	OwedDueAt         *time.Time `json:"owedDueAt,omitzero"`
 }
 
 // OwedTotal is what a Client owes across every Engagement: one figure, the

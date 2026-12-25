@@ -152,6 +152,11 @@ describe('logDetail', () => {
 		);
 	});
 
+	it('says which outbox a failed row was queued in again', () => {
+		const details = { requestKey: 'k', outbox: 'low_credit_outbox', rowId: 'r-1', attempts: 5 };
+		expect(logDetail(row('outbox_row_requeued', details))).toBe('Low credit');
+	});
+
 	it('says which change of consent Stedi was told of', () => {
 		expect(logDetail(row('clearinghouse_notice_sent', { requestKey: 'k', noticeId: 'n-1', change: 'withdrawn' }))).toBe(
 			'Signing consent withdrawn'

@@ -21,9 +21,9 @@ describe('loadClientDetail', () => {
 	});
 
 	it('throws with the response body text on a non-ok response', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('client not found', 404));
+		const fetcher = vi.fn().mockResolvedValue(response("This Client can't be found", 404));
 
-		await expect(loadClientDetail(fetcher, 'practice-1', 'client-1')).rejects.toThrow('client not found');
+		await expect(loadClientDetail(fetcher, 'practice-1', 'client-1')).rejects.toThrow("This Client can't be found");
 	});
 });
 

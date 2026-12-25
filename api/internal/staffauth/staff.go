@@ -123,7 +123,7 @@ func ListStaffHandler() apierr.Endpoint[Roster] {
 	return HandlerOf(func(w apierr.Reply[Roster], r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 
-		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "invalid cursor")
+		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "This page of the list can't be found. Load the list again.")
 		if !ok {
 			return
 		}

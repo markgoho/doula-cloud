@@ -31,8 +31,8 @@ type ScheduleRequest struct {
 // ScheduledAt is *time.Time, matching list.Visit and CreateResponse.
 type ScheduleResponse struct {
 	VisitID        string     `json:"visitId"`
-	ScheduledAt    *time.Time `json:"scheduledAt,omitempty"`
-	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitempty"`
+	ScheduledAt    *time.Time `json:"scheduledAt,omitzero"`
+	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitzero"`
 }
 
 // ScheduleHandler sets, changes or clears a Visit's plan, its scheduled_at
@@ -141,5 +141,5 @@ func ScheduleHandler() apierr.Endpoint[ScheduleResponse] {
 			ScheduledAt:    plan.Start,
 			ScheduledEndAt: plan.End,
 		})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[OverlapResponse](), reflect.TypeFor[ChangedResponse]())
+	}, staffauth.PathID("Visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[OverlapResponse](), reflect.TypeFor[ChangedResponse]())
 }

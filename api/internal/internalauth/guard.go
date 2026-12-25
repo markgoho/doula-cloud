@@ -107,7 +107,7 @@ func (g *Guard) Require(w http.ResponseWriter, r *http.Request) bool {
 	if g.Allow(r) {
 		return true
 	}
-	apierr.WriteError(w, "unauthorized", http.StatusUnauthorized)
+	apierr.WriteError(w, "This request isn't allowed", http.StatusUnauthorized)
 	return false
 }
 

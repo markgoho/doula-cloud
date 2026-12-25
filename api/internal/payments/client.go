@@ -266,7 +266,7 @@ func scanClientInvoice(row interface{ Scan(dest ...any) error }, practice client
 // :engagementId.
 func ClientListInvoicesHandler() apierr.Endpoint[ClientInvoicesResponse] {
 	return clientauth.HandlerOf(func(w apierr.Reply[ClientInvoicesResponse], r *http.Request, c clientauth.Call) {
-		after, ok := pagecursor.FromQuery(w, r, decodeInvoiceCursor, "invalid cursor")
+		after, ok := pagecursor.FromQuery(w, r, decodeInvoiceCursor, "This page of the list can't be found. Load the list again.")
 		if !ok {
 			return
 		}

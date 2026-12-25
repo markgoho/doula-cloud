@@ -53,7 +53,7 @@ func Middleware(next http.Handler) http.Handler {
 		}
 		at, err := time.Parse(time.RFC3339, raw)
 		if err != nil {
-			apierr.WriteError(w, Header+" must be an RFC3339 timestamp", http.StatusBadRequest)
+			apierr.WriteError(w, "The "+Header+" header isn't a time", http.StatusBadRequest)
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(Into(r.Context(), at)))

@@ -99,5 +99,5 @@ func PortalPDFHandler() apierr.Endpoint[apierr.Blob] {
 			return
 		}
 		ServePDF(w, f)
-	}, clientauth.PathID("superbill", "superbillId"))
+	}, clientauth.PathID("Superbill", "superbillId"))
 }

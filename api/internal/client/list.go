@@ -116,7 +116,7 @@ type ListItem struct {
 
 	// NextVisitAt is the soonest Visit still to come on any of her open
 	// Engagements the reader may open, absent when none is booked.
-	NextVisitAt *time.Time `json:"nextVisitAt,omitempty"`
+	NextVisitAt *time.Time `json:"nextVisitAt,omitzero"`
 
 	// sortAt is this Client's place in the list's order, encoded as one time
 	// by dueSortJoin. It is the cursor's time.
