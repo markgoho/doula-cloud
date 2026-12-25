@@ -256,7 +256,7 @@
 <stack-l space="var(--space-group)">
 	<PanelHeader name={clientName} line={contract ? kindLabel(contract.engagementKind) : undefined} {badge}>
 		{#snippet lead()}
-			<Avatar size="xl" personId={avatarId} />
+			<Avatar size="lg" personId={avatarId} />
 		{/snippet}
 	</PanelHeader>
 
