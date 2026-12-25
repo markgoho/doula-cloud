@@ -322,7 +322,7 @@ const CLIENT_ACTIVITY_PHRASES = {
 	// a card can turn the money away days later, and this line stays above
 	// the one that says so, so it claims only what is true either way.
 	payment_refunded: 'Money was sent back to you.',
-	payment_refund_failed: 'Money sent back to you did not arrive.',
+	payment_refund_failed: "Money sent back to you didn't arrive.",
 	invoice_voided: 'You no longer owe an invoice.',
 	invoice_written_off: 'You no longer owe an invoice.',
 	// #3393. Her register's name for a Superbill is "receipt for
