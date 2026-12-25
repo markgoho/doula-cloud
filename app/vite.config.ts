@@ -54,7 +54,7 @@ export default defineConfig({
 			// own guidance, since it's the name Firebase Hosting's
 			// SPA-rewrite convention expects for a catch-all fallback.
 			adapter: adapter({ fallback: '200.html' }),
-			csp: contentSecurityPolicy({ takesCards: true, emulatorHost: process.env.VITE_FIREBASE_AUTH_EMULATOR_HOST }),
+			csp: contentSecurityPolicy({ takesCards: true, emulatorHost: process.env.FIREBASE_AUTH_EMULATOR_HOST }),
 			// One shell answers every address (#1929), so `vite preview`'s must name
 			// its files from the root, as the fallback page already does.
 			paths: { relative: false },
