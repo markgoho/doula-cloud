@@ -47,6 +47,8 @@ var declaredMoves = map[string]declaredMove{
 		[]invoicestatus.Status{invoicestatus.Paid}, invoicestatus.Open, bothRails, payments.MovedByStaff},
 	"refund a payment": {"TransitionRefund", "refund_payment.go",
 		[]invoicestatus.Status{invoicestatus.Paid}, invoicestatus.Paid, bothRails, payments.MovedByStaff},
+	"send a reminder": {"TransitionRemind", "remind.go",
+		[]invoicestatus.Status{invoicestatus.Open}, invoicestatus.Open, bothRails, payments.MovedByStaff},
 	"pay in the portal": {"TransitionClientPay", "client_pay.go",
 		[]invoicestatus.Status{invoicestatus.Open}, invoicestatus.Open, stripeOnly, payments.MovedByClient},
 	"payment_intent.succeeded": {"TransitionStripePaid", webhookFile,

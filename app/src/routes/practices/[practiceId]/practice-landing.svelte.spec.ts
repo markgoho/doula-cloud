@@ -221,6 +221,13 @@ async function choose(name: string, status: string, overrides: Record<string, Re
 		await testPage.getByRole('button', { name: 'Mark as replied' }).click();
 	}
 
+	function answerReminder(answer: Response) {
+		const reads = apiFetchWithSession.getMockImplementation()!;
+		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
+			init?.method === 'POST' && path.endsWith('/remind') ? Promise.resolve(answer) : reads(path, init)
+		);
+	}
+
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
 const consultation = {
@@ -812,11 +819,7 @@ describe('the Practice landing page', () => {
 
 		it('reminds a Client who has not signed and says it was sent', async () => {
 			await choose('Renata Chiamaka Okonkwo-Adeyemi', 'Contract unsigned');
-			const reads = apiFetchWithSession.getMockImplementation()!;
-			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-				if (init?.method === 'POST' && path.includes('remind')) return Promise.resolve(jsonResponse({}, 200));
-				return reads(path, init);
-			});
+			answerReminder(jsonResponse({}, 200));
 
 			await testPage.getByRole('button', { name: 'Remind Renata Chiamaka' }).click();
 
@@ -826,11 +829,7 @@ describe('the Practice landing page', () => {
 
 		it('says why a reminder was not sent', async () => {
 			await choose('Renata Chiamaka Okonkwo-Adeyemi', 'Contract unsigned');
-			const reads = apiFetchWithSession.getMockImplementation()!;
-			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-				if (init?.method === 'POST' && path.includes('remind')) return Promise.resolve(jsonResponse({ message: 'Too soon to remind.' }, 409));
-				return reads(path, init);
-			});
+			answerReminder(jsonResponse({ message: 'Too soon to remind.' }, 409));
 
 			await testPage.getByRole('button', { name: 'Remind Renata Chiamaka' }).click();
 
@@ -1119,6 +1118,26 @@ describe('the Practice landing page', () => {
 			await testPage.getByRole('button', { name: 'Record payment' }).click();
 
 			await expect.element(testPage.getByRole('heading', { name: 'Record payment' })).toBeVisible();
+		});
+
+		it('reminds a Client of an overdue Invoice, says it was sent and offers no second one (#3299)', async () => {
+			await choose('Anne-Marie Ochieng-Whitfield', '339 days overdue');
+			answerReminder(jsonResponse({ reminded: { at: '2026-12-02T15:00:00Z', by: 'Renata Alvarez', delivery: 'queued' }, remindWithheld: 'reminded_today', canRemindOn: '2026-12-03' }));
+
+			await testPage.getByRole('button', { name: 'Remind Anne-Marie' }).click();
+
+			await expect.element(testPage.getByText('Reminder sent')).toBeVisible();
+			await expect.element(testPage.getByText(/^Reminded Dec 2(, 2026)? by Renata Alvarez, on its way$/)).toBeVisible();
+			expect(testPage.getByRole('button', { name: /^Remind/ }).elements()).toHaveLength(0);
+		});
+
+		it('says why a reminder about an Invoice was not sent', async () => {
+			await choose('Anne-Marie Ochieng-Whitfield', '339 days overdue');
+			answerReminder(jsonResponse({ message: 'A reminder for this Invoice is already on its way.' }, 409));
+
+			await testPage.getByRole('button', { name: 'Remind Anne-Marie' }).click();
+
+			await expect.element(testPage.getByText('A reminder for this Invoice is already on its way.')).toBeVisible();
 		});
 
 		it('takes the Invoice off the list once its payment is recorded', async () => {

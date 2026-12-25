@@ -18,6 +18,7 @@ import (
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/practicetimezone"
+	"doula-cloud/api/internal/reminder"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/textmatch"
 )
@@ -62,10 +63,10 @@ type ContractListItem struct {
 	CanRemind   bool   `json:"canRemind,omitempty"`
 	CanRemindOn string `json:"canRemindOn,omitempty"`
 	// RemindWithheld says why a Sent Contract cannot be reminded (#2981).
-	RemindWithheld RemindWithheld `json:"remindWithheld,omitempty"`
-	SentByName     string         `json:"sentByName,omitempty"`
-	MadeByName     string         `json:"madeByName,omitempty"`
-	VoidedByName   string         `json:"voidedByName,omitempty"`
+	RemindWithheld reminder.Withheld `json:"remindWithheld,omitempty"`
+	SentByName     string            `json:"sentByName,omitempty"`
+	MadeByName     string            `json:"madeByName,omitempty"`
+	VoidedByName   string            `json:"voidedByName,omitempty"`
 	// SteppedByID is the Staff member the Who column names for the current
 	// step: who made a Draft, sent a Sent or Signed Contract, or voided it.
 	SteppedByID string `json:"steppedById,omitempty"`

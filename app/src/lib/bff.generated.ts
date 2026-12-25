@@ -116,6 +116,7 @@ export type ActivityAction =
 	| 'invoice_payment_processing'
 	| 'invoice_raised'
 	| 'invoice_receipt_downloaded'
+	| 'invoice_reminded'
 	| 'invoice_voided'
 	| 'invoice_written_off'
 	| 'invoices_exported'
@@ -1873,7 +1874,7 @@ export interface ContractListItem {
 	remindedOn?: string;
 	canRemind: boolean;
 	canRemindOn?: string;
-	remindWithheld?: ContractsRemindWithheld;
+	remindWithheld?: ReminderWithheld;
 	sentByName?: string;
 	madeByName?: string;
 	voidedByName?: string;
@@ -1893,7 +1894,7 @@ export interface ContractListItem {
 export interface ContractReminder {
 	at: string;
 	by?: string;
-	delivery: ContractsReminderDelivery;
+	delivery: ReminderDelivery;
 }
 
 export interface ContractResponse {
@@ -1914,7 +1915,7 @@ export interface ContractResponse {
 	reminded?: ContractReminder;
 	canRemind: boolean;
 	canRemindOn?: string;
-	remindWithheld?: ContractsRemindWithheld;
+	remindWithheld?: ReminderWithheld;
 	id?: string;
 	earlier?: ContractsEarlierContract[];
 	version?: number;
@@ -1991,17 +1992,6 @@ export interface ContractsPostpartumHours {
 	overnightHourlyCents?: number;
 	included: boolean;
 }
-
-export type ContractsRemindWithheld =
-	| 'emailed_today'
-	| 'reminded_today'
-	| 'on_its_way'
-	| 'not_invited'
-	| 'invite_lost'
-	| 'no_access'
-	| 'merged';
-
-export type ContractsReminderDelivery = 'queued' | 'sent' | 'not_delivered';
 
 export type ContractsStatus = 'draft' | 'sent' | 'signed' | 'voided';
 
@@ -3119,6 +3109,19 @@ export interface PaymentsInvoiceHoursResponse {
 	unbilledCents?: number;
 }
 
+export interface PaymentsInvoiceReminder {
+	at: string;
+	by: string;
+	delivery: ReminderDelivery;
+}
+
+export interface PaymentsInvoiceReminding {
+	reminded?: PaymentsInvoiceReminder;
+	canRemind?: boolean;
+	canRemindOn?: string;
+	remindWithheld?: ReminderWithheld;
+}
+
 export interface PaymentsInvoiceTransitionView {
 	status: string;
 }
@@ -3155,6 +3158,10 @@ export interface PaymentsInvoiceView {
 	paymentReversed?: ActivitypageStamp;
 	refunds?: ActivitypageStamp[];
 	refundFailed?: ActivitypageStamp;
+	reminded?: PaymentsInvoiceReminder;
+	canRemind?: boolean;
+	canRemindOn?: string;
+	remindWithheld?: ReminderWithheld;
 }
 
 export interface PaymentsInvoiceVisit {
@@ -3223,6 +3230,10 @@ export interface PaymentsPracticeInvoiceView {
 	paymentReversed?: ActivitypageStamp;
 	refunds?: ActivitypageStamp[];
 	refundFailed?: ActivitypageStamp;
+	reminded?: PaymentsInvoiceReminder;
+	canRemind?: boolean;
+	canRemindOn?: string;
+	remindWithheld?: ReminderWithheld;
 }
 
 export interface PaymentsPracticeInvoicesResponse {
@@ -3519,6 +3530,17 @@ export interface QuestionResponse {
 	pages: QuestionPage[];
 	guides: QuestionPage[];
 }
+
+export type ReminderDelivery = 'queued' | 'sent' | 'not_delivered';
+
+export type ReminderWithheld =
+	| 'emailed_today'
+	| 'reminded_today'
+	| 'on_its_way'
+	| 'not_invited'
+	| 'invite_lost'
+	| 'no_access'
+	| 'merged';
 
 export interface RequestlinkResponse {
 	enabled: boolean;
@@ -4735,6 +4757,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments': PaymentView;
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/refund': PaymentView;
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/reverse': PaymentView;
+	'POST /api/practices/{practiceId}/invoices/{invoiceId}/remind': PaymentsInvoiceReminding;
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/void': PaymentsInvoiceTransitionView;
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/write-off': PaymentsInvoiceTransitionView;
 	'POST /api/practices/{practiceId}/no-doula-yet/list': OfferNoDoulaResponse;

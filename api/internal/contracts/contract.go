@@ -18,6 +18,7 @@ import (
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/pgerr"
+	"doula-cloud/api/internal/reminder"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -103,7 +104,7 @@ type ContractResponse struct {
 	CanRemindOn string `json:"canRemindOn,omitempty"`
 	// RemindWithheld says why Remind is not offered (#2981), one of the
 	// withheld reasons, when a Sent Contract cannot be reminded.
-	RemindWithheld RemindWithheld `json:"remindWithheld,omitempty"`
+	RemindWithheld reminder.Withheld `json:"remindWithheld,omitempty"`
 	// ID is the current Contract's id, which the Contracts list's row
 	// anchors to. Earlier is a Staff read's: the voided Contracts it
 	// replaced (#2958), newest first.

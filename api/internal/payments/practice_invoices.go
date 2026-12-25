@@ -100,6 +100,7 @@ type PracticeInvoiceView struct {
 	ClientPhone string `json:"clientPhone,omitempty"`
 	ClientEmail string `json:"clientEmail,omitempty"`
 	InvoiceStamps
+	InvoiceReminding
 	// dueAt is the stored instant DueOn is read from, kept for the cursor
 	// of a list ordered by payment due (#2746).
 	dueAt time.Time
@@ -644,6 +645,11 @@ func listPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 	for i := range items {
 		it := &items[i]
 		page[i] = it.row(it.EngagementID, it.ID, it.Status, it.ActivePaymentKind, it.RefundedCents)
+	}
+	reminding := listedReminding(items, func(it *PracticeInvoiceView) (string, *InvoiceReminding) { return it.ID, &it.InvoiceReminding })
+	if err := setInvoiceReminding(ctx, tx, reminding, days.zone); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, nil, err
 	}
 	if err := setInvoiceStamps(ctx, tx, practiceID, page); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

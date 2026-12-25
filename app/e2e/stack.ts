@@ -1492,7 +1492,7 @@ export function backdateEngagementActivityToTheirCare(seedStartedAt: string): vo
 		              WHEN n.action = 'invoice_raised' THEN 0.55
 		              WHEN n.action IN ('invoice_voided', 'invoice_written_off') THEN 0.65
 		              WHEN n.action = 'payment_recorded' THEN 0.7
-		              WHEN n.action IN ('contract_reminded', 'doula_taken_off') THEN 0.6
+		              WHEN n.action IN ('contract_reminded', 'invoice_reminded', 'doula_taken_off') THEN 0.6
 		              WHEN n.action = 'contract_void_requested' THEN 0.65
 		              WHEN n.action = 'contract_void_declined' THEN 0.7
 		              WHEN n.action = 'contract_voided_by_erasure' THEN 0.8

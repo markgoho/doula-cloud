@@ -5,11 +5,13 @@
 	import { contactFacts } from '#lib/contactFacts.js';
 	import { formatCalendarDayNear } from '#lib/dates.js';
 	import { kindLabel } from '#lib/engagementRequest.js';
+	import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 	import {
 		formatAmount,
 		invoiceRefundedLine,
 		invoiceRefundFacts,
 		invoiceSentWords,
+		invoiceReminderFacts,
 		invoiceStampFacts,
 		invoiceRowStatusLabel,
 		invoiceStatusLabel,
@@ -18,6 +20,8 @@
 		paymentMethodLabels,
 		paymentRecordedMessage,
 		recordPayment,
+		remindInvoice,
+		reminderOnItsWayMessage,
 		type InvoiceGroup,
 		type PracticeInvoice,
 		type RecordPaymentInput
@@ -38,15 +42,15 @@
 		timeZone,
 		canRecord,
 		avatarId,
-		recorded = '',
-		onRecorded
+		acted = '',
+		onActed
 	}: {
 		invoice: PracticeInvoice;
 		group: InvoiceGroup;
 		timeZone: string;
 		/**
 		 * An Owner or an Admin may record a payment made outside DoulaCloud
-		 * (ADR-0008's Contract-money write row).
+		 * (ADR-0008's Contract-money write row) and remind the Client (#3299).
 		 */
 		canRecord: boolean;
 		/**
@@ -54,13 +58,15 @@
 		 */
 		avatarId?: string;
 		/**
-		 * What the last recorded payment said, kept after the Invoice moves to Paid.
+		 * What the last recorded payment or reminder said, kept after the Invoice moves to Paid.
 		 */
-		recorded?: string;
-		onRecorded: (message: string) => Promise<void>;
+		acted?: string;
+		onActed: (message: string) => Promise<void>;
 	} = $props();
 
 	let isRecording = $state(false);
+	let isReminding = $state(false);
+	let remindError = $state('');
 
 
 	const isOpen = $derived(invoice.status === 'open');
@@ -111,7 +117,7 @@
 					}
 				]
 			: [];
-		return [sent, ...paid, ...due, ...invoiceStampFacts(invoice, timeZone), ...invoiceRefundFacts(invoice, timeZone), rail];
+		return [sent, ...paid, ...due, ...invoiceStampFacts(invoice, timeZone), ...invoiceReminderFacts(invoice, timeZone, canRecord), ...invoiceRefundFacts(invoice, timeZone), rail];
 	});
 
 	const reach = $derived(contactFacts({ email: invoice.clientEmail, phone: invoice.clientPhone }));
@@ -129,7 +135,20 @@
 	async function confirmPayment(input: RecordPaymentInput) {
 		await recordPayment(apiFetchWithSession, page.params.practiceId!, invoice.id, input);
 		isRecording = false;
-		await onRecorded(paymentRecordedMessage(invoice.amountCents, input.method, input.paidOn));
+		await onActed(paymentRecordedMessage(invoice.amountCents, input.method, input.paidOn));
+	}
+
+	async function remind() {
+		isReminding = true;
+		remindError = '';
+		try {
+			await remindInvoice(apiFetchWithSession, page.params.practiceId!, invoice.id);
+			await onActed(reminderOnItsWayMessage(invoice.clientName));
+		} catch (error_) {
+			remindError = error_ instanceof TypeError ? CONNECTION_PROBLEM : (error_ as Error).message;
+		} finally {
+			isReminding = false;
+		}
 	}
 </script>
 
@@ -144,8 +163,8 @@
 		{/snippet}
 	</PanelHeader>
 
-	{#if recorded}
-		<Notice variant="status" message={recorded} />
+	{#if acted}
+		<Notice variant="status" message={acted} />
 	{/if}
 
 	{#if reach.length > 0}<RecordFacts facts={reach} isPacked />{/if}
@@ -154,9 +173,13 @@
 	<cluster-l space="var(--space-related)">
 		{#if canRecordNow}
 			<Button label="Record payment" onClick={() => (isRecording = true)} />
+			{#if invoice.canRemind}
+				<Button label="Send a reminder" variant="secondary" loading={isReminding} onClick={remind} />
+			{/if}
 		{/if}
 		<Link href={recordHref} label="Open record" variant="outline" />
 	</cluster-l>
+	{#if remindError}<Notice variant="error" message={remindError} />{/if}
 
 	<article class="document" aria-label="Invoice {invoice.reference}">
 		<header>

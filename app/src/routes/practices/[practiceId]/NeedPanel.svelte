@@ -3,7 +3,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatCalendarDayNear, formatInstant } from '#lib/dates.js';
 	import { remindContract } from '#lib/contract.js';
-	import { formatAmount, invoiceSentWords, paymentRecordedMessage, recordPayment, type RecordPaymentInput } from '#lib/invoice.js';
+	import { formatAmount, invoiceReminderFacts, invoiceSentWords, paymentRecordedMessage, recordPayment, remindInvoice, type InvoiceReminding, type RecordPaymentInput } from '#lib/invoice.js';
 	import { kindLabel } from '#lib/engagementRequest.js';
 	import { dueLine, nameOnly, noDoulaFact, type Need } from '#lib/overview.js';
 	import { CONNECT_STATUS_BADGES } from '#lib/payments.js';
@@ -45,7 +45,7 @@
 		connect?: ConnectHealth;
 		isFocusedOnAppear: boolean;
 		onResolved: (id: string, message: string) => void;
-		onReminded: (contractId: string) => void;
+		onReminded: () => void;
 		onAnswerOffer: DecideOffer;
 	}
 
@@ -77,13 +77,26 @@
 	let isReminding = $state(false);
 	let remindedContracts = $state<string[]>([]);
 
-	async function remind(engagementId: string, contractId: string) {
+	// What an Invoice said once reminded, in place of what the page read.
+	let remindedInvoices = $state.raw<Record<string, InvoiceReminding>>({});
+
+	const remindOfContract = (engagementId: string, contractId: string) =>
+		remind(async () => {
+			await remindContract(apiFetchWithSession, practiceId, engagementId);
+			remindedContracts = [...remindedContracts, contractId];
+		});
+
+	const remindOfInvoice = (invoiceId: string) =>
+		remind(async () => {
+			remindedInvoices = { ...remindedInvoices, [invoiceId]: await remindInvoice(apiFetchWithSession, practiceId, invoiceId) };
+		});
+
+	async function remind(send: () => Promise<void>) {
 		isReminding = true;
 		remindError = '';
 		try {
-			await remindContract(apiFetchWithSession, practiceId, engagementId);
-			remindedContracts = [...remindedContracts, contractId];
-			onReminded(contractId);
+			await send();
+			onReminded();
 		} catch (error_) {
 			remindError = error_ instanceof Error ? error_.message : "We couldn't send the reminder. Try again.";
 		} finally {
@@ -161,6 +174,7 @@
 		/>
 	{:else if need.kind === 'invoice'}
 		{@const invoice = need.invoice}
+		{@const reminding = remindedInvoices[invoice.id] ?? invoice}
 		{#snippet open()}{@render recordLink(`${engagementHref(invoice.engagementId)}#invoice-${invoice.id}`, 'Open record')}{/snippet}
 		<PanelHeader
 			name={need.name}
@@ -172,11 +186,21 @@
 		{@render facts([
 			{ label: 'Amount', icon: 'receipt', value: formatAmount(invoice.amountCents), tone: 'overdue' },
 			{ label: 'Sent', icon: 'paper-plane-tilt', value: invoiceSentWords(invoice, timeZone) },
-			{ label: 'Due', icon: 'calendar-blank', value: `Due ${day(invoice.dueOn)}`, tone: 'overdue' }
+			{ label: 'Due', icon: 'calendar-blank', value: `Due ${day(invoice.dueOn)}`, tone: 'overdue' },
+			...invoiceReminderFacts(reminding, timeZone, canAct)
 		])}
+		{#if remindError}<Notice variant="error" message={remindError} />{/if}
 		<div class="acts">
 			{#if canAct && invoice.status === 'open' && !invoice.paymentProcessing}
 				<Button label="Record payment" onClick={() => (isRecording = true)} />
+				{#if reminding.canRemind}
+					<Button
+						label={`Remind ${nameOnly(need.name).firstName}`}
+						variant="secondary"
+						loading={isReminding}
+						onClick={() => remindOfInvoice(invoice.id)}
+					/>
+				{/if}
 			{/if}
 			{@render open()}
 		</div>
@@ -223,7 +247,7 @@
 				<Button
 					label={`Remind ${nameOnly(need.name).firstName}`}
 					loading={isReminding}
-					onClick={() => remind(contract.engagementId, contract.contractId)}
+					onClick={() => remindOfContract(contract.engagementId, contract.contractId)}
 				/>
 			{/if}
 			{@render recordLink(`${engagementHref(contract.engagementId)}#contract`, 'Open contract')}

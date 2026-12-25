@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { PracticeInvoiceGroupsData } from '#lib/invoice.js';
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './InvoicesScreen.svelte';
@@ -292,12 +293,6 @@ describe('the chosen Invoice', () => {
 		expect(testPage.getByRole('link', { name: /^(Phone|Email):/ }).elements()).toHaveLength(0);
 	});
 
-	it('draws no reminder, which no endpoint sends', async () => {
-		await setup();
-
-		await expect.element(testPage.getByRole('button', { name: /remind/i })).not.toBeInTheDocument();
-	});
-
 	it('opens the Invoice the address names, and the record it belongs to', async () => {
 		at('?invoice=inv-2');
 		await setup();
@@ -372,6 +367,40 @@ describe('recording a payment', () => {
 
 		await expect.element(testPage.getByRole('button', { name: 'Record payment' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('link', { name: 'Open record' })).toBeVisible();
+	});
+});
+
+describe('sending a reminder (#3299)', () => {
+	const remindable = groupsOf({ overdue: [{ ...late, canRemind: true }] });
+
+	it('is written once pressed, says so and reads the list again', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse({}));
+		const { onRetry } = await setup(remindable);
+
+		await testPage.getByRole('button', { name: 'Send a reminder' }).click();
+
+		await expect.element(testPage.getByText(`Reminder on its way to ${late.clientName}.`)).toBeVisible();
+		expect(defined(apiFetchWithSession.mock.calls[0])[0]).toBe(`/api/practices/${practiceId}/invoices/inv-1/remind`);
+		expect(onRetry).toHaveBeenCalledOnce();
+	});
+
+	it.each([
+		{ why: 'refused', answer: async () => jsonResponse({ message: 'A reminder for this Invoice is already on its way.' }, 409), said: 'A reminder for this Invoice is already on its way.' },
+		{ why: 'sent with no connection', answer: async () => { throw new TypeError('Failed to fetch'); }, said: CONNECTION_PROBLEM }
+	])('says why when it is $why', async ({ answer, said }) => {
+		apiFetchWithSession.mockImplementation(answer);
+		await setup(remindable);
+
+		await testPage.getByRole('button', { name: 'Send a reminder' }).click();
+
+		await expect.element(testPage.getByText(said)).toBeVisible();
+	});
+
+	it('is not offered where the BFF would refuse one', async () => {
+		await setup(groupsOf({ overdue: [{ ...late, reminded: { at: '2026-10-20T14:00:00Z', by: 'Renata Alvarez', delivery: 'sent' } }] }));
+
+		await expect.element(testPage.getByText(/^Reminded Oct 20(, 2026)? by Renata Alvarez$/)).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: /remind/i })).not.toBeInTheDocument();
 	});
 });
 

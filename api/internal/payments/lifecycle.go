@@ -101,6 +101,13 @@ var TransitionRefund = InvoiceTransition{
 	Rails: eitherRail, By: MovedByStaff, WrongStatus: MsgInvoiceNotPaidForRefund,
 }
 
+// TransitionRemind is PostRemindInvoiceHandler's precondition (#3299): only
+// an open Invoice has anything to be reminded of, and it stays open.
+var TransitionRemind = InvoiceTransition{
+	Name: "send a reminder", From: []invoicestatus.Status{invoicestatus.Open}, To: invoicestatus.Open,
+	Rails: eitherRail, By: MovedByStaff, WrongStatus: msgRemindNotOpen,
+}
+
 // TransitionClientPay is ClientGetPaymentHandler's precondition (#1020):
 // she may start paying an open by-card Invoice in her portal. What
 // her payment then does to the Invoice reaches DoulaCloud as
@@ -147,7 +154,7 @@ var TransitionPaymentOnItsWay = InvoiceTransition{
 // lifecycle_test.go.
 var InvoiceTransitions = []InvoiceTransition{
 	TransitionRecordPayment, TransitionVoid, TransitionWriteOff,
-	TransitionReversePayment, TransitionRefund, TransitionClientPay,
+	TransitionReversePayment, TransitionRefund, TransitionRemind, TransitionClientPay,
 	TransitionStripePaid, TransitionPaymentOnItsWay,
 	TransitionStripeRefunded,
 }

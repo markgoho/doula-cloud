@@ -8,7 +8,6 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/contractnotice"
-	"doula-cloud/api/internal/portalinvite"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/push"
 	"doula-cloud/api/internal/staffauth"
@@ -18,18 +17,6 @@ import (
 // because the Client was already emailed about a Contract today (#2951):
 // by a reminder, or by the Contract being sent.
 const msgRemindedToday = "This Client was already emailed about a Contract today. You can send a reminder tomorrow."
-
-// The refusals for a Client the reminder could not reach, one for each way
-// she cannot be brought to the Contract (portalRefusal's states, said for a
-// reminder rather than a send).
-const (
-	msgRemindNoInvite      = "This Client hasn't been invited to the portal yet, so a reminder has nowhere to go."
-	msgRemindRefused       = "This Client signs in through another record, so a reminder from this one has nowhere to go."
-	msgRemindExpired       = "This Client's portal invite has expired, so a reminder has nowhere to go. Send a new portal invite first."
-	msgRemindWithdrawn     = "This Client's portal invite was withdrawn, so a reminder has nowhere to go. Send a new portal invite first."
-	msgRemindNotDelivered  = "This Client's portal invite didn't arrive, so a reminder has nowhere to go. Send a new portal invite first."
-	msgRemindAccessRemoved = "This Client no longer has portal access, so a reminder has nowhere to go."
-)
 
 // PostRemindContractHandler emails the Client of engagement :engagementId's
 // Sent Contract a reminder, and pushes to her subscriptions the way a send
@@ -82,28 +69,6 @@ func PostRemindContractHandler(pusher push.Pusher) apierr.Endpoint[ContractRespo
 
 		writeContract(w, r, c, http.StatusOK, contractBody(c.EngagementID, ct))
 	}, staffauth.Engagement())
-}
-
-// remindRefusal is the sentence a reminder is refused with when access
-// cannot bring her to the Contract.
-func remindRefusal(access *portalinvite.Access) string {
-	if access == nil {
-		return msgRemindNoInvite
-	}
-	switch access.State {
-	case portalinvite.StateRefused:
-		return msgRemindRefused
-	case portalinvite.StateExpired:
-		return msgRemindExpired
-	case portalinvite.StateRevoked:
-		return msgRemindWithdrawn
-	case portalinvite.StateUnlinked:
-		return msgRemindAccessRemoved
-	case portalinvite.StateInvited, portalinvite.StateAccepted:
-		// An invitation she has not lost: the reminder was refused because
-		// it never arrived, which the sentence below says.
-	}
-	return msgRemindNotDelivered
 }
 
 // remindRuleFor is the rule for this Contract's reminder. It first takes a

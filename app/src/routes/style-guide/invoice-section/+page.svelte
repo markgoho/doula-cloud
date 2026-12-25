@@ -59,7 +59,10 @@
 			// the contractor's rows below do for theirs.
 			daysOverdue: 12,
 			paymentProcessing: false,
-			billingMode: 'by_hand'
+			billingMode: 'by_hand',
+			canRemind: true,
+			// #3299: the last reminder, and room for the next.
+			reminded: { at: '2027-12-31T15:00:00Z', by: 'Anne-Marie Ochieng-Whitfield', delivery: 'not_delivered' }
 		}
 	];
 
@@ -167,6 +170,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -193,6 +197,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -219,6 +224,7 @@
 			onCreate={async () => {}}
 			onLoadHours={async () => worked}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -242,6 +248,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -267,6 +274,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -290,6 +298,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -317,6 +326,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -340,6 +350,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -365,6 +376,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -388,6 +400,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -416,6 +429,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -447,6 +461,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -472,6 +487,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -499,6 +515,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -525,6 +542,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}
@@ -554,6 +572,7 @@
 			{engagementDueDate}
 			onCreate={async () => {}}
 			onRecordPayment={async () => {}}
+			onRemind={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}
 			onReversePayment={async () => {}}

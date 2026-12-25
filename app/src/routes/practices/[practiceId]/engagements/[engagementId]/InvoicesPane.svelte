@@ -85,6 +85,7 @@
 				medicaidBlock={section.medicaidBlock}
 				onCreateNotCovered={(service) => section.create(undefined, undefined, undefined, service)}
 				onRecordPayment={section.recordPayment}
+				onRemind={section.remind}
 				onReversePayment={section.reversePayment}
 				onRefundPayment={section.refundPayment}
 				onVoidInvoice={section.voidInvoice}

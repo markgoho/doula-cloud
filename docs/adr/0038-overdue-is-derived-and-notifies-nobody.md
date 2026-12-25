@@ -50,6 +50,14 @@ Before this decision an Invoice had nothing to be late against. The Stripe rail 
 
 **What a Client whose pregnancy ended in loss sees.** The retainer her Practice raised while she was pregnant carries no day, and its row reads as it did before this decision: "Not yet paid", the amount, nothing beneath it. A bill her Practice raises after recording the outcome shows its day, because her Practice chose to send it. Nothing on her screens tells her a day was left out. This is the loss-journey check ADR-0038 asks of a Client-facing word, and `docs/journeys/loss-client.md` records it.
 
+## Amended 2026-12-25: a passing due day notifies nobody unless the Practice asked for a reminder
+
+[#3299](https://github.com/markgoho/doula-cloud/issues/3299). Everything above stands, and so does its reason: who chases a Client, and how soon, is the Practice's to decide. What changes is that the Practice can now act on it. [ADR-0043](0043-a-date-is-a-trigger-only-when-someone-set-it.md)'s amendment of the same day holds the rule for both kinds of reminder and the email's words.
+
+**The due day still sends nothing by itself.** No reminder exists on an Invoice until an Owner or an Admin sends one by hand, or sets one while raising the Invoice. An Invoice with neither passes its due day in silence, as before.
+
+**The Client still sees no word for lateness.** The reminder says the same thing before the due day and after it, and never "late" or "overdue". It names no amount, Client or Practice (ADR-0009).
+
 ## This decision merged as ADR-0033
 
 It was renumbered on [#1053](https://github.com/markgoho/doula-cloud/issues/1053), because [#1025](https://github.com/markgoho/doula-cloud/pull/1025) took 0033 twenty-three minutes earlier for `0033-staff-login-deletion-is-immediate-and-redacts-the-person.md` and one number cannot name two decisions. Every citation was repointed here except one: `api/db/migrations/00109_connect_nudge_outbox.sql` says "nothing in this repo fires on a clock (ADR-0033)" and means this decision, but that migration has already run and `api/db/migrations/guardrail_test.go` records why an applied migration must not change. `app/src/lib/adrNumbers.usage.spec.ts` now fails the build on a repeated ADR number, so the next one is caught in CI rather than by a reader.
