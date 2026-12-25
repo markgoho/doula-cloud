@@ -23,10 +23,10 @@ const (
 	// the patient responsibility the payer states, and under Medicaid that
 	// is nothing (42 CFR 447.15).
 	MsgMedicaidInvoiceRefused = "Medicaid pays for this Client's care, so no Invoice can be raised for it. Medicaid-covered care costs the Client nothing."
-	// MsgMedicaidOverrideOwnerOnly is what an Admin or a Doula is told when
-	// she names a service: only an Owner can state that one is not covered.
-	MsgMedicaidOverrideOwnerOnly = "Only an Owner can say an Invoice is for a service Medicaid does not cover. Ask an Owner to raise it."
-	// MsgMedicaidServiceTooLong is the service an Owner wrote in, past the
+	// MsgMedicaidOverrideRefused is what a Doula who names a service is
+	// told: an Owner or an Admin states that one is not covered (#4604).
+	MsgMedicaidOverrideRefused = "Only an Owner or Admin can say an Invoice is for a service Medicaid does not cover. Ask one of them to raise it."
+	// MsgMedicaidServiceTooLong is the service the caller wrote in, past the
 	// length one line of the record can hold.
 	MsgMedicaidServiceTooLong = "Write the service in 200 characters or fewer"
 
@@ -87,14 +87,14 @@ func GetMedicaidBlockHandler() apierr.Endpoint[MedicaidBlock] {
 		}
 		out := MedicaidBlock{Blocked: blocked, Program: program.Name, NotCovered: []string{}}
 		if blocked {
-			out.CanOverride = c.Reader.Has("owner")
+			out.CanOverride = staffauth.HoldsAny(c.Reader, staffauth.OwnerAndAdmin)
 			out.NotCovered = append(out.NotCovered, program.NotCovered...)
 		}
 		w.JSON(http.StatusOK, out)
 	}, staffauth.Engagement())
 }
 
-// medicaidStatement is an Owner's statement that an Invoice is for a service
+// medicaidStatement is an Owner's or an Admin's statement that an Invoice is for a service
 // the program does not cover, once the request has passed the block.
 type medicaidStatement struct {
 	service string
@@ -102,8 +102,8 @@ type medicaidStatement struct {
 }
 
 // applyMedicaidBlock is the Invoice refusal order's Medicaid step (#3478):
-// after the body is read, before the amount is. It returns the Owner's
-// statement when she made one and false when it wrote a refusal.
+// after the body is read, before the amount is. It returns the
+// caller's statement when there is one and false when it wrote a refusal.
 func applyMedicaidBlock(w http.ResponseWriter, r *http.Request, c staffauth.Call, req CreateInvoiceRequest) (statement *medicaidStatement, ok bool) {
 	program, blocked, err := medicaidPayer(r.Context(), c.Tx, c.EngagementID)
 	if err != nil {
@@ -122,8 +122,8 @@ func applyMedicaidBlock(w http.ResponseWriter, r *http.Request, c staffauth.Call
 		apierr.Write(w, http.StatusConflict, apierr.CodeMedicaidInvoiceRefused, MsgMedicaidInvoiceRefused, nil)
 		return nil, false
 	}
-	if !c.Reader.Has("owner") {
-		apierr.WriteError(w, MsgMedicaidOverrideOwnerOnly, http.StatusForbidden)
+	if !staffauth.HoldsAny(c.Reader, staffauth.OwnerAndAdmin) {
+		apierr.WriteError(w, MsgMedicaidOverrideRefused, http.StatusForbidden)
 		return nil, false
 	}
 	if utf8.RuneCountInString(service) > maxNotCoveredService {
@@ -140,7 +140,7 @@ func applyMedicaidBlock(w http.ResponseWriter, r *http.Request, c staffauth.Call
 	return &medicaidStatement{service: service, from: from}, true
 }
 
-// recordMedicaidOverride writes the Owner's statement as an Activity entry
+// recordMedicaidOverride writes the caller's statement as an Activity entry
 // on the Engagement and returns its id for the Invoice to reference.
 func recordMedicaidOverride(ctx context.Context, c staffauth.Call, s medicaidStatement) (string, error) {
 	id := uuid.NewString()

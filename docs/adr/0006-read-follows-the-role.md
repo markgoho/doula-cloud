@@ -8,6 +8,8 @@
 
 > **Amended 2026-12-23 on [#4435](https://github.com/markgoho/doula-cloud/issues/4435): an Admin changes the Practice's website, request link and name.** [The amendment](#amendment-2026-12-23--an-admin-changes-the-practices-website-request-link-and-name) has the rule.
 
+> **Amended 2026-12-24 on [#4604](https://github.com/markgoho/doula-cloud/issues/4604): an Admin may say that Medicaid does not cover a service.** [The amendment](#amendment-2026-12-24--an-admin-says-that-medicaid-does-not-cover-a-service) has the rule.
+
 DoulaCloud's permission model checks who you are when you try to **change** something and almost never when you try to **look** at something. `RequireOwner` (`api/internal/staffauth/roles.go:63`) is the only role gate in the codebase, and it sits on write handlers — invite, role assignment, session revocation, Stripe Connect. `staffauth.Middleware` confirms only that a membership exists; it never reads what roles that membership holds. Every `GET` behind it is therefore open to any Staff member of the Practice.
 
 Drafting the practice-side journey maps turned that up three times in one pass: an Admin reads every filled Care Plan (`plans/template.go`), a Doula reads any Engagement's Contract amount and Invoice history for Clients who are not hers, and any Staff member reads the Practice's credit balance and purchase ledger (`billing/balance.go:86`) while buying credits is gated to an Owner or an Admin (`billing/purchase.go:33`, corrected from Owner-only by [ADR-0017](0017-twelve-columns-a-practice-defined-layer-and-an-engagement-that-is-asked-for.md)). Those are not three defects. They are one unwritten rule, and this ADR writes it.
@@ -105,7 +107,7 @@ Two more rules follow from it:
 - **A recovery code stops working when the person it is for becomes an Owner.** Otherwise an Admin could ask for a code while the person was a Doula, and use it on an Owner.
 - **Changes to one Practice's Memberships happen one at a time.** Two Owners who each took the role off the other at the same moment could have left the Practice with no Owner.
 
-**What this does not open.** Every other Owner-only route stays as it is, each on its own record: deleting the Practice, the archive, erasing a Client, the terms, requiring a second factor, connecting Stripe, the billing mode, the claims agreement, saying that Medicaid does not cover an Invoice's service, and the Contract template. The Practice's name, website and request link were on this list until [#4435](https://github.com/markgoho/doula-cloud/issues/4435) opened them to an Admin the same day.
+**What this does not open.** Every other Owner-only route stays as it is, each on its own record: deleting the Practice, the archive, erasing a Client, the terms, requiring a second factor, connecting Stripe, the billing mode, the claims agreement, saying that Medicaid does not cover an Invoice's service, and the Contract template. The Practice's name, website and request link were on this list until [#4435](https://github.com/markgoho/doula-cloud/issues/4435) opened them to an Admin the same day. Saying that Medicaid does not cover a service was on it until [#4604](https://github.com/markgoho/doula-cloud/issues/4604), on 2026-12-24.
 
 ## Amendment, 2026-12-23 — an Admin changes the plan questions
 
@@ -122,3 +124,11 @@ The route holds the rule, and so does the database. The row policies on `practic
 **The Practice Page still names an Owner as the person to contact**, whoever published it. It names the Owner who last published the page, or the longest-standing Owner when no current Owner has published it.
 
 Only an Owner connects Stripe, although an Admin can now answer the website question that Stripe waits on.
+
+## Amendment, 2026-12-24 — an Admin says that Medicaid does not cover a service
+
+Decided by the founder on 2026-12-24 and built on [#4604](https://github.com/markgoho/doula-cloud/issues/4604). It replaces the Owner-only part of [#3478](https://github.com/markgoho/doula-cloud/issues/3478), which [#4250](https://github.com/markgoho/doula-cloud/issues/4250) kept.
+
+No Invoice is raised on an Engagement with a Medicaid Payer unless a person says that it is for a service the program does not cover. An Owner or an Admin may now say it. A Doula may not, and is told who can. Raising Invoices is an Admin's daily work, and the statement is an Activity entry that names the service and the person who made it, so an Admin's statement reads as that Admin's.
+
+Any Staff member may raise an Invoice, so the route admits a Doula. The handler refuses the statement from anyone who is neither an Owner nor an Admin.

@@ -62,7 +62,7 @@ type PaymentScheduleResponse struct {
 // this transaction even when the answer is a refusal, so a refusal after a
 // write would leave part of a schedule behind.
 //
-// An Engagement with a Medicaid Payer is refused outright. An Owner's
+// An Engagement with a Medicaid Payer is refused outright. The
 // statement that a service is not covered (#3478) is about one Invoice, so
 // it is made on the single raise.
 func PostPaymentScheduleHandler(enq tasknudge.Enqueuer) apierr.Endpoint[PaymentScheduleResponse] {

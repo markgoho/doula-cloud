@@ -121,14 +121,20 @@ func TestPostInvoiceHandler_TricareAndPrivatePayDoNotBlock(t *testing.T) {
 	}
 }
 
-func TestPostInvoiceHandler_OwnerOverridesWithAListedOrWrittenService(t *testing.T) {
-	cases := []struct{ name, service, wantService, wantFrom string }{
-		{"from the program's list", strings.ToLower(listedService), listedService, "list"},
-		{"written in", "  " + writtenService + " ", writtenService, "written"},
+func TestPostInvoiceHandler_OverridesWithAListedOrWrittenService(t *testing.T) {
+	cases := []struct {
+		name                           string
+		role                           fixture.StaffOption
+		service, wantService, wantFrom string
+	}{
+		{"an Owner, from the program's list", fixture.Owner(), strings.ToLower(listedService), listedService, "list"},
+		{"an Owner, written in", fixture.Owner(), "  " + writtenService + " ", writtenService, "written"},
+		{"an Admin, from the program's list", fixture.Admin(), listedService, listedService, "list"},
+		{"an Admin, written in", fixture.Admin(), writtenService, writtenService, "written"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			e := newEnv(t)
+			e := newEnv(t, signedInAs(tc.role))
 			engagementID := e.medicaidEngagement(kindFFS, inForceFrom, "")
 
 			view := reqtest.Expect[payments.InvoiceView](t, http.MethodPost, e.PracticeURL(invoicesPath(engagementID)), http.StatusCreated,
@@ -148,29 +154,25 @@ func TestPostInvoiceHandler_OwnerOverridesWithAListedOrWrittenService(t *testing
 			).Scan(&service, &from, &actor, &subject); err != nil {
 				t.Fatalf("read the override entry: %v", err)
 			}
-			if service != tc.wantService || from != tc.wantFrom || !strings.HasPrefix(actor, "staff:") || subject != engagementID {
-				t.Fatalf("entry = %q %q %q on %q, want %q %q by a Staff member on the Engagement", service, from, actor, subject, tc.wantService, tc.wantFrom)
+			if service != tc.wantService || from != tc.wantFrom || actor != "staff:"+e.Staff.ID || subject != engagementID {
+				t.Fatalf("entry = %q %q %q on %q, want %q %q by the caller %q on the Engagement", service, from, actor, subject, tc.wantService, tc.wantFrom, e.Staff.ID)
 			}
 		})
 	}
 }
 
-func TestPostInvoiceHandler_OnlyAnOwnerMayOverride(t *testing.T) {
-	for name, role := range map[string]fixture.StaffOption{"admin": fixture.Admin(), "doula": fixture.Doula()} {
-		t.Run(name, func(t *testing.T) {
-			e := newEnv(t, signedInAs(role))
-			engagementID := e.medicaidEngagement(kindFFS, inForceFrom, "")
+func TestPostInvoiceHandler_ADoulaMayNotOverride(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Doula()))
+	engagementID := e.medicaidEngagement(kindFFS, inForceFrom, "")
 
-			out := e.postRefused(invoicesPath(engagementID), http.StatusForbidden, medicaidRequest(listedService))
+	out := e.postRefused(invoicesPath(engagementID), http.StatusForbidden, medicaidRequest(listedService))
 
-			if out.Message != payments.MsgMedicaidOverrideOwnerOnly {
-				t.Fatalf("message = %q, want %q", out.Message, payments.MsgMedicaidOverrideOwnerOnly)
-			}
-			e.requireNothingRaised()
-			if got := e.activityCount("invoice_medicaid_override", engagementID); got != 0 {
-				t.Fatalf("override entries = %d, want none", got)
-			}
-		})
+	if out.Message != payments.MsgMedicaidOverrideRefused {
+		t.Fatalf("message = %q, want %q", out.Message, payments.MsgMedicaidOverrideRefused)
+	}
+	e.requireNothingRaised()
+	if got := e.activityCount("invoice_medicaid_override", engagementID); got != 0 {
+		t.Fatalf("override entries = %d, want none", got)
 	}
 }
 
@@ -210,7 +212,7 @@ func TestGetMedicaidBlockHandler(t *testing.T) {
 		wantOverride bool
 	}{
 		{"owner on a Medicaid Engagement", fixture.Owner(), kindFFS, true, true},
-		{"admin on a Medicaid Engagement", fixture.Admin(), "medicaid_managed_care", true, false},
+		{"admin on a Medicaid Engagement", fixture.Admin(), "medicaid_managed_care", true, true},
 		{"doula on a Medicaid Engagement", fixture.Doula(), kindFFS, true, false},
 		{"owner on a TRICARE Engagement", fixture.Owner(), "tricare", false, false},
 	}

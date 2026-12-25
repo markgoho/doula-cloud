@@ -789,7 +789,7 @@ const (
 	// actions. The plan a check sets is recorded beside it as a payer_changed
 	// entry with DoulaCloud as the actor. Kept from a Client.
 	ActionEligibilityChecked EngagementAction = "eligibility_checked"
-	// ActionInvoiceMedicaidOverride records an Owner stating that an Invoice
+	// ActionInvoiceMedicaidOverride records an Owner or an Admin stating that an Invoice
 	// on an Engagement with a Medicaid Payer is for a service the program
 	// does not cover (#3478): the service, chosen from the program's list or
 	// written in. The Invoice raised under it carries this entry's id. Kept from a contractor and from a Client: the Client reads the Invoice, not
