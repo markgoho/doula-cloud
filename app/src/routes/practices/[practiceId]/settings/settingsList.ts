@@ -70,7 +70,8 @@ export function settingGroups(practiceId: string, session: Session): SettingGrou
 			heading: 'Security',
 			rows: [
 				{ key: 'mfa', label: 'Two-factor authentication', href: at('mfa') },
-				{ key: 'blockedAddresses', label: 'Blocked email addresses', href: at('blocked-addresses') }
+				{ key: 'blockedAddresses', label: 'Blocked email addresses', href: at('blocked-addresses') },
+				{ key: 'assistants', label: 'AI assistants', href: at('assistants') }
 			]
 		},
 		{
@@ -109,6 +110,8 @@ const SEGMENTS: Readonly<Record<string, SettingKey>> = {
 	credits: 'credits',
 	mfa: 'mfa',
 	'blocked-addresses': 'blockedAddresses',
+	assistants: 'assistants',
+	suggestions: 'assistants',
 	export: 'export',
 	delete: 'delete'
 };

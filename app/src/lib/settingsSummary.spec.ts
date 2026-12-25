@@ -29,6 +29,9 @@ const unanswered: PracticeWebsite = {
 
 const emptyTimezone = () => Promise.resolve(jsonResponse({ timezone: '' }));
 
+const oneSuggestion = (path: string) =>
+	Promise.resolve(jsonResponse(path.endsWith('/suggestions') ? { items: [{}] } : { allowed: true, address: '', items: [] }));
+
 describe('the Settings index values', () => {
 	it('says where a Client finds the Practice, as a link only when there is an address', () => {
 		expect(websiteValue(unanswered)).toEqual({ text: 'Not answered yet' });
@@ -181,6 +184,14 @@ describe('loadSettingsSummary', () => {
 	it('reads one setting again, and nothing for one that has no read', async () => {
 		expect(await loadSettingValue(emptyTimezone, 'practice-1', { roles: ['admin'] }, 'timezone')).toEqual({ text: 'Not set' });
 		expect(await loadSettingValue(emptyTimezone, 'practice-1', { roles: ['admin'] }, 'name')).toBeUndefined();
+	});
+
+	it('says which AI assistants are connected and what waits, where they are on (#4636)', async () => {
+		expect(await loadSettingValue(oneSuggestion, 'practice-1', { roles: ['owner'] }, 'assistants')).toEqual({
+			text: 'None connected, 1 Suggestion waiting'
+		});
+		expect(shownSettings({ roles: ['admin'], flags: ['assistants'] })).toContain('assistants');
+		expect(shownSettings({ roles: ['owner'] })).not.toContain('assistants');
 	});
 
 	it('says Medicaid billing is off, reads nothing about Claims and shows no Claim charges (#4608)', async () => {

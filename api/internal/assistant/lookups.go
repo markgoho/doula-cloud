@@ -155,10 +155,11 @@ var pages = map[string]string{
 	"urgent_calls":       "/settings/urgent-calls",
 	"on_call":            "/settings/on-call",
 	"credits":            "/settings/credits",
+	"assistants":         "/settings/assistants",
 }
 
 type linkInput struct {
-	Page string `json:"page" jsonschema:"one of: overview, clients, add_client, schedule, contracts, invoices, staff, invite_staff, activity, settings, time_zone, rates, contract_terms, plan_questions, practice_questions, website, request_link, getting_paid, urgent_calls, on_call, credits"`
+	Page string `json:"page" jsonschema:"one of: overview, clients, add_client, schedule, contracts, invoices, staff, invite_staff, activity, settings, time_zone, rates, contract_terms, plan_questions, practice_questions, website, request_link, getting_paid, urgent_calls, on_call, credits, assistants"`
 }
 
 type link struct {

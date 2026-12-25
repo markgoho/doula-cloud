@@ -68,13 +68,17 @@ export default defineConfig({
 	server: {
 		port: DEV_SERVER_PORT,
 		proxy: {
-			'/api': `http://${E2E_API_HOST}:${E2E_API_PORT}`
+			'/api': `http://${E2E_API_HOST}:${E2E_API_PORT}`,
+			// Where an AI assistant reads how to sign a person in (ADR-0086).
+			'/.well-known/oauth-': `http://${E2E_API_HOST}:${E2E_API_PORT}`
 		}
 	},
 	preview: {
 		port: PREVIEW_SERVER_PORT,
 		proxy: {
-			'/api': `http://${E2E_API_HOST}:${E2E_API_PORT}`
+			'/api': `http://${E2E_API_HOST}:${E2E_API_PORT}`,
+			// Where an AI assistant reads how to sign a person in (ADR-0086).
+			'/.well-known/oauth-': `http://${E2E_API_HOST}:${E2E_API_PORT}`
 		}
 	},
 	test: {

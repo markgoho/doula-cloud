@@ -280,6 +280,18 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 		});
 	});
 
+	it('keeps the query on the way to MFA enrollment: an AI assistant puts what it asks for there (#4636)', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => Response.json({ code: 'MFA_REQUIRED', message: 'a second factor is needed' }, { status: 403 }))
+		);
+		const url = new URL('https://example.test/practices/practice-1/settings/assistants/connect?assistant=claude');
+
+		await expect(load({ ...loadArguments, url })).rejects.toMatchObject({
+			location: '/mfa/enroll?returnTo=%2Fpractices%2Fpractice-1%2Fsettings%2Fassistants%2Fconnect%3Fassistant%3Dclaude'
+		});
+	});
+
 	// #748 AC1: removed from every Practice mid-session.
 	it('sends her to /no-practice when an ordinary 403 leaves no other Membership standing', async () => {
 		setup({

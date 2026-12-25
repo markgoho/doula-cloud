@@ -51,16 +51,15 @@ func (s service) list() apierr.Endpoint[ListResponse] {
 	})
 }
 
-// connections leaves out one that holds nothing it could be used with: its
-// code was never collected, or it was not used for as long as a refresh token
-// lasts.
+// connections leaves out one the assistant never collected the code for. One
+// it has stopped using stays, so that a person can see it and disconnect it.
 func connections(ctx context.Context, tx *sql.Tx, practiceID, staffID string) ([]Connection, error) {
 	rows, err := tx.QueryContext(ctx,
 		`SELECT c.id, c.assistant, s.name, c.staff_id = $2, c.connected_at, c.last_used_at
 		   FROM assistant_connections c JOIN staff s ON s.id = c.staff_id
 		  WHERE c.practice_id = $1
 		    AND EXISTS (SELECT 1 FROM assistant_tokens t
-		                 WHERE t.connection_id = c.id AND t.spent_at IS NULL AND t.expires_at > $3)
+		                 WHERE t.connection_id = c.id AND (t.kind <> 'code' OR t.expires_at > $3))
 		  ORDER BY c.connected_at, c.id`, practiceID, staffID, clock.Now(ctx))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

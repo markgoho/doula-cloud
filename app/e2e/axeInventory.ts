@@ -27,7 +27,14 @@ export interface ScannedElsewhere extends ListedRoute {
 const OWNER_PATH_REASON =
 	"Reached only by the Owner's whole path to being paid, which the fake clearinghouse lets the e2e stack walk (#3477): the agreement, a live enrollment, a confirmed Payer, a sent Claim and the payer's 835. It is scanned in that walk, at 1280px and at 320px, in the state the walk leaves it in.";
 
+const ASSISTANT_REASON =
+	'Reached with what an AI assistant sends or suggests (#4636), which the walk there plays from the first redirect. It is scanned in that walk, at 1280px and at 320px.';
+
 export const SCANNED_ELSEWHERE: ScannedElsewhere[] = [
+	{ route: 'connect-assistant', reason: ASSISTANT_REASON, spec: 'ai-assistant.e2e.ts' },
+	{ route: 'practices/[practiceId]/settings/assistants', reason: ASSISTANT_REASON, spec: 'ai-assistant.e2e.ts' },
+	{ route: 'practices/[practiceId]/settings/assistants/connect', reason: ASSISTANT_REASON, spec: 'ai-assistant.e2e.ts' },
+	{ route: 'practices/[practiceId]/settings/suggestions/[target]', reason: ASSISTANT_REASON, spec: 'ai-assistant.e2e.ts' },
 	{
 		route: 'practices/[practiceId]/settings/urgent-calls',
 		reason: 'Scanned with a number set (#3933), beside the two portal screens that then show it, at 1280px and at 320px.',

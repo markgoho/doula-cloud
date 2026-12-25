@@ -173,7 +173,7 @@ export const load: LayoutLoad = async ({
 	if (response.status === 401) {
 		redirect(303, staffLoginAfterRefusal(returnTo));
 	} else if (await isMFARequired(response)) {
-		redirect(303, `${resolve('/(signed-out)/mfa/enroll')}?returnTo=${encodeURIComponent(pathname)}`);
+		redirect(303, `${resolve('/(signed-out)/mfa/enroll')}?returnTo=${encodeURIComponent(returnTo)}`);
 	} else if (await isTermsAgreementRequired(response)) {
 		// The session read is left open while an agreement is due, so this
 		// is not reached today; were it ever refused, it is still not a

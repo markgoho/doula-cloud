@@ -41,6 +41,15 @@ describe('PracticeQuestionList', () => {
 		await expect.element(page.getByText('Yes or no')).toBeVisible();
 	});
 
+	it("shows a question's choices only where a reader decides on the list (#4636)", async () => {
+		const choice: ListedQuestion = { id: 'e', type: 'single_select', label: 'Where?', options: ['Home', 'Hospital'] };
+		const { rerender } = await render(PracticeQuestionList, { questions: [choice], emptyMessage: '', isOptionsShown: true });
+		await expect.element(page.getByText('Choose one: Home, Hospital')).toBeVisible();
+
+		await rerender({ isOptionsShown: false });
+		await expect.element(page.getByText('Choose one', { exact: true })).toBeVisible();
+	});
+
 	it('draws a section heading as a heading, with its questions under it', async () => {
 		await setup();
 

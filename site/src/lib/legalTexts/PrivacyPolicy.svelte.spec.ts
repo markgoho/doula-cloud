@@ -25,7 +25,9 @@ describe('the Privacy Policy of 2027-01-01 (#1393)', () => {
 		'is the clearinghouse that carries coverage checks and claims between a practice and a payer',
 		'receives an NPI and nothing else',
 		'What Claude looks up never holds the name, contact details or words of a person who works at a practice or of a client',
-		'receives nothing today, because DoulaCloud does not connect to one yet.',
+		'receives only what this list says',
+		'it changes nothing until a person at the practice saves it',
+		'and when it was last used, until it is disconnected',
 		'Only an Owner or an Admin of the practice can connect one',
 		"What we send never holds a client's name, contact details, messages or record",
 		"At the end of a practice's 30-day deletion window"
