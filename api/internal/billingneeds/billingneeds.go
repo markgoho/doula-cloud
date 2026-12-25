@@ -284,7 +284,7 @@ func readRejections(ctx context.Context, tx *sql.Tx, practiceID string) ([]Rejec
 
 // readDates lists, soonest first, every date due within Window days of
 // today in the Practice's own zone (ADR-0036), and every one already past.
-// A Certification Statement renews one year after the newest was signed; an ended
+// A Certification Statement is due on the newest one's last good day; an ended
 // Program enrollment has no revalidation to ask for.
 func readDates(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time) ([]DueDate, error) {
 	rows, err := tx.QueryContext(ctx,

@@ -15,6 +15,8 @@ import (
 const (
 	payerMCDNY = "MCDNY"
 	renewedOn  = "2027-02-01"
+	// lastGoodDay is a statement's signed on 2027-01-15.
+	lastGoodDay = "2028-01-14"
 )
 
 func (e *env) groupCertURL() string {
@@ -42,7 +44,7 @@ func TestARenewalKeepsTheEarlierDates(t *testing.T) {
 
 	rec := e.sign(e.As(e.doula), e.doula.ID, renewedOn)
 
-	if want := []string{renewedOn, "2026-01-10"}; !slices.Equal(rec.Certification.Dates, want) || rec.Certification.SignedOn != want[0] || rec.Certification.DueOn != "2028-02-01" {
+	if want := []string{renewedOn, "2026-01-10"}; !slices.Equal(rec.Certification.Dates, want) || rec.Certification.SignedOn != want[0] || rec.Certification.DueOn != "2028-01-31" {
 		t.Fatalf("certification = %+v, want both dates, newest first", rec.Certification)
 	}
 	if got := e.unsign(e.SignedIn, e.doula.ID, renewedOn).Certification; got.SignedOn != "2026-01-10" {
@@ -70,7 +72,7 @@ func TestTheGroupsOwnStatement_IsRecordedKeptAndRemovedWithWhoAndWhen(t *testing
 	e.signGroup(e.As(admin), renewedOn)
 	grid := e.signGroup(e.As(admin), renewedOn)
 
-	if want := []string{renewedOn, startDate}; grid.GroupCertification == nil || !slices.Equal(grid.GroupCertification.Dates, want) || grid.GroupCertification.DueOn != "2028-02-01" {
+	if want := []string{renewedOn, startDate}; grid.GroupCertification == nil || !slices.Equal(grid.GroupCertification.Dates, want) || grid.GroupCertification.DueOn != "2028-01-31" {
 		t.Fatalf("group certification = %+v, want %v", grid.GroupCertification, want)
 	}
 	acts := func(action string) []string {
@@ -133,8 +135,11 @@ func TestCheckStops_JudgesTheBillingProvidersStatement(t *testing.T) {
 		t.Fatalf("a group with a current statement, a doula with none = %q, want nothing", got)
 	}
 	want := "Your group: Certification Statement expired January 2, 2028. Sign a new one and enter its date in Claims in Settings"
-	if got := e.checkStops(payerMCDNY, "2028-01-03"); got != want {
-		t.Fatalf("lapsed = %q, want %q", got, want)
+	if got := e.checkStops(payerMCDNY, "2028-01-01"); got != "" {
+		t.Fatalf("on the last good day = %q, want nothing", got)
+	}
+	if got := e.checkStops(payerMCDNY, "2028-01-02"); got != want {
+		t.Fatalf("on the anniversary = %q, want %q", got, want)
 	}
 	if got := e.checkStops("11315", "2028-01-03"); got != "" {
 		t.Fatalf("a plan = %q, want nothing", got)

@@ -43,12 +43,15 @@ func TestNormalize_AcceptsADigitGroupedNPI(t *testing.T) {
 	}
 }
 
-func TestDueOn_IsOneYearOnAndEmptyForNoDate(t *testing.T) {
-	if got := DueOn("2027-01-15"); got != "2028-01-15" {
+func TestDueOn_IsTheDayBeforeTheAnniversaryAndEmptyForNoDate(t *testing.T) {
+	if got := DueOn("2027-01-15"); got != "2028-01-14" {
 		t.Fatalf("DueOn = %q", got)
 	}
-	if got := DueOn("2028-02-29"); got != "2029-02-28" {
-		t.Fatalf("DueOn of a leap day = %q, want February 28", got)
+	if got := DueOn("2028-02-29"); got != "2029-02-27" {
+		t.Fatalf("DueOn of a leap day = %q, want February 27", got)
+	}
+	if got := expiresOn("2028-02-29"); got != "2029-02-28" {
+		t.Fatalf("expiresOn of a leap day = %q, want February 28", got)
 	}
 	if got := DueOn("nonsense"); got != "" {
 		t.Fatalf("DueOn of nonsense = %q, want empty", got)

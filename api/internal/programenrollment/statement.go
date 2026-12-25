@@ -10,19 +10,29 @@ import (
 	"doula-cloud/api/internal/payerrates"
 )
 
-// DueOn is the last day a Certification Statement signed on signedOn is
-// current: one year on, and February 28 for one signed on February 29, as the
-// reminders and the Overview work it out in SQL.
-func DueOn(signedOn string) string {
+// expiresOn is the day eMedNY stops taking a Certification Statement signed on
+// signedOn: one year on, and February 28 for one signed on February 29.
+func expiresOn(signedOn string) string {
 	t, err := time.Parse(dateLayout, signedOn)
 	if err != nil {
 		return ""
 	}
-	due := t.AddDate(1, 0, 0)
-	if due.Day() != t.Day() {
-		due = due.AddDate(0, 0, -1)
+	expires := t.AddDate(1, 0, 0)
+	if expires.Day() != t.Day() {
+		expires = expires.AddDate(0, 0, -1)
 	}
-	return due.Format(dateLayout)
+	return expires.Format(dateLayout)
+}
+
+// DueOn is the last day a Certification Statement signed on signedOn is
+// current: the day before it expires, as the reminders and the Overview work
+// it out in SQL.
+func DueOn(signedOn string) string {
+	expires, err := time.Parse(dateLayout, expiresOn(signedOn))
+	if err != nil {
+		return ""
+	}
+	return expires.AddDate(0, 0, -1).Format(dateLayout)
 }
 
 // statementDates is every date one provider signed a statement, newest first.
@@ -106,7 +116,7 @@ func (s signer) currentReason(dates statementDates, sentOn string) []Reason {
 	case len(dates) == 0:
 		return []Reason{{Code: s.missing, Text: s.lead + "No Certification Statement on file. Enter the date signed in " + s.enterIn}}
 	case !dates.covers(sentOn):
-		return []Reason{{Code: s.expired, Text: s.lead + "Certification Statement expired " + friendly(DueOn(dates[0])) +
+		return []Reason{{Code: s.expired, Text: s.lead + "Certification Statement expired " + friendly(expiresOn(dates[0])) +
 			". Sign a new one and enter its date in " + s.enterIn}}
 	}
 	return nil

@@ -910,19 +910,19 @@
     {
       "id": "N39",
       "group": "ny-who",
-      "rule": "A Certification Statement lasts one year",
+      "rule": "A Certification Statement lasts one year, and its last good day is the day before the anniversary",
       "where": [
         "programenrollment/statement.go"
       ],
       "code": [
-        "programenrollment.DueOn=1",
+        "programenrollment.expiresOn=1",
         "programenrollment.ReasonCertificationExpired"
       ],
-      "source": "[ETIN]",
-      "quote": "\"ETIN certifications need to be certified every year.\"; \"the new certification date will be 1 year from the date on the form\"",
+      "source": "[ETIN], [MU-2010]",
+      "quote": "\"ETIN certifications need to be certified every year.\"; \"the new certification date will be 1 year from the date on the form\"; \"If the certification is not renewed annually, claims and other transactions will be rejected on the expiration date.\"",
       "tag": "quoted",
       "scope": "hardcoded",
-      "note": "The year runs from the form's \"As of\" date, or from the day it is processed where that is blank, so the screen asks for the earlier of that date and the date signed. No source says whether the anniversary itself is still good: the code takes it as the last good day. Q-EMED-2"
+      "note": "The year runs from the form's \"As of\" date, or from the day it is processed where that is blank, so the screen asks for the earlier of that date and the date signed. It expires on the anniversary, and eMedNY rejects from that day on, so the anniversary itself is not covered."
     },
     {
       "id": "N40",
@@ -4894,6 +4894,13 @@
       "title": "Announcement of Requirement for Certified ETIN on All Batch Submissions",
       "url": "https://itf.www.emedny.org/Listserv/eMedNYGeneralUpdates/Annou_Req_Cert_ETIN_All_Batch_Sub6-3-11.pdf",
       "detail": "June 3, 2011"
+    },
+    {
+      "key": "MU-2010",
+      "by": "New York State Department of Health",
+      "title": "Medicaid Update",
+      "url": "https://www.health.ny.gov/health_care/medicaid/program/update/2010/2010-06.htm",
+      "detail": "June 2010, Vol. 26 No. 8"
     },
     {
       "key": "MU-2018",

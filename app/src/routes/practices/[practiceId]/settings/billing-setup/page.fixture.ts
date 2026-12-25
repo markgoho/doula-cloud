@@ -49,7 +49,7 @@ export const gridPath = '/api/practices/practice-1/billing-setup/program-enrollm
 export const grid: Grid = {
 	today: '2027-03-10',
 	biller: { billsAs: 'group', npi: '1234567893', name: '' },
-	groupCertification: { signedOn: '2027-01-20', dueOn: '2028-01-20', dates: ['2027-01-20', '2026-02-02'] },
+	groupCertification: { signedOn: '2027-01-20', dueOn: '2028-01-19', dates: ['2027-01-20', '2026-02-02'] },
 	columns: [
 		{ payerId: 'medicaid-ny', name: 'New York Medicaid fee-for-service', plan: false, needsGroup: true },
 		{ payerId: 'mmc-ny-highmark-wny', name: 'Highmark Blue Cross Blue Shield of Western New York', plan: true, needsGroup: true }
@@ -58,7 +58,7 @@ export const grid: Grid = {
 		{
 			staffId: 'staff-1',
 			name: 'Anne-Marie Ochieng-Whitfield',
-			certification: { signedOn: '2027-01-15', dueOn: '2028-01-15', dates: ['2027-01-15'] },
+			certification: { signedOn: '2027-01-15', dueOn: '2028-01-14', dates: ['2027-01-15'] },
 			cells: [
 				{ payerId: 'medicaid-ny', status: 'active', ready: true, reasons: [] },
 				{

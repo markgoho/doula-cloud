@@ -97,8 +97,8 @@ type Enrollment struct {
 }
 
 // Certification is the New York Certification Statements of a doula or of the
-// Practice's group. SignedOn is the newest, and DueOn is derived: one year
-// after it. Both are empty before one is recorded. Dates is every one on file,
+// Practice's group. SignedOn is the newest, and DueOn is derived: the
+// last day it is current. Both are empty before one is recorded. Dates is every one on file,
 // newest first.
 type Certification struct {
 	SignedOn string   `json:"signedOn"`
