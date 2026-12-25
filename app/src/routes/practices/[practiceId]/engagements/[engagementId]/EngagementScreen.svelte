@@ -971,7 +971,7 @@
 		session: () => data.session,
 		reference: () => reference,
 		isAttachQuestion: () => isAttachQuestion,
-		canGiveDueDate: () => canWriteFact,
+		canGiveDueDate: () => canWriteFact && birthOutcome.birthOutcome === undefined,
 		giveDueDate: () => openAct('due'),
 		putDoulaOn: focusDoulaChange,
 		say: (message) => recordActed.say(message)
@@ -1201,7 +1201,7 @@
 		const visitsValue = careRows.find((row) => row.name === 'Visits')?.value;
 		const invoicesValue = billingRows.find((row) => row.name === 'Invoices')?.value;
 		const status = engagementStatusText(displayStatus);
-		const hasDoulasPanel = isMultiDoula ? doulaRows.length > 0 || doulaAct !== undefined : hasDoulaActs && attachedDoulas.length === 0;
+		const hasDoulasPanel = isMultiDoula ? doulaRows.length > 0 || doulaAct !== undefined : offers.length > 0 || (hasDoulaActs && attachedDoulas.length === 0);
 		return [
 			{
 				id: 'care',
