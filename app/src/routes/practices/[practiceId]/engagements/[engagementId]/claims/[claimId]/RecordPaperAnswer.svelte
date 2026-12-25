@@ -1,13 +1,14 @@
 <script lang="ts">
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Details from '#lib/components/atoms/Details.svelte';
+	import MoneyInput from '#lib/components/atoms/MoneyInput.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import { FormSubmission, orThrownErrors, type FormError } from '#lib/formSubmission.svelte.js';
-	import { dollarsToCents } from '#lib/rates.js';
+	import { dollarsToCents } from '#lib/money.js';
 	import { recordPaperAnswer, type ClaimDraft, type ClaimPaperQuestion, type ClaimReference, type PayerAnswer } from '../claim.js';
 
 	interface Properties {
@@ -54,7 +55,7 @@
 	<stack-l space="var(--space-field)">
 		<LabeledField id={fieldIds.paidCents} label="Amount paid, in dollars" error={submission.errorFor(fieldIds.paidCents)} width={10}>
 			{#snippet children(control)}
-				<TextInput {...control} prefix="$" type="number" step={0.01} min={0.01} inputmode="decimal" value={paid} onInput={(value) => (paid = value)} />
+				<MoneyInput {...control} value={paid} onInput={(value) => (paid = value)} />
 			{/snippet}
 		</LabeledField>
 		<LabeledField

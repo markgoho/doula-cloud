@@ -50,14 +50,14 @@ describe('The payment schedule screen (#3939)', () => {
 
 		await fillEqual('3');
 
-		await expect.element(amount(1)).toHaveValue(41_666.67);
-		await expect.element(amount(2)).toHaveValue(41_666.67);
-		await expect.element(amount(3)).toHaveValue(41_666.67);
+		await expect.element(amount(1)).toHaveValue('41666.67');
+		await expect.element(amount(2)).toHaveValue('41666.67');
+		await expect.element(amount(3)).toHaveValue('41666.67');
 		await expect.element(page.getByText('3 equal Invoices filled in.')).toBeVisible();
 
 		await fillEqual('2');
-		await expect.element(amount(1)).toHaveValue(62_500);
-		await expect.element(amount(2)).toHaveValue(62_500.01);
+		await expect.element(amount(1)).toHaveValue('62500.00');
+		await expect.element(amount(2)).toHaveValue('62500.01');
 
 		await amount(1).fill('100');
 		await expect.element(page.getByText('$62,600.01')).toBeVisible();
@@ -113,7 +113,7 @@ describe('The payment schedule screen (#3939)', () => {
 
 		await page.getByRole('button', { name: 'Remove Invoice 2' }).click();
 		await expect.element(amount(2)).toHaveFocus();
-		await expect.element(amount(2)).toHaveValue(30);
+		await expect.element(amount(2)).toHaveValue('30');
 		await expect.element(page.getByRole('button', { name: 'Remove Invoice 1' })).not.toBeInTheDocument();
 	});
 
@@ -129,7 +129,7 @@ describe('The payment schedule screen (#3939)', () => {
 	it('shows again what was typed when the reader comes back', async () => {
 		await setup({}, true);
 
-		await expect.element(amount(3)).toHaveValue(41_666.67);
+		await expect.element(amount(3)).toHaveValue('41666.67');
 		await expect.element(invoice(2).getByLabelText('Week of pregnancy', { exact: true })).toHaveValue(37);
 	});
 

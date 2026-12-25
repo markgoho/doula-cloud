@@ -15,6 +15,7 @@
 	 * callback throws.
 	 */
 	import { actStatus } from '#lib/actStatus.svelte.js';
+	import { dollarsToCents } from '#lib/money.js';
 	import { tick, untrack } from 'svelte';
 	import {
 		answerBy,
@@ -45,6 +46,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
+	import MoneyInput from '#lib/components/atoms/MoneyInput.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import AvailableOfferActs from '#lib/components/organisms/AvailableOfferActs.svelte';
@@ -249,12 +251,8 @@
 				if (feeDollars.trim() === '') {
 					errors.push({ message: 'Enter a fee', targetId: feeFieldId });
 				} else {
-					const dollars = Number(feeDollars);
-					if (!Number.isFinite(dollars) || dollars <= 0) {
-						errors.push({ message: 'Enter a fee greater than zero', targetId: feeFieldId });
-					} else {
-						amountCents = Math.round(dollars * 100);
-					}
+					amountCents = dollarsToCents(feeDollars);
+					if (amountCents === undefined) errors.push({ message: 'Enter a fee greater than zero', targetId: feeFieldId });
 				}
 			}
 
@@ -694,14 +692,11 @@
 				width={10}
 			>
 				{#snippet children({ id, describedBy, invalid, width })}
-					<TextInput
+					<MoneyInput
 						{id}
 						{describedBy}
 						{invalid}
 						{width}
-						prefix="$"
-						type="number"
-						step={0.01}
 						value={feeDollars}
 						onInput={(value) => (feeDollars = value)}
 						required

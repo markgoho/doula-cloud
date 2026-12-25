@@ -69,11 +69,9 @@ export interface Properties {
 	 */
 	max?: number | string;
 	/*
-	 * type="number"'s increment, so a money field can accept cents
-	 * (`step={0.01}`) instead of whole units only. No dedicated money
-	 * control exists yet -- a prefix and rune-safe cents parsing stayed
-	 * fog until a third money field justified one (#492). #1009's Refund
-	 * amount was that third; #1411 builds the control.
+	 * type="number"'s increment, such as hours to the quarter
+	 * (`step={0.25}`). Money is `MoneyInput`'s (#1411), which is no number
+	 * box and takes no step.
 	 */
 	step?: number;
 	/*

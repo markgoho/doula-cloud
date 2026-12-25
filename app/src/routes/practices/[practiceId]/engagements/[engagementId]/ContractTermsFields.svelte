@@ -2,7 +2,7 @@
 	import { SOLD_BY_NAME, TERMS_FIELD_IDS, termsPriceCents, type SoldBy, type TermsDraft, type TermsOffer } from '#lib/contractTerms.js';
 	import type { FormError } from '#lib/formErrors.js';
 	import { formatAmount } from '#lib/invoice.js';
-	import { dollarsToCents } from '#lib/rates.js';
+	import { dollarsToCents } from '#lib/money.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import AmountField from '#lib/components/molecules/AmountField.svelte';
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
