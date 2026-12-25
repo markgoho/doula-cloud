@@ -121,7 +121,7 @@ All of it is enforced in the BFF. The page's `maxlength` and `required` attribut
 
 **A request's data is the Practice's** (the founder's ruling, 2026-12-11). She decides about it. DoulaCloud stores it for her and enforces only the 90-day deletion.
 
-**A new Privacy Policy version lands in the same commit as the page**, as the teaser's did: the text, `site/src/lib/legal.ts` and `api/internal/legal/legal.go`. It is then published in ops, as `docs/environment.md` describes. It needs no notice period, because no Owner has accepted the current version: DoulaCloud has not launched. The version:
+**A new Privacy Policy version lands in the same commit as the page**, as the teaser's did: the text, `site/src/lib/legal.ts` and `api/internal/legal/legal.go` (one file since #2189, `api/internal/legal/history.json`). It is then published in ops, as `docs/environment.md` describes. It needs no notice period, because no Owner has accepted the current version: DoulaCloud has not launched. The version:
 
 - adds a section "If you send a request to a practice": what is collected; that only the practice's Owners and Admins read it; that Mailgun sends the practice an email carrying none of what was typed; that the sender gets no email from DoulaCloud; that the request becomes part of the client record if she is added; that it is deleted on dismissal or after 90 days; and whom to ask for deletion;
 - edits "Who decides about your data", which today gives every site visitor's data to DoulaCloud;
