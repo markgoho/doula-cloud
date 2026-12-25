@@ -8,10 +8,8 @@ const CONTENT = createRawSnippet(() => ({ render: () => '<p>drawer content</p>' 
 const HEADING = 'Send feedback to DoulaCloud';
 
 /*
- * Past 30rem (480px) the panel renders at its own fixed 30rem and opens
- * non-modal (`show()`); under it, `min(30rem, 100%)` resolves to 100% and
- * it opens as a modal (`showModal()`) -- Drawer.svelte's own `isFullWidth()`,
- * driven by the `@container drawer-scope` rule its stylesheet declares. The
+ * Past 30rem (480px) the panel is 30rem wide; under it, it fills the
+ * screen. It is modal at both. The
  * viewport is pinned in every test rather than left to the runner's default,
  * the same reason `StaffTopBar.svelte.spec.ts` pins one: a default under
  * 30rem would make every "wide" assertion below fail for a reason that has
@@ -98,42 +96,19 @@ describe('Drawer', () => {
 		await expect.element(page.getByRole('dialog')).toHaveFocus();
 	});
 
-	it('rounds every corner with the panel radius once it floats beside the screen, and none at full width', async () => {
+	it('rounds its inner corners with the panel radius once the screen shows beside it, and none at full width', async () => {
 		/*
 		 * The one token only, so the slide's own tokens stay undefined and the panel is measured at rest.
 		 */
 		document.documentElement.style.setProperty('--radius-panel', '26px');
 		await page.viewport(...WIDE);
 		await setup({ open: true });
-		const radiusOf = () => getComputedStyle(page.getByRole('dialog').element()).borderRadius;
+		const radiusOf = () => getComputedStyle(page.getByRole('dialog').element()).borderStartStartRadius;
 		expect(radiusOf()).toBe('26px');
 
 		await page.viewport(...NARROW);
 		await expect.poll(radiusOf).toBe('0px');
 		document.documentElement.style.removeProperty('--radius-panel');
-	});
-
-	it('floats in from the edges with an edge and a shadow beside the screen, and fills it at full width', async () => {
-		const tokens = { '--space-3': '12px', '--border-thin': '1px', '--shadow-drawer': '0 8px 48px black' };
-		for (const [name, value] of Object.entries(tokens)) document.documentElement.style.setProperty(name, value);
-		onTestFinished(() => {
-			for (const name of Object.keys(tokens)) document.documentElement.style.removeProperty(name);
-		});
-		await page.viewport(...WIDE);
-		await setup({ open: true });
-		const dialog = page.getByRole('dialog').element();
-		const room = document.documentElement;
-
-		const floating = dialog.getBoundingClientRect();
-		expect([floating.top, room.clientWidth - floating.right, room.clientHeight - floating.bottom]).toEqual([12, 12, 12]);
-		expect(getComputedStyle(dialog).borderTopWidth).toBe('1px');
-		expect(getComputedStyle(dialog).boxShadow).not.toBe('none');
-
-		await page.viewport(...NARROW);
-		await expect.poll(() => dialog.getBoundingClientRect().width).toBe(room.clientWidth);
-		expect(dialog.getBoundingClientRect().height).toBe(room.clientHeight);
-		expect(getComputedStyle(dialog).borderTopWidth).toBe('0px');
-		expect(getComputedStyle(dialog).boxShadow).toBe('none');
 	});
 
 	it('scrolls its body while the heading and the close button stay in place', async () => {
@@ -218,7 +193,7 @@ describe('Drawer', () => {
 	 * contributes no box to the document's own flow.
 	 */
 	it.each([WIDE, NARROW])(
-		"sits at the inline end, less its gap (none is defined here), at the AC's own width, and does not reflow the page, at %ipx",
+		"sits flush against the inline end at the AC's own width, and does not reflow the page, at %ipx",
 		async (width, height) => {
 			await page.viewport(width, height);
 			const scrollWidthBeforeOpen = document.documentElement.scrollWidth;
@@ -253,48 +228,7 @@ async function setupOpenFromTrigger() {
 	return { ...rendered, trigger };
 }
 
-describe('when it takes the full width (a narrow screen)', () => {
-	it('is modal: the background is inert and focus stays in it', async () => {
-		await page.viewport(...NARROW);
-		await setupOpenFromTrigger();
-
-		expect(page.getByRole('dialog').element().contains(document.activeElement)).toBe(true);
-	});
-});
-
-describe('when it is narrower than the full width', () => {
-	it('leaves the uncovered screen interactive', async () => {
-		await page.viewport(...WIDE);
-		const outside = document.createElement('button');
-		outside.textContent = 'Elsewhere on the screen';
-		document.body.append(outside);
-		await setupOpenFromTrigger();
-
-		outside.focus();
-
-		expect(document.activeElement).toBe(outside);
-		outside.remove();
-	});
-
-	/*
-	 * The uncovered screen stays interactive, so a person can be focused
-	 * out there when she presses Escape -- a listener on the dialog alone
-	 * would never hear it.
-	 */
-	it('still closes on Escape while focus is on the uncovered screen', async () => {
-		await page.viewport(...WIDE);
-		const outside = document.createElement('button');
-		outside.textContent = 'Elsewhere on the screen';
-		document.body.append(outside);
-		await setupOpenFromTrigger();
-		outside.focus();
-
-		await userEvent.keyboard('{Escape}');
-
-		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-		outside.remove();
-	});
-
+describe('over the page', () => {
 	it('stays open on Escape that closes a confirmation opened over it', async () => {
 		await page.viewport(...WIDE);
 		await setupOpenFromTrigger();
@@ -325,6 +259,23 @@ describe.each([
 	['takes the full width (a narrow screen)', NARROW],
 	['is narrower than the full width', WIDE]
 ] as const)('when it %s', (_width, viewport) => {
+	it('is modal: the page is dimmed and inert, and focus stays in the panel', async () => {
+		document.documentElement.style.setProperty('--color-scrim', 'black');
+		onTestFinished(() => {
+			document.documentElement.style.removeProperty('--color-scrim');
+		});
+		await page.viewport(viewport[0], viewport[1]);
+		const { trigger } = await setupOpenFromTrigger();
+		const dialog = page.getByRole('dialog').element();
+
+		trigger.focus();
+
+		expect(dialog.matches(':modal')).toBe(true);
+		expect(dialog.contains(document.activeElement)).toBe(true);
+		await expect.poll(() => getComputedStyle(dialog, '::backdrop').backgroundColor).toMatch(/\/ 0\.45\)$/);
+		trigger.remove();
+	});
+
 	it('closes on Escape and returns focus to the opener', async () => {
 		await page.viewport(viewport[0], viewport[1]);
 		const { trigger } = await setupOpenFromTrigger();

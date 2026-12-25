@@ -51,10 +51,8 @@
 	<section>
 		<h2>Open, with long content</h2>
 		<p>
-			Slides in from the inline end and covers the screen; its width is
-			<code>min(30rem, 100%)</code>, so at 320px this panel takes the whole screen (and opens
-			as a modal), and past 30rem it floats at 30rem as a round-cornered card with a gap, an edge and a shadow, over a
-			screen that stays readable and scrollable. The heading, its one short line and the round
+			Slides in from the inline end as a modal and dims the page. At 320px it takes the whole
+			screen; past 30rem it is 30rem wide, its inner corners rounded. The heading, its one short line and the round
 			close button stay in place while the body scrolls. It holds a form or a pick list; a dialog
 			holds neither.
 		</p>

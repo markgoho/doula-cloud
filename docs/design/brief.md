@@ -168,7 +168,7 @@ The survey behind [#406](https://github.com/markgoho/doula-cloud/issues/406) lan
 
 ## Depth and shape
 
-- **No drop shadows, but for an open menu, a list of options, or a drawer beside the page.** Not on cards, not on the top bar. Depth is expressed by the surface ladder and by one-pixel borders. A menu that must float is a `surface-bright` surface with an `outline-variant` border and the one `--shadow-overlay` (amended 2026-12-16, [#3632](https://github.com/markgoho/doula-cloud/issues/3632), to what the built menu and list do). A drawer beside the page has the same border and the larger `--shadow-drawer`, and in dark it is one surface step lighter than the page (amended 2026-12-25).
+- **No drop shadows, but for an open menu or list of options.** Not on cards, not on the top bar. Depth is expressed by the surface ladder and by one-pixel borders. A menu that must float is a `surface-bright` surface with an `outline-variant` border and the one `--shadow-overlay` (amended 2026-12-16, [#3632](https://github.com/markgoho/doula-cloud/issues/3632), to what the built menu and list do).
 - **Radius steps with the box** (amended 2026-12-15, ADR-0077): `--radius-panel` 26px, `--radius-card` 20px, `--radius-field` 16px, `--radius-chart` 12px, `--radius-pill` on buttons, pills and chips. The old single `8px` stays as `--radius` on components not yet moved (#3499).
 - **Borders are `1px`.** The `--border-thin` token stands. A `2px` rule is reserved for the active-state marker under a nav item and appears nowhere else.
 

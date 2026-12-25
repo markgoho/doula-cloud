@@ -158,7 +158,7 @@ describe('Time away', () => {
 	});
 
 	describe.each([
-		['a drawer beside the page', 1280, 900],
+		['a drawer over part of the page', 1280, 900],
 		['a drawer over the whole screen', 320, 700]
 	])('focus, in %s (#4547)', (_, width, height) => {
 		const drawer = testPage.getByRole('dialog', { name: 'Time away' });

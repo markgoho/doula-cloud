@@ -2552,8 +2552,10 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster(jsonResponse('not permitted to read this', 403), ['doula']);
 
 		await openAddVisit();
-		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true })).toBeVisible();
+		const drawer = testPage.getByRole('dialog', { name: 'Add a Visit' });
+		await expect.element(drawer.getByRole('button', { name: 'Add a Visit', exact: true })).toBeVisible();
 		expect(visitPicker().elements()).toHaveLength(0);
+		await drawer.getByRole('button', { name: 'Close' }).click();
 		await changeVisit(0);
 		await expect.element(testPage.getByLabelText('Notes', { exact: true })).toBeVisible();
 		expect(visitPicker().elements()).toHaveLength(0);

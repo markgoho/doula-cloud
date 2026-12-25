@@ -33,12 +33,9 @@
 	let dialog = $state<HTMLDialogElement>();
 
 	// The sync-and-guard logic is `nativeDialog.ts`'s `syncDialogOpen`
-	// (#1521), shared with `organisms/Drawer.svelte`; this is always modal.
+	// (#1521), shared with `organisms/Drawer.svelte`.
 	$effect(() => {
-		syncDialogOpen(dialog, open, (d) => {
-			d.showModal();
-			setInitialFocus(d);
-		});
+		syncDialogOpen(dialog, open, setInitialFocus);
 	});
 
 	/*
