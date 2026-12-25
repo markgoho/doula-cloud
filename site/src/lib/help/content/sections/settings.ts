@@ -2,7 +2,6 @@ import type { HelpSection } from '../../section.js';
 
 export default {
 	page: 'settings',
-	isFinished: true,
 	purpose: [
 		{ readers: ['work-alone'], text: 'Set up how your Practice looks to Clients, what you ask them, and how you get paid.' },
 		{ readers: ['run-a-team'], text: 'Set up how your Practice looks to Clients, what your team asks them, and how you get paid.' },

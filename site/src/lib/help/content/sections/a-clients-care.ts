@@ -2,7 +2,6 @@ import type { HelpSection } from '../../section.js';
 
 export default {
 	page: 'a-clients-care',
-	isFinished: true,
 	purpose: 'One birth, or one stretch of postpartum care, from the first Visit to the last.',
 	screens: [
 		{

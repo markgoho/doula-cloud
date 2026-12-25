@@ -1,6 +1,6 @@
 # Help explains the Staff app to one reader at a time, and a daily run keeps it true
 
-Status: accepted, 2026-12-25. Charted on [Wayfinder: Help (#4298)](https://github.com/markgoho/doula-cloud/issues/4298) and decided on its eleven tickets, each cited below. Written on [#4310](https://github.com/markgoho/doula-cloud/issues/4310). Not built yet.
+Status: accepted, 2026-12-25. Charted on [Wayfinder: Help (#4298)](https://github.com/markgoho/doula-cloud/issues/4298) and decided on its eleven tickets, each cited below. Written on [#4310](https://github.com/markgoho/doula-cloud/issues/4310). Its pages opened on [#4675](https://github.com/markgoho/doula-cloud/issues/4675).
 
 The app has no guide. Its screens carry no narrative (Voice rule 10), and [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md) refuses a tour, so a person who wants to know what a screen is for, or why a button is missing, has only `hello@doula.cloud`. The founder asked for a public guide to every section of the Staff app, with real screenshots, that keeps itself in step with the app. `trunk` took 189 commits on 2026-12-23, the day this was charted, so a guide kept by hand would be wrong within days.
 

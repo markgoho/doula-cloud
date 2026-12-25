@@ -15,7 +15,6 @@ function quoting(
 ): HelpSection {
   return {
     page: 'on-call',
-    isFinished: false,
     purpose: 'See it.',
     parts: [{ key: 'one', heading: 'One', words }],
     ...rest,

@@ -82,7 +82,7 @@ How a site page is written, before any line of it: one reader, that reader's pro
 
 ### Help
 
-The public guide to the Staff app at `doula.cloud/help`, decided and not built yet. Until its pages are on trunk, a change to the app owes it nothing. After that, a daily run brings Help in line with trunk, so do not edit Help in the pull request that changes the app; but once the app links to Help, a new Staff screen names its Help page in the app's one table of them, `app/src/lib/helpPage.ts`, and a test fails until it does. To write, review or correct a page of Help, a line the founder struck included, follow `docs/agents/help-writing.md`. See `docs/adr/0087-help-explains-the-staff-app-to-one-reader-at-a-time-and-a-daily-run-keeps-it-true.md`.
+The public guide to the Staff app at `doula.cloud/help`. A daily run brings Help in line with trunk, so do not edit Help in the pull request that changes the app; but a new Staff screen names its Help page in the app's one table of them, `app/src/lib/helpPage.ts`, and a test fails until it does. What the daily run does, step by step: `docs/agents/help-daily-run.md`. To write, review or correct a page of Help, a line the founder struck included, follow `docs/agents/help-writing.md`. See `docs/adr/0087-help-explains-the-staff-app-to-one-reader-at-a-time-and-a-daily-run-keeps-it-true.md`.
 
 ### The Q&A's answers
 

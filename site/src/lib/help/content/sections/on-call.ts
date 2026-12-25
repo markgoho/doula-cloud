@@ -2,7 +2,6 @@ import type { HelpSection } from '../../section.js';
 
 export default {
 	page: 'on-call',
-	isFinished: true,
 	purpose: [
 		{ readers: ['work-alone'], text: "See which births you're on call for tonight, and your days on call for the weeks ahead." },
 		{ readers: ['run-a-team'], text: 'See who is on call for each birth, tonight and in the weeks ahead, and which days still need someone.' },

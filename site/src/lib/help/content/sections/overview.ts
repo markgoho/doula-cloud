@@ -2,7 +2,6 @@ import type { HelpSection } from '../../section.js';
 
 export default {
 	page: 'overview',
-	isFinished: true,
 	purpose: [
 		{ readers: ['work-alone'], text: 'Start your day here. It shows what is waiting on you, and what comes next.' },
 		{ readers: ['run-a-team'], text: 'Start your day here. It shows who is on call tonight, and what is waiting on you.' },

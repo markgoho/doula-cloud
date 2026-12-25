@@ -2,7 +2,6 @@ import type { HelpSection } from '../../section.js';
 
 export default {
 	page: 'getting-started',
-	isFinished: true,
 	purpose: [
 		{ readers: ['work-alone'], text: 'Sign up, get your Practice ready, and add your first Client.' },
 		{ readers: ['run-a-team'], text: 'Start a new Practice on DoulaCloud, or join one that has invited you.' },

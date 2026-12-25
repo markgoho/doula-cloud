@@ -132,10 +132,6 @@ describe('the other pages', () => {
 		expect(testPage.getByRole('navigation', { name: 'Show me Help for how I work' }).query()).toBeNull();
 	});
 
-	it('says a page is not written yet, on the local site', async () => {
-		await open('/help/contractor/getting-started');
-		await expect.element(testPage.getByText("This page isn't written yet.")).toBeVisible();
-	});
 });
 
 describe('what search engines are told', () => {

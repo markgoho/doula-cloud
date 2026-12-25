@@ -45,14 +45,13 @@ describe('/support', () => {
 			.toBeVisible();
 	});
 
-	it('says there is no store app, and how to add DoulaCloud to an iPhone and an Android phone', async () => {
+	it('says there is no store app, and links the steps for a phone, which are in Help (#4675)', async () => {
 		await render(Page);
 		await expect
 			.element(testPage.getByRole('heading', { level: 2, name: 'Using DoulaCloud on your phone' }))
 			.toBeVisible();
 		await expect.element(testPage.getByText('no App Store or Play Store app', { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText('tap Share, then tap Add to Home Screen', { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText('tap Install app or Add to Home screen', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'see the steps' })).toHaveAttribute('href', '/help/your-account#phone');
 	});
 
 	it('gives a contact that reaches a person', async () => {

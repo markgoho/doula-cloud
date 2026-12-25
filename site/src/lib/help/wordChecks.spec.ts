@@ -4,12 +4,12 @@ import { madeUpHelp } from './fixture.js';
 import { gradeOf, sentencesOf, syllables, wordsOf } from './reading.js';
 import type { HelpSection, StruckLine, Words } from './section.js';
 
-const [clients, staff, signingIn] = madeUpHelp.written as [HelpSection, HelpSection, HelpSection];
+const [clients, staff, ...untouched] = madeUpHelp.written as [HelpSection, HelpSection, ...HelpSection[]];
 const struck: StruckLine = { text: 'It’s that **easy**.', why: 'Praise.', on: '2027-01-04' };
 
 function saying(words: Words, rest: Partial<HelpSection> = {}): string[] {
 	const parts = [{ key: 'roles', heading: 'Roles', words }];
-	return helpProblems({ ...madeUpHelp, struckLines: [struck], written: [clients, { ...staff, parts, ...rest }, signingIn] }, false);
+	return helpProblems({ ...madeUpHelp, struckLines: [struck], written: [clients, { ...staff, parts, ...rest }, ...untouched] });
 }
 
 const twenty = 'You can see it all here on one page, and you can add one more when you need to.';
@@ -49,16 +49,16 @@ describe('a line of Help', () => {
 		const once = [`staff, run-a-team, ${found}`];
 		expect(saying('', { parts: [{ ...part, heading: line }] })).toEqual(once);
 		expect(saying('', { parts: [{ ...part, group: line }] })).toEqual(once);
-		expect(saying('', { parts: [{ ...part, pictures: [{ name: 'x', alt: line }] }] })).toEqual(once);
-		expect(saying('', { screens: [{ name: 'x', alt: line }], parts: [part] })).toEqual(once);
+		expect(saying('', { parts: [{ ...part, pictures: [{ name: 'card', alt: line }] }] })).toEqual(once);
+		expect(saying('', { screens: [{ name: 'card', alt: line }], parts: [part] })).toEqual(once);
 		expect(saying('', { parts: [{ ...part, notes: [{ question: 'Who?', answer: line }] }] })).toEqual(once);
 		expect(saying('Each person has one.', { notInMenu: line })).toEqual([`staff, contractor, ${found}`]);
-		expect(helpProblems({ ...madeUpHelp, firstClientNote: line }, false)).toEqual([`the note on the first Client, ${found}`]);
+		expect(helpProblems({ ...madeUpHelp, firstClientNote: line })).toEqual([`the note on the first Client, ${found}`]);
 	});
 
 	it('is named once, with every reader who has it', () => {
-		const parts = [{ key: 'past', heading: 'Past Clients', words: 'We keep them.' }];
-		expect(helpProblems({ ...madeUpHelp, written: [{ ...clients, isFinished: false, parts, screens: [] }, staff, signingIn] }, false)).toEqual([
+		const parts = clients.parts.map((part) => (part.key === 'past' ? { ...part, words: 'We keep them.' } : part));
+		expect(helpProblems({ ...madeUpHelp, written: [{ ...clients, parts }, staff, ...untouched] })).toEqual([
 			'clients, run-a-team and contractor, says "We". Say what DoulaCloud does, or "you". In: "We keep them."'
 		]);
 	});

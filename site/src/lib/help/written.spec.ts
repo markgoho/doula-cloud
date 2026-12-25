@@ -1,9 +1,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { builtHelpProblems, helpFiles } from './built.js';
-import { leaveHelpOut } from './leaveHelpOut.js';
 import { readPictures } from './pictures.js';
 import { entriesOf, pageAt } from './server.js';
 import { help, pages } from './written.js';
@@ -41,60 +40,25 @@ describe('readPictures', () => {
 	});
 });
 
-describe('HELP_IS_SHOWN', () => {
-	afterEach(() => {
-		vi.unstubAllEnvs();
-		vi.resetModules();
-	});
-
-	it('follows the switch, or the test build', async () => {
-		const { HELP_IS_OPEN } = await import('./open.js');
-		const byItself = await import('./shown.js');
-		expect(byItself.HELP_IS_SHOWN).toBe(HELP_IS_OPEN);
-		vi.resetModules();
-		vi.stubEnv('HELP_TEST_BUILD', 'true');
-		const inTheTestBuild = await import('./shown.js');
-		expect(inTheTestBuild.HELP_IS_SHOWN).toBe(true);
-	});
-});
-
 describe('builtHelpProblems', () => {
-	it('refuses a file under /help, and one that names it, while Help is closed', () => {
-		const texts: Record<string, string> = {
-			'index.html': '<a href="/help">Help</a>',
-			'sitemap.xml': '<loc>https://doula.cloud/help/signing-in</loc>',
-			'compare.html': '<a href="https://help.example.com/x/helper">/helpful</a>',
-			'help.html': '',
-			'help/clients.html': '',
-			'logo.png': '"/help"',
-			'helper.html': ''
-		};
-		expect(builtHelpProblems(Object.keys(texts), (file) => String(texts[file]), false)).toEqual([
-			'index.html names /help, and Help is closed',
-			'sitemap.xml names /help, and Help is closed',
-			'help.html is built, and Help is closed',
-			'help/clients.html is built, and Help is closed'
+	const tag = '<script defer src="https://api.pirsch.io/pa.js" id="pianjs" data-code="x"></script>';
+	const built = (texts: Record<string, string>) =>
+		builtHelpProblems(Object.keys(texts), (file) => String(texts[file]));
+	const every = Object.fromEntries(helpFiles().map((file) => [file, `<head>${tag}</head>`]));
+
+	it('finds nothing with every page there, each counted once', () => {
+		expect(built(every)).toEqual([]);
+	});
+
+	it('refuses a missing page', () => {
+		const { 'help/contractor/on-call.html': _, ...rest } = every;
+		expect(built(rest)).toEqual(['help/contractor/on-call.html is missing']);
+	});
+
+	it('refuses a page with no Pirsch tag, and one with two (ADR-0016)', () => {
+		expect(built({ ...every, 'help.html': '<head></head>', 'help/signing-in.html': tag + tag })).toEqual([
+			"help.html has Pirsch's tag 0 times, and needs it once",
+			"help/signing-in.html has Pirsch's tag 2 times, and needs it once"
 		]);
-	});
-
-	it('refuses a missing page once Help is built', () => {
-		const files = helpFiles().filter((file) => file !== 'help/contractor/on-call.html');
-		expect(builtHelpProblems(files, String, true)).toEqual(['help/contractor/on-call.html is missing']);
-	});
-});
-
-describe('leaveHelpOut', () => {
-	const transform = leaveHelpOut.transform as (code: string, id: string) => { code: string } | undefined;
-	const root = '/site/.svelte-kit/generated/build/client-optimized';
-
-	it("takes Help's routes out of the client's table, and leaves the others", () => {
-		const table = '\t"/guides": [3],\n\t"/help": [~4],\n\t"/help/[name]": [~5],\n\t"/helpful": [6]\n';
-		expect(transform(table, `${root}/app.js`)?.code).toBe('\t"/guides": [3],\n\t"/helpful": [6]\n');
-	});
-
-	it("empties Help's page modules, and touches nothing else", () => {
-		expect(transform("export { default as component } from '../src/routes/help/+page.svelte';", `${root}/nodes/4.js`)?.code).toBe('export {};');
-		expect(transform("export { default as component } from '../src/routes/guides/+page.svelte';", `${root}/nodes/3.js`)).toBeUndefined();
-		expect(transform("import '/routes/help/x';", '/site/src/app.js')).toBeUndefined();
 	});
 });

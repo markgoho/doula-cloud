@@ -37,7 +37,7 @@ test("lets Help's words and pictures through", async () => {
 test('names each file outside Help, committed or not', async () => {
   await repo.commit('Help and more', {
     [PAGE]: 'new',
-    'site/src/lib/help/open.ts': 'export const HELP_IS_OPEN = true;',
+    'site/src/lib/help/checks.ts': 'changed',
   });
   await repo.write({ 'app/a.ts': 'changed', 'notes é.md': 'left behind' });
   const { ok, stderr } = guard();
@@ -45,7 +45,7 @@ test('names each file outside Help, committed or not', async () => {
   expect(stderr.split('\n').filter((line) => line.startsWith('- '))).toEqual([
     '- app/a.ts',
     '- notes é.md',
-    '- site/src/lib/help/open.ts',
+    '- site/src/lib/help/checks.ts',
   ]);
 });
 

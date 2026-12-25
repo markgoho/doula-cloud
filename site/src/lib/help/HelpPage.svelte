@@ -31,7 +31,7 @@ the page is narrow. No script.
 
 <svelte:head>
 	<title>{`${tabTitle}`}</title>
-	{#if page.description}<meta name="description" content={page.description} />{/if}
+	<meta name="description" content={page.description} />
 	<meta name="robots" content={page.isIndexed ? 'index, follow' : 'noindex, follow'} />
 	{#if page.isIndexed}
 		<link rel="canonical" href={`${SITE_ORIGIN}${page.canonicalPath}`} />
@@ -71,10 +71,8 @@ the page is narrow. No script.
 				{/if}
 			{:else if page.body.kind === 'list'}
 				<HelpList links={page.body.pages} />
-			{:else if page.body.kind === 'notInMenu'}
-				{#each page.body.words as line, index (index)}<p class="purpose"><Runs runs={line} /></p>{/each}
 			{:else}
-				<p class="purpose">This page isn't written yet.</p>
+				{#each page.body.words as line, index (index)}<p class="purpose"><Runs runs={line} /></p>{/each}
 			{/if}
 			<p class="stuck">Still stuck? Write to <a href="mailto:hello@doula.cloud">hello@doula.cloud</a> and I'll help.</p>
 		</main>

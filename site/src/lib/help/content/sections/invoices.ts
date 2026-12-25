@@ -2,7 +2,6 @@ import type { HelpSection } from '../../section.js';
 
 export default {
 	page: 'invoices',
-	isFinished: true,
 	purpose: [
 		{ readers: ['work-alone', 'run-a-team'], text: 'See who owes you, who is late and who has paid, and record a payment when it comes in.' },
 		{ readers: ['on-a-team'], text: 'See who owes your Practice, who is late and who has paid.' }

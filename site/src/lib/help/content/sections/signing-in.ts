@@ -2,7 +2,6 @@ import type { HelpSection } from '../../section.js';
 
 export default {
 	page: 'signing-in',
-	isFinished: true,
 	purpose: "How to get into DoulaCloud, and how to get back in if you've lost your password or your phone.",
 	parts: [
 		{

@@ -2,7 +2,6 @@ import type { HelpSection } from '../../section.js';
 
 export default {
 	page: 'contracts',
-	isFinished: true,
 	purpose: [
 		{ readers: ['work-alone'], text: "See who has signed and who hasn't, and send a reminder when it's been a while." },
 		{ readers: ['run-a-team'], text: "See who has signed and who hasn't, and answer a Doula who asks you to void a Contract." },

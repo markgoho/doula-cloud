@@ -2,7 +2,6 @@ import type { HelpSection } from '../../section.js';
 
 export default {
 	page: 'a-clients-page',
-	isFinished: true,
 	purpose: 'Everything about one Client: contact details, care so far, and the notes you keep.',
 	screens: [
 		{
