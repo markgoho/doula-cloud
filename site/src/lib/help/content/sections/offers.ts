@@ -31,7 +31,7 @@ export default {
 			heading: 'Waiting for an answer',
 			words: [
 				'Each row is a birth, or postpartum care, where a Doula has yet to say yes or no. It shows who you asked, and how long that person has.',
-				"A yes or a no doesn't send you an email, so check back here. Press a Client's name to see every Offer you've sent for it."
+				"A yes or a no doesn't send you an email, so check back here. Press a Client's name to see every Offer you've sent for that work."
 			],
 			pictures: [
 				{
@@ -42,7 +42,7 @@ export default {
 			notes: [
 				{
 					question: 'Did a Doula say yes?',
-					answer: 'It leaves this list, and that Doula is on the birth and on call for all of it. To share the days, go to [On call](on-call#births).'
+					answer: 'It leaves this list. With **First Doula to say yes**, that Doula is now on the birth, and on call for all of it. You can share out the days in [On call](on-call#births). If [the family picks](offers#family-picks), nobody is on the birth until you book someone.'
 				},
 				{
 					question: 'Do you take births too?',
@@ -56,7 +56,7 @@ export default {
 			isOnScreen: false,
 			heading: 'No answer',
 			words:
-				'A birth moves here when nobody is left to answer: each Offer was declined, taken back, or ran out. It says which, so you know to [try someone else](offers#send-an-offer).'
+				'A birth moves here when you asked around, but it has no Doula and nobody is left to answer. Maybe each Offer was declined or ran out, or the Doula you had came off the birth. It says which, so you know to [try someone else](offers#send-an-offer).'
 		},
 		{
 			key: 'send-an-offer',
@@ -69,7 +69,7 @@ export default {
 				'Press **Offer this work**.',
 				'Choose a Doula at your Practice, or enter the email address of someone new.',
 				'Choose who gets the work: **First Doula to say yes**, or **The Doula the family picks**.',
-				'Enter the fee, if you pick a contractor, then the area and the due date. You can add terms, such as which days to cover.',
+				'Enter the fee, if you ask a contractor or someone new. Then enter the area and the due date. You can add terms, such as which days to cover.',
 				'Press **Send Offer**.'
 			],
 			pictures: [
@@ -81,15 +81,19 @@ export default {
 			notes: [
 				{
 					question: 'What happens next?',
-					answer: 'The Doula gets an email and has 7 days to answer. You can ask several at once. When one is booked for the birth, the other Offers close.'
+					answer: 'The Doula gets an email and has 7 days to answer, or less if the family decides sooner. You can ask several at once. When one is booked for the birth, the other Offers close.'
 				},
 				{
 					question: 'Is the Doula new to you?',
-					answer: 'Saying yes also adds that Doula to your [Staff](staff#roles), as a contractor.'
+					answer: 'The email has a link to the Offer. To say yes, that Doula joins your Practice first, and is then in your [Staff](staff#roles) as a contractor.'
+				},
+				{
+					question: "Doesn't it ask who gets the work?",
+					answer: 'Another Offer for this birth is still open, and the new one goes by the answer you gave then.'
 				},
 				{
 					question: 'No place to enter a fee?',
-					answer: 'You picked an employee. Only a contractor gets a fee for each birth.'
+					answer: 'You picked an employee. Only a contractor gets a fee for each birth, and someone new joins as one.'
 				}
 			]
 		},
@@ -100,12 +104,13 @@ export default {
 			heading: 'When the family picks',
 			words: [
 				"Choose **The Doula the family picks** and enter the day the family will decide by. A Doula who says yes is free for the birth, but isn't on it yet.",
-				"Under **Offers** in that Client's care, press **Show to the family** and the Client can see that Doula too. Once the family has picked, press the button to book that Doula. The other Offers close."
+				"Under **Offers** in that Client's care, press **Show to the family**, and the Client can choose that Doula.",
+				"You get an email when the family has picked, and it's under **Needs you** on your [Overview](overview#needs-you). Nobody is booked yet, so press the button to book that Doula. The other Offers close."
 			],
 			notes: [
 				{
 					question: 'Does the family need more time?',
-					answer: 'If the day goes by with nobody booked, press **Set a new day** to ask the same Doulas again.'
+					answer: 'If the day goes by with nobody booked, press **Set a new day**. It asks each Doula whose Offer was still open when the day came. No button? Then nobody was left, so [send a new Offer](offers#send-an-offer).'
 				}
 			]
 		},
@@ -149,11 +154,11 @@ export default {
 				{
 					question: "Does it say **I'm available**, not **Accept**?",
 					answer:
-						"The family is choosing. Your yes means you're free, and the birth is yours only if your Practice books you. Until then you can press **No longer available**."
+						"The family is choosing. Your yes means you're free, and the birth is yours only if your Practice books you. Until then it stays here, marked **Available, not booked**, and you can press **No longer available**."
 				},
 				{
 					question: 'Did you change your mind?',
-					answer: 'Tell an Owner or an Admin. After a no, your Practice can send you a new Offer.'
+					answer: "After a yes, open the Client's care and press **I can't do this one**. [Here is what happens then](a-clients-care#cant-do-this-one). After a no, ask an Owner or an Admin to send you a new Offer."
 				}
 			]
 		},
@@ -162,7 +167,10 @@ export default {
 			readers: ['contractor'],
 			isOnScreen: false,
 			heading: 'Your work',
-			words: "Every birth you said yes to is here, with your fee. Press one to see the terms, whether you've been paid, and a link to the Client's care.",
+			words: [
+				"Every birth that's yours is here, with your fee. Press one to see the terms, whether you've been paid, and a link to the Client's care.",
+				"When your work on it ends, the birth stays here, so you can still check that you were paid. The Client's name and the link go away."
+			],
 			pictures: [
 				{
 					name: 'your-work',
@@ -189,7 +197,7 @@ export default {
 			isOnScreen: false,
 			heading: 'After you answer',
 			words:
-				"A birth you said yes to moves to **Your work**, with its terms and a link to the Client's care. The rest go under **Closed**, and each one says why."
+				"A birth that's yours moves to **Your work**, with its terms and a link to the Client's care. The ones you can't answer any more go under **Closed**, and each one says why."
 		}
 	],
 	next: [{ to: 'on-call' }, { to: 'a-clients-care' }, { to: 'staff', readers: ['run-a-team'] }, { to: 'schedule', readers: ['on-a-team', 'contractor'] }]

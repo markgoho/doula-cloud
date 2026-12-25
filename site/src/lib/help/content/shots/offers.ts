@@ -11,7 +11,7 @@ export default {
 			eachReader: ['run-a-team', 'on-a-team'],
 			path: 'offers',
 			markers: [
-				{ part: 'waiting', at: { role: 'heading', name: 'Waiting for an answer' }, readers: ['run-a-team'] },
+				{ part: 'waiting', at: { role: 'heading', name: 'Waiting for an answer' }, readers: ['run-a-team'], nudge: { x: 350 } },
 				{ part: 'to-answer', at: { text: 'You have no offers.' }, readers: ['on-a-team'], nudge: { x: -72 } }
 			]
 		},
@@ -21,8 +21,8 @@ export default {
 			signIn: FERN,
 			path: 'offers',
 			markers: [
-				{ part: 'to-answer', at: { role: 'heading', name: 'To answer' } },
-				{ part: 'closed', at: { role: 'heading', name: 'Closed' } }
+				{ part: 'to-answer', at: { role: 'heading', name: 'To answer' }, nudge: { x: 215 } },
+				{ part: 'closed', at: { role: 'heading', name: 'Closed' }, nudge: { x: 215 } }
 			]
 		},
 		{
