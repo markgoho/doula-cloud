@@ -349,14 +349,44 @@ describe('TextInput.svelte', () => {
 			await expect.element(page.getByRole('button', { name: 'Show password' })).toBeVisible();
 		});
 
-		it('announces its state with aria-pressed', async () => {
+		it('says what a press did, and leaves the state to the button name (#1703)', async () => {
 			await setup({ type: 'password' });
 
-			await expect.element(page.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
+			await page.getByRole('button').click();
+			await expect.element(page.getByText('Your password is visible')).toHaveAttribute('aria-live', 'polite');
+			await expect.element(page.getByRole('button')).not.toHaveAttribute('aria-pressed');
 
 			await page.getByRole('button').click();
+			await expect.element(page.getByText('Your password is hidden')).toBeInTheDocument();
+		});
 
-			await expect.element(page.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+		it('keeps spellcheck and autocapitalize off a password, and leaves other fields alone', async () => {
+			await setup({ type: 'password' });
+
+			await expect.element(page.getByRole('textbox')).toHaveAttribute('spellcheck', 'false');
+			await expect.element(page.getByRole('textbox')).toHaveAttribute('autocapitalize', 'none');
+		});
+
+		it('hides a revealed value again when its form is sent', async () => {
+			const form = document.createElement('form');
+			form.addEventListener('submit', (event) => event.preventDefault());
+			document.body.append(form);
+			render(TextInput, { target: form, props: { type: 'password', value: 'hunter2', onInput: vi.fn() } });
+
+			await page.getByRole('button', { name: 'Show password' }).click();
+			form.requestSubmit();
+
+			await expect.element(page.getByRole('textbox')).toHaveAttribute('type', 'password');
+			form.remove();
+		});
+
+		it('hides a revealed value again when the page is shown from the back-forward cache', async () => {
+			await setup({ type: 'password', value: 'hunter2' });
+
+			await page.getByRole('button', { name: 'Show password' }).click();
+			globalThis.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+
+			await expect.element(page.getByRole('textbox')).toHaveAttribute('type', 'password');
 		});
 
 		it('is operable by keyboard alone', async () => {

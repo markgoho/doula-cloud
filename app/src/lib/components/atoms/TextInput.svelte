@@ -110,10 +110,32 @@
 	// this toggle -- never the browser back button, a re-render, or a
 	// prop change -- reveals it.
 	let isRevealed = $state(false);
+	let revealStatus = $state('');
 	const isPassword = $derived(type === 'password');
 	const effectiveType = $derived(isPassword && isRevealed ? 'text' : type);
 	const isJoined = $derived(isPassword || Boolean(prefix) || Boolean(suffix));
+
+	// GOV.UK's Password input (#1703): the button's name is the state, so it
+	// carries no aria-pressed, and a live region says what the press did.
+	function toggleReveal() {
+		isRevealed = !isRevealed;
+		revealStatus = `Your ${passwordLabel} is ${isRevealed ? 'visible' : 'hidden'}`;
+	}
+
+	// A sent or restored page never leaves the value readable on screen.
+	function hidePassword() {
+		isRevealed = false;
+	}
+
+	function hideOnSubmit(input: HTMLInputElement) {
+		const { form } = input;
+		if (!isPassword || !form) return;
+		form.addEventListener('submit', hidePassword);
+		return () => form.removeEventListener('submit', hidePassword);
+	}
 </script>
+
+<svelte:window onpageshow={hidePassword} />
 
 {#snippet field()}
 	<input
@@ -132,6 +154,9 @@
 		{enterkeyhint}
 		{autocomplete}
 		{passwordrules}
+		spellcheck={isPassword ? false : undefined}
+		autocapitalize={isPassword ? 'none' : undefined}
+		{@attach hideOnSubmit}
 		aria-label={ariaLabel}
 		class:invalid
 		class:joined={isJoined}
@@ -166,12 +191,12 @@
 			<span class="affix suffix" aria-hidden="true">{suffix}</span>
 		{/if}
 		{#if isPassword}
+			<span class="visually-hidden" aria-live="polite">{revealStatus}</span>
 			<button
 				type="button"
 				class="reveal-toggle"
 				{disabled}
-				aria-pressed={isRevealed}
-				onclick={() => (isRevealed = !isRevealed)}
+				onclick={toggleReveal}
 			>
 				<Icon name={isRevealed ? 'eye-slash' : 'eye'} size={20} />
 				<span class="visually-hidden">{isRevealed ? `Hide ${passwordLabel}` : `Show ${passwordLabel}`}</span>

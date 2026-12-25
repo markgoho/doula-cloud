@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
@@ -48,6 +49,13 @@
 
 	const signSubmission = new FormSubmission();
 
+	// The pressed button leaves the page, so focus would fall to the top of it.
+	async function affirmDisclosure() {
+		isDisclosureAffirmed = true;
+		await tick();
+		document.querySelector<HTMLElement>(`#${fullLegalNameFieldId}`)?.focus();
+	}
+
 	async function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 		await signSubmission.run(async () => {
@@ -84,7 +92,7 @@
 				<Text text="You may withdraw your consent to sign electronically at any time before you sign, with no penalty." />
 			</stack-l>
 			<cluster-l space="var(--space-3)">
-				<Button label="I agree to sign electronically" onClick={() => (isDisclosureAffirmed = true)} />
+				<Button label="I agree to sign electronically" onClick={affirmDisclosure} />
 			</cluster-l>
 		</stack-l>
 	</section>
