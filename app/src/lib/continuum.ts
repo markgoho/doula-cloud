@@ -14,7 +14,6 @@
  * only ever execute in a browser.
  */
 
-import { FLOOR_CANONICAL } from '$app/env/public';
 import type { Component } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 
@@ -45,7 +44,7 @@ export const TOLERANCE = 1;
  * one is running.
  */
 export function isCanonicalEnvironment(): boolean {
-	return FLOOR_CANONICAL === 'true';
+	return import.meta.env.FLOOR_CANONICAL === 'true';
 }
 
 /*

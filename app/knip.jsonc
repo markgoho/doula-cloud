@@ -11,7 +11,7 @@
 	"vitest": false,
 	"vite": false,
 	"bun": false,
-	"entry": ["src/routes/**/+*.{svelte,ts}", "src/hooks*.ts", "scripts/**/*.ts", "e2e/**/*.ts"],
+	"entry": ["src/routes/**/+*.{svelte,ts}", "src/hooks*.ts", "src/env.ts", "scripts/**/*.ts", "e2e/**/*.ts"],
 	"project": [
 		"src/**/*.{ts,svelte}",
 		"!src/**/*.spec.ts",
@@ -44,6 +44,6 @@
 		"src/lib/readFailureSpec.ts",
 		"src/lib/styles/styleLines.ts",
 		"src/routes/practices/[[]practiceId[]]/doulaFilterReaders.ts",
-		"src/routes/style-guide/{demoStates,floor}.ts"
+		"src/routes/style-guide/{demoStates,floor,presses}.ts"
 	]
 }

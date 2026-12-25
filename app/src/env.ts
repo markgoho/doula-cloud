@@ -20,12 +20,6 @@ export const variables = defineEnvVars({
 		static: true,
 		schema: optional
 	},
-	FLOOR_CANONICAL: {
-		description: "'true' on the CI runner whose font widths a content floor is measured against (#564).",
-		public: true,
-		static: true,
-		schema: optional
-	},
 	VAPID_PUBLIC_KEY: {
 		description: "The key a browser subscribes to push with, the same one the BFF's own VAPID_PUBLIC_KEY holds. Empty turns push off, so a production build needs it.",
 		public: true,

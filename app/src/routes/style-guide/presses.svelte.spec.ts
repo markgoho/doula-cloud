@@ -3,7 +3,7 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import { atomPages, moleculePages, organismPages, templatePages } from './components.js';
 import { toDemos, type PageModule } from './drag-surface/dragSurface.js';
-import PressHarness from './PressHarness.svelte';
+import PressHarness from '../harness/PressHarness.svelte';
 import { pressEverything } from './presses.js';
 import { defined } from '#testing/defined.js';
 

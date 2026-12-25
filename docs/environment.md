@@ -490,16 +490,15 @@ ops/'s build reads `VITE_OPS_TENANT_ID`, `operators-fj5ur` in `deploy-ops`, and,
 
 ## What app/ is built with
 
-`app/src/env.ts` declares every variable app/'s source reads, through SvelteKit's `defineEnvVars`, and code imports them from `$app/env/public`. All four are inlined at build time, because the app is static files and has no server of its own ([#1659](https://github.com/markgoho/doula-cloud/issues/1659)).
+`app/src/env.ts` declares every variable app/'s source reads, through SvelteKit's `defineEnvVars`, and code imports them from `$app/env/public`. All three are inlined at build time, because the app is static files and has no server of its own ([#1659](https://github.com/markgoho/doula-cloud/issues/1659)).
 
 | Variable | What it holds | Who sets it |
 | --- | --- | --- |
 | `API_BASE_URL` | the BFF's origin; empty when the app and the BFF share one | nothing today |
 | `FIREBASE_AUTH_EMULATOR_HOST` | the Auth emulator's `host:port`; empty signs in through Identity Platform | `playwright.config.ts`, `bun run dev:full`, `help:pictures` |
-| `FLOOR_CANONICAL` | `true` on the runner a content floor's smallest width is measured on; read by specs only, and declared here so that one file holds every name | the `app-unit` job in `ci.yml` |
 | `VAPID_PUBLIC_KEY` | the key a browser subscribes to push with, the same value doula-api holds under this name | `deploy-api`'s "Build app" step |
 
-A production build without `VAPID_PUBLIC_KEY` fails and names it. Vitest reads `app/src/testing/publicVariables.ts` in place of all four. The e2e and Help picture builds have no push key, so they run `vite build --mode e2e`. `__APP_BUILD__` stays a Vite `define`: SvelteKit's `version` also names the service worker's cache, so it must differ between two local builds, and a build stamp of `dev` does not.
+A production build without `VAPID_PUBLIC_KEY` fails and names it. Vitest reads `app/src/testing/publicVariables.ts` in place of all three. `FLOOR_CANONICAL` is not one of them: only specs read it, the site's among them, so `vite.config.ts` hands it to them (`test.env`) from the `app-unit` job in `ci.yml`. The e2e and Help picture builds have no push key, so they run `vite build --mode e2e`. `__APP_BUILD__` stays a Vite `define`: SvelteKit's `version` also names the service worker's cache, so it must differ between two local builds, and a build stamp of `dev` does not.
 
 ## Attachments bucket and VAPID push
 

@@ -8,8 +8,7 @@ import type * as declared from '$app/env/public';
 const values = {
 	API_BASE_URL: '',
 	FIREBASE_AUTH_EMULATOR_HOST: '',
-	FLOOR_CANONICAL: (import.meta.env.FLOOR_CANONICAL as string | undefined) ?? '',
 	VAPID_PUBLIC_KEY: 'aGVsbG8'
 } satisfies { [Name in keyof typeof declared]: string };
 
-export const { API_BASE_URL, FIREBASE_AUTH_EMULATOR_HOST, FLOOR_CANONICAL, VAPID_PUBLIC_KEY } = values;
+export const { API_BASE_URL, FIREBASE_AUTH_EMULATOR_HOST, VAPID_PUBLIC_KEY } = values;

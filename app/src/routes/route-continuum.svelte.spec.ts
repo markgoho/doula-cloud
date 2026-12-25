@@ -147,7 +147,7 @@ import {
 	type RouteFixture,
 } from './routeFixture.js';
 import { modalReport, openModal } from './style-guide/presses.js';
-import WideLayout from './WideLayout.svelte';
+import WideLayout from './harness/WideLayout.svelte';
 import { inLayouts, NOT_RENDERED, toLayoutPath, type LayoutModule } from './routeLayouts.js';
 
 /*
