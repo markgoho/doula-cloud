@@ -206,22 +206,23 @@
 			padding-inline: var(--page-gutter);
 		}
 
+		/* The panel: the page, and the footer on the last line of it.
+		   `--page-gutter` and `--page-top` are the two lengths every Template
+		   starts its heading from, fixed here so the heading and the footer
+		   start in one place on every page. */
 		.stage {
 			display: flex;
 			flex: 1 0 auto;
 			flex-direction: column;
 			min-inline-size: 0;
+			--page-gutter: var(--panel-inset);
+			--page-top: var(--panel-top);
 		}
 
-		/* The panel. `--page-gutter` and `--page-top` are the two lengths every
-		   Template starts its heading from, fixed here so the heading sits in
-		   one place on every page. */
 		main {
 			container-type: inline-size;
 			flex: 1 0 auto;
 			min-inline-size: 0;
-			--page-gutter: var(--panel-inset);
-			--page-top: var(--panel-top);
 		}
 
 		main:focus-visible {
@@ -307,9 +308,6 @@
 
 			.stage {
 				margin: var(--shell-ground) var(--shell-ground) var(--shell-ground) 0;
-			}
-
-			main {
 				border-radius: var(--radius-panel);
 				background-color: var(--color-surface-bright);
 			}
