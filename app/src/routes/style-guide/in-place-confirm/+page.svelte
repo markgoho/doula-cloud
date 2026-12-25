@@ -40,7 +40,7 @@
 		<h2>A refusal</h2>
 		<InPlaceConfirm
 			heading="Withdraw this Offer?"
-			consequence="Anne-Marie Ochieng-Whitfield can no longer accept this work. You can offer it again."
+			consequence="Anne-Marie Ochieng-Whitfield can no longer accept it. You can offer it again."
 			confirmLabel="Withdraw the Offer"
 			error="We could not reach the service. Check your connection and try again."
 			onConfirm={succeeds}

@@ -40,7 +40,7 @@ describe('a record whose reads are refused (#2755)', () => {
 
 		await expect.element(testPage.getByText('We could not load the Doula fees.')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
-		expect(testPage.getByText('No Doula on this work has an agreed fee.').elements()).toHaveLength(0);
+		expect(testPage.getByText('No Doula here has an agreed fee.').elements()).toHaveLength(0);
 	});
 
 });
@@ -67,7 +67,7 @@ describe('the header strip (#2755)', () => {
 	it('says when to end care on the Button and in its dialog', async () => {
 		await renderWith({ status: 'active', statusMoves: ['completed'] }, () => {});
 
-		const hint = `Do this when your work with ${fixtureDetail.clientDisplayName} is over, after the last postpartum Visit.`;
+		const hint = `Do this when your care for ${fixtureDetail.clientDisplayName} is over, after the last postpartum Visit.`;
 		await expect.element(testPage.getByRole('button', { name: 'End care' })).toHaveAccessibleDescription(`Active ${hint}`);
 		await testPage.getByRole('button', { name: 'End care' }).click();
 		await expect.element(testPage.getByRole('dialog').getByText(hint)).toBeVisible();

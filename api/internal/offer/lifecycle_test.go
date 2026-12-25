@@ -55,7 +55,7 @@ func TestTransitions_TableIsComplete(t *testing.T) {
 	open := []offer.State{offer.StateOffered}
 	live := []offer.State{offer.StateOffered, offer.StateAvailable}
 	wants := []offer.Transition{
-		{Act: "offer this work", To: offer.StateOffered},
+		{Act: "offer this care", To: offer.StateOffered},
 		{Act: "accept it", Requires: open, To: offer.StateAccepted, By: offer.DecidedByStaff},
 		{Act: "decline it", Requires: live, To: offer.StateDeclined, By: offer.DecidedByStaff},
 		{Act: "decline it", Requires: open, To: offer.StateDeclined, By: offer.DecidedByInvitee},
@@ -85,12 +85,12 @@ func TestTransition_CheckSpeaksToThePerson(t *testing.T) {
 	}
 	lifecycletest.RequireRefusals(t, []lifecycletest.Refusal[offer.Transition, offer.State]{
 		{Transition: offer.TransitionAccept, Current: offer.StateExpired, Want: "This Offer has expired, so you cannot accept it."},
-		{Transition: offer.TransitionAccept, Current: offer.StateSuperseded, Want: "This work has gone to someone else, so you cannot accept it."},
+		{Transition: offer.TransitionAccept, Current: offer.StateSuperseded, Want: "This has gone to someone else, so you cannot accept it."},
 		{Transition: offer.TransitionDecline, Current: offer.StateAccepted, Want: "This Offer has been accepted, so you cannot decline it."},
 		{Transition: offer.TransitionDeclineByToken, Current: offer.StateWithdrawn, Want: "This Offer has been withdrawn, so you cannot decline it."},
 		{Transition: offer.TransitionWithdraw, Current: offer.StateDeclined, Want: "This Offer has been declined, so you cannot withdraw it."},
 		{Transition: offer.TransitionAccept, Current: offer.StateAvailable, Want: "This Offer has a yes and nobody is booked, so you cannot accept it."},
-		{Transition: offer.TransitionBook, Current: offer.StateSuperseded, Want: "This work has gone to someone else, so you cannot book this Doula."},
+		{Transition: offer.TransitionBook, Current: offer.StateSuperseded, Want: "This has gone to someone else, so you cannot book this Doula."},
 		{Transition: offer.TransitionLapse, Current: offer.StateOffered, Want: "This Offer is still open, so you cannot let it lapse."},
 		{Transition: offer.TransitionAccept, Current: offer.State("archived"), Want: "This Offer is archived, so you cannot accept it."},
 	})

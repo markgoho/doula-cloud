@@ -354,7 +354,7 @@ func TestBookHandler_AttachesTheDoulaOnWhatTheySaidYesTo(t *testing.T) {
 		}
 	}
 	f.requireRefusal(t, f.act(t, f.ownerSession, f.imaniOffer, "book", http.StatusConflict),
-		"This work has gone to someone else, so you cannot book this Doula.")
+		"This has gone to someone else, so you cannot book this Doula.")
 }
 
 func TestBookHandler_ABookingBeforeTheOfferMailWentMailsNobody(t *testing.T) {

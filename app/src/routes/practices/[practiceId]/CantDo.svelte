@@ -191,7 +191,7 @@
 	<ConfirmDialog
 		bind:open={isAsking}
 		title={CANT_DO}
-		consequence="You stay on this work until an Owner or Admin answers."
+		consequence="You stay on until an Owner or Admin answers."
 		confirmLabel={CANT_DO}
 		isDestructive={false}
 		error={reasonError ? undefined : askError}

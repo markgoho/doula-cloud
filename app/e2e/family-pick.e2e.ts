@@ -20,7 +20,7 @@ test('a Client picks a Doula, who drops out, and Staff book the other in one pre
 	await enterPractice(context, page, staffHeaders, practiceId);
 	await page.goto(record);
 	await openSection(page, 'Offers');
-	await page.getByRole('button', { name: 'Offer this work' }).click();
+	await page.getByRole('button', { name: 'Offer to a Doula' }).click();
 	await page.getByLabel('Someone already at this Practice').check();
 	await page.getByLabel('Lena Vasquez').check();
 	await expect(page.getByLabel('First Doula to say yes')).not.toBeChecked();
@@ -33,12 +33,12 @@ test('a Client picks a Doula, who drops out, and Staff book the other in one pre
 	await expect(page.getByText('Offer sent to Lena Vasquez.')).toBeVisible();
 
 	// The second Offer carries the answer and does not ask again.
-	await page.getByRole('button', { name: 'Offer this work' }).click();
-	const form = page.getByRole('dialog', { name: 'Offer this work' });
+	await page.getByRole('button', { name: 'Offer to a Doula' }).click();
+	const form = page.getByRole('dialog', { name: 'Offer to a Doula' });
 	await page.getByLabel('Someone already at this Practice').check();
 	await page.getByLabel('Imani Brooks').check();
 	await expect(form.getByText('The Doula the family picks')).toBeVisible();
-	await expect(form.getByRole('group', { name: 'Who gets this work?' })).toHaveCount(0);
+	await expect(form.getByRole('group', { name: 'How is the Doula chosen?' })).toHaveCount(0);
 	await page.getByLabel('Fee (USD)').fill('1150');
 	await page.getByLabel('General area').fill('Brighton');
 	await page.getByLabel('Due date', { exact: true }).fill('2027-03-14');

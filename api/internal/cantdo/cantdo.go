@@ -33,9 +33,9 @@ const MaxReasonRunes = 500
 
 const (
 	msgReasonTooLong  = "Use %d characters or fewer for the reason"
-	msgNotOnThisWork  = "Only a Doula on this work can say that."
-	msgWorkCompleted  = "This work has completed."
-	msgOnlyOwnerAdmin = "You are the only Owner or Admin, so remove yourself from this work instead."
+	msgNotOnThisWork  = "Only one of this Client's Doulas can say that."
+	msgWorkCompleted  = "This care has ended."
+	msgOnlyOwnerAdmin = "You are the only Owner or Admin, so remove yourself instead."
 	msgAlreadyAsked   = "You have already said you can't do this one."
 	msgNothingToTake  = "There is nothing to take back. It was already answered."
 	msgGone           = "That was already answered or taken back."
@@ -97,7 +97,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 	ir.ReplayableGated("POST "+base+"/{requestId}/keep-on", false, staffauth.OwnerAndAdmin, KeepOnHandler())
 }
 
-func reach() staffauth.Option { return staffauth.EngagementReach("This work was not found.") }
+func reach() staffauth.Option { return staffauth.EngagementReach("This care was not found.") }
 
 // ListHandler answers every open request at the Practice, oldest first.
 func ListHandler() apierr.Endpoint[List] {

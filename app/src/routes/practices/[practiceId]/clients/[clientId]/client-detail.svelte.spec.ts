@@ -252,7 +252,7 @@ describe('the record header', () => {
 		await expect.element(testPage.getByRole('button', { name: "Edit Persephone's details" })).toBeVisible();
 		await expect.element(testPage.getByText('Invite not delivered')).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: 'Start new work' }))
+			.element(testPage.getByRole('link', { name: 'Add care' }))
 			.toHaveAttribute('href', `/practices/${practiceId}/clients/${clientId}/engagement-requests/new`);
 	});
 
@@ -263,14 +263,14 @@ describe('the record header', () => {
 		await expect.element(testPage.getByRole('button', { name: "Edit Persephone's details" })).not.toBeInTheDocument();
 	});
 
-	it('draws no Start new work for a contractor, and no money', async () => {
+	it('draws no Add care for a contractor, and no money', async () => {
 		await setup({
 			isContractor: true,
 			overrides: { can: { changeDetails: true, startWork: false, join: false }, owed: undefined, engagements: baseDetail.engagements.map((piece) => ({ ...piece, owedCents: undefined, overdueCents: undefined })) }
 		});
 
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Add care' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText(/owed|overdue/)).not.toBeInTheDocument();
 	});
 
@@ -296,7 +296,7 @@ describe('the record header', () => {
 		});
 
 		await expect.element(testPage.getByText('Erased Dec 2, 2026')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Add care' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('link', { name: /^Phone/ })).not.toBeInTheDocument();
 	});
 });
@@ -353,7 +353,7 @@ describe('the sections', () => {
 		await setup({ overrides: { engagements: [], owed: undefined, requests: { waiting: [], refused: [] } } });
 
 		await expect.element(testPage.getByText('No care yet')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Add care' })).toBeVisible();
 	});
 
 	it('opens the details drawer when it comes back to the details address', async () => {
@@ -458,7 +458,7 @@ describe('Care', () => {
 		await setup({ roles: ['admin'] });
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Approve or refuse the birth request' }))
+			.element(testPage.getByRole('link', { name: 'Approve or decline the birth request' }))
 			.toHaveAttribute('href', `/practices/${practiceId}/engagement-requests/request-1`);
 	});
 
@@ -551,11 +551,11 @@ describe('Details', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Find the other record' })).toBeVisible();
 	});
 
-	it('draws no Start new work when the read does not allow it', async () => {
+	it('draws no Add care when the read does not allow it', async () => {
 		await setup({ roles: ['owner'], isOwner: true, overrides: { can: { changeDetails: true, startWork: false, join: false } } });
 
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Add care' })).not.toBeInTheDocument();
 	});
 
 	it('draws nothing to change when the read allows no change', async () => {
@@ -897,7 +897,7 @@ describe('History, in the Details drawer', () => {
 		await setup();
 
 		await expect.element(testPage.getByText('Record added')).toBeVisible();
-		await expect.element(testPage.getByText('Birth work asked for')).toBeVisible();
+		await expect.element(testPage.getByText('Birth care asked for')).toBeVisible();
 		await expect
 			.element(testPage.getByText('Date of birth, phone number and address changed. Answers changed: Pronouns, Consents to photos at the birth, Planned setting and 1 more'))
 			.toBeVisible();

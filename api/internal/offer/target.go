@@ -73,8 +73,8 @@ func blockedDetails() (string, map[string]string) {
 // Owner or Admin and so is attachable under each Employment type
 // (#1625).
 const (
-	MsgTargetIsSender        = "Select another Doula. You cannot offer work to yourself."
-	MsgTargetAddressIsSender = "Enter the email address of another person. You cannot offer work to yourself."
+	MsgTargetIsSender        = "Select another Doula. You cannot send an Offer to yourself."
+	MsgTargetAddressIsSender = "Enter the email address of another person. You cannot send an Offer to yourself."
 )
 
 // msgOfferToSelf is the summary both refusals above share.
@@ -201,7 +201,7 @@ func resolveEmailTarget(ctx context.Context, tx *sql.Tx, c staffauth.Call, addre
 		return offerTarget{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 	}
 	if alreadyMember {
-		return offerTarget{}, http.StatusConflict, apierr.CodeConflict, "that address already holds a membership at this practice -- offer the work to that staff member instead", nil
+		return offerTarget{}, http.StatusConflict, apierr.CodeConflict, "that address already holds a membership at this practice -- send the Offer to that staff member instead", nil
 	}
 
 	// A suppressed address (ADR-0029) is refused here, before

@@ -188,7 +188,7 @@ describe('The Payer section of an Engagement (#3466)', () => {
 	it('offers the Client’s earlier Payer and copies nothing until it is taken', async () => {
 		await setup({ offer });
 
-		await expect.element(page.getByText('This Client was paid by New York Medicaid on earlier work, with a member ID on file.')).toBeVisible();
+		await expect.element(page.getByText('This Client was paid by New York Medicaid for earlier care, with a member ID on file.')).toBeVisible();
 		expect(page.getByText('ZZ99999Z').elements()).toHaveLength(0);
 		expect(writes()).toHaveLength(0);
 

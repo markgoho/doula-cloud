@@ -152,7 +152,7 @@ describe('contract-template settings screen: who gets the editor (#2244)', () =>
 		await setup({ as: asDoula });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Dates of care' })).toBeVisible();
-		await expect.element(testPage.getByText('Work start date through Work end date')).toBeVisible();
+		await expect.element(testPage.getByText('Care start date through Care end date')).toBeVisible();
 		await expect.element(testPage.getByText('Set by Riverside Doula Collective')).toBeVisible();
 		expect(testPage.getByRole('button', { name: /^Dates of care/ }).query()).toBeNull();
 		expect(saveButton().query()).toBeNull();

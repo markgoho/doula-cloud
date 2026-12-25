@@ -73,7 +73,7 @@ export interface OnCallInput {
 
 export function onCallLine(input: OnCallInput): LineState {
 	if (input.isDoulaWanted && !input.hasDoula) {
-		return { words: 'No Doula', label: 'no Doula on this work', tone: 'warning' };
+		return { words: 'No Doula', label: 'no Doula for this care', tone: 'warning' };
 	}
 	if (input.isEnded) {
 		if (input.isPostpartum) return { words: 'No on-call days' };

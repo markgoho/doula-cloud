@@ -220,7 +220,7 @@ func TestCreateHandler_RefusesAnIneligibleAssignee(t *testing.T) {
 		{
 			name:    "contractor who has accepted no offer",
 			target:  func(e *env) string { return e.Colleague(fixture.Contractor()).ID },
-			wantMsg: "This Doula has no accepted Offer for this work. Select another Doula, or choose this one once an Offer is accepted.",
+			wantMsg: "This Doula has no accepted Offer for this care. Select another Doula, or choose this one once an Offer is accepted.",
 		},
 	}
 	for _, testCase := range cases {

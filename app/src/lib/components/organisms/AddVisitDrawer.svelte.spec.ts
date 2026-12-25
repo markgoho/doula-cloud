@@ -349,7 +349,7 @@ describe('AddVisitDrawer, with several Doulas', () => {
 		await expect.element(rows().nth(1)).toHaveTextContent('Removed Dec 22, 2020');
 		await rows().nth(1).click();
 
-		await expect.element(page.getByText('Lena Vasquez was removed from this work.')).toBeVisible();
+		await expect.element(page.getByText('Lena Vasquez was removed from this care.')).toBeVisible();
 	});
 
 	it('keeps what was typed once a Doula is picked or the list is left, with focus on Change', async () => {

@@ -34,7 +34,7 @@ const (
 	// advice for four of them -- the same rule the roster follows when
 	// it states why a birth has no window rather than guessing a date.
 	MsgNoWindowNoDueDate  = "This birth has no on-call window yet, so you can't add time away. Add a due date first."
-	MsgNoWindowPostpartum = "Postpartum care isn't on-call work, so you can't add time away."
+	MsgNoWindowPostpartum = "Postpartum care has no on-call days, so you can't add time away."
 	MsgNoWindowCompleted  = "Care has ended on this birth, so you can't add time away."
 	MsgNoWindowNobodyOnIt = "Nobody is on this birth yet, so there is nobody to add a time for."
 	MsgNoWindowEnded      = "The baby arrived before on call would have opened, so you can't add time away."

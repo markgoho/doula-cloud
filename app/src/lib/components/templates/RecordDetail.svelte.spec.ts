@@ -136,14 +136,14 @@ describe('RecordDetail.svelte', () => {
 
 	it('draws the back link, the title and a skeleton while loading, instead of the record (#480, #2248)', async () => {
 		const { container } = await setup({
-			read: { status: 'loading', label: 'Loading the work' },
+			read: { status: 'loading', label: 'Loading the care' },
 			backHref: '/clients',
 			backLabel: 'Clients'
 		});
 
 		expect(container.querySelector('center-l')).toHaveAttribute('max', 'none');
 		await expect
-			.element(page.getByRole('status', { name: 'Loading the work' }))
+			.element(page.getByRole('status', { name: 'Loading the care' }))
 			.toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Clients' })).toBeVisible();
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeVisible();
@@ -194,7 +194,7 @@ describe('RecordDetail.svelte', () => {
 	// Case 2 of the querySelector exception, as above.
 	it('holds the line of links a summary has under its card while loading (#2258)', async () => {
 		const { container } = await setup({
-			read: { status: 'loading', label: 'Loading the work' },
+			read: { status: 'loading', label: 'Loading the care' },
 			summaryRows: [{ label: 'Care', value: 'Birth' }],
 			summaryLinks: ['View Client']
 		});
@@ -267,7 +267,7 @@ describe('RecordDetail.svelte', () => {
 		const { container } = await setup({
 			title: '',
 			pendingUnderTitle: "Given's Client record",
-			read: { status: 'loading', label: 'Loading the work' },
+			read: { status: 'loading', label: 'Loading the care' },
 			...(hasActions && { loadingActions: longMove })
 		});
 
@@ -329,7 +329,7 @@ describe('RecordDetail.svelte', () => {
 	it('holds the acts a landed cell draws as rows of their own, beside the value, or after the track words (#2755)', async () => {
 		const { container } = await setup({
 			title: '',
-			read: { status: 'loading', label: 'Loading the work' },
+			read: { status: 'loading', label: 'Loading the care' },
 			pendingFacts: [
 				{ label: 'Care', words: 'Active', act: 'End care' },
 				{ label: 'Pregnancy', before: ['37 weeks', 'On call since Dec 11'], words: 'Due Jan 1, 2027', act: 'Change', hasTrack: true },
@@ -373,13 +373,13 @@ describe('RecordDetail.svelte', () => {
 		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function noop() {});
 		history.replaceState(history.state, '', '#invoices');
 		try {
-			const { rerender } = await setup({ read: { status: 'loading', label: 'Loading the work' } });
+			const { rerender } = await setup({ read: { status: 'loading', label: 'Loading the care' } });
 			expect(scrolled).not.toHaveBeenCalled();
 
 			await rerender({ read: undefined });
 			await expect.poll(() => scrolled.mock.contexts.map((element) => (element as HTMLElement).id)).toEqual(['invoices']);
 
-			await rerender({ read: { status: 'loading', label: 'Loading the work' } });
+			await rerender({ read: { status: 'loading', label: 'Loading the care' } });
 			await rerender({ read: undefined });
 			expect(scrolled).toHaveBeenCalledTimes(1);
 		} finally {
@@ -777,7 +777,7 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 
 	it('holds the list while loading with bars, one line each', async () => {
 		const { container } = await listSetup({
-			read: { status: 'loading', label: 'Loading the work' },
+			read: { status: 'loading', label: 'Loading the care' },
 			sectionList: list({ pendingLines: 5 })
 		});
 
@@ -786,7 +786,7 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 	});
 
 	it('holds no line for a loading frame without a count', async () => {
-		const { container } = await listSetup({ read: { status: 'loading', label: 'Loading the work' } });
+		const { container } = await listSetup({ read: { status: 'loading', label: 'Loading the care' } });
 
 		expect(container.querySelectorAll(':scope nav li')).toHaveLength(0);
 	});

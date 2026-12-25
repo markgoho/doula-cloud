@@ -110,7 +110,7 @@ type Transition struct {
 
 // TransitionOffer sends an Offer: an INSERT, whose guard is create's
 // hasOpenOffer read and 00030's two partial unique indexes.
-var TransitionOffer = Transition{Act: "offer this work", To: StateOffered}
+var TransitionOffer = Transition{Act: "offer this care", To: StateOffered}
 
 // TransitionAvailable is a yes to an Offer whose work goes to the Doula the
 // family picks. It decides nothing, so it names no decider.
@@ -192,7 +192,7 @@ func stateClause(current State) string {
 	case StateWithdrawn:
 		return "This Offer has been withdrawn"
 	case StateSuperseded:
-		return "This work has gone to someone else"
+		return "This has gone to someone else"
 	case StateExpired:
 		return "This Offer has expired"
 	}

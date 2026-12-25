@@ -1,6 +1,6 @@
 <script lang="ts">
 	/*
-	 * The Engagement Request screen (#496, ADR-0017): "Start new work with
+	 * The Engagement Request screen (#496, ADR-0017): "Add care for
 	 * her", off the Client detail hub. The Doula states the kind and due
 	 * date as part of the ask; the approver later approves or refuses
 	 * exactly what was described and cannot amend it. Where the requester
@@ -53,7 +53,7 @@
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
-	import { creditCount, loadBalance } from '#lib/billing.js';
+	import { creditCount, creditPriceWords, loadBalance } from '#lib/billing.js';
 	import type { ClientDetail } from '#lib/clientDetail.js';
 	import { loadClientRecordOrFollow } from '#lib/clientSurvivor.js';
 	import { firstName, fullName } from '#lib/personName.js';
@@ -111,6 +111,7 @@
 	let balance = $state<number | undefined>();
 	// The balance in words, "3 Welcome credits" or "N Credits" (#1612).
 	let balanceCount = $state('');
+	let creditPrice = $state('');
 
 	let kind = $state<'' | 'birth' | 'postpartum'>('');
 	let dueDate = $state('');
@@ -158,15 +159,15 @@
 	// is making (ADR-0017's solo-Practice collapse), a Doula reads as the
 	// ask she is sending. The heading says the same words with the Client's
 	// full name; the button leaves the name off so it holds one line.
-	const submitLabel = $derived(isApprover ? 'Start new work' : 'Ask to start new work');
-	const title = $derived(detail ? `${submitLabel} with ${fullName(detail)}` : 'Start new work');
+	const submitLabel = $derived(isApprover ? 'Add care' : 'Ask to add care');
+	const title = $derived(detail ? `${submitLabel} for ${fullName(detail)}` : 'Add care');
 	// #2186: a press the balance refuses is an entry in the error summary,
 	// which takes focus and announces it, and the entry links to the
 	// Credits screen, where the fix is (ErrorSummary's `href`, #2049).
 	// "None left" because this start always uses exactly one Credit.
 	function creditRefusal(): FormError {
 		return {
-			message: `Buy credits to start new work with ${firstName(detail!)}. This Practice has none left.`,
+			message: `Buy Credits to add care for ${firstName(detail!)}. You have none left.`,
 			href: billingHref()
 		};
 	}
@@ -245,7 +246,7 @@
 	function findRefusals(): FormError[] {
 		const found: FormError[] = [];
 		if (kind === '')
-			found.push({ message: 'Select whether this is birth or postpartum work', targetId: kindFieldId });
+			found.push({ message: 'Select whether this is birth or postpartum care', targetId: kindFieldId });
 		if (isDueDateRequired && dueDate.trim() === '')
 			found.push({ message: 'Enter the due date', targetId: dueDateId });
 		if (doula === '')
@@ -286,6 +287,7 @@
 			const balancePage = await loadBalance(apiFetchWithSession, page.params.practiceId!);
 			balance = balancePage.balance;
 			balanceCount = creditCount(balancePage);
+			creditPrice = creditPriceWords(balancePage.price);
 		} catch (error) {
 			detailRead.fail(pageReadWords(error));
 		}
@@ -325,7 +327,7 @@
 				// for a reload as they are for a trip to buy Credits.
 				isUnverified = true;
 				saveDraft();
-				return [{ message: `Verify your email address to start new work with ${firstName(detail!)}.` }];
+				return [{ message: `Verify your email address to add care for ${firstName(detail!)}.` }];
 			}
 			if (result.noCredits) {
 				// The race (#2186): a balance that held a Credit when the form
@@ -351,7 +353,7 @@
 							practiceId: page.params.practiceId!,
 							engagementId
 						}),
-						`${kindLabel(request.kind)} work with ${name} started.`
+						`${kindLabel(request.kind)} care for ${name} added.`
 					)
 				: gotoWithOutcome(`${detailHref()}#care`, requestSent(request.kind)));
 		}, orThrownErrors(requestFieldIds));
@@ -375,25 +377,26 @@
 		{#if hasLiveEngagement}
 			<Notice
 				variant="info"
-				message="{detail ? firstName(detail) : 'This Client'} already has live work. {isApprover ? 'You can still start a second piece of work.' : 'A second piece of work does not stop this request.'}"
+				message="{detail ? firstName(detail) : 'This Client'} is already a Client in your care. {isApprover ? 'You can still add another birth or postpartum care.' : 'You can still ask to add another birth or postpartum care.'}"
 			/>
 		{/if}
 
 		{#if isBalanceNoticeShown}
 			<Notice
 				variant="error"
-				message="There are no Credits left on this Practice's balance."
-				link={{ href: billingHref(), label: 'Buy credits' }}
+				message="You're out of Credits. One covers this care, for {creditPrice}."
+				link={{ href: billingHref(), label: 'Buy Credits' }}
 			/>
 		{:else if isApprover && balance !== undefined && !isBalanceEmpty}
 			<!--
 				#1612: one sentence, where a list of "Credit cost" and "Balance
 				after" was. "Welcome credits" by the empty Practice's rule
-				(`creditCount`). A fact, not a live region; no price (#285).
+				(`creditCount`). A fact, not a live region; the price
+				is said only once there is none left.
 				The balance is read after the Client, so `detail` is here.
 			-->
 			<Text
-				text="Starting work with {firstName(detail!)} uses 1 Credit. This Practice has {balanceCount}. After this, it has {balance - 1}."
+				text="Adding care for {firstName(detail!)} uses 1 Credit. You have {balanceCount}. After this, you have {balance - 1}."
 			/>
 		{/if}
 	</stack-l>
@@ -401,7 +404,7 @@
 
 {#snippet requestFields()}
 	<RadioGroup
-		legend="Kind of work"
+		legend="Kind of care"
 		name={KIND_NAME}
 		error={submission.errorFor(kindFieldId)}
 		options={[
@@ -414,7 +417,7 @@
 	<LabeledField
 		id={dueDateId}
 		label="Due date"
-		hint="Needed for birth work. Optional for postpartum work."
+		hint="Needed for a birth. Optional for postpartum care."
 		error={submission.errorFor(dueDateId)}
 	>
 		{#snippet children({ id, describedBy, invalid })}

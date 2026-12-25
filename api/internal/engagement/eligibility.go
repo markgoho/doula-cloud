@@ -649,7 +649,7 @@ func lastCheck(ctx context.Context, tx *sql.Tx, period PayerPeriod) (Eligibility
 // Payer is. Never scheduled: it runs because a person pressed the button.
 func CheckPayerHandler(e *Eligibility) apierr.Endpoint[PayerPeriod] {
 	return staffauth.HandlerOf(func(w apierr.Reply[PayerPeriod], r *http.Request, c staffauth.Call) {
-		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot check who pays for this work") {
+		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot check who pays for this care") {
 			return
 		}
 		clientID, period, ok := lockPayerPeriod(w, r, c)

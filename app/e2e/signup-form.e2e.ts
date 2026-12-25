@@ -69,7 +69,7 @@ test('Signing up through the journey lands the new Owner on her Practice overvie
 	// #2182: the act that made the Practice says so, by name, in a status
 	// that takes focus on arrival -- and only on arrival: a reload of the
 	// same Overview says nothing.
-	const created = page.getByRole('status').filter({ hasText: 'You created your Practice, Riverside Doulas.' });
+	const created = page.getByRole('status').filter({ hasText: 'Riverside Doulas is ready. Start with a Client you have now.' });
 	await expect(created).toBeVisible();
 	await expect(created).toBeFocused();
 	// The Practice's name is the top bar's to show (#2141), so that is
@@ -199,7 +199,7 @@ test('A signed-in account with no Practice sets one up without being asked for a
 	await expect(page).toHaveURL(/\/practices\/[^/?]+$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
 	await expect(
-		page.getByRole('status').filter({ hasText: 'You created your Practice, Second Wind Doulas.' })
+		page.getByRole('status').filter({ hasText: 'Second Wind Doulas is ready. Start with a Client you have now.' })
 	).toBeVisible();
 });
 

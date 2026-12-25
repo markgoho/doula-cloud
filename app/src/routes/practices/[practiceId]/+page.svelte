@@ -284,7 +284,7 @@
 	function requestState({ state, decidedAt }: MyRequest): string {
 		if (state === 'pending') return 'Waiting';
 		const day = formatCalendarDayThisYear(dayIn(new Date(decidedAt!), timeZone), timeZone, now);
-		return `${state === 'approved' ? 'Approved' : 'Refused'} ${day}`;
+		return `${state === 'approved' ? 'Approved' : 'Declined'} ${day}`;
 	}
 
 	const NOBODY_ON_CALL = 'Nobody on call';
@@ -296,7 +296,9 @@
 		...(hasEveryRole(session) ? [{ label: 'Your roles', value: 'Owner, Admin, Doula' }] : []),
 		{ label: 'Adding a Client', value: 'Free' },
 		{ label: '1 Credit', value: '1 birth, or postpartum care on its own' },
-		...(landing?.credit && landing.credit !== 'unavailable' ? [{ label: 'You have', value: landing.credit.count }] : [])
+		...(landing?.credit && landing.credit !== 'unavailable'
+			? [landing.credit.hasFirstThree ? { label: 'Your first three', value: 'Free, birth or postpartum' } : { label: 'You have', value: landing.credit.count }]
+			: [])
 	]);
 
 	const zoneNote = $derived(

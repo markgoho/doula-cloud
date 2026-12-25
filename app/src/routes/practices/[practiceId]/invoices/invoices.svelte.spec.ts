@@ -112,6 +112,7 @@ describe('an empty list', () => {
 	it('leads to Contracts where none is signed', async () => {
 		await setupEmpty(signed(0), ['doula']);
 
+		await expect.element(testPage.getByText('No Invoices yet. You can make one once a Client signs a Contract.')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Contracts' })).toHaveAttribute('href', `/practices/${practiceId}/contracts`);
 	});
 

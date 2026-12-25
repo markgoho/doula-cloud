@@ -119,7 +119,7 @@ var (
 	// ActOfferWork is offer.CreateHandler: an Offer copies the Client's
 	// initial, area and due date to a contractor (ADR-0027's 2026-10-31
 	// amendment).
-	ActOfferWork = Act{Does: "offer this work to a Doula"}
+	ActOfferWork = Act{Does: "offer this care to a Doula"}
 	// ActPickDoula is doulapick.PickHandler (#4289), a Client's own act.
 	ActPickDoula = Act{Does: "pick your doula"}
 	// ActCreateInvoice is payments.PostInvoiceHandler: an Invoice allocates
@@ -129,7 +129,7 @@ var (
 	// this work" and an Owner's or Admin's attach: no new Doula goes on an
 	// erased Client's Engagement (ADR-0027, #3112). Taking one off is an
 	// ending and not an Act.
-	ActAttachDoula = Act{Does: "put a Doula on this work"}
+	ActAttachDoula = Act{Does: "add a Doula to this care"}
 	// ActAddNote is client.NoteCreateHandler: a note is sealed under the
 	// record's own key, which an erased record no longer has.
 	ActAddNote = Act{Does: "add a note"}

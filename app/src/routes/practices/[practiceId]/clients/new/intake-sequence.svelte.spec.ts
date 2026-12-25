@@ -334,7 +334,7 @@ describe('the duplicate check', () => {
 			.toHaveAccessibleDescription(
 				/^Matched: name\b.*Added Nov 14, 2023 · Birth, Postpartum · most recent ended Jun 12, 2026\s*Keeps this record\. You check any changes before they are saved\.$/
 			);
-		await expect.element(defined(empty)).toHaveAccessibleDescription(/^Matched: name\b.*Added Oct 20, 2026 · No work started yet\s*Keeps this record\./);
+		await expect.element(defined(empty)).toHaveAccessibleDescription(/^Matched: name\b.*Added Oct 20, 2026 · No care yet\s*Keeps this record\./);
 		await expect.element(testPage.getByText(/Records are never merged here/)).not.toBeInTheDocument();
 	});
 

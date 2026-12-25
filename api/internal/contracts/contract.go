@@ -404,7 +404,7 @@ func PostContractHandler() apierr.Endpoint[ContractResponse] {
 			agreed.overridden, agreed.hours.Minutes, agreed.hours.OvernightMinutes, agreed.hours.HourlyCents, agreed.hours.OvernightHourlyCents, agreed.includedOverridden,
 		).Scan(&contractID); err != nil {
 			if pgerr.IsUniqueViolation(err) {
-				apierr.WriteError(w, "a contract already exists for this work", http.StatusConflict)
+				apierr.WriteError(w, "a contract already exists for this care", http.StatusConflict)
 				return
 			}
 			// coverage:ignore reason: DB query failure, not exercised by unit tests

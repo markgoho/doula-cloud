@@ -40,7 +40,7 @@ One piece of work with every Offer of it not yet answered.
 export type WaitingWork = OfferWaitingWork;
 
 /**
-The answer to "Who gets this work?", which every live Offer of one Engagement carries alike.
+The answer to "How is the Doula chosen?", which every live Offer of one Engagement carries alike.
 */
 export type GetsWork = OfferGetsWork;
 
@@ -436,7 +436,7 @@ export async function declinePreAccountOffer(
  * only absent case to handle. */
 export function formatFee(amountCents: number | undefined): string {
 	if (amountCents === undefined) {
-		return 'No fee for this work';
+		return 'No fee';
 	}
 	return formatMoney(amountCents, 'USD');
 }
@@ -477,7 +477,7 @@ export function decideDescription(offer: ClientFields & { offeredAt: string }, t
  * of the persona consults on #2269.
  */
 export function engagementLinkLabel(offer: { dueMonth?: string }): string {
-	return offer.dueMonth ? `Open the birth due ${formatCalendarMonth(offer.dueMonth)}` : 'Open this work';
+	return offer.dueMonth ? `Open the birth due ${formatCalendarMonth(offer.dueMonth)}` : 'Open this care';
 }
 
 /**
@@ -503,7 +503,7 @@ export function isLive(offer: { state: OfferState }): boolean {
 The rows that say who gets the work, and by when the family decides.
 */
 export function getsWorkRows(offer: { getsWork: GetsWork; familyDecidesBy?: string }): { label: string; value: string }[] {
-	const rows = [{ label: 'Who gets this work', value: getsWorkLabels[offer.getsWork] }];
+	const rows = [{ label: 'How the Doula is chosen', value: getsWorkLabels[offer.getsWork] }];
 	if (offer.familyDecidesBy) rows.push({ label: 'Family decides by', value: formatCalendarDay(offer.familyDecidesBy) });
 	return rows;
 }

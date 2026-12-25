@@ -102,9 +102,9 @@
 												practiceId,
 												requestId: request.requestId
 											})}
-											label="Approve or refuse"
+											label="Approve or decline"
 											variant="outline"
-											ariaLabel="Approve or refuse the {kindLabel(request.kind).toLowerCase()} request"
+											ariaLabel="Approve or decline the {kindLabel(request.kind).toLowerCase()} request"
 										/>
 									{/if}
 									{#if request.requestedBy === staffId}
@@ -146,7 +146,7 @@
 				<li>
 					<CareCard
 						title={kindLabel(request.kind)}
-						badge={{ label: 'Refused', variant: 'neutral' }}
+						badge={{ label: 'Declined', variant: 'neutral' }}
 						line={request.decidedAt ? formatInstantThisYear(request.decidedAt, zone) : undefined}
 						icon="x"
 					>
