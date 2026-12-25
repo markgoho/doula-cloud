@@ -1,5 +1,5 @@
 import { PagedList } from './pagedList.svelte.ts';
-import { filterOf, searchQuestions, withMarks, type QuestionPage, type QuestionSummary, type QuestionView } from './questions.ts';
+import { filtersOf, searchQuestions, withMarks, type QuestionPage, type QuestionSummary, type QuestionView } from './questions.ts';
 
 /**
  * The Questions list with its filter and search. It outlives the list's own
@@ -15,9 +15,9 @@ export class QuestionList {
 	#shown = $state.raw<PagedList<QuestionSummary>>();
 
 	/**
-	The filter in the address the list was last read for.
+	The filters in the address the list was last read for.
 	*/
-	slug = $state<string>();
+	filters = $state<string>();
 	/**
 	What was last searched for. Never in the address.
 	*/
@@ -57,13 +57,13 @@ export class QuestionList {
 	/**
 	Reads the list for a filter and a search, unless it already holds that one.
 	*/
-	async show(slug: string | undefined, words: string): Promise<void> {
-		if (this.#latest && slug === this.slug && words === this.words && this.errors.length === 0) return;
-		this.slug = slug;
+	async show(filters: string | undefined, words: string): Promise<void> {
+		if (this.#latest && filters === this.filters && words === this.words && this.errors.length === 0) return;
+		this.filters = filters;
 		this.words = words;
 		const list = new PagedList<QuestionSummary>(
 			async (cursor) => {
-				const page = await searchQuestions(filterOf(slug), words, cursor, this.#fetcher);
+				const page = await searchQuestions(filtersOf(filters), words, cursor, this.#fetcher);
 				if (page.kind === 'ok') this.spending = page.value;
 				return page;
 			},

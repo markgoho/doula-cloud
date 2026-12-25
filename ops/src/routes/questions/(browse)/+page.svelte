@@ -6,7 +6,7 @@
 	import { questionList } from './heldList.js';
 
 	const questions = questionList();
-	const slug = $derived(page.url.searchParams.get(SHOW) ?? undefined);
+	const filters = $derived(page.url.searchParams.get(SHOW) ?? undefined);
 
 	let returnedFrom = $state<string>();
 
@@ -14,9 +14,9 @@
 		returnedFrom = from?.params?.questionId;
 	});
 
-	function filter(next: string, isReplacing: boolean) {
+	function filter(next: string) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- listHref resolves it
-		void goto(listHref(next), { replace: isReplacing, reset: false });
+		void goto(listHref(next), { reset: false });
 	}
 </script>
 
@@ -24,7 +24,7 @@
 
 <QuestionBrowser
 	{questions}
-	{slug}
+	{filters}
 	{returnedFrom}
 	onfilter={filter}
 />

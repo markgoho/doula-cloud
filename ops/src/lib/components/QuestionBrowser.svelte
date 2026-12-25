@@ -2,10 +2,10 @@
 	import { untrack } from 'svelte';
 	import { sentAt } from '../feedback.ts';
 	import type { QuestionList } from '../questionList.svelte.ts';
-	import { filterOf, FILTERS, listHref, MARK_LABELS, outcomeLabel, questionHref, SHOW, spentLine } from '../questions.ts';
+	import { filtersOf, FILTERS, listHref, MARK_LABELS, outcomeLabel, questionHref, spentLine, withFilter } from '../questions.ts';
 	import Button from '$ui/atoms/Button.svelte';
 	import Heading from '$ui/atoms/Heading.svelte';
-	import Select from '$ui/atoms/Select.svelte';
+	import Link from '$ui/atoms/Link.svelte';
 	import EmptyState from '$ui/molecules/EmptyState.svelte';
 	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
 	import FilterRow from '$ui/molecules/FilterRow.svelte';
@@ -14,33 +14,32 @@
 
 	let {
 		questions,
-		slug,
+		filters,
 		returnedFrom,
 		onfilter
 	}: {
 		questions: QuestionList;
 		/**
-		The filter in the address.
+		The filters in the address.
 		*/
-		slug?: string;
+		filters?: string;
 		/**
 		The question just left, whose row takes the focus back.
 		*/
 		returnedFrom?: string;
-		onfilter: (slug: string, isReplacing: boolean) => void;
+		onfilter: (filters: string) => void;
 	} = $props();
 
 	let typed = $state(untrack(() => questions.words));
-	let chosen = $derived(filterOf(slug) === 'all' ? '' : slug!);
 	let rows = $state<HTMLUListElement>();
 
 	$effect(() => {
-		const next = slug;
+		const next = filters;
 		untrack(() => void questions.show(next, questions.words));
 	});
 
 	const isNoneAsked = $derived(
-		questions.isLoaded && !questions.isReading && filterOf(slug) === 'all' && questions.words === '' && questions.items.length === 0
+		questions.isLoaded && !questions.isReading && filtersOf(filters).length === 0 && questions.words === '' && questions.items.length === 0
 	);
 	const count = $derived.by(() => {
 		const { length } = questions.items;
@@ -49,7 +48,16 @@
 	});
 
 	function search(words: string) {
-		void questions.show(slug, words.trim());
+		void questions.show(filters, words.trim());
+	}
+
+	function isOn(filter: string): boolean {
+		return (filters ?? '').split(',').includes(filter);
+	}
+
+	function toggle(event: MouseEvent, next: string) {
+		event.preventDefault();
+		onfilter(next);
 	}
 
 	function submit(event: SubmitEvent) {
@@ -65,10 +73,6 @@
 	});
 </script>
 
-{#snippet show()}
-	<Select pill ariaLabel="Show" name={SHOW} options={FILTERS} bind:value={chosen} />
-{/snippet}
-
 <stack-l space="var(--space-group)">
 	<stack-l>
 		<Heading level={1} text="Questions" />
@@ -76,19 +80,20 @@
 	</stack-l>
 	{#if !isNoneAsked}
 		<div class="narrowing">
-			<div class="search">
-				<SearchField
-					label="Search questions and answers"
-					size="page"
-					value={typed}
-					onInput={(next) => (typed = next)}
-					onSubmit={submit}
-					onClear={() => search('')}
-				/>
-			</div>
-			<div class="filter">
-				<FilterRow action={listHref()} label="Which questions" narrow={show} narrowControls={1} onChangeApply={({ replace }) => onfilter(chosen, replace)} />
-			</div>
+			<SearchField
+				label="Search questions and answers"
+				size="page"
+				value={typed}
+				onInput={(next) => (typed = next)}
+				onSubmit={submit}
+				onClear={() => search('')}
+			/>
+			<FilterRow action={listHref()} label="Which questions">
+				{#each FILTERS as { value, label } (value)}
+					{@const next = withFilter(filters, value)}
+					<Link href={listHref(next)} {label} variant="box" pressed={isOn(value)} onClick={(event) => toggle(event, next)} />
+				{/each}
+			</FilterRow>
 		</div>
 	{/if}
 	<ErrorSummary errors={questions.errors} />
@@ -132,19 +137,8 @@
 	@layer components {
 		.narrowing {
 			display: flex;
-			flex-wrap: wrap;
-			align-items: end;
-			gap: var(--space-3) var(--space-6);
-		}
-
-		.search {
-			flex: 0 1 auto;
-			min-inline-size: 0;
-		}
-
-		.filter {
-			flex: 1 1 20rem;
-			min-inline-size: 0;
+			flex-direction: column;
+			gap: var(--space-3);
 		}
 
 		.count {
