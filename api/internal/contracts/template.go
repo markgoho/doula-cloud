@@ -121,7 +121,7 @@ func saveTemplateProse(ctx context.Context, tx *sql.Tx, practiceID, staffID, ass
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
-	if found && previous == prose {
+	if found && previous == prose && assistant == "" {
 		return nil
 	}
 

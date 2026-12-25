@@ -24,7 +24,7 @@ type Connection struct {
 	ConnectedBy string     `json:"connectedBy"`
 	IsYours     bool       `json:"isYours"`
 	ConnectedAt time.Time  `json:"connectedAt"`
-	LastUsedAt  *time.Time `json:"lastUsedAt,omitempty"`
+	LastUsedAt  *time.Time `json:"lastUsedAt,omitzero"`
 }
 
 // ListResponse is the Practice's assistants. Address is what a person gives
@@ -114,6 +114,9 @@ func (s service) connect() apierr.Endpoint[ConnectResponse] {
 			return
 		}
 		isOpen, err := open(r.Context(), c.Tx, c.PracticeID)
+		if err == nil && isOpen {
+			isOpen, err = stillMayConnect(r.Context(), c)
+		}
 		if err == nil && !isOpen {
 			apierr.WriteError(w, MsgOff, http.StatusConflict)
 			return
@@ -129,6 +132,25 @@ func (s service) connect() apierr.Endpoint[ConnectResponse] {
 		}
 		w.JSON(http.StatusOK, ConnectResponse{ReturnTo: s.answer(k, req.State, url.Values{string(kindCode): {code}})})
 	})
+}
+
+// stillMayConnect locks what a connection stands on: the Practice's switch,
+// the role and the session. Whoever ends one of them at the same moment
+// either is seen here, or waits and then ends the connection too.
+func stillMayConnect(ctx context.Context, c staffauth.Call) (bool, error) {
+	res, err := c.Tx.ExecContext(ctx,
+		`SELECT 1 FROM practices p
+		   JOIN practice_memberships m ON m.practice_id = p.id AND m.staff_id = $2
+		   JOIN staff s ON s.id = m.staff_id
+		   JOIN sessions n ON n.identity_uid = s.identity_uid
+		  WHERE p.id = $1 AND NOT p.assistants_off AND m.roles && '{owner,admin}'::practice_role[]
+		    FOR SHARE OF p, m, n`, c.PracticeID, c.StaffID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("assistant: lock what a connection stands on: %w", err)
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err //nolint:wrapcheck // pgx always knows the count
 }
 
 // connectAs replaces the person's own connection of k, if there is one, and

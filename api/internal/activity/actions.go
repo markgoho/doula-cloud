@@ -1053,6 +1053,8 @@ const (
 	// DiffKeyAssistant is the AI assistant an entry is about, or the one a
 	// change to the Contract terms or a plan's questions came through.
 	DiffKeyAssistant = "assistant"
+	// DiffKeyTarget is the wording a suggestion was for.
+	DiffKeyTarget = "target"
 	// DiffKeyConnectedStaffID is the person whose assistant was disconnected.
 	DiffKeyConnectedStaffID = "connectedStaffId"
 )

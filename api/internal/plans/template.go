@@ -33,6 +33,9 @@ const (
 	BirthPlan Type = "birth_plan"
 )
 
+// IsType reports whether v names a kind of plan.
+func IsType(v string) bool { return validPlanTypes[v] }
+
 // validPlanTypes lets the :planType path segment be validated before it
 // ever reaches Postgres.
 var validPlanTypes = map[string]bool{string(CarePlan): true, string(BirthPlan): true}
@@ -84,7 +87,7 @@ type TemplateRequest struct {
 // planTypeGate refuses a :planType that is not a known plan_type enum
 // member with a 400, so a handler behind it reads Call.ID("planType").
 func planTypeGate() staffauth.Option {
-	return staffauth.PathValue("planType", func(v string) bool { return validPlanTypes[v] },
+	return staffauth.PathValue("planType", IsType,
 		func(v string) string { return "unknown plan type: " + v })
 }
 

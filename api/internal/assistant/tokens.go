@@ -6,11 +6,13 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/clock"
@@ -187,10 +189,19 @@ func spend(ctx context.Context, tx *sql.Tx, token presented) (first bool, err er
 	return n == 1, err //nolint:wrapcheck // pgx always knows the count
 }
 
-func end(ctx context.Context, tx *sql.Tx, connectionID string) error {
-	if _, err := tx.ExecContext(ctx, `DELETE FROM assistant_connections WHERE id = $1`, connectionID); err != nil {
+// end is DoulaCloud ending a connection whose code or token someone else holds.
+func end(ctx context.Context, c staffauth.Call, conn connection) error {
+	if _, err := c.Tx.ExecContext(ctx, `DELETE FROM assistant_connections WHERE id = $1`, conn.id); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("assistant: end connection: %w", err)
 	}
-	return nil
+	diff, err := json.Marshal(map[string]string{activity.DiffKeyAssistant: string(conn.assistant), activity.DiffKeyConnectedStaffID: c.StaffID})
+	if err != nil {
+		// coverage:ignore reason: two strings always marshal
+		return fmt.Errorf("assistant: marshal ending: %w", err)
+	}
+	return activity.Record(ctx, c.Tx, activity.Entry{ //nolint:wrapcheck // activity names its own failures
+		PracticeID: c.PracticeID, SubjectKind: activity.SubjectPractice, SubjectID: c.PracticeID,
+		Action: string(activity.ActionAssistantDisconnected), Diff: diff, Actor: activity.SystemActor(),
+	})
 }

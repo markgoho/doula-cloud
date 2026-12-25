@@ -6,10 +6,10 @@ import (
 	"crypto/subtle"
 	"database/sql"
 	"encoding/base64"
-	"encoding/json/v2"
 	"fmt"
 	"net/http"
 	"net/url"
+	"reflect"
 	"regexp"
 	"time"
 
@@ -95,7 +95,7 @@ const maxState = 2048
 
 const (
 	msgUnknownAssistant = "DoulaCloud can't connect to this assistant. It connects to Claude and ChatGPT."
-	msgBadAuthorize     = "This link to connect an assistant is not complete. Start again from the assistant."
+	msgBadAuthorize     = "This link to connect an assistant isn't complete. Start again from the assistant."
 )
 
 // authorize checks what an assistant asks for and sends the browser on to the
@@ -175,9 +175,7 @@ func refuseGrant(code string) http.HandlerFunc {
 
 func answerGrant(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.MarshalWrite(w, body)
+	apierr.WriteJSON(w, status, body)
 }
 
 // maxGrantBody is more than any grant needs.
@@ -210,7 +208,7 @@ func (s service) exchange() apierr.Endpoint[tokens] {
 			default:
 				refuseGrant(errUnsupportedKind)(w, r)
 			}
-		})))
+		}))).Also(reflect.TypeFor[oauthError]())
 }
 
 // grant answers with a new pair of tokens when redeem says the one presented
@@ -223,7 +221,7 @@ func grant(redeem func(r *http.Request, tx *sql.Tx, k known, token presented) (g
 		}
 		good, endIt, err := redeem(r, c.Tx, k, token)
 		if err == nil && endIt {
-			err = end(r.Context(), c.Tx, conn.id)
+			err = end(r.Context(), c, conn)
 		}
 		var pair tokens
 		if err == nil && good {

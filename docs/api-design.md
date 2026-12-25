@@ -205,6 +205,8 @@ Every public unauthenticated endpoint that existed when this landed, and its dis
 | `POST /api/staff/mfa` | Bearer-token digest 30/hr, IP 100/hr | #606. Finishes a TOTP enrollment by exchanging a just-enrolled ID token for a session -- same shape and same limits as `POST /api/session`, because it is an ordinary sign-in path (the enrollment flow's own re-sign-in) rather than a once-per-person bootstrap event. |
 | `DELETE /api/staff/mfa` | Session digest 10/hr, IP 50/hr | #606. Signed-in voluntary removal of her own factor, guarded by `RequireRecentAuth`'s step-up rather than by a tight limit -- same shape as `verify-email/request`, a low-risk self-service action already gated by a live session. |
 | `DELETE /api/staff/account` | Session digest 10/hr, IP 50/hr | #892 (ADR-0033). Deleting her own login. Same sizing as the two rows above, and for a stronger version of the same reason: it is gated by a live session and by `RequireConfirmed`, and it can only ever succeed once — the session it was authorized by is deleted by the act itself. The limit is there for the refusal path, where a sole Owner can retry a 409 as often as she likes. |
+| `POST /api/assistant/token` | IP 3000/hr | #4636, ADR-0086. An assistant trades a code or a refresh token. Every Practice's assistant calls from its maker's own few addresses, so the cap is per maker, not per person. |
+| `POST /api/assistant` | connection 600/hr | #4636, ADR-0086. One person's connected assistant. Counted through `ratelimit.Enforce` on the request's own transaction. |
 
 Deliberately not limited:
 
@@ -289,6 +291,7 @@ When adding or modifying an HTTP endpoint in `api/`:
 | `api/routes_portal.go` | `registerPortalRoutes` | The Client's own surface behind `clientauth`: her session lifecycle, her Engagement read, and her push preference. |
 | `api/routes_internal.go` | `registerInternalRoutes` | Outboxes, the page verifier, and the operator endpoints, authenticated by caller identity (ADR-0037), not by a session. |
 | `api/routes_webhook.go` | `registerWebhookRoutes` | Stripe and Mailgun webhooks, each verified by a signature over the body. |
+| `api/routes_assistant.go` | `registerAssistantRoutes` | Connected AI assistants (ADR-0086): the OAuth sign-in and the MCP server, authenticated by an assistant's own token, and the Practice-scoped reads and writes Settings makes about them. |
 
 ### Writing a CSV: `csvsafe`
 

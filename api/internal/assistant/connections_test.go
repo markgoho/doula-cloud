@@ -160,3 +160,45 @@ func TestRLS_ConnectionsAndTokensFailClosed(t *testing.T) {
 	testdb.RequireFailsClosed(t, e.DB, "assistant_connections")
 	testdb.RequireFailsClosed(t, e.DB, "assistant_tokens")
 }
+
+// An ending that commits while the person is saying yes has to win.
+func TestConnect_IsRefusedWhenWhatItStandsOnEndsAtTheSameMoment(t *testing.T) {
+	for name, ending := range map[string]string{
+		"an Owner turns assistants off": `UPDATE practices SET assistants_off = true WHERE id = $1 AND $2 <> ''`,
+		"the role changes":              `UPDATE practice_memberships SET roles = '{doula}' WHERE practice_id = $1 AND staff_id = (SELECT id FROM staff WHERE identity_uid = $2)`,
+		"every session ends":            `DELETE FROM sessions WHERE identity_uid = $2 AND $1 <> ''`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			dee := e.Colleague(fixture.Admin())
+			as := e.As(dee)
+			held := e.DB.BeginAdmin(t)
+			if _, err := held.ExecContext(t.Context(), ending, e.Practice.ID, dee.UID); err != nil {
+				t.Fatal(err)
+			}
+			status := make(chan int)
+			go func() {
+				resp := reqtest.Do(t, http.MethodPost, e.PracticeURL(pathAssistants), as, connectBody())
+				_ = resp.Body.Close()
+				status <- resp.StatusCode
+			}()
+			for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+				if testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) > 0 {
+					break
+				}
+				if time.Now().After(deadline) {
+					t.Fatal("connecting never waited for the ending")
+				}
+			}
+			if err := held.Commit(); err != nil {
+				t.Fatal(err)
+			}
+			if got := <-status; got != http.StatusConflict {
+				t.Errorf("connecting = %d, want 409", got)
+			}
+			if items := e.list(e.SignedIn).Items; len(items) != 0 {
+				t.Errorf("connected all the same: %+v", items)
+			}
+		})
+	}
+}

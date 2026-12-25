@@ -29,7 +29,7 @@ const (
 
 // MsgGone is the refusal of a suggestion that was saved, discarded or
 // replaced while someone was reading it.
-const MsgGone = "This suggestion is no longer waiting. Go back to Settings to see what is."
+const MsgGone = "This Suggestion is no longer waiting. Go back to Settings to see what is."
 
 // Leave stores wording as the one suggestion waiting for target, in place of
 // any before it, and records who left it.
@@ -56,7 +56,7 @@ func Leave(ctx context.Context, tx *sql.Tx, practiceID, staffID, assistant strin
 
 func record(ctx context.Context, tx *sql.Tx, practiceID, staffID string, action activity.PracticeAction, assistant string, target Target) error {
 	if err := activity.RecordPracticeChange(ctx, tx, practiceID, staffID, string(action),
-		map[string]string{activity.DiffKeyAssistant: assistant, "target": string(target)}); err != nil {
+		map[string]string{activity.DiffKeyAssistant: assistant, activity.DiffKeyTarget: string(target)}); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("suggestion: record: %w", err)
 	}

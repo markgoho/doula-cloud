@@ -55,8 +55,8 @@ func (a asker) setup() (any, error) {
 // left out, and Withheld set, when it is one Client's own.
 type invoiceTotal struct {
 	Count       int    `json:"count"`
-	AmountCents *int64 `json:"amountCents,omitempty"`
-	Withheld    bool   `json:"amountWithheld,omitempty"`
+	AmountCents *int64 `json:"amountCents,omitzero"`
+	Withheld    bool   `json:"amountWithheld,omitzero"`
 }
 
 type totalsAnswer struct {

@@ -170,6 +170,9 @@ func TestExchange_ACodeIsForOneAssistantOnceForFiveMinutes(t *testing.T) {
 	}
 	e.refused(codeForm(code), "invalid_grant")
 	e.requireStatus(got.Access, http.StatusUnauthorized, "a code used twice ends the connection")
+	if log := e.logged(logDisconnected); len(log) != 1 || log[0]["connectedStaffId"] != e.Staff.ID {
+		t.Errorf("logged = %v, want the ending and whose it was", log)
+	}
 
 	late := e.codeFor(e.SignedIn)
 	e.MoveClockTo(morning.Add(5 * time.Minute))

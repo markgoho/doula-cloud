@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
-	"net/http/httptest"
 	"regexp"
 	"strings"
 	"testing"
@@ -19,12 +18,7 @@ import (
 // asked with it, as a bearer token and as a session, and has to answer as it
 // answers a token nobody holds.
 func TestAssistant_ItsTokenOpensNothingElse(t *testing.T) {
-	db := testdb.New(t)
-	deps := testDeps()
-	deps.DB = db.App
-	mux, registry, _ := routes(deps)
-	srv := httptest.NewServer(mux)
-	t.Cleanup(srv.Close)
+	db, registry, srv := serveEveryRoute(t)
 
 	practice := fixture.Practice(t, db, fixture.FlagOn(flag.Assistants))
 	owner := fixture.Staff(t, db, practice, fixture.Owner())

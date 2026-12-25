@@ -402,6 +402,10 @@ export interface AssistantListResponse {
 	items: AssistantConnection[];
 }
 
+export interface AssistantoauthError {
+	error: string;
+}
+
 export interface AssistantresourceDocument {
 	resource: string;
 	authorization_servers: string[];
@@ -4235,6 +4239,7 @@ export interface BffAlsoBodies {
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule': VisitOverlapResponse;
 	'PATCH /api/practices/{practiceId}/staff/invitations/{invitationId}/membership': StaffauthOpenOfferResponse;
 	'PATCH /api/practices/{practiceId}/staff/{staffId}/membership': StaffauthOpenOfferResponse;
+	'POST /api/assistant/token': AssistantoauthError;
 	'POST /api/portal/engagements/{engagementId}/contract/added-hours/sign': ContractChangedResponse;
 	'POST /api/portal/engagements/{engagementId}/contract/sign': ContractChangedResponse;
 	'POST /api/practices/{practiceId}/clients': ClientCreateResponse;

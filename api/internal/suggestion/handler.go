@@ -74,9 +74,9 @@ func listHandler() apierr.Endpoint[ListResponse] {
 
 func list(ctx context.Context, tx *sql.Tx, practiceID string) ([]Waiting, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT g.id, g.target, g.assistant, s.name, g.suggested_at, g.wording
-		   FROM assistant_suggestions g JOIN staff s ON s.id = g.staff_id
-		  WHERE g.practice_id = $1 ORDER BY g.suggested_at DESC, g.id`, practiceID)
+		`SELECT g.id, g.target, g.assistant, COALESCE(s.name, $2), g.suggested_at, g.wording
+		   FROM assistant_suggestions g LEFT JOIN staff s ON s.id = g.staff_id
+		  WHERE g.practice_id = $1 ORDER BY g.suggested_at DESC, g.id`, practiceID, activity.DepartedStaffName)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("suggestion: list: %w", err)
@@ -124,7 +124,7 @@ func discardHandler() apierr.Endpoint[apierr.NoBody] {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
-	}, staffauth.PathValue("target", isTarget, func(string) string { return "unknown target" }),
+	}, staffauth.PathValue("target", isTarget, func(string) string { return "Unknown target" }),
 		staffauth.PathID("suggestion", "suggestionId"))
 }
 

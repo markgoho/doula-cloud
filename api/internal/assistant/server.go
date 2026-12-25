@@ -83,7 +83,7 @@ func (s service) challenge(w http.ResponseWriter, r *http.Request) {
 		header += `, error="invalid_token"`
 	}
 	w.Header().Set("WWW-Authenticate", header)
-	apierr.WriteError(w, "connect this assistant to a Practice first", http.StatusUnauthorized)
+	apierr.WriteError(w, "Connect this assistant to a Practice first", http.StatusUnauthorized)
 }
 
 func markUsed(ctx context.Context, c staffauth.Call, conn connection) error {
@@ -165,7 +165,7 @@ func add[In any](server *mcp.Server, name, title, description string, hints *mcp
 			if _, isRefusal := errors.AsType[refusedError](err); err != nil && !isRefusal {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				log.Printf("assistant: %s: %v", name, err)
-				err = refusedError("DoulaCloud could not answer. Try again.")
+				err = refusedError("DoulaCloud couldn't answer. Try again.")
 			}
 			return nil, out, err
 		})
@@ -194,7 +194,7 @@ type questionsAnswer struct {
 const msgUnknownPlan = "The plan is care_plan or birth_plan."
 
 func (a asker) questions(in planInput) (any, error) {
-	if in.Plan != plans.CarePlan && in.Plan != plans.BirthPlan {
+	if !plans.IsType(string(in.Plan)) {
 		return nil, refusedError(msgUnknownPlan)
 	}
 	fields, err := plans.Questions(a.ctx, a.Tx, a.PracticeID, in.Plan)
@@ -227,7 +227,7 @@ func (a asker) suggestTerms(in termsInput) (any, error) {
 // suggestQuestions keeps the id of a question the plan already has, so saving
 // changes that question, and gives every other one an id of its own.
 func (a asker) suggestQuestions(in questionsInput) (any, error) {
-	if in.Plan != plans.CarePlan && in.Plan != plans.BirthPlan {
+	if !plans.IsType(string(in.Plan)) {
 		return nil, refusedError(msgUnknownPlan)
 	}
 	if len(in.Questions) == 0 {

@@ -83,14 +83,14 @@ func CheckOptions(id string, fieldType Type, options []string) string {
 // from previous to fieldsJSON, subject_kind subjectKind, holding both
 // sides, and the assistant the change came through when there was one
 // (ADR-0086). A save that changes nothing writes no row, so the trail stays one
-// row per real act.
+// row per real act, unless it is the act that took a suggestion.
 func RecordChange(ctx context.Context, tx *sql.Tx, practiceID, staffID, assistant, subjectKind, action, templateID string, previous any, fieldsJSON []byte) error {
 	previousJSON, err := json.Marshal(previous)
 	if err != nil {
 		// coverage:ignore reason: a Field list always marshals cleanly, not exercised by unit tests
 		return fmt.Errorf("templatefield: marshal previous fields: %w", err)
 	}
-	if string(previousJSON) == string(fieldsJSON) {
+	if assistant == "" && string(previousJSON) == string(fieldsJSON) {
 		return nil
 	}
 

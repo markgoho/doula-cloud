@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/fixture"
@@ -19,11 +20,12 @@ import (
 )
 
 const (
-	pathList   = "/suggestions"
-	claude     = "claude"
-	chatgpt    = "chatgpt"
-	fieldProse = "prose"
-	newTerms   = "The new terms."
+	pathList        = "/suggestions"
+	claude          = "claude"
+	chatgpt         = "chatgpt"
+	fieldProse      = "prose"
+	fieldSuggestion = "suggestionId"
+	newTerms        = "The new terms."
 )
 
 var (
@@ -92,13 +94,13 @@ func TestList_HoldsTheNewestForEachTarget(t *testing.T) {
 func TestSave_TakesTheSuggestionOnce(t *testing.T) {
 	e := newEnv(t)
 	e.leave(claude, suggestion.ContractTerms, newTerms)
-	save := reqtest.JSON(map[string]string{fieldProse: newTerms, "suggestionId": e.one(suggestion.ContractTerms).ID})
+	save := reqtest.JSON(map[string]string{fieldProse: newTerms, fieldSuggestion: e.one(suggestion.ContractTerms).ID})
 	path := e.PracticeURL("/contract-template")
 	reqtest.ExpectStatus(t, http.MethodPut, path, http.StatusOK, e.SignedIn, save)
 	if refusal := apierrtest.Expect(t, http.MethodPut, path, http.StatusConflict, e.SignedIn, save); refusal.Message != suggestion.MsgGone {
 		t.Errorf("saving it again = %+v", refusal)
 	}
-	reqtest.ExpectStatus(t, http.MethodPut, path, http.StatusConflict, e.SignedIn, reqtest.JSON(map[string]string{fieldProse: newTerms, "suggestionId": "not an id"}))
+	reqtest.ExpectStatus(t, http.MethodPut, path, http.StatusConflict, e.SignedIn, reqtest.JSON(map[string]string{fieldProse: newTerms, fieldSuggestion: "not an id"}))
 	reqtest.ExpectStatus(t, http.MethodPut, path, http.StatusOK, e.SignedIn, reqtest.JSON(map[string]string{fieldProse: "By hand."}))
 }
 
@@ -126,4 +128,29 @@ func TestRLS_SuggestionsFailClosed(t *testing.T) {
 	e := newEnv(t)
 	e.leave(claude, suggestion.ContractTerms, newTerms)
 	testdb.RequireFailsClosed(t, e.DB, "assistant_suggestions")
+}
+
+func TestList_KeepsASuggestionWhoseAuthorDeletedTheirLogin(t *testing.T) {
+	e := newEnv(t)
+	dee := e.Colleague(fixture.Admin())
+	e.leave(claude, suggestion.CarePlan, questions)
+	e.Exec(`UPDATE assistant_suggestions SET staff_id = $1`, dee.ID)
+	e.DeleteLogin(dee)
+	if got := e.one(suggestion.CarePlan); got.SuggestedBy != activity.DepartedStaffName {
+		t.Errorf("suggested by %q", got.SuggestedBy)
+	}
+}
+
+// Someone typed the same words first. Who took the suggestion still shows.
+func TestSave_RecordsASuggestionThatMatchesWhatIsInUse(t *testing.T) {
+	e := newEnv(t)
+	path := e.PracticeURL("/contract-template")
+	reqtest.ExpectStatus(t, http.MethodPut, path, http.StatusOK, e.SignedIn, reqtest.JSON(map[string]string{fieldProse: newTerms}))
+	e.leave(claude, suggestion.ContractTerms, newTerms)
+	reqtest.ExpectStatus(t, http.MethodPut, path, http.StatusOK, e.SignedIn,
+		reqtest.JSON(map[string]string{fieldProse: newTerms, fieldSuggestion: e.one(suggestion.ContractTerms).ID}))
+	if n := testdb.Scalar[int](t, e.DB.Admin,
+		`SELECT count(*) FROM activity WHERE action = 'practice_contract_terms_changed' AND diff->>'assistant' = 'claude'`); n != 1 {
+		t.Errorf("%d entries name the assistant, want 1", n)
+	}
 }

@@ -22,7 +22,7 @@ import (
 func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB) {
 	g.Get("/api/practices/{practiceId}/plan-templates/{planType}", staffauth.AnyStaff, GetTemplateHandler())
 	ir.ExemptGated("PUT /api/practices/{practiceId}/plan-templates/{planType}",
-		"upsert (ON CONFLICT ... DO UPDATE); replaces the template wholesale, so re-sending the same body is a no-op",
+		"upsert (ON CONFLICT ... DO UPDATE); replaces the template wholesale, so re-sending the same body is a no-op, or a 409 when it takes a suggestion the first send took",
 		false, staffauth.OwnerAndAdmin, PutTemplateHandler())
 	ir.Exempt("POST /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}",
 		"guarded by plan_instances' unique constraint on (engagement_id, plan_type); a retry after the first succeeds hits the constraint and 409s rather than creating a duplicate Plan Instance",
