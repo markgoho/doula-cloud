@@ -24,7 +24,9 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import FieldRow from '#lib/components/molecules/FieldRow.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
@@ -245,7 +247,7 @@
 			await section.changed();
 			onCallActed.say(`${gap.staffName}'s time away is cleared.`);
 		} catch (error) {
-			clearError = error instanceof Error ? error.message : 'We could not clear this time.';
+			clearError = error instanceof Error ? error.message : "We couldn't clear this time. Try again.";
 		}
 	}
 
@@ -354,16 +356,18 @@
 				{/snippet}
 			</LabeledField>
 		{/if}
-		<LabeledField id={gapFieldIds.startsAt} label="From" error={gapSubmission.errorFor(gapFieldIds.startsAt)}>
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput {id} {describedBy} {invalid} type="datetime-local" value={gapStartsAt} onInput={(value) => (gapStartsAt = value)} />
-			{/snippet}
-		</LabeledField>
-		<LabeledField id={gapFieldIds.endsAt} label="Until" error={gapSubmission.errorFor(gapFieldIds.endsAt)}>
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput {id} {describedBy} {invalid} type="datetime-local" value={gapEndsAt} onInput={(value) => (gapEndsAt = value)} />
-			{/snippet}
-		</LabeledField>
+		<FieldRow>
+			<LabeledField id={gapFieldIds.startsAt} label="From" error={gapSubmission.errorFor(gapFieldIds.startsAt)}>
+				{#snippet children({ id, describedBy, invalid })}
+					<TextInput {id} {describedBy} {invalid} type="datetime-local" value={gapStartsAt} onInput={(value) => (gapStartsAt = value)} />
+				{/snippet}
+			</LabeledField>
+			<LabeledField id={gapFieldIds.endsAt} label="Until" error={gapSubmission.errorFor(gapFieldIds.endsAt)}>
+				{#snippet children({ id, describedBy, invalid })}
+					<TextInput {id} {describedBy} {invalid} type="datetime-local" value={gapEndsAt} onInput={(value) => (gapEndsAt = value)} />
+				{/snippet}
+			</LabeledField>
+		</FieldRow>
 		{#if overlapWords}
 			<Notice variant="info" message={overlapWords} />
 		{/if}
@@ -372,10 +376,10 @@
 				<TextInput {id} {describedBy} {invalid} value={gapReason} onInput={(value) => (gapReason = value)} />
 			{/snippet}
 		</LabeledField>
-		<cluster-l space="var(--space-3)">
+		<FormActions>
 			<Button type="submit" label={gapBeingChangedId ? 'Save this time' : 'Record this time'} loading={gapSubmission.isSubmitting} />
 			<Button label="Cancel" variant="secondary" onClick={cancelGapForm} />
-		</cluster-l>
+		</FormActions>
 	</StackedForm>
 {/snippet}
 

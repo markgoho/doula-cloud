@@ -26,7 +26,7 @@ export class HoursSection {
 
 	load = async (): Promise<void> => {
 		if (!this.#screen.facts.opened.hasHours) return;
-		await this.read.load(() => loadHours(apiFetchWithSession, this.#screen.reference()), 'We could not load the Hours.', { hold: 'hours' });
+		await this.read.load(() => loadHours(apiFetchWithSession, this.#screen.reference()), "We couldn't load the Hours.", { hold: 'hours' });
 	};
 
 	recordLength = async (visitId: string, durationMinutes: number): Promise<void> => {

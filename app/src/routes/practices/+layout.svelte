@@ -19,6 +19,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import ArrivalNotice from '#lib/components/molecules/ArrivalNotice.svelte';
 	import type { PracticeOption } from '#lib/components/molecules/PracticeSwitcher.svelte';
 	import StaffFeedback from '#lib/components/organisms/StaffFeedback.svelte';
 	import StaffShell, { type StaffNavItem } from '#lib/components/organisms/StaffShell.svelte';
@@ -282,17 +283,18 @@
 		</div>
 		{#if heldReadState.isOutOfDate && !isFromDevice}
 			<div class="out-of-date">
-				<Notice variant="status" message="This page may be out of date. It could not be refreshed." />
+				<Notice variant="status" message="This page may be out of date. It couldn't be refreshed." />
 			</div>
 		{/if}
 		{#if isSessionRefused}
 			<stack-l class="session-refused" space="var(--space-related)">
-				<Notice variant="error" message="We could not load this Practice's details." />
+				<Notice variant="error" message="We couldn't load this Practice's details." />
 				<div>
 					<Button label="Try again" variant="secondary" onClick={() => invalidate(PRACTICE_SESSION_DEPENDENCY)} />
 				</div>
 			</stack-l>
 		{/if}
+		<ArrivalNotice />
 	</div>
 	{#key practiceId}
 		{@render children()}

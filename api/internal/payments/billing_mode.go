@@ -44,7 +44,7 @@ var errBillingModeInvalid = errors.New("payments: billing mode invalid")
 // billing_mode has never been set and the request did not supply one --
 // the inline "ask once" #271 asks for, surfaced as a refusal rather than
 // silently defaulting to a rail nobody chose.
-const MsgBillingModeRequired = "This Practice has not chosen how it bills Clients yet. Choose Stripe or by-hand billing to raise this Invoice."
+const MsgBillingModeRequired = "This Practice hasn't chosen how it bills Clients yet. Choose Stripe or by-hand billing to raise this Invoice."
 
 // DetailBillingModeRequired is the same refusal's `details.billingMode`
 // entry (#1775): the words InvoiceSection shows against its "How does

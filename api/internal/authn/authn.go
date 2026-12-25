@@ -395,7 +395,7 @@ type VerifiedToken struct {
 
 // MsgOperatorToken refuses a token from the operator tenant (ADR-0062),
 // which signs in to ops.doula.cloud and never to a Staff session.
-const MsgOperatorToken = "You signed in with an operator login. Sign in at ops.doula.cloud instead."
+const MsgOperatorToken = "You signed in with an operator account. Sign in at ops.doula.cloud instead."
 
 // RefuseOperatorToken writes a 401 and returns true when verified carries
 // a tenant. It reads the claim, never a verification failure: the default

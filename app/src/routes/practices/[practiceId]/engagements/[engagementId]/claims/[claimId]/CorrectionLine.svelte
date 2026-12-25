@@ -3,6 +3,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import { diagnoses, placeOfServiceOptions, saveClaimLine, type ClaimDraft, type ClaimLine, type ClaimReference } from '../claim.js';
@@ -76,8 +77,8 @@
 	{#if refusal}
 		<Notice variant="error" message={refusal} />
 	{/if}
-	<div>
+	<FormActions>
 		<Button label="Save line {position}" type="submit" variant="secondary" loading={isSaving} />
-	</div>
+	</FormActions>
 </StackedForm>
 

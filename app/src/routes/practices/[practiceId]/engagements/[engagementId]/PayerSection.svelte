@@ -36,6 +36,7 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 
@@ -95,7 +96,7 @@
 	const heard = $state<Record<string, PayerPeriod>>({});
 	const submission = new FormSubmission();
 
-	const failureMessage = 'We could not load who pays.';
+	const failureMessage = "We couldn't load who pays.";
 	const load = () => read.load(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
 
 	onMount(async () => {
@@ -284,7 +285,7 @@
 
 		{#if isOfferShown && offer}
 			<stack-l space="var(--space-2)">
-				<Text text="This Client was paid by {offerWords} on earlier work, with a member ID on file." />
+				<Text text="This Client was paid by {offerWords} for earlier care, with a member ID on file." />
 				<div><Button label="Use these details" variant="secondary" focusOnAppearing={refocused === 'offer'} onClick={() => openRecord(offer)} /></div>
 			</stack-l>
 		{/if}
@@ -348,10 +349,10 @@
 						error={fromRefusal?.message}
 						invalidField={fromRefusal?.fields}
 					/>
-					<cluster-l space="var(--space-related)">
+					<FormActions>
 						<Button type="submit" label={hasOpenPeriod ? 'Change who pays' : 'Record who pays'} loading={submission.isSubmitting} />
-						<Button label="Cancel" variant="link" onClick={close} />
-					</cluster-l>
+						<Button label="Cancel" variant="secondary" onClick={close} />
+					</FormActions>
 				</stack-l>
 			</form>
 		{:else if mode === 'end'}
@@ -369,10 +370,10 @@
 						error={toRefusal?.message}
 						invalidField={toRefusal?.fields}
 					/>
-					<cluster-l space="var(--space-related)">
+					<FormActions>
 						<Button type="submit" label="End {endingLabel}" loading={submission.isSubmitting} />
-						<Button label="Cancel" variant="link" onClick={close} />
-					</cluster-l>
+						<Button label="Cancel" variant="secondary" onClick={close} />
+					</FormActions>
 				</stack-l>
 			</form>
 		{:else if canWrite && !isOfferShown}

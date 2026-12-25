@@ -164,7 +164,7 @@ describe('Staff login -- on-load session probe (#283)', () => {
 		await expect.element(heading).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: secondMembership.practiceName }))
-			.toHaveAccessibleDescription('Doula, as a contractor');
+			.toHaveAccessibleDescription('Doula, contractor');
 		expect(goto).not.toHaveBeenCalled();
 		// #2027: the chooser replaces the form rather than sitting under it,
 		// and takes focus from the form that has gone.
@@ -357,7 +357,7 @@ describe('Staff login -- the TOTP sign-in challenge (#606)', () => {
 
 		await expectFieldError(
 			'login-totp-code',
-			'The code is not correct. Enter the 6-digit code from your authenticator app.'
+			"The code isn't correct. Enter the 6-digit code from your authenticator app."
 		);
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 		expect(testPage.getByLabelText('Password').elements()).toHaveLength(0);

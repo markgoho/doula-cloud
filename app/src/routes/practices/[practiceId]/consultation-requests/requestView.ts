@@ -154,5 +154,5 @@ export function decidedFacts(
 export function dismissWarning(request: ConsultationRequestDetail): string {
 	const held = ['name', 'email', ...(request.phone ? ['phone'] : []), ...(request.message ? ['message'] : [])];
 	const list = `${held.slice(0, -1).join(', ')} and ${held.at(-1)}`;
-	return `The ${list} are deleted. This cannot be undone.`;
+	return `The ${list} are deleted. This can't be undone.`;
 }

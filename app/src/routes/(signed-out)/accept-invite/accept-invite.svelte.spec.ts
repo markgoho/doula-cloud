@@ -109,7 +109,7 @@ async function setup({
 	apiFetch.mockImplementation(() => Promise.resolve(lookup()));
 	apiFetchWithSession.mockResolvedValue(afterAccept);
 
-	await render(Page, {});
+	return render(Page, {});
 }
 
 beforeEach(() => {
@@ -183,7 +183,7 @@ describe('before she types -- the Invitation read (#2238)', () => {
 	it('refuses outright when the URL carries no invite token', async () => {
 		await setup({ token: '' });
 
-		await expect.element(testPage.getByText('This link is not complete.')).toBeVisible();
+		await expect.element(testPage.getByText("This link isn't complete.")).toBeVisible();
 		await expect.element(heading()).toHaveTextContent('Accept your invite');
 		expect(apiFetch).not.toHaveBeenCalled();
 	});
@@ -238,6 +238,18 @@ describe('a person who is new here', () => {
 			.element(testPage.getByText('Must be 15 characters or more, and not a commonly used password'))
 			.toBeVisible();
 		await expect.element(testPage.getByText('The one you already use to sign in to DoulaCloud')).not.toBeInTheDocument();
+	});
+
+	it.each([
+		['new', invitation],
+		['existing', returningInvitation]
+	])('says whose password it is, to a password manager, for the %s account (#1900)', async (_, body) => {
+		const { container } = await setup({ lookup: () => jsonResponse(body) });
+
+		await expect.element(acceptButton()).toBeVisible();
+		const username = container.querySelector(':scope form input[autocomplete="username"]');
+		expect(username).toHaveValue(body.address);
+		expect(username).not.toBeVisible();
 	});
 
 	it('refuses each empty answer, in field order, before anything is sent', async () => {

@@ -51,7 +51,7 @@ She is the negative-permission Persona, so half this plan is the [Permission bou
 | Step | Action | Expected result | Mark |
 | --- | --- | --- | --- |
 | 4.1 | Open `/practices/[practiceId]/clients` | The list renders for a non-owner | `manual` |
-| 4.2 | Count the rows | **Every Client in care at the Practice**, including other doulas', 30 to a page with **Load more**; **No work yet** adds the Clients with none, and **Mine** (under **Show only**) narrows the list to her own ("Showing 5 of your Clients."), off until she turns it on, in the address as `?mine=true` ([#2624](https://github.com/markgoho/doula-cloud/issues/2624)). Correct for an employee: [ADR-0008](../adr/0008-employment-type-gates-the-practice-attachment-gates-the-engagement.md) gives her every Engagement at the Practice ([PR-G1](https://github.com/markgoho/doula-cloud/issues/225), closed) | `manual` |
+| 4.2 | Count the rows | **Every Client in care at the Practice**, including other doulas', 30 to a page with **Load more**; **No care yet** adds the Clients with none, and **Mine** (under **Show only**) narrows the list to her own ("Showing 5 of your Clients."), off until she turns it on, in the address as `?mine=true` ([#2624](https://github.com/markgoho/doula-cloud/issues/2624)). Correct for an employee: [ADR-0008](../adr/0008-employment-type-gates-the-practice-attachment-gates-the-engagement.md) gives her every Engagement at the Practice ([PR-G1](https://github.com/markgoho/doula-cloud/issues/225), closed) | `manual` |
 | 4.2-a | Look for a column saying which rows are hers | **The Doula column.** It names who is on each open Engagement, so her rows read "Priya Raman" and the others name their own Doula or "No Doula yet" ([RA-G15](https://github.com/markgoho/doula-cloud/issues/2232)). Each Engagement page names its Doula too ("Doula Priya Raman"), since an Attachment records it ([RA-G4](https://github.com/markgoho/doula-cloud/issues/225), closed) | `manual` |
 | 4.B-screens | Count the screens from the stage's entry to its end | **Screens**: 2 (Hick's Law, Flow) | `manual` |
 | 4.B-time | Time each routine act on the stage's device, from the input to the result settled on screen | **Time**: 400 ms, 100 ms (Doherty Threshold) | `manual` |
@@ -96,6 +96,7 @@ She is the negative-permission Persona, so half this plan is the [Permission bou
 | 7.B-time | Time each routine act on the stage's device, from the input to the result settled on screen | **Time**: 400 ms, 100 ms (Doherty Threshold) | `manual` |
 | 7.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule) | `manual` |
 | 7.B-320px | Sweep the stage's screens from 320px up | **320px**: yes (ADR-0024) | `automated (route-continuum.svelte.spec.ts)` |
+| 7.O-offline | On her phone, with the Client opened once, set the browser to `Offline` and open the app at its address. Read the Client, the Birth Plan, a Visit and the Messages; write a Visit's notes and a Message; press **Add a Visit** and save one; open the Practice's **On call**; then set it back to `No throttling` | The app opens to its own screens, on the Clients list, under "No signal" and the time the page was saved. The Client, the Birth Plan, the Visits and the Messages read as they did. The notes, the Message and the new Visit each say "Not sent yet", and **3 not sent yet** leads to all of them. **On call** says "We couldn't reach the service. Check your connection and try again." With the signal back, each is sent once and the count goes | `manual` |
 
 ### Stage 8 — Message the Client
 
@@ -132,12 +133,16 @@ The pattern under test was that protection sat on the write endpoint, never on t
 | Mark | Steps |
 | --- | --- |
 | `automated` | 11 (7 of them [budget steps](README.md#budget-steps)) |
-| `manual` | 50 (five of them the permission boundary; 5.2-a added by the walk; 25 of them [budget steps](README.md#budget-steps)) |
+| `manual` | 51 (five of them the permission boundary; 5.2-a added by the walk; 25 of them [budget steps](README.md#budget-steps), and one the [Offline step](README.md#the-offline-step)) |
 | `missing-feature` | 0 (RA-G4, PR-G5, PR-G6, MO-G1 and MO-G2 are built, and their steps were walked on 2026-10-28) |
 
 PR-G1, PR-G2, PR-G3, PR-G4 and PR-G8 are observed inside walkable steps (4.2, 5.2, 5.2-a, 2.1-b, PR-B3 to PR-B6) rather than given steps of their own: the step can be performed, and what it hands back is the finding. All five are closed, and [ADR-0008](../adr/0008-employment-type-gates-the-practice-attachment-gates-the-engagement.md) now rules most of what they named correct for an employed Doula. **PR-G9** is observed at 6.1, in what happens *before* the step rather than in the step itself.
 
 ## Run log
+
+### 2026-12-25 — Offline step added and walked ([#1937](https://github.com/markgoho/doula-cloud/issues/1937))
+
+7.O-offline is the plan's one step with no signal ([The Offline step](README.md#the-offline-step)). Walked by script in Chromium on the local stack, with a Practice made for it and the browser's own offline switch: **7.O-offline passed**. At 390x844. The app opened on the Clients list, and the Client, the Visit and the Messages were there. The Birth Plan opened, on a Client whose plan was not started, so its answers were not read here. A Message, a Visit's notes and a new Visit read "3 not sent yet", **On call** said the connection was lost, and with the signal back the service held each once. No other step was walked.
 
 ### 2026-12-19 — walked again after the visual overhaul ([#3747](https://github.com/markgoho/doula-cloud/issues/3747))
 

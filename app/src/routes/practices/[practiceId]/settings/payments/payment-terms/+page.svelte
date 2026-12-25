@@ -65,7 +65,7 @@
 			const terms = await loadPaymentTerms(apiFetchWithSession, page.params.practiceId!);
 			typedNetDays = String(terms.netDays);
 			currentValue = paymentTermsValue(terms);
-		}, 'Failed to load payment terms')
+		}, "We couldn't load the payment terms.")
 	);
 
 	async function save(event: SubmitEvent) {

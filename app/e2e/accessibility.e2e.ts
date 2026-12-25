@@ -352,7 +352,7 @@ const SIGNED_OUT_ROUTES: Route[] = [
 		archetype: 'A',
 		url: '/verify-email',
 		h1: 'Verify your email',
-		reach: (page) => expect(page.getByText('This link is not complete.')).toBeVisible()
+		reach: (page) => expect(page.getByText("This link isn't complete.")).toBeVisible()
 	},
 	{
 		key: 'portal/accept-invite',
@@ -436,7 +436,7 @@ test('Archetype A -- the two screens behind a session with no Practice', async (
 		key: 'no-practice',
 		archetype: 'A',
 		url: '/no-practice',
-		h1: 'Your account is not part of a Practice'
+		h1: "Your account isn't part of a Practice"
 	});
 
 	// `/api/staff/session` is answered here rather than left to the real
@@ -446,7 +446,7 @@ test('Archetype A -- the two screens behind a session with no Practice', async (
 	// above, which depends on the real 404 for its own screen.
 	await page.route(
 		(url) => url.pathname === bffPath('GET /api/staff/session', {}),
-		(route) => route.fulfill({ status: 200, json: { email } })
+		(route) => route.fulfill({ status: 200, json: { email, memberships: [] } })
 	);
 	await stubTotpFactor(page, request);
 
@@ -989,13 +989,13 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		// Unlike the Engagement Request form's anchored row below, no
 		// regex/exact match is needed here even though the h1 changes
 		// once the record loads (from "Approve an Engagement Request"
-		// to "Approve work with Casey Pending"): neither string is a
+		// to "Approve care for Casey Pending"): neither string is a
 		// substring of the other, so Playwright's default substring
 		// match can never lock onto the earlier, half-loaded heading.
 		key: 'practices/[practiceId]/engagement-requests/[requestId]',
 		archetype: 'D',
 		url: (s) => `/practices/${s.practiceId}/engagement-requests/${s.pendingRequestId}`,
-		h1: 'Approve work with Casey Pending'
+		h1: 'Approve care for Casey Pending'
 	},
 	{
 		// Anchored, unlike every other h1 here: the heading is the submit
@@ -1007,7 +1007,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/clients/[clientId]/engagement-requests/new',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}/engagement-requests/new`,
-		h1: /^Start new work with Jane Smith$/
+		h1: /^Add care for Jane Smith$/
 	},
 	{
 		// #1610: her details journey, opened through its door the way
@@ -1205,6 +1205,12 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		archetype: 'E',
 		url: () => '/account/credentials',
 		h1: 'What are your NPI and certification?'
+	},
+	{
+		key: 'account/email',
+		archetype: 'E',
+		url: () => '/account/email',
+		h1: 'What is your new email address?'
 	},
 	// #1810: the screens that were in neither this inventory nor the
 	// not-scanned list. Archetype by shape: a ListPage is C, a

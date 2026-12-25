@@ -12,6 +12,7 @@
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import PlanInstanceView from '#lib/components/molecules/PlanInstanceView.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import PlanInstanceForm from '#lib/components/organisms/PlanInstanceForm.svelte';
 	import type { Properties } from './BirthPlanPane.types.js';
@@ -46,7 +47,7 @@
 		if (!offersBirthPlan) return `Not shown to ${clientName}`;
 		return plan.clientAcknowledgedAt
 			? `${clientName} read it on ${formatInstant(plan.clientAcknowledgedAt, timeZone)}`
-			: `${clientName} has not read it yet`;
+			: `${clientName} hasn't read it yet`;
 	}
 
 	function planFacts(plan: Instance): RecordFact[] {
@@ -89,10 +90,10 @@
 					{idPrefix}
 					beneath={savedNow}
 				/>
-				<cluster-l space="var(--space-3)">
+				<FormActions>
 					<Button label="Save Birth Plan" type="submit" loading={section.isBusy} />
 					<Button label="Cancel" variant="secondary" onClick={section.cancelForm} />
-				</cluster-l>
+				</FormActions>
 			</StackedForm>
 		</div>
 	{:else}
@@ -126,7 +127,7 @@
 			/>
 		{:else}
 			<EmptyState
-				message={erasedBecause('the Birth Plan cannot be started') ?? 'The Birth Plan is not started yet.'}
+				message={erasedBecause("the Birth Plan can't be started") ?? "The Birth Plan isn't started yet."}
 				action={isClientErased ? undefined : { label: 'Start the Birth Plan', onClick: section.start }}
 			/>
 		{/if}

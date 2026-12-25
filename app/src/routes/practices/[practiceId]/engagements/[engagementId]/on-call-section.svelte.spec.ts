@@ -101,7 +101,7 @@ async function setupPane(
 	await section.load();
 	await render(OnCallPane, {
 		section,
-		loadFailure: createRawSnippet(() => ({ render: () => '<p>Could not load.</p>' }))
+		loadFailure: createRawSnippet(() => ({ render: () => "<p>Couldn't load.</p>" }))
 	});
 }
 
@@ -360,7 +360,7 @@ describe('the on-call section on a birth (#1093)', () => {
 					? jsonResponse(
 							{
 								code: 'invalid_argument',
-								message: 'This time could not be saved.',
+								message: "We couldn't save this time.",
 								details: { staffId: 'Choose a doula who is on this birth.' }
 							},
 							400
@@ -503,7 +503,7 @@ describe('the on-call section on a birth (#1093)', () => {
 					? jsonResponse(
 							{
 								code: 'invalid_argument',
-								message: 'This time could not be saved.',
+								message: "We couldn't save this time.",
 								// Go writes a map's keys sorted, which is not the page's order.
 								details: {
 									endsAt: 'The Until time must be after the From time',
@@ -726,7 +726,7 @@ describe('the on-call section on a birth (#1093)', () => {
 	it('reports a section it could not read, rather than rendering nothing', async () => {
 		await setupOnCall((path) => (path.endsWith('/on-call') ? jsonResponse('engagement not found', 404) : undefined));
 
-		await expect.element(testPage.getByText('We could not load who is on call.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load who is on call.")).toBeVisible();
 	});
 
 	// #3028, ADR-0077: nobody tonight with a gap behind it leads the page,

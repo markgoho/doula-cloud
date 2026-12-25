@@ -17,6 +17,7 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 
 	interface Properties {
@@ -165,10 +166,10 @@
 		{#each submission.errors.filter((entry) => !entry.targetId) as entry (entry.message)}
 			<Notice variant="error" message={entry.message} />
 		{/each}
-		<cluster-l space="var(--space-3)">
+		<FormActions>
 			<Button label={action} type="submit" loading={submission.isSubmitting} />
 			<Button label="Cancel" variant="secondary" onClick={close} />
-		</cluster-l>
+		</FormActions>
 	</StackedForm>
 {/snippet}
 
@@ -196,7 +197,7 @@
 								<InPlaceConfirm
 									heading="Remove this item?"
 									headingLevel={4}
-									consequence="You cannot undo this."
+									consequence="You can't undo this."
 									confirmLabel="Remove"
 									onConfirm={() => act(item.id, onRemove, 'Removed')}
 									onCancel={() => keepItem(item.id)}

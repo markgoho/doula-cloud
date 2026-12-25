@@ -12,8 +12,8 @@ import (
 // The refusals this endpoint owns, keyed in details by the query
 // parameter's own name.
 const (
-	MsgDaysNotShown    = "The days could not be shown."
-	MsgRosterNotShown  = "Who is on call could not be shown."
+	MsgDaysNotShown    = "We couldn't show the days."
+	MsgRosterNotShown  = "We couldn't show who is on call."
 	MsgEnterFromDay    = "Enter a From day"
 	MsgEnterToDay      = "Enter a To day"
 	MsgFromBeforeToday = "Choose today or a later day. On call shows only births still to come."

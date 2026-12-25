@@ -22,7 +22,7 @@ const (
 
 const (
 	msgInvalidOrder        = "The order must be empty, name, name-desc, owed or overdue."
-	msgOwedOrderContractor = "You contract for this Practice, so you cannot order Clients by what they owe or by what is late. Money is the Practice's to see."
+	msgOwedOrderContractor = "You contract for this Practice, so you can't order Clients by what they owe or by what is late. Money is the Practice's to see."
 	msgInvalidCursor       = "invalid cursor"
 )
 
@@ -34,9 +34,9 @@ func isKnownOrder(order string) bool {
 	return false
 }
 
-// nameKeyExpr is the name order's key: personname.Full as the list reads a
+// NameKeyExpr is the name order's key: personname.Full as the list reads a
 // name, lower-cased, so "alma" and "Alma" sort together and ties fall to id.
-const nameKeyExpr = `lower(concat_ws(' ', COALESCE(NULLIF(c.preferred_name, ''), c.given_name), NULLIF(c.family_name, '')))`
+const NameKeyExpr = `lower(concat_ws(' ', COALESCE(NULLIF(c.preferred_name, ''), c.given_name), NULLIF(c.family_name, '')))`
 
 // owedInvoicesFrom and owedInvoicesWhere are the Invoices a Client owes in
 // all (#2874, #3155, #4323): every open Invoice with no payment on its way, on
@@ -89,7 +89,7 @@ type listKeys struct {
 }
 
 var (
-	ambientKeys  = listKeys{name: nameKeyExpr, at: "due.sort_at", id: "c.id", owed: "owed.owed_cents", late: "late.overdue_at"}
+	ambientKeys  = listKeys{name: NameKeyExpr, at: "due.sort_at", id: "c.id", owed: "owed.owed_cents", late: "late.overdue_at"}
 	attachedKeys = listKeys{name: "sort_name", at: "sort_at", id: "id", owed: "owed_cents", late: "overdue_at"}
 )
 

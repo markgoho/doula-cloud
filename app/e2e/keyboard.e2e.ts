@@ -244,7 +244,7 @@ test('A doula edits a Client and starts new work, with no pointer at any step', 
 	// changed; Escape closes it, and the Care section's link is ahead.
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog', { name: 'Details' })).toHaveCount(0);
-	const startNewWork = page.getByRole('main').getByRole('link', { name: 'Start new work' });
+	const startNewWork = page.getByRole('main').getByRole('link', { name: 'Add care' });
 	await tabTo(page, startNewWork, 'the "start new work" link on the Client detail hub');
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(new RegExp(`${hubURL}/engagement-requests/new$`));
@@ -267,12 +267,12 @@ test('A doula edits a Client and starts new work, with no pointer at any step', 
 	// message there takes focus, so a keyboard user starts from it.
 	await tabTo(
 		page,
-		page.getByRole('button', { name: 'Start new work' }),
+		page.getByRole('button', { name: 'Add care' }),
 		'the submit button on the Engagement Request form'
 	);
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/engagements/[^/?]+$`));
-	await expect(page.getByText('Work with Jane started.')).toBeFocused();
+	await expect(page.getByText('Postpartum care for Jane added.')).toBeFocused();
 });
 
 /*
@@ -360,20 +360,20 @@ test('An Owner decides a pending Engagement Request, with no pointer at any step
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/engagement-requests/${requestId}$`));
 
-	// Stage 4 -- "Do you approve this work?" (#2043). With neither answer
+	// Stage 4 -- "Do you approve this care?" (#2043). With neither answer
 	// chosen, Tab lands on the group's first radio, Approve; the arrow key
 	// moves to Refuse, which reveals the reason under it. Approve is
 	// reachable but not chosen: this Request is decided exactly once, and
 	// Refuse is the decision this walk proves.
-	const approveRadio = page.getByRole('radio', { name: 'Approve and start the work' });
+	const approveRadio = page.getByRole('radio', { name: 'Approve' });
 	await tabTo(page, approveRadio, 'the Approve answer on the approval screen');
 	await expect(approveRadio).toBeFocused();
 	await page.keyboard.press('ArrowDown');
-	await expect(page.getByRole('radio', { name: 'Refuse' })).toBeChecked();
+	await expect(page.getByRole('radio', { name: 'Decline' })).toBeChecked();
 
 	await tabTo(
 		page,
-		page.getByLabel('Why are you refusing this?'),
+		page.getByLabel('Why are you declining this?'),
 		'the refusal-reason field on the approval screen'
 	);
 	await page.keyboard.type('Not the right fit for this practice right now.');

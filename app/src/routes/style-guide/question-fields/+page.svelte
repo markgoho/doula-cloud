@@ -38,7 +38,7 @@
 		questionId: 'pain',
 		kind: undefined,
 		load: async () => fields,
-		loadFailure: 'Failed to load plan template',
+		loadFailure: "We couldn't load the plan template.",
 		notOnList: 'This question is not on the Birth Plan any more.',
 		get locksKind() {
 			return isLocked;

@@ -203,7 +203,7 @@ func TestPostRemindContractHandler_RefusesAClientTheReminderCannotReach(t *testi
 		{"refused", `UPDATE client_portal_users SET state = 'refused', access_refused_at = now() WHERE client_id = $1`, "This Client signs in through another record, so a reminder from this one has nowhere to go."},
 		{"expired", `UPDATE client_portal_users SET invite_token_expires_at = timestamptz '2026-11-19 15:00:00+00' WHERE client_id = $1`, "This Client's portal invite has expired, so a reminder has nowhere to go. Send a new portal invite first."},
 		{"withdrawn", `UPDATE client_portal_users SET state = 'revoked', invite_token = NULL, invite_token_expires_at = NULL, revoked_at = now(), revoke_reason = 'email_changed' WHERE client_id = $1`, "This Client's portal invite was withdrawn, so a reminder has nowhere to go. Send a new portal invite first."},
-		{"bounced", `UPDATE portal_invite_outbox SET status = 'bounced', sent_at = now() WHERE client_portal_user_id IN (SELECT id FROM client_portal_users WHERE client_id = $1)`, "This Client's portal invite did not arrive, so a reminder has nowhere to go. Send a new portal invite first."},
+		{"bounced", `UPDATE portal_invite_outbox SET status = 'bounced', sent_at = now() WHERE client_portal_user_id IN (SELECT id FROM client_portal_users WHERE client_id = $1)`, "This Client's portal invite didn't arrive, so a reminder has nowhere to go. Send a new portal invite first."},
 		{"unlinked", `UPDATE client_portal_users SET state = 'unlinked', invite_token = NULL, invite_token_expires_at = NULL, unlinked_at = now() WHERE client_id = $1`, "This Client no longer has portal access, so a reminder has nowhere to go."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -226,11 +226,11 @@ func TestPostRemindContractHandler_RefusesAClientTheReminderCannotReach(t *testi
 	}
 }
 
-const msgRemindNoInviteWords = "This Client has not been invited to the portal yet, so a reminder has nowhere to go."
+const msgRemindNoInviteWords = "This Client hasn't been invited to the portal yet, so a reminder has nowhere to go."
 
 const msgRemindedTodayWords = "This Client was already emailed about a Contract today. You can send a reminder tomorrow."
 
-const msgRemindMergedWords = "This Client record has been joined with another, so you cannot remind this Client about the Contract."
+const msgRemindMergedWords = "This Client record has been joined with another, so you can't remind this Client about the Contract."
 
 // #2951: a Client is not emailed twice in a day, and the refusal says so
 // and when to come back.

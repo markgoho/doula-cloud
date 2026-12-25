@@ -33,14 +33,14 @@ const MaxReasonRunes = 500
 
 const (
 	msgReasonTooLong  = "Use %d characters or fewer for the reason"
-	msgNotOnThisWork  = "Only a Doula on this work can say that."
-	msgWorkCompleted  = "This work has completed."
-	msgOnlyOwnerAdmin = "You are the only Owner or Admin, so remove yourself from this work instead."
-	msgAlreadyAsked   = "You have already said you can't do this one."
+	msgNotOnThisWork  = "Only one of this Client's Doulas can say that."
+	msgWorkCompleted  = "This care has ended."
+	msgOnlyOwnerAdmin = "You're the only Owner or Admin, so remove yourself instead."
+	msgAlreadyAsked   = "You've already said you can't do this one."
 	msgNothingToTake  = "There is nothing to take back. It was already answered."
 	msgGone           = "That was already answered or taken back."
-	msgContractor     = "A contractor cannot be kept on. Remove the Doula, or the Doula can take it back."
-	msgOwnRequest     = "You cannot keep yourself on. Take it back instead."
+	msgContractor     = "A contractor can't be kept on. Remove the Doula, or the Doula can take it back."
+	msgOwnRequest     = "You can't keep yourself on. Take it back instead."
 )
 
 const roleDoula = "doula"
@@ -92,12 +92,12 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 	g.Get(base, staffauth.AnyStaff, StateHandler())
 	ir.Replayable("POST "+base, false, AskHandler())
 	ir.Exempt("DELETE "+base,
-		"naturally idempotent (docs/api-design.md rule 4): taking back a request that is not open writes nothing",
+		"naturally idempotent (docs/api-design.md rule 4): taking back a request that isn't open writes nothing",
 		false, TakeBackHandler())
 	ir.ReplayableGated("POST "+base+"/{requestId}/keep-on", false, staffauth.OwnerAndAdmin, KeepOnHandler())
 }
 
-func reach() staffauth.Option { return staffauth.EngagementReach("This work was not found.") }
+func reach() staffauth.Option { return staffauth.EngagementReach("This care wasn't found.") }
 
 // ListHandler answers every open request at the Practice, oldest first.
 func ListHandler() apierr.Endpoint[List] {

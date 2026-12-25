@@ -40,7 +40,7 @@ export interface PortalInviteSubject {
  * portal session (GLOSSARY.md, Portal Account). Combining starts from a
  * details save (ADR-0040), and the record kept is decided there. */
 export const refusedInviteWayOn =
-	"Combine the two records: save this Client's details, and you will be asked whether the other record is the same person.";
+	"Combine the two records: save this Client's details, and you'll be asked whether the other record is the same person.";
 
 /**
 A live invitation's failed delivery, if its send failed.
@@ -117,7 +117,7 @@ export function clientSignInText(subject: PortalInviteSubject): string {
 	if (status === 'revoked') return 'invite withdrawn';
 	if (status === 'unlinked') return 'sign-in removed';
 	const failed = failedDelivery(subject);
-	if (failed) return subject.emailSuppressed ? 'invited, but the email address is blocked' : 'invited, but the email did not arrive';
+	if (failed) return subject.emailSuppressed ? 'invited, but the email address is blocked' : "invited, but the email didn't arrive";
 	if (subject.portalInviteDelivery === 'complained') return 'invited, and the email was marked as spam';
 	return 'invited, not used yet';
 }

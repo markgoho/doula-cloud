@@ -93,8 +93,8 @@
 		hasReadFailed?: boolean;
 	} = $props();
 
-	const LOAD_FAILED = 'Your schedule did not load.';
-	const LOAD_MORE_FAILED = 'More Visits did not load.';
+	const LOAD_FAILED = "Your schedule didn't load.";
+	const LOAD_MORE_FAILED = "More Visits didn't load.";
 	const SETTLE_MS = 300;
 	const WIDE_CALENDAR_REM = 44;
 	const MODES: readonly { mode: ScheduleMode; label: string }[] = [
@@ -588,7 +588,7 @@
 		<section class="requests" aria-labelledby="visit-requests"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 			<Heading level={2} id="visit-requests" text="Visit requests" />
 			{#if requests.hasFailed}
-				<Notice variant="error" message={unreadWords('Visit requests did not load.')} />
+				<Notice variant="error" message={unreadWords("Visit requests didn't load.")} />
 				<Button label="Try again" onClick={() => requests.read()} />
 			{/if}
 			<VisitRequestCards

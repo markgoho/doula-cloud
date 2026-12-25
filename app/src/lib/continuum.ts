@@ -646,7 +646,7 @@ export async function ensureFontLoaded(): Promise<void> {
 	/* istanbul ignore next -- the face is bundled with every spec, so only a broken build leaves it unloaded */
 	if (!isLoaded) {
 		throw new Error(
-			`"${FONT_FAMILY}" did not report a loaded face before a measurement. Measuring against the fallback face produces a confidently wrong number rather than an honest failure, so this stops instead.`
+			`"${FONT_FAMILY}" didn't report a loaded face before a measurement. Measuring against the fallback face produces a confidently wrong number rather than an honest failure, so this stops instead.`
 		);
 	}
 }
@@ -758,7 +758,7 @@ export function overflowReport(name: string, found: Break): string {
 		return [
 			`${name}: its ${found.element} needed ${found.needed}px of height and holds`,
 			`${found.given}px at ${found.width}px, so what is inside it draws outside it.`,
-			'A box with a fixed block-size cannot hold content that wraps, and the content of a',
+			"A box with a fixed block-size can't hold content that wraps, and the content of a",
 			"Practice's own data wraps (GLOSSARY.md's Content floor entry). Make the height a",
 			'min-block-size so the box grows, or scroll the region deliberately with overflow.'
 		].join(' ');
@@ -768,6 +768,6 @@ export function overflowReport(name: string, found: Break): string {
 		'A component that needs more room than it is given has one configuration at every',
 		'available space and no content floor to switch on (GLOSSARY.md).',
 		`The worked answer is the exercise at ${EXERCISE_ROUTE}: START breaks exactly this way`,
-		'on purpose, FINISHED does not, and the diff between the two is what to do here.'
+		"on purpose, FINISHED doesn't, and the diff between the two is what to do here."
 	].join(' ');
 }

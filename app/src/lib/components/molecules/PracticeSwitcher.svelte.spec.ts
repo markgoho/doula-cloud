@@ -53,8 +53,8 @@ describe('PracticeSwitcher', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Finger Lakes Birth Support' }))
 			.toHaveAttribute('href', '/practices/p2');
-		await expect.element(page.getByText('Owner and Admin, as an employee')).toBeVisible();
-		await expect.element(page.getByText('Doula, as a contractor')).toBeVisible();
+		await expect.element(page.getByText('Owner and Admin')).toBeVisible();
+		await expect.element(page.getByText('Doula, contractor')).toBeVisible();
 	});
 
 	// #2070: a hover on another Practice must not load its session, which
@@ -102,8 +102,8 @@ describe('PracticeSwitcher', () => {
 		await trigger.click();
 
 		const row = page.getByRole('link', { name: 'Finger Lakes Birth Support' });
-		await expect.element(row).toHaveAccessibleDescription('Doula, as a contractor');
-		expect(page.getByText('Doula, as a contractor', { exact: true }).element().closest('a')).toBe(row.element());
+		await expect.element(row).toHaveAccessibleDescription('Doula, contractor');
+		expect(page.getByText('Doula, contractor', { exact: true }).element().closest('a')).toBe(row.element());
 	});
 
 	/*

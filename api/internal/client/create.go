@@ -32,6 +32,9 @@ type CreateRequest struct {
 	// phone are the request's own, read here and never from this body, and
 	// the save marks the request added in the same transaction.
 	ConsultationRequestID string `json:"consultationRequestId,omitempty"`
+	// DraftID, when set, is the writer's own draft this save finishes (#1715),
+	// deleted in the same transaction.
+	DraftID string `json:"draftId,omitempty"`
 }
 
 // CreateConflict is a refused create's data: the matches that stopped the
@@ -62,8 +65,7 @@ type CreateResponse struct {
 // staffauth.Middleware.
 func CreateHandler() apierr.Endpoint[Record] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Record], r *http.Request, c staffauth.Call) {
-		if c.Reader.IsAmbientContractor() {
-			apierr.WriteError(w, "You contract for this Practice, so you cannot add a Client here. Work reaches you as an Offer.", http.StatusForbidden)
+		if refuseContractor(w, c) {
 			return
 		}
 
@@ -80,6 +82,9 @@ func CreateHandler() apierr.Endpoint[Record] {
 			return
 		}
 		if req.ConsultationRequestID != "" && !takeRequestContact(w, r, c, &req) {
+			return
+		}
+		if req.DraftID != "" && !staffauth.ParseUUID(w, "draft", req.DraftID) {
 			return
 		}
 
@@ -122,6 +127,13 @@ func CreateHandler() apierr.Endpoint[Record] {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
+		}
+		if req.DraftID != "" {
+			if err := deleteDraft(r.Context(), c, req.DraftID); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
 		}
 		if req.ConsultationRequestID != "" {
 			if err := consultationrequest.MarkAdded(r.Context(), c.Tx, c.PracticeID, req.ConsultationRequestID, req.ID, c.StaffID, clock.Now(r.Context())); err != nil {
@@ -230,7 +242,7 @@ func normalizeAndValidate(w http.ResponseWriter, rec *Record) bool {
 	}
 	rec.Phone = contact.NormalizePhone(rec.Phone)
 	if len(problems) > 0 {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The Client record has fields that cannot be saved", problems)
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The Client record has fields that can't be saved", problems)
 		return false
 	}
 	return true

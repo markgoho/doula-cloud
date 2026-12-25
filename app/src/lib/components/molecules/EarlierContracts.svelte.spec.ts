@@ -76,7 +76,7 @@ describe('EarlierContracts', () => {
 		await page.getByRole('button', { name: 'Download signed PDF' }).click();
 		await expect.element(page.getByRole('alert')).toHaveTextContent('signed PDF not found');
 		await page.getByRole('button', { name: 'Download signed PDF' }).click();
-		await expect.element(page.getByRole('alert')).toHaveTextContent('We could not download the signed Contract.');
+		await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't download the signed Contract. Try again.");
 	});
 
 	it('offers no download without onDownloadPdf', async () => {

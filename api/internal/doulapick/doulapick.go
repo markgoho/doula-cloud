@@ -165,7 +165,7 @@ type Request struct {
 
 // What a Client is told when a pick cannot be made. Neither says why.
 const (
-	MsgNotAvailable  = "This doula is not available."
+	MsgNotAvailable  = "This doula isn't available."
 	MsgNothingToPick = "There is nobody to pick right now."
 )
 

@@ -58,7 +58,7 @@
 	<blockquote><Text text={hold.notice ?? ''} /></blockquote>
 	{#if reach.length > 0}
 		<RecordFacts facts={reach} />
-		<Text step="body-sm" tone="variant" text="These are erased from the record too. You will not see them again once you leave this page." />
+		<Text step="body-sm" tone="variant" text="These are erased from the record too. You won't see them again once you leave this page." />
 	{/if}
 	{#if !hold.toldAt}
 		<div><Button label="Record that the Client was told" variant="secondary" loading={isTelling} onClick={onTold} /></div>
@@ -69,7 +69,7 @@
 	<ConfirmDialog
 		bind:open={isConfirmOpen}
 		title="Finish deleting {name}'s records"
-		consequence="This permanently deletes the name, date of birth, address and member ID kept for {name}'s Medicaid claim. This cannot be undone."
+		consequence="This permanently deletes the name, date of birth, address and member ID kept for {name}'s Medicaid claim. This can't be undone."
 		confirmLabel="Finish deleting"
 		{error}
 		onConfirm={onFinish}

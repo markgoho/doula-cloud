@@ -63,6 +63,7 @@
 	import { isUnverifiedRefusal } from '#lib/emailVerification.js';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import { FormSubmission, orThrownMessage, type FormError } from '#lib/formSubmission.svelte.js';
 
@@ -103,7 +104,7 @@
 
 	function creditRefusal(): FormError {
 		return {
-			message: `Buy credits to approve work with ${firstName(detail!.client)}. This Practice has none left.`,
+			message: `Buy Credits to approve care for ${firstName(detail!.client)}. You have none left.`,
 			href: billingHref()
 		};
 	}
@@ -115,13 +116,13 @@
 				value: `${fullName(request.client)} — ${request.client.isNewToPractice ? 'new to this Practice' : 'already known here'}`
 			},
 			{ label: 'Asked by', value: `${request.requestedByName} on ${formatInstant(request.requestedAt, practiceTimeZone())}` },
-			{ label: 'Kind of work', value: kindLabel(request.kind) },
+			{ label: 'Kind of care', value: kindLabel(request.kind) },
 			{ label: 'Due date', value: request.dueDate ? formatCalendarDay(request.dueDate) : 'Not given' },
 			// #1596: the third fact the asker states. A fact and never a
 			// control, like the kind and the due date beside it.
 			{ label: 'Doula', value: request.doulaName ?? NO_DOULA_YET_LABEL },
 			{ label: 'Note', value: request.note ?? 'None' },
-			{ label: 'Credit cost', value: `${request.creditCost} credit` }
+			{ label: 'Credit cost', value: `${request.creditCost} Credit` }
 		];
 		// `balanceAfter` is honestly negative on an empty balance
 		// (engagementRequest.ts) so `isBalanceEmpty`'s own Notice can be
@@ -136,7 +137,7 @@
 
 	function engagementLabel(engagement: ApprovalDetail['engagements'][number]): string {
 		const kind = kindLabel(engagement.kind);
-		return `${kind} work, started ${formatInstant(engagement.createdAt, practiceTimeZone())} — ${engagementStatusText(engagement.status)}`;
+		return `${kind} care, added ${formatInstant(engagement.createdAt, practiceTimeZone())} — ${engagementStatusText(engagement.status)}`;
 	}
 
 	function clientHref(clientId: string): string {
@@ -174,7 +175,7 @@
 		forgetApprovalReturn();
 		await detailRead.load(
 			() => loadApprovalDetail(apiFetchWithSession, page.params.practiceId!, page.params.requestId!),
-			'Failed to load the request'
+			"We couldn't load the request."
 		);
 	});
 
@@ -184,7 +185,7 @@
 	 * the screen (#1235); the Notice above already says there is none.
 	 */
 	function approveHint(request: ApprovalDetail): string {
-		const cost = `Uses ${request.creditCost} credit.`;
+		const cost = `Uses ${request.creditCost} Credit.`;
 		return request.balanceAfter < 0
 			? `${cost} There are none left.`
 			: `${cost} ${request.balanceAfter} left after this.`;
@@ -195,11 +196,11 @@
 		isUnverified = false;
 		await submission.run(async () => {
 			if (decision === undefined) {
-				return [{ message: 'Select whether you approve this work', targetId: decisionFieldId }];
+				return [{ message: 'Select whether you approve this care', targetId: decisionFieldId }];
 			}
 			if (decision === 'refuse') {
 				if (reason.trim() === '') {
-					return [{ message: 'Enter why this request is being refused', targetId: reasonId }];
+					return [{ message: "Enter why you're declining this request", targetId: reasonId }];
 				}
 				await refuseRequest(apiFetchWithSession, page.params.practiceId!, page.params.requestId!, reason.trim());
 				await goto(clientHref(detail!.client.clientId));
@@ -211,7 +212,7 @@
 			} catch (error) {
 				if (!isUnverifiedRefusal(error)) throw error;
 				isUnverified = true;
-				return [{ message: `Verify your email address to approve work with ${firstName(detail!.client)}.` }];
+				return [{ message: `Verify your email address to approve care for ${firstName(detail!.client)}.` }];
 			}
 			if (result.noCredits) {
 				// The BFF is what refuses, even on a balance the screen
@@ -234,14 +235,14 @@
 			{#if detail.warning}
 				<Notice
 					variant="info"
-					message="{firstName(detail.client)} already has live work. That does not stop this approval."
+					message="{firstName(detail.client)} is already a Client in your care. You can still approve this."
 				/>
 			{/if}
 			{#if isBalanceNoticeShown}
 				<Notice
 				variant="error"
-				message="There are no Credits left on this Practice's balance."
-				link={{ href: billingHref(), label: 'Buy credits' }}
+				message="You're out of Credits. One covers this care."
+				link={{ href: billingHref(), label: 'Buy Credits' }}
 			/>
 			{/if}
 			{#if submission.errors.length > 0}
@@ -266,14 +267,14 @@
 			{/each}
 		</ul>
 	{:else}
-		<Text text={`This would be ${firstName(detail!.client)}'s first engagement with this Practice.`} />
+		<Text text={`${firstName(detail!.client)} hasn't had care with this Practice before.`} />
 	{/if}
 {/snippet}
 
 {#snippet refusalReason()}
 	<LabeledField
 		id={reasonId}
-		label="Why are you refusing this?"
+		label="Why are you declining this?"
 		hint="The doula who asked will see this."
 		error={submission.errorFor(reasonId)}
 	>
@@ -295,27 +296,29 @@
 	<div class="decide">
 		<StackedForm onSubmit={handleDecide} keeps="decide-request:{page.params.requestId}">
 			<RadioGroup
-				legend="Do you approve this work?"
+				legend="Do you approve this care?"
 				name={decisionName}
 				options={[
-					{ value: 'approve', label: 'Approve and start the work', description: approveHint(detail!) },
-					{ value: 'refuse', label: 'Refuse', conditional: refusalReason }
+					{ value: 'approve', label: 'Approve', description: approveHint(detail!) },
+					{ value: 'refuse', label: 'Decline', conditional: refusalReason }
 				]}
 				value={decision}
 				onChange={(value) => (decision = value)}
 				error={submission.errorFor(decisionFieldId)}
 			/>
-			<Button type="submit" label="Continue" loading={submission.isSubmitting} />
+			<FormActions>
+				<Button type="submit" label="Continue" loading={submission.isSubmitting} />
+			</FormActions>
 		</StackedForm>
 	</div>
 {/snippet}
 
 <RecordDetail
-	title={detail ? `Approve work with ${fullName(detail.client)}` : 'Approve a request to start work'}
+	title={detail ? `Approve care for ${fullName(detail.client)}` : 'Approve a request to add care'}
 	summary={detail ? summary : undefined}
 	sections={detail
 		? [
-				{ heading: `${firstName(detail.client)}'s engagements`, content: engagementsSection },
+				{ heading: `${firstName(detail.client)}'s care`, content: engagementsSection },
 				{ heading: 'Decide', content: decideSection }
 			]
 		: []}

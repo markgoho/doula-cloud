@@ -59,7 +59,7 @@ func UpdateColorHandler() apierr.Endpoint[ColorResponse] {
 			c.PracticeID, staffID,
 		).Scan(&roles, &previous)
 		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, "That person is not on this Practice's Staff.", http.StatusNotFound)
+			apierr.WriteError(w, "That person isn't on this Practice's Staff.", http.StatusNotFound)
 			return
 		}
 		if err != nil {

@@ -139,7 +139,7 @@ describe('AddVisitDrawer', () => {
 			await expect.element(page.getByRole('paragraph').getByText('No Clients in care match')).toBeVisible();
 			settle(late);
 			await expect.element(page.getByRole('paragraph').getByText('No Clients in care match')).toBeVisible();
-			expect(page.getByText('Your Clients did not load.').elements()).toHaveLength(0);
+			expect(page.getByText("Your Clients didn't load.").elements()).toHaveLength(0);
 		});
 	});
 
@@ -190,7 +190,7 @@ describe('AddVisitDrawer', () => {
 		await setup();
 		await search('number0');
 
-		await expect.element(page.getByText('Your Clients did not load.')).toBeVisible();
+		await expect.element(page.getByText("Your Clients didn't load.")).toBeVisible();
 		await expect.element(page.getByRole('status').filter({ hasText: /result/ })).not.toBeInTheDocument();
 	});
 
@@ -220,7 +220,7 @@ describe('AddVisitDrawer', () => {
 		await fillNight();
 		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
-		await expect.element(page.getByRole('alert').getByText('Who can go did not load.').first()).toBeVisible();
+		await expect.element(page.getByRole('alert').getByText("Who can go didn't load.").first()).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ items: [] }));
 		await page.getByRole('button', { name: 'Try again' }).click();
@@ -349,7 +349,7 @@ describe('AddVisitDrawer, with several Doulas', () => {
 		await expect.element(rows().nth(1)).toHaveTextContent('Removed Dec 22, 2020');
 		await rows().nth(1).click();
 
-		await expect.element(page.getByText('Lena Vasquez was removed from this work.')).toBeVisible();
+		await expect.element(page.getByText('Lena Vasquez was removed from this care.')).toBeVisible();
 	});
 
 	it('keeps what was typed once a Doula is picked or the list is left, with focus on Change', async () => {
@@ -501,7 +501,7 @@ describe('AddVisitDrawer, naming who it adds to the birth (#4502)', () => {
 		settle(late);
 
 		await expect.element(page.getByRole('button', { name: 'Choose a Doula' })).toBeVisible();
-		expect(page.getByText('Who can go did not load.').elements()).toHaveLength(0);
+		expect(page.getByText("Who can go didn't load.").elements()).toHaveLength(0);
 	});
 
 	it('takes nobody to be on a birth it was told nothing of', async () => {

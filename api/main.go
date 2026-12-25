@@ -210,6 +210,11 @@ func main() {
 		log.Fatalf("address rate-limit scale: %v", err)
 	}
 	ratelimit.SetAddressScale(addressScale)
+	// coverage:ignore reason: main's wiring; stackswitch's own tests cover the switch and the gate
+	if err := stackswitch.IDs(context.Background(), os.Getenv, db); err != nil {
+		// coverage:ignore reason: main's wiring; stackswitch's own tests cover the refusal
+		log.Fatalf("repeatable ids: %v", err)
+	}
 
 	// coverage:ignore reason: requires real GCP credentials and network access, not exercised by unit tests
 	verifier, err := authn.NewFirebaseVerifier(context.Background(), os.Getenv("GCP_PROJECT_ID"))
@@ -245,9 +250,13 @@ func main() {
 	}
 
 	// coverage:ignore reason: constructs the real Stripe clients, not exercised by unit tests
-	paymentsClient := stripemode.Pair[payments.Client]{
+	paymentsClient, err := stackswitch.ConnectedAccounts(context.Background(), os.Getenv, db, stripemode.Pair[payments.Client]{
 		Main:    payments.NewStripeAPIClient(stripeAccounts.APIKeys.Main, os.Getenv("APP_BASE_URL")),
 		Testing: payments.NewStripeAPIClient(stripeAccounts.APIKeys.Testing, os.Getenv("APP_BASE_URL")),
+	})
+	if err != nil {
+		// coverage:ignore reason: main's wiring; stackswitch's own tests cover the refusal
+		log.Fatalf("connected accounts: %v", err)
 	}
 
 	// All eleven mail kinds (#733 counted them; this comment said eight)

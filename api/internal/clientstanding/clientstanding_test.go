@@ -114,10 +114,10 @@ func TestAct_CheckSpeaksToThePerson(t *testing.T) {
 		s    clientstanding.Standing
 		want string
 	}{
-		{clientstanding.ActAddVisit, clientstanding.Erased, "This Client's details have been erased, so you cannot add a Visit."},
-		{clientstanding.ActApproveRequest, clientstanding.Merged, "This Client record has been joined with another, so you cannot approve this request."},
-		{clientstanding.ActEdit, clientstanding.MergedThenErased, "This Client record has been joined with another, so you cannot change the details on this record."},
-		{clientstanding.ActErase, clientstanding.Standing("archived"), "This Client record is archived, so you cannot erase this record."},
+		{clientstanding.ActAddVisit, clientstanding.Erased, "This Client's details have been erased, so you can't add a Visit."},
+		{clientstanding.ActApproveRequest, clientstanding.Merged, "This Client record has been joined with another, so you can't approve this request."},
+		{clientstanding.ActEdit, clientstanding.MergedThenErased, "This Client record has been joined with another, so you can't change the details on this record."},
+		{clientstanding.ActErase, clientstanding.Standing("archived"), "This Client record is archived, so you can't erase this record."},
 	}
 	for _, tc := range cases {
 		if ok, refusal := tc.act.Check(tc.s); ok || refusal != tc.want {

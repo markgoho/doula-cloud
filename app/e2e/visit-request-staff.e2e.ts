@@ -91,7 +91,7 @@ test('With no signal the request cards stay readable and adding a Visit says it 
 	await context.setOffline(true);
 	try {
 		await adding.getByRole('button', { name: 'Add a Visit', exact: true }).click();
-		await expect(adding.getByRole('alert').getByText('We could not reach the service. Check your connection and try again.').first()).toBeVisible();
+		await expect(adding.getByRole('alert').getByText("We couldn't reach the service. Check your connection and try again.").first()).toBeVisible();
 		await expect(adding.getByLabel('Time', { exact: true })).toHaveValue('10:00');
 		await adding.getByRole('button', { name: 'Cancel' }).click();
 		await expect(cards.getByText('Could we go over the birth plan again?')).toBeVisible();

@@ -37,7 +37,7 @@ function mountCluster(
 
 	const child = document.createElement('a');
 	child.href = '#';
-	child.textContent = 'Start new work with Alexandra Featherstonehaugh';
+	child.textContent = 'Add care for Alexandra Featherstonehaugh';
 
 	cluster.append(child);
 	parent.append(cluster);

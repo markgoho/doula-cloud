@@ -48,7 +48,7 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 
 	const list = new PageRead<EmailSuppression[]>();
-	const LOAD_FAILURE = 'Failed to load the blocked addresses';
+	const LOAD_FAILURE = "We couldn't load the blocked addresses.";
 
 	// Page-level, not per row: a lifted block takes its own row off the
 	// list, so a notice living on that row would have nowhere left to
@@ -81,7 +81,7 @@
 			await list.refresh(readList, LOAD_FAILURE);
 		} catch (error_) {
 			unblockError[address] =
-				error_ instanceof Error ? error_.message : 'Failed to unblock this address';
+				error_ instanceof Error ? error_.message : "We couldn't unblock this address. Try again.";
 			throw error_;
 		}
 	}
@@ -92,7 +92,7 @@
 	// a row nobody can explain is still a row that explains why the mail
 	// stopped.
 	function causeText(suppression: EmailSuppression): string {
-		if (suppression.cause === 'bounce') return 'The email could not be delivered';
+		if (suppression.cause === 'bounce') return "The email couldn't be delivered";
 		if (suppression.cause === 'complaint') return 'The recipient marked the email as spam';
 		return suppression.cause;
 	}

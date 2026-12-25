@@ -37,7 +37,7 @@
 	onMount(() =>
 		instanceRead.load(
 			() => loadInstance(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!, 'birth_plan'),
-			'Failed to load Birth Plan'
+			"We couldn't load the Birth Plan."
 		)
 	);
 
@@ -48,7 +48,7 @@
 		void pdf.start(
 			() => downloadBirthPlanPdf(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!),
 			'birth-plan.pdf',
-			'Failed to download Birth Plan'
+			"We couldn't download the Birth Plan. Try again."
 		);
 	}
 </script>

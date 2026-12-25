@@ -34,7 +34,7 @@
 		if (!page.data.offersBirthPlan) return;
 		await instanceRead.load(
 			() => loadClientBirthPlan(apiFetchWithSession, page.params.engagementId!),
-			'Failed to load birth plan'
+			"We couldn't load the birth plan."
 		);
 	});
 
@@ -50,7 +50,7 @@
 			instanceRead.set(await acknowledgeClientBirthPlan(apiFetchWithSession, page.params.engagementId!));
 			isAcknowledgedHere = true;
 		} catch (error_) {
-			acknowledgeError = error_ instanceof Error ? error_.message : 'Failed to confirm you read this birth plan';
+			acknowledgeError = error_ instanceof Error ? error_.message : "We couldn't confirm that you read this birth plan. Try again.";
 		} finally {
 			isAcknowledging = false;
 		}
@@ -65,7 +65,7 @@
 		void pdf.start(
 			() => downloadClientBirthPlanPdf(apiFetchWithSession, page.params.engagementId!),
 			'birth-plan.pdf',
-			'Failed to download birth plan'
+			"We couldn't download the birth plan. Try again."
 		);
 	}
 </script>

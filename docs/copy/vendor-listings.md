@@ -123,7 +123,7 @@ The founder chooses from the form's own list. Naming the category on this page b
 | Field | Entry |
 |---|---|
 | Pricing line | A Credit is $20. One Credit covers one birth, with the visits before and after it. Your first three births are free. |
-| Model | Per birth. One Credit starts work on one birth, or on postpartum care sold on its own |
+| Model | Per birth. One Credit covers one birth, or postpartum care sold on its own |
 | Starting price | $20, for one Credit. "Starting at" can stay off, because there is no higher tier: "There's one price and no plans" (`pricing-page.md`) |
 | Billing cadence | None. Credits are bought one or more at a time, whenever the practice needs them. Leave the cadence empty |
 | Free options | Free trial: yes. Free version: no. Three free Credits at signup, with no card and no end date, because a Credit doesn't expire. That's a trial counted in births, not days. Decided on 2026-12-11: "free version" would say the product can be used for free with no limit, and it can't |

@@ -11,6 +11,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { apiFetchWithSession } from '#lib/api.js';
 import { createClient } from '#lib/client.js';
+import { saveDraftSoon, stopSavingDraft } from '#lib/clientDrafts.js';
 import { EMAIL_REFUSAL, PHONE_REFUSAL, isReadableEmail, isReadablePhone } from '#lib/contactDetails.js';
 import { linkConsultationRequest } from '#lib/consultationRequest.js';
 import type { JourneyStep } from '#lib/components/organisms/StepRail.types.js';
@@ -170,14 +171,13 @@ export async function saveIntake(
 	fieldIds: Record<string, string> = {}
 ): Promise<FormError[] | undefined> {
 	try {
-		const result = await createClient(
-			apiFetchWithSession,
-			practiceId,
-			intakeDraft.answers,
-			shouldOverride,
-			intakeDraft.requestId
-		);
+		await stopSavingDraft();
+		const result = await createClient(apiFetchWithSession, practiceId, intakeDraft.answers, shouldOverride, {
+			consultationRequestId: intakeDraft.requestId,
+			draftId: intakeDraft.id
+		});
 		if (result.conflict) {
+			saveDraftSoon();
 			intakeDraft.matches = result.matches;
 			await goto(`${basePath(practiceId)}/duplicate`);
 			return undefined;
@@ -190,6 +190,7 @@ export async function saveIntake(
 		await gotoWithOutcome(startWorkHref(practiceId, clientId), message, [PRACTICE_SESSION_DEPENDENCY]);
 		return undefined;
 	} catch (error) {
+		saveDraftSoon();
 		// A server refusal that names fields becomes one entry each
 		// (#488), each pointed at the control the caller says holds it.
 		// The duplicate page has no name field and passes nothing, so

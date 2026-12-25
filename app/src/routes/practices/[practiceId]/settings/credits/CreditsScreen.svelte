@@ -28,6 +28,7 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
@@ -48,7 +49,7 @@
 	const ledger = new PaginatedList<LedgerEntry>({
 		first: untrack(() => data.ledger),
 		loadPage: (cursor) => loadLedgerPage(apiFetchWithSession, page.params.practiceId!, cursor),
-		failureMessage: 'Failed to load more ledger entries'
+		failureMessage: "We couldn't load more of the history."
 	});
 
 	let checkoutStatus = $derived(page.url.searchParams.get('checkout'));
@@ -151,7 +152,7 @@
 			<Heading level={2} variant="card" text="Disputes" />
 			{#if data.disputes.some((dispute) => dispute.state === 'open')}
 				<div>
-					<Text text="New work is paused" />
+					<Text text="Adding care is paused" />
 					<Link href="mailto:hello@doula.cloud" label="Write to hello@doula.cloud" />
 				</div>
 			{/if}
@@ -202,7 +203,9 @@
 			the refusal instead of this component; every session that does mount it
 			may buy.
 		-->
-		<Button label="Buy Credits" type="submit" loading={purchaseSubmission.isSubmitting} />
+		<FormActions>
+			<Button label="Buy Credits" type="submit" loading={purchaseSubmission.isSubmitting} />
+		</FormActions>
 	</StackedForm>
 
 	<stack-l space="var(--space-related)">
@@ -244,7 +247,7 @@
 {#snippet help()}
 	<SettingHelp
 		name="Credits"
-		text="A Credit is used when the work starts in DoulaCloud. Credits don't expire."
+		text="A Credit is used when you add care for a Client. Credits don't expire."
 	/>
 {/snippet}
 

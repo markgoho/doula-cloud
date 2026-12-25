@@ -454,7 +454,7 @@ test('the Payer panel says what the eligibility check found, a Visit is timed, a
 		'Check eligibility'
 	);
 	await expect(
-		page.getByRole('status').filter({ hasText: /The payer could not be reached/ })
+		page.getByRole('status').filter({ hasText: /The payer couldn't be reached/ })
 	).toBeVisible();
 	await scanSettled(page, 'the Payer panel, check failed');
 
@@ -524,7 +524,7 @@ test('the Payer panel says what the eligibility check found, a Visit is timed, a
 	await openSection(page, 'Payer');
 	await recordMedicaid(page, 'Medicaid Managed Care', coversFrom, true);
 	await expect(
-		page.getByRole('status').filter({ hasText: /which your Practice is not enrolled with/ })
+		page.getByRole('status').filter({ hasText: /which your Practice isn't enrolled with/ })
 	).toBeVisible();
 	await scanSettled(page, 'the Payer panel, plan not enrolled');
 
@@ -540,7 +540,7 @@ test('the Payer panel says what the eligibility check found, a Visit is timed, a
 				Name: { FirstName: 'Pat', LastName: 'Okafor' },
 				DateOfBirth: '1992-04-01',
 			}),
-		/is not covered on/
+		/isn't covered on/
 	);
 	await expect(page.getByRole('button', { name: /^End / })).toBeVisible();
 	await scanSettled(

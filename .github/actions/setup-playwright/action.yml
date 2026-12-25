@@ -97,29 +97,13 @@ runs:
     # vite.config.ts) use the headless shell by default. One e2e spec,
     # restored-page.e2e.ts, pins full Chromium, so only the legs that can
     # hold it ask for `full-chromium`.
-    # Retried with a 30s gap: cdn.playwright.dev intermittently 403s
-    # runner IPs with a geo-block ("not available in your location"),
-    # and Playwright's own 3 retries fire within seconds of each other,
-    # too fast for the CDN edge to recover.
-    #
-    # Each attempt is capped at `timeout 120`, so a stalled CDN ends
-    # inside the attempt, not at the job timeout. That cap is safe here
-    # because nothing in this command runs under `sudo`: without
-    # `--with-deps` the download is one unprivileged process, so
-    # `timeout` can stop all of it, and no root `apt-get` is left behind
-    # (the orphan problem the OS dependency script exists to handle).
+    # scripts/install-playwright-browser.sh is the one retry loop for the
+    # download (also used by the `site` job and gcp-dashboard-ci.yml, #1692):
+    # 3 attempts of 120s, 30s apart.
     - name: Install Playwright browsers
       shell: bash
       working-directory: app
       env:
         ONLY_SHELL: ${{ inputs.full-chromium != 'true' && '--only-shell' || '' }}
-      run: |
-        for attempt in 1 2 3; do
-          if timeout 120 bunx --bun playwright install ${ONLY_SHELL:+"$ONLY_SHELL"} chromium; then
-            exit 0
-          fi
-          echo "Browser install attempt ${attempt} failed; retrying in 30s..."
-          sleep 30
-        done
-        exit 1
+      run: bash ../scripts/install-playwright-browser.sh ${ONLY_SHELL:+"$ONLY_SHELL"}
       if: steps.playwright-cache.outputs.cache-hit != 'true'

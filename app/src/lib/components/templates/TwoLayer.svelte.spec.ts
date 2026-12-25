@@ -225,9 +225,9 @@ describe('TwoLayer, while the read is not done', () => {
 	});
 
 	it('says what could not be loaded when the read failed', async () => {
-		await setup({ read: { status: 'failed', message: 'Failed to load invoices' } });
+		await setup({ read: { status: 'failed', message: "We couldn't load the invoices." } });
 
-		await expect.element(page.getByRole('alert').first()).toHaveTextContent('Failed to load invoices');
+		await expect.element(page.getByRole('alert').first()).toHaveTextContent("We couldn't load the invoices.");
 	});
 });
 

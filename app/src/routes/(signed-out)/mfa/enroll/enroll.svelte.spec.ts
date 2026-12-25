@@ -6,6 +6,7 @@ import { expectFieldError, fieldErrorOf } from '#lib/components/molecules/Labele
 import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
+import { takeArrival } from '#lib/outcome.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
 import { signInWithEmailAndPassword, signOut, generateSecret, assertionForEnrollment, multiFactor as multiFactorFunction } from '#testing/firebaseMock.js';
@@ -107,6 +108,19 @@ async function goToSetupStep() {
 async function confirmCode() {
 	await testPage.getByLabelText('Authenticator app code').fill('123456');
 	await testPage.getByRole('button', { name: 'Confirm and turn on' }).click();
+}
+
+// What the screen `goto` lands on would read while it renders.
+function arrivalAtLanding(): () => string | undefined {
+	let message: string | undefined;
+	goto.mockImplementation(async () => {
+		message = takeArrival();
+	});
+	return () => message;
+}
+
+function withMember(over: object): void {
+	apiFetch.mockResolvedValue(jsonResponse({ ...session, ...over }));
 }
 
 async function setup() {
@@ -217,7 +231,7 @@ describe('TOTP enrollment -- step one, re-authenticating', () => {
 
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
-		expect(await fieldErrorOf(passwordId)).toBe('Password is not correct');
+		expect(await fieldErrorOf(passwordId)).toBe("Password isn't correct");
 	});
 });
 
@@ -273,7 +287,7 @@ describe('TOTP enrollment -- an email address not yet verified (#1504)', () => {
 
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('We could not reach the service');
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent("We couldn't reach the service. Check your connection and try again.");
 	});
 
 	it('stays on the step, with the reason, while the address is still not verified', async () => {
@@ -282,7 +296,7 @@ describe('TOTP enrollment -- an email address not yet verified (#1504)', () => {
 
 		await testPage.getByRole('button', { name: 'I have verified my email address' }).click();
 
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('Your email address is not verified yet.');
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent("Your email address isn't verified yet.");
 		expect(generateSecret).not.toHaveBeenCalled();
 	});
 
@@ -321,6 +335,77 @@ describe('TOTP enrollment -- an email address not yet verified (#1504)', () => {
 	});
 });
 
+/*
+ * #1510: no term of art goes unexplained, the phone that holds the app is a
+ * path of its own, and the way back in after a lost phone is said before she
+ * leaves.
+ */
+describe('TOTP enrollment -- the words (#1510)', () => {
+	it('says what the second step is, which apps are free, and why the password is asked again', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText('enter your password and then a code from your phone', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('Google Authenticator and Microsoft Authenticator', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('We ask for your password again', { exact: false })).toBeVisible();
+	});
+
+	it('gives the phone that holds the app a link into it', async () => {
+		await goToSetupStep();
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Add DoulaCloud to the app' }))
+			.toHaveAttribute('href', 'otpauth://totp/Doula%20Cloud:anne-marie@example.test');
+	});
+
+	it('copies the key', async () => {
+		const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+		await goToSetupStep();
+
+		await testPage.getByRole('button', { name: 'Copy key' }).click();
+
+		await expect.element(testPage.getByText('Key copied.')).toBeVisible();
+		expect(writeText).toHaveBeenCalledWith(totpSecret.secretKey);
+	});
+
+	it('says how to copy the key by hand when the browser refuses', async () => {
+		vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+		await goToSetupStep();
+
+		await testPage.getByRole('button', { name: 'Copy key' }).click();
+
+		await expect.element(testPage.getByText('Select the key and copy it.', { exact: false })).toBeVisible();
+	});
+
+	it('tells a sole Owner about recovery codes before the last press, and again on landing', async () => {
+		withMember({ soleOwner: true });
+		globalFetch.mockResolvedValue(jsonResponse({ ok: true }));
+		await goToSetupStep();
+		await expect.element(testPage.getByText('get your recovery codes from Your account', { exact: false })).toBeVisible();
+		const arrived = arrivalAtLanding();
+
+		await confirmCode();
+
+		await vi.waitFor(() => expect(arrived()).toBe('Two-factor authentication is on. Next, get your recovery codes from Your account.'));
+	});
+
+	it.each([
+		['owner', 'another Owner at your Practice'],
+		['doula', 'an Owner or Admin at your Practice']
+	])('tells a %s who can let them back in: %s', async (role, who) => {
+		withMember({ memberships: [{ ...session.memberships[0], roles: [role] }] });
+		await goToSetupStep();
+
+		await expect.element(testPage.getByText(`${who} can let you back in.`, { exact: false })).toBeVisible();
+	});
+
+	it('names nobody when the account has no Practice', async () => {
+		withMember({ memberships: [] });
+		await goToSetupStep();
+
+		expect(testPage.getByText('can let you back in', { exact: false }).elements()).toHaveLength(0);
+	});
+});
+
 describe('TOTP enrollment -- step two, the QR code and secret', () => {
 	it('opens an enrollment session and shows the QR code and secret as text', async () => {
 		await goToSetupStep();
@@ -350,7 +435,7 @@ describe('TOTP enrollment -- step two, the QR code and secret', () => {
 		await testPage.getByRole('button', { name: 'Confirm and turn on' }).click();
 
 		expect(await fieldErrorOf(codeId)).toBe(
-			'The code is not correct. Enter the 6-digit code from your authenticator app.'
+			"The code isn't correct. Enter the 6-digit code from your authenticator app."
 		);
 	});
 
@@ -375,21 +460,25 @@ describe('TOTP enrollment -- step two, the QR code and secret', () => {
 	it('signs out of the JS SDK and lands on / with no returnTo', async () => {
 		globalFetch.mockResolvedValue(jsonResponse({ ok: true }));
 		await goToSetupStep();
+		const arrived = arrivalAtLanding();
 
 		await confirmCode();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/'));
 		expect(signOut).toHaveBeenCalled();
+		expect(arrived()).toBe('Two-factor authentication is on.');
 	});
 
 	it('lands on a same-origin returnTo once enrollment finishes', async () => {
 		pageState.url = urlWith('/practices/practice-1');
 		globalFetch.mockResolvedValue(jsonResponse({ ok: true }));
 		await goToSetupStep();
+		const arrived = arrivalAtLanding();
 
 		await confirmCode();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/practices/practice-1'));
+		expect(arrived()).toBe('Two-factor authentication is on.');
 	});
 
 	// An open-redirect guard: a protocol-relative target is not a path on
@@ -421,14 +510,14 @@ describe('TOTP enrollment -- step two, the QR code and secret', () => {
 	// Decision 4: the post-enrollment token turned out not to carry the
 	// claim yet. Fallback plumbing, not a form refusal.
 	it('routes to the ordinary sign-in flow when the fresh token still shows no second factor', async () => {
-		globalFetch.mockResolvedValue(jsonResponse('that sign-in does not show a second factor', 400));
+		globalFetch.mockResolvedValue(jsonResponse("that sign-in doesn't show two-factor authentication", 400));
 		await goToSetupStep();
 
 		await confirmCode();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/login'));
 		expect(signOut).toHaveBeenCalled();
-		expect(testPage.getByText('that sign-in does not show a second factor').elements()).toHaveLength(0);
+		expect(testPage.getByText("that sign-in doesn't show two-factor authentication").elements()).toHaveLength(0);
 	});
 
 	it('shows an unexpected refusal as a service problem, and lets her retry in place', async () => {

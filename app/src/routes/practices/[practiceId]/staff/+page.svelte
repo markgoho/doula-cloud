@@ -44,7 +44,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 			const roster = await loadStaff(apiFetchWithSession, page.params.practiceId!, cursor);
 			return roster.invitations;
 		},
-		failureMessage: 'Failed to load more invitations'
+		failureMessage: "We couldn't load more invitations."
 	});
 	// A roster read that failed draws the page `practices/+error.svelte`
 	// would, as Credits does (#2261): the roster is Owner-and-Admin, so a
@@ -129,7 +129,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 			// dialog rather than behind it (#804).
 			revokeErrorLinks[invitationId] = openOfferLinks(page.params.practiceId!, error_);
 			revokeError[invitationId] =
-				error_ instanceof Error ? error_.message : 'Failed to revoke invitation';
+				error_ instanceof Error ? error_.message : "We couldn't revoke the invitation. Try again.";
 			throw error_;
 		}
 	}

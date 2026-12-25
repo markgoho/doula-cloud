@@ -46,6 +46,7 @@
 			// back from its mirror -- a request's values with
 			// it, since `carry` mirrors them (#1829).
 			intakeDraft.start(practiceId);
+			if (data?.draft) intakeDraft.resume(data.draft);
 			// Taken here, as the form mounts, and not in the door's load:
 			// SvelteKit runs that load to preload a link the pointer rests
 			// on, before the click that hands the values over. Only a

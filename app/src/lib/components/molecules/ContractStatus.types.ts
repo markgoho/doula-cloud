@@ -4,7 +4,7 @@ import type { Stamp } from '#lib/stamp.js';
 import type { ContractReminder, RemindWithheld, VoidRequestSummary } from '#lib/contract.js';
 
 export const PREVIOUS_CONTRACT_PDF_NOTICE =
-	'This PDF is from an earlier Contract on this work that was signed and later voided.';
+	'This PDF is from an earlier Contract for this care that was signed and later voided.';
 
 /** What a void costs, said before the button and again in the
  * confirmation (#2004). */

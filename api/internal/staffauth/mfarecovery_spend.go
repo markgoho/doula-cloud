@@ -19,7 +19,7 @@ import (
 // returns for a failure -- an unknown address, a wrong code, an expired
 // one, or one a second vouch replaced are the same outcome, per
 // #168's account-enumeration rule.
-const msgMFARecoveryInvalid = "That code did not work. Check the email address and the code. If more than one code was sent, only the newest one works."
+const msgMFARecoveryInvalid = "That code didn't work. Check the email address and the code. If more than one code was sent, only the newest one works."
 
 // SpendMFARecoveryRequest is the body of a recovery-code spend: the
 // account address and the code, decimal or opaque, either a

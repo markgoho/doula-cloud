@@ -73,7 +73,7 @@ export function requestLinkValue(link: RequestLink): { text: string; href?: stri
 			return { text: link.linkUrl, href: link.linkUrl };
 		}
 		case 'failed': {
-			return { text: 'On, but your page could not be loaded' };
+			return { text: "On, but your page couldn't be loaded" };
 		}
 		default: {
 			return { text: 'On, being published' };

@@ -74,7 +74,7 @@ describe('verifying an email address', () => {
 	it('reports a link with no code in words, without an error title', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('This link is not complete.');
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent("This link isn't complete.");
 		await expectOneFramedHeading(fixture.readyText);
 		expect(document.title.startsWith('Error:')).toBe(false);
 	});

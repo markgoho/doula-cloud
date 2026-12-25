@@ -83,7 +83,7 @@ const connectNudgeSubject = "DoulaCloud: your Practice still has to connect Stri
 
 func connectNudgeText(link string) string {
 	return "Hello,\n\n" +
-		"Someone at your Practice asked us to let you know that Stripe is not connected yet, so Clients cannot pay their invoices.\n\n" +
+		"Someone at your Practice asked us to let you know that Stripe isn't connected yet, so Clients can't pay their invoices.\n\n" +
 		"Connect it here:\n" +
 		link + "\n\n" +
 		"If you have questions, reply to this email.\n"

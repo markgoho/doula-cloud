@@ -34,8 +34,11 @@ const (
 // invoiceSort is one order resolved to what it sorts on. Every sorted
 // column is NOT NULL (created_at, due_at and amount_cents, and paid_at on a
 // paid Invoice), so no row
-// sorts last for want of a value; ties on the key fall to the Invoice id
-// in the same direction as the key.
+// sorts last for want of a value. Ties on the key fall to the reference, in
+// the same direction as the key: Invoices due the same day are due at the same
+// instant, and the order they were raised in is one a person can follow, where
+// an id is random. The id comes last, because no constraint holds a reference
+// to one Invoice.
 type invoiceSort struct {
 	column string
 	desc   bool
@@ -113,25 +116,27 @@ func (s invoiceSort) direction() string {
 }
 
 func (s invoiceSort) orderBy() string {
-	return s.column + " " + s.direction() + ", i.id " + s.direction()
+	return s.column + " " + s.direction() + ", i.reference " + s.direction() + ", i.id " + s.direction()
 }
 
-// after is the cursor's condition, with the key and the id bound as $key
-// and $id: `>` over the whole (key, id) tuple for an ascending order and
-// `<` for a descending one.
-func (s invoiceSort) after(key, id int) string {
+// after is the cursor's condition, with the key, the reference and the id
+// bound as $key, $reference and $id: `>` over the whole tuple for an ascending
+// order and `<` for a descending one.
+func (s invoiceSort) after(key, reference, id int) string {
 	op := ">"
 	if s.desc {
 		op = "<"
 	}
-	return fmt.Sprintf(`(%s, i.id) %s ($%d, $%d)`, s.column, op, key, id)
+	return fmt.Sprintf(`(%s, i.reference, i.id) %s ($%d, $%d, $%d)`, s.column, op, key, reference, id)
 }
 
 // invoiceAfter is the position a keyed cursor decodes to: the sort key
-// value, typed for the column it is compared with, and the Invoice id.
+// value, typed for the column it is compared with, the Invoice's reference and
+// its id.
 type invoiceAfter struct {
-	key any
-	id  string
+	key       any
+	reference string
+	id        string
 }
 
 // keyOf is the row's sort key as the cursor carries it.
@@ -154,7 +159,7 @@ func (s invoiceSort) decode(raw, cursorName string) (invoiceAfter, error) {
 	if err != nil {
 		return invoiceAfter{}, fmt.Errorf("payments: invoice cursor: %w", err)
 	}
-	if len(c.Keys) != 1 {
+	if len(c.Keys) != 2 {
 		return invoiceAfter{}, errors.New("payments: invoice cursor: wrong key count")
 	}
 	if s.kind == keyAmount {
@@ -162,19 +167,19 @@ func (s invoiceSort) decode(raw, cursorName string) (invoiceAfter, error) {
 		if err != nil {
 			return invoiceAfter{}, fmt.Errorf("payments: invoice cursor: amount: %w", err)
 		}
-		return invoiceAfter{key: cents, id: c.ID}, nil
+		return invoiceAfter{key: cents, reference: c.Keys[1], id: c.ID}, nil
 	}
 	if s.kind == keyPaidDay {
 		if _, err := time.Parse(time.DateOnly, c.Keys[0]); err != nil {
 			return invoiceAfter{}, fmt.Errorf("payments: invoice cursor: day paid: %w", err)
 		}
-		return invoiceAfter{key: c.Keys[0], id: c.ID}, nil
+		return invoiceAfter{key: c.Keys[0], reference: c.Keys[1], id: c.ID}, nil
 	}
 	at, err := pagecursor.ParseTimeKey(c.Keys[0])
 	if err != nil {
 		return invoiceAfter{}, fmt.Errorf("payments: invoice cursor: %w", err)
 	}
-	return invoiceAfter{key: at, id: c.ID}, nil
+	return invoiceAfter{key: at, reference: c.Keys[1], id: c.ID}, nil
 }
 
 // cut trims a page fetched with one row past size and mints the
@@ -185,6 +190,6 @@ func (s invoiceSort) cut(items []PracticeInvoiceView, size int, cursorName strin
 		return items, nil
 	}
 	last := items[len(items)-1]
-	next := pagecursor.EncodeKeyed(cursorName, []string{s.keyOf(last)}, last.ID)
+	next := pagecursor.EncodeKeyed(cursorName, []string{s.keyOf(last), last.Reference}, last.ID)
 	return items, &next
 }

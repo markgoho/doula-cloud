@@ -8,7 +8,7 @@
 <script lang="ts">
 	import DoorLink from '#lib/components/atoms/DoorLink.svelte';
 	import MenuButton from './MenuButton.svelte';
-	import { membershipLabel } from '#lib/roles.js';
+	import { membershipSummary } from '#lib/roles.js';
 
 	/*
 	 * Which Practice the person is looking at, and the way to the others
@@ -61,7 +61,7 @@
 						<DoorLink
 							href={practice.href}
 							label={practice.practiceName}
-							description={membershipLabel(practice.roles, practice.employmentType)}
+							description={membershipSummary(practice.roles, practice.employmentType)}
 							variant="menu"
 							current={practice === current}
 						/>

@@ -167,12 +167,12 @@ func TestPostPaymentScheduleHandler_RefusesTheWholeSchedule(t *testing.T) {
 		{"too many parts", schedule(tooMany...), partsField, countRule},
 		{"an amount of zero", schedule(good, datedPart(0, day)), secondPartAmount, detailAmountNotPositive},
 		{"a negative amount", schedule(good, datedPart(-1, day)), secondPartAmount, detailAmountNotPositive},
-		{"one part over the price", schedule(good, datedPart(15001, day)), secondPartAmount, "Amount cannot be more than $150.00, what is left to bill"},
+		{"one part over the price", schedule(good, datedPart(15001, day)), secondPartAmount, "Amount can't be more than $150.00, what is left to bill"},
 		{"a total one cent over the price", schedule(good, datedPart(10001, day)), partsField, overRule},
 		{"no due day", schedule(good, payments.PaymentSchedulePart{AmountCents: 100}), secondPartDueOn, "Give a date or a week of pregnancy"},
-		{"a due day in the past", schedule(good, datedPart(100, past)), secondPartDueOn, "Due day cannot be before today"},
+		{"a due day in the past", schedule(good, datedPart(100, past)), secondPartDueOn, "Due day can't be before today"},
 		{"a malformed due day", schedule(good, datedPart(100, malformed)), secondPartDueOn, "Due day must be a real date, like 2027-04-23"},
-		{"a date and a week", schedule(good, payments.PaymentSchedulePart{AmountCents: 100, DueOn: &day, GestationalWeek: &week}), secondPartDueOn, "Due day cannot be a date and a week of pregnancy at once"},
+		{"a date and a week", schedule(good, payments.PaymentSchedulePart{AmountCents: 100, DueOn: &day, GestationalWeek: &week}), secondPartDueOn, "Due day can't be a date and a week of pregnancy at once"},
 		{"a week out of range", schedule(good, payments.PaymentSchedulePart{AmountCents: 100, GestationalWeek: &badWeek}), "parts[1].gestationalWeek", "Week of pregnancy must be from 20 to 42"},
 	}
 	for _, tc := range cases {

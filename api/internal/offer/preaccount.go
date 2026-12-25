@@ -282,7 +282,7 @@ func resolveByToken(ctx context.Context, tx *sql.Tx, offerID, token, code string
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return PreAccountOffer{}, http.StatusInternalServerError, "", apierr.MsgInternalError
 		}
-		return PreAccountOffer{}, http.StatusForbidden, "", "that code is not right"
+		return PreAccountOffer{}, http.StatusForbidden, "", "that code isn't right"
 	}
 
 	if err := recordLapses(ctx, tx, byID, o.OfferID); err != nil {

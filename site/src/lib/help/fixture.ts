@@ -1,0 +1,86 @@
+import type { HelpSource } from './source.js';
+
+/**
+ * A made-up Help for specs, small enough to read in one go. Its words are
+ * nobody's, so the real ones can change without a spec knowing.
+ */
+export const madeUpHelp: HelpSource = {
+	readers: [
+		{ key: 'run-a-team', name: 'I run a team', hint: 'Owner or Admin' },
+		{ key: 'contractor', name: "I'm a contractor", hint: 'Contracted doula' }
+	],
+	sections: [
+		{ key: 'getting-started', name: 'Getting started', isHelpOnly: true, hasScreen: false },
+		{ key: 'clients', name: 'Clients', startsWithFirstClient: true },
+		{ key: 'a-clients-page', name: "A Client's page", isHelpOnly: true, under: 'clients' },
+		{ key: 'staff', name: 'Staff' }
+	],
+	sharedPages: [{ key: 'signing-in', name: 'Signing in', hasScreen: false }],
+	menus: {
+		'run-a-team': ['getting-started', 'clients', 'a-clients-page', 'staff'],
+		contractor: ['getting-started', 'clients', 'a-clients-page']
+	},
+	firstClientNote: 'It comes with your first Client.',
+	written: [
+		{
+			page: 'clients',
+			isFinished: true,
+			purpose: [
+				{ readers: ['run-a-team'], text: 'See everyone in one list.' },
+				{ readers: ['contractor'], text: "See the Clients you're on." }
+			],
+			screens: [
+				{ name: 'screen-team', readers: ['run-a-team'], alt: 'The list, with two Clients.' },
+				{ name: 'screen-contractor', readers: ['contractor'], alt: 'The list, with one Client.' }
+			],
+			parts: [
+				{ key: 'past', heading: 'Past Clients', group: 'The list', words: 'They stay in the list.', isOnScreen: false },
+				{
+					key: 'a-card',
+					heading: 'A card',
+					group: 'The list',
+					words: ['Each card is a Client.', 'Ask about it on the [first page](signing-in), or see [who works here](/pricing).'],
+					pictures: [{ name: 'card', alt: [{ readers: ['run-a-team'], text: 'Two cards.' }, { readers: ['contractor'], text: 'One card.' }] }]
+				},
+				{
+					key: 'add',
+					readers: ['run-a-team'],
+					heading: 'Add a Client',
+					steps: ['Press **Add a Client**.', 'Type a name.'],
+					notes: [
+						{ question: 'No **Add a Client** button?', answer: 'Ask an Owner on [Staff](staff#roles).' },
+						{ readers: ['contractor'], question: 'Who?', answer: 'Not shown to a team.' }
+					]
+				}
+			],
+			next: [{ to: 'staff', readers: ['run-a-team'] }, { to: 'signing-in' }]
+		},
+		{
+			page: 'staff',
+			isFinished: false,
+			purpose: 'See who works here.',
+			parts: [{ key: 'roles', heading: 'Roles', words: 'Each person has one.' }],
+			notInMenu: "Staff isn't in your menu. Only an Owner has it, so ask one."
+		},
+		{
+			page: 'signing-in',
+			isFinished: true,
+			purpose: 'Get back in.',
+			parts: [{ key: 'password', heading: 'A lost password', words: 'Press **Forgot password**. Then read [Clients](clients).' }]
+		}
+	],
+	pictures: {
+		'clients/screen-team': {
+			width: 1280,
+			height: 800,
+			markers: [
+				{ key: 'add', x: 40, y: 10 },
+				{ key: 'a-card', x: 20, y: 50 }
+			]
+		},
+		'clients/screen-contractor': { width: 1280, height: 800, markers: [{ key: 'a-card', x: 20, y: 40 }] },
+		'clients/card': { width: 500, height: 300, markers: [] }
+	},
+	struckLines: [],
+	hasSitePage: (path) => path === '/pricing'
+};

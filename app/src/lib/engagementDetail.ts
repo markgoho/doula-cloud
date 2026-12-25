@@ -202,7 +202,7 @@ export function takeOffWords(doula: AttachedDoula, isSelf: boolean): { title: st
 		open = ` ${doula.name} still has ${doula.openVisits} Visits that haven't happened yet. They stay with ${doula.name} until you reassign them.`;
 	}
 	return {
-		title: `Remove ${doula.name} from this work?`,
+		title: `Remove ${doula.name} from this care?`,
 		consequence: `${isSelf ? '' : `We will email ${doula.name} to say so.`}${open}`.trim() || `${doula.name} can be added back later.`,
 		confirm: `Remove ${doula.name}`
 	};
@@ -218,7 +218,7 @@ export function takenOffMessage(doula: AttachedDoula, isSelf: boolean): string {
 	} else if (doula.openVisits > 1) {
 		left = ` ${doula.openVisits} Visits that haven't happened yet are still ${doula.name}'s. Reassign each one under Visits.`;
 	}
-	return `${doula.name} is removed from this work.${isSelf ? '' : ` We emailed ${doula.name} to say so.`}${left}`;
+	return `${doula.name} is removed from this care.${isSelf ? '' : ` We emailed ${doula.name} to say so.`}${left}`;
 }
 
 /** What the hub says to "End care" while no birth outcome is
@@ -231,7 +231,7 @@ export const OUTCOME_BEFORE_COMPLETION =
 /** ADR-0015's six named reasons a completed Engagement may carry, in the
  * order the hub's radio group offers them. */
 export const endingReasons: NonEmpty<{ value: string; label: string }> = [
-	{ value: 'care_complete', label: 'The work finished as agreed' },
+	{ value: 'care_complete', label: 'The care finished as agreed' },
 	{ value: 'client_withdrew', label: 'The Client chose to stop' },
 	{ value: 'practice_ended', label: 'The Practice ended it' },
 	{ value: 'transferred', label: 'The Client moved to another provider' },
@@ -482,7 +482,7 @@ export const BIRTH_OUTCOMES: ReadonlyNonEmpty<{ value: string; label: string; de
 	{
 		value: 'loss',
 		label: 'The pregnancy ended without a living baby',
-		description: 'Care after a loss carries on here, as the same work.'
+		description: 'Care after a loss carries on here.'
 	},
 	{
 		value: 'unknown',

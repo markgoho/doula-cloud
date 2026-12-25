@@ -109,7 +109,7 @@ describe('ReauthPrompt', () => {
 
 		await expect
 			.element(page.getByLabelText('Password'))
-			.toHaveAccessibleDescription('Password is not correct');
+			.toHaveAccessibleDescription("Password isn't correct");
 	});
 
 	it('moves to the code step when a second factor is required, dropping the password field and naming the act', async () => {
@@ -157,7 +157,7 @@ describe('ReauthPrompt', () => {
 
 		await expect
 			.element(page.getByLabelText('Authenticator app code'))
-			.toHaveAccessibleDescription(/The code is not correct/);
+			.toHaveAccessibleDescription(/The code isn't correct/);
 	});
 
 	it('returns to the password step with the act\'s refusal when the act refuses', async () => {
@@ -181,7 +181,7 @@ describe('ReauthPrompt', () => {
 		const { submission, onCancel } = await setup();
 		await page.getByLabelText('Password').fill('wrong');
 		await page.getByRole('button', { name: 'Continue' }).click();
-		await expect.element(page.getByText('Password is not correct').first()).toBeVisible();
+		await expect.element(page.getByText("Password isn't correct").first()).toBeVisible();
 
 		await page.getByRole('button', { name: 'Cancel' }).click();
 

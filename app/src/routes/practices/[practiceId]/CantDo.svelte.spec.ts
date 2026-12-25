@@ -71,13 +71,13 @@ describe('CantDo, for the Doula on the work', () => {
 	});
 
 	it('says why a reason is refused and keeps the form open', async () => {
-		await setup({ canAsk: true, requests: [] }, { 'POST cant-do': refusal('This work has completed.') });
+		await setup({ canAsk: true, requests: [] }, { 'POST cant-do': refusal('This care has ended.') });
 
 		await click("I can't do this one");
 		await page.getByLabelText('Reason (optional)').fill('My own surgery');
 		await dialog().getByRole('button', { name: "I can't do this one" }).click();
 
-		await expect.element(page.getByText('This work has completed.')).toBeVisible();
+		await expect.element(page.getByText('This care has ended.')).toBeVisible();
 		await expect.element(dialog()).toBeVisible();
 	});
 
@@ -131,7 +131,7 @@ describe('CantDo, for an Owner or an Admin', () => {
 
 		await vi.waitFor(() =>
 			expect(onAnswered).toHaveBeenCalledWith(
-				'Priya Raman is removed from this work. We emailed Priya Raman to say so.',
+				'Priya Raman is removed from this care. We emailed Priya Raman to say so.',
 				{ doulas: [], canAttachSelf: false }
 			)
 		);
@@ -140,13 +140,13 @@ describe('CantDo, for an Owner or an Admin', () => {
 	it('says why a removal was refused', async () => {
 		const { onAnswered } = await setup(
 			{ canAsk: false, requests: [theirs] },
-			{ 'DELETE s1': refusal('This work was not found at this Practice.') }
+			{ 'DELETE s1': refusal("This care wasn't found at this Practice.") }
 		);
 
 		await click('Remove Priya Raman');
 		await dialog().getByRole('button', { name: 'Remove Priya Raman' }).click();
 
-		await expect.element(page.getByText('This work was not found at this Practice.')).toBeVisible();
+		await expect.element(page.getByText("This care wasn't found at this Practice.")).toBeVisible();
 		expect(onAnswered).not.toHaveBeenCalled();
 		await dialog().getByRole('button', { name: 'Cancel' }).click();
 		await expect.element(dialog()).not.toBeInTheDocument();
@@ -171,7 +171,7 @@ describe('CantDo, when it cannot be read', () => {
 	it('says so', async () => {
 		await setup(nothing, { 'GET cant-do': refusal('') });
 
-		await expect.element(page.getByText('We could not load this.')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load this.")).toBeVisible();
 	});
 
 	// The record says "No signal" once; a second line here would move the page
@@ -181,7 +181,7 @@ describe('CantDo, when it cannot be read', () => {
 		await render(CantDo, { practiceId: 'p1', engagementId: 'no-signal', timeZone: 'America/New_York' });
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
-		await expect.element(page.getByText('We could not load this.')).not.toBeInTheDocument();
+		await expect.element(page.getByText("We couldn't load this.")).not.toBeInTheDocument();
 	});
 
 });

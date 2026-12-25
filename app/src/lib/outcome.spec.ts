@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { goto } from '$app/navigation';
-import { gotoWithOutcome, takeOutcome } from './outcome.js';
+import { gotoWithArrival, gotoWithOutcome, takeArrival, takeOutcome } from './outcome.js';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
@@ -91,5 +91,31 @@ describe('gotoWithOutcome and takeOutcome (#1710)', () => {
 
 	it('gives nothing on a visit no save sent', () => {
 		expect(takeOutcome(at('/practices/p/clients/c'))).toBeUndefined();
+	});
+});
+
+describe('gotoWithArrival and takeArrival (#1785)', () => {
+	beforeEach(() => {
+		vi.mocked(goto).mockReset();
+	});
+
+	it('gives the message once, to whichever screen the navigation ends on', async () => {
+		const taken: (string | undefined)[] = [];
+		vi.mocked(goto).mockImplementation(async () => {
+			taken.push(takeArrival(), takeArrival());
+		});
+
+		await gotoWithArrival('/anywhere', 'It is on.');
+
+		expect(goto).toHaveBeenCalledWith('/anywhere');
+		expect(taken).toEqual(['It is on.', undefined]);
+	});
+
+	it('keeps nothing when the navigation fails', async () => {
+		vi.mocked(goto).mockRejectedValue(new Error('no route'));
+
+		await expect(gotoWithArrival('/anywhere', 'It is on.')).rejects.toThrow('no route');
+
+		expect(takeArrival()).toBeUndefined();
 	});
 });

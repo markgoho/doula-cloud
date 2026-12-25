@@ -35,6 +35,7 @@ import {
 	type Offer
 } from './offer.js';
 import { jsonResponse } from './testResponse.js';
+import { sentJson } from '#testing/sentRequests.js';
 
 const offer: Offer = {
 	offerId: 'offer-1',
@@ -94,19 +95,20 @@ describe('loadInboxGroup', () => {
 
 describe('the Practice reads (#4360)', () => {
 	it('reads the Offers waiting and the work with no answer, and the page after a cursor', async () => {
-		const fetcher = vi.fn().mockImplementation(async () => jsonResponse({ items: [], hasMore: false }));
+		const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => jsonResponse({ items: [], hasMore: false }));
 
 		await loadWaitingOffers(fetcher, 'practice-1');
 		await loadWaitingOffers(fetcher, 'practice-1', 'abc');
 		await loadUnansweredWork(fetcher, 'practice-1');
 		await loadUnansweredWork(fetcher, 'practice-1', 'def');
 
-		expect(fetcher.mock.calls.map(([path]) => String(path))).toEqual([
+		expect(fetcher.mock.calls.map(([path]) => path)).toEqual([
 			'/api/practices/practice-1/offers-waiting',
 			'/api/practices/practice-1/offers-waiting?cursor=abc',
 			'/api/practices/practice-1/no-doula-yet?offered=true',
-			'/api/practices/practice-1/no-doula-yet?offered=true&cursor=def'
+			'/api/practices/practice-1/no-doula-yet/list'
 		]);
+		expect(sentJson(fetcher.mock.calls[3]![1])).toEqual({ offered: true, cursor: 'def' });
 	});
 });
 
@@ -265,10 +267,10 @@ describe('loadPreAccountOffer', () => {
 	});
 
 	it('throws when the code is wrong', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('that code is not right', 403));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse("that code isn't right", 403));
 
 		await expect(loadPreAccountOffer(fetcher, 'offer-1', 'token', '000000')).rejects.toThrow(
-			'that code is not right'
+			"that code isn't right"
 		);
 	});
 });
@@ -343,7 +345,7 @@ describe('formatFee', () => {
 	});
 
 	it('says so when an Offer carries no fee at all', () => {
-		expect(formatFee(undefined)).toBe('No fee for this work');
+		expect(formatFee(undefined)).toBe('No fee');
 	});
 });
 
@@ -405,7 +407,7 @@ describe('engagementLinkLabel', () => {
 	});
 
 	it('says this work when the month was erased', () => {
-		expect(engagementLinkLabel({})).toBe('Open this work');
+		expect(engagementLinkLabel({})).toBe('Open this care');
 	});
 });
 
@@ -439,10 +441,10 @@ describe('work the family picks a Doula for (#4289)', () => {
 
 	it('says who gets the work, and the day only where there is one', () => {
 		expect(getsWorkRows(asked)).toEqual([
-			{ label: 'Who gets this work', value: 'The Doula the family picks' },
+			{ label: 'How the Doula is chosen', value: 'The Doula the family picks' },
 			{ label: 'Family decides by', value: 'Aug 5, 2026' }
 		]);
-		expect(getsWorkRows(offer)).toEqual([{ label: 'Who gets this work', value: 'First Doula to say yes' }]);
+		expect(getsWorkRows(offer)).toEqual([{ label: 'How the Doula is chosen', value: 'First Doula to say yes' }]);
 	});
 
 	it('says a yes and a yes taken back as what they are', () => {

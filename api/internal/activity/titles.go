@@ -13,7 +13,7 @@ type titleByAction map[string]string
 // app/src/lib/activityEntry.ts), for a file read away from the screen (#4606).
 // TestTitles_AreTheScreens holds the two together.
 var titles = titleByAction{ //nolint:gosec // G101: titles of actions such as credentials_changed, no credential
-	"engagement_created":                     "Work started",
+	"engagement_created":                     "Care added",
 	"care_phase_changed":                     "Care started",
 	"engagement_completed":                   "Care ended",
 	"engagement_reopened":                    "Care reopened",
@@ -135,8 +135,8 @@ var titles = titleByAction{ //nolint:gosec // G101: titles of actions such as cr
 	"contractor_fee_paid":                    "Doula paid",
 	"contractor_fee_payment_reversed":        "Doula payment removed",
 	"portal_invite_sent":                     "Invited to sign in",
-	"portal_account_provisioned":             "Login created",
-	"portal_account_linked":                  "Care added to login",
+	"portal_account_provisioned":             "Client Account created",
+	"portal_account_linked":                  "Care added to Client Account",
 	"portal_invite_refused":                  "Invite refused",
 	"portal_access_ended":                    "Portal access ended",
 	"push_notifications_enabled":             "Notifications on",

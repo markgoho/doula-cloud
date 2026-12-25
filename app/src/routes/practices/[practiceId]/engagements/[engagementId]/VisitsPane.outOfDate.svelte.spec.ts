@@ -60,14 +60,14 @@ async function setup(first = oneToCome, isDownAtFirst = false) {
 }
 
 const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
-const notice = () => page.getByText('The Visits may be out of date. They could not be refreshed.');
+const notice = () => page.getByText("The Visits may be out of date. They couldn't be refreshed.");
 const ACTS = [/^Add a Visit/, /the Visit( on| not)/, /^Reassign/, /^Add to the list/, /^(Change|Remove|Mark done): /];
 
 async function expectNoAct() {
 	await expect.element(notice()).toBeVisible();
 	await expect.element(button('Try again')).toBeVisible();
 	for (const name of ACTS) expect(button(name).elements()).toHaveLength(0);
-	expect(page.getByRole('button', { name: 'Could not load the Visits' }).elements()).toHaveLength(0);
+	expect(page.getByRole('button', { name: "Couldn't load the Visits" }).elements()).toHaveLength(0);
 }
 
 beforeEach(() => {
@@ -134,7 +134,7 @@ describe('the Visits pane whose first read fails', () => {
 		const { answerAgain } = await setup(undefined, true);
 		answerAgain();
 
-		await button('Could not load the Visits').click();
+		await button("Couldn't load the Visits").click();
 
 		await expect.element(button(/^Reassign/)).toBeVisible();
 		expect(notice().elements()).toHaveLength(0);

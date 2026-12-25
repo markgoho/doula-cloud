@@ -1256,6 +1256,23 @@ export interface ClientDoulaCountsResponse {
 	doulas: Record<string, number>;
 }
 
+export interface ClientDraft {
+	id: string;
+	givenName: string;
+	familyName: string;
+	preferredName: string;
+	email: string;
+	phone: string;
+	consultationRequestId?: string;
+	requestName?: string;
+	startedAt: string;
+	changedAt: string;
+}
+
+export interface ClientDraftsResponse {
+	items: ClientDraft[];
+}
+
 export interface ClientEditConflict {
 	matches: ClientCollisionMatch[];
 	substitution: boolean;
@@ -3115,6 +3132,7 @@ export interface PaymentsInvoiceView {
 	refundedCents: number;
 	refundableCents: number;
 	reversible: boolean;
+	refundableByHandCents?: number;
 	daysOverdue: number;
 	paymentProcessing: boolean;
 	medicaidOverrideActivityId?: string;
@@ -3753,6 +3771,7 @@ export interface StaffauthSessionResponse {
 	firstName: string;
 	lastName: string;
 	email: string;
+	emailChangedAt?: string;
 	workState: string;
 	workStateReportedAt: string;
 	npi: string;
@@ -4376,6 +4395,7 @@ export interface BffRoutes {
 	'DELETE /api/portal/sessions': void;
 	'DELETE /api/practices/{practiceId}/assistants/{connectionId}': void;
 	'DELETE /api/practices/{practiceId}/billing-setup/certification-statement/{signedOn}': ProgramenrollmentGrid;
+	'DELETE /api/practices/{practiceId}/client-drafts/{draftId}': void;
 	'DELETE /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}': void;
 	'DELETE /api/practices/{practiceId}/deletion': void;
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}': EngagementAttachSelfResponse;
@@ -4435,6 +4455,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/cant-do-requests': CantdoList;
 	'GET /api/practices/{practiceId}/claim-charges': ClaimchargeAnswer;
 	'GET /api/practices/{practiceId}/claim-payments': ClaimmoneyResponse;
+	'GET /api/practices/{practiceId}/client-drafts': ClientDraftsResponse;
 	'GET /api/practices/{practiceId}/client-field-template': ClientfieldtemplateTemplateResponse;
 	'GET /api/practices/{practiceId}/clients': ClientListResponse;
 	'GET /api/practices/{practiceId}/clients/count': ClientCountResponse;
@@ -4696,6 +4717,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/reverse': PaymentView;
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/void': PaymentsInvoiceTransitionView;
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/write-off': PaymentsInvoiceTransitionView;
+	'POST /api/practices/{practiceId}/no-doula-yet/list': OfferNoDoulaResponse;
 	'POST /api/practices/{practiceId}/offers/{offerId}/accept': OfferDecisionResponse;
 	'POST /api/practices/{practiceId}/offers/{offerId}/available': OfferDecisionResponse;
 	'POST /api/practices/{practiceId}/offers/{offerId}/book': OfferDecisionResponse;
@@ -4739,6 +4761,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/billing-details': PracticebillingDetails;
 	'PUT /api/practices/{practiceId}/billing-setup/certification-statement': ProgramenrollmentGrid;
 	'PUT /api/practices/{practiceId}/claim-charges': ClaimchargeAnswer;
+	'PUT /api/practices/{practiceId}/client-drafts/{draftId}': void;
 	'PUT /api/practices/{practiceId}/client-field-template': ClientfieldtemplateTemplateResponse;
 	'PUT /api/practices/{practiceId}/clients/{clientId}': ClientRecord;
 	'PUT /api/practices/{practiceId}/contract-template': ContractsTemplateResponse;

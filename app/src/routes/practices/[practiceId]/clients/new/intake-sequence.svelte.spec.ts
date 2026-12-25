@@ -16,7 +16,7 @@ import { fixture as nameFixture } from './name/page.fixture.js';
 import { fixture as duplicateFixture } from './duplicate/page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
-import { apiFetchWithSession } from '#testing/apiMock.js';
+import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * Intake's own behavior (#466, #1611) -- the save from the name question
@@ -107,6 +107,39 @@ describe('the name question', () => {
 		expect(goto).toHaveBeenLastCalledWith(startWorkHref, { invalidate: ['practice:session'] });
 	});
 
+	it('keeps what is typed with the service, and names the draft in the save (#1715)', async () => {
+		apiFetch.mockResolvedValue(new Response(undefined, { status: 204 }));
+		const { sent } = await setup({ respond: jsonResponse({ id: 'client-9' }, 201) });
+
+		await testPage.getByLabelText('Preferred name (optional)').fill('Annie');
+		await expect.element(testPage.getByText('Draft kept on your Clients list')).toBeVisible();
+		const { id } = intakeDraft;
+		expect(apiFetch.mock.lastCall?.[0]).toBe(`/api/practices/${practiceId}/client-drafts/${id}`);
+
+		await testPage.getByRole('button', { name: 'Save and continue' }).click();
+		await expect.poll(() => goto.mock.calls.length).toBe(1);
+		expect(sent()).toMatchObject({ draftId: id });
+	});
+
+	it.each([
+		['when the page is hidden or closed', () => dispatchEvent(new Event('pagehide'))],
+		['when the tab is put away', () => {
+			vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+			document.dispatchEvent(new Event('visibilitychange'));
+			vi.restoreAllMocks();
+		}]
+	])('saves the last keys %s', async (_, leave) => {
+		apiFetch.mockReset();
+		apiFetch.mockResolvedValue(new Response(undefined, { status: 204 }));
+		await setup();
+		document.dispatchEvent(new Event('visibilitychange'));
+
+		await testPage.getByLabelText('Preferred name (optional)').fill('Annie');
+		leave();
+
+		expect(apiFetch).toHaveBeenCalledOnce();
+	});
+
 	it('offers no later steps and no save for later', async () => {
 		await setup();
 
@@ -176,7 +209,7 @@ describe('the name question', () => {
 		await setup({
 			respond: jsonResponse(
 				{
-					message: 'The Client record could not be saved.',
+					message: "We couldn't save this Client's record. Try again.",
 					details: {
 						email: 'Enter an email address in the correct format, like name@example.com',
 						phone: 'Enter a phone number in the correct format, like 585 555 0101'
@@ -233,7 +266,7 @@ describe('the name question', () => {
 		await setup({
 			respond: jsonResponse(
 				{
-					message: 'The Client record could not be saved.',
+					message: "We couldn't save this Client's record. Try again.",
 					details: { givenName: 'Given name is too long' }
 				},
 				400
@@ -332,9 +365,9 @@ describe('the duplicate check', () => {
 		await expect
 			.element(defined(busiest))
 			.toHaveAccessibleDescription(
-				/^Matched: name\b.*Added Nov 14, 2023 · Birth, Postpartum · most recent ended Jun 12, 2026\s*Keeps this record\. You check any changes before they are saved\.$/
+				/^Matched: name\b.*Added Nov 14, 2023 · Birth, Postpartum · most recent ended Jun 12, 2026\s*Keeps this record\. You check any changes before they're saved\.$/
 			);
-		await expect.element(defined(empty)).toHaveAccessibleDescription(/^Matched: name\b.*Added Oct 20, 2026 · No work started yet\s*Keeps this record\./);
+		await expect.element(defined(empty)).toHaveAccessibleDescription(/^Matched: name\b.*Added Oct 20, 2026 · No care yet\s*Keeps this record\./);
 		await expect.element(testPage.getByText(/Records are never merged here/)).not.toBeInTheDocument();
 	});
 
@@ -414,6 +447,17 @@ describe('the duplicate check', () => {
 	// already what is on file, so there is nothing to confirm and nothing
 	// to write, and a review screen listing no changes would be a page
 	// asking a question with one answer.
+	it('deletes the draft that ended in the Client on file (#1715)', async () => {
+		intakeDraft.type({});
+		const { id } = intakeDraft;
+		apiFetch.mockReset();
+		await setup({ search: '?match=client-1', respond: jsonResponse({ id: 'client-1' }) });
+
+		await testPage.getByRole('button', { name: 'Save changes to this record' }).click();
+
+		await expect.poll(() => apiFetch.mock.calls.map(([path]) => path)).toEqual([`/api/practices/${practiceId}/client-drafts/${id}`]);
+	});
+
 	it('goes straight to the record when nothing typed differs from it', async () => {
 		await setup();
 

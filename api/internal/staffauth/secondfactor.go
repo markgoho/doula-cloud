@@ -52,7 +52,7 @@ type secondFactorRefusal struct {
 // reads it rather than the code. The app does not show it: each of the
 // five screens already says, before she tries, that the act needs a
 // second factor.
-const msgSecondFactorRequired = "this act needs a second sign-in factor"
+const msgSecondFactorRequired = "this act needs two-factor authentication"
 
 // SecondFactor reports whether this request's session showed a second
 // factor at sign-in, as Middleware read it. False off a request

@@ -97,6 +97,11 @@ async function markElementReady() {
 	handler();
 }
 
+async function expectOneH1(name: string) {
+	await expect.element(page.getByRole('heading', { level: 1, name })).toBeVisible();
+	expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
+}
+
 describe('Client-portal Invoice (#1564)', () => {
 	it("names her Invoice by its number and states its facts in the register's words", async () => {
 		await setupInvoice();
@@ -168,7 +173,7 @@ describe('Client-portal Invoice (#1564)', () => {
 		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
 		await setupInvoice(() => Promise.reject('nope'));
 
-		await expect.element(page.getByText('Failed to load invoice')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load the invoice.")).toBeVisible();
 	});
 
 	// #1574: the Invoice has no empty state -- a missing Invoice is a load
@@ -178,24 +183,21 @@ describe('Client-portal Invoice (#1564)', () => {
 		await setupInvoice(() => new Promise<Response>(() => {}));
 
 		await expect.element(page.getByRole('status', { name: 'Loading invoice' })).toBeVisible();
-		await expect.element(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
-		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
+		await expectOneH1('Invoices');
 	});
 
 	it('names the screen with one h1 when the Invoice cannot be read', async () => {
 		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
 		await setupInvoice(() => Promise.reject('nope'));
 
-		await expect.element(page.getByText('Failed to load invoice')).toBeVisible();
-		await expect.element(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
-		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
+		await expect.element(page.getByText("We couldn't load the invoice.")).toBeVisible();
+		await expectOneH1('Invoices');
 	});
 
 	it('names the screen with one h1 once loaded', async () => {
 		await setupInvoice();
 
-		await expect.element(page.getByRole('heading', { level: 1, name: `Invoice ${invoice.reference}` })).toBeVisible();
-		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
+		await expectOneH1(`Invoice ${invoice.reference}`);
 	});
 });
 
@@ -264,7 +266,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
 		await setupInvoice((path) => (path.endsWith('/payment') ? Promise.reject('down') : jsonResponse(invoice)));
 
-		await expect.element(page.getByText('We could not start this payment. Try again.')).toBeVisible();
+		await expect.element(page.getByText("We couldn't start this payment. Try again.")).toBeVisible();
 	});
 
 	it("mounts Stripe's Element on the Practice's connected account, with the figure in the button", async () => {
@@ -334,7 +336,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 
 		await page.getByRole('button', { name: 'Pay $3,350.00' }).click();
 
-		await expect.element(page.getByText('Your payment did not go through. Try again.')).toBeVisible();
+		await expect.element(page.getByText("Your payment didn't go through. Try again.")).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Pay $3,350.00' })).toBeEnabled();
 	});
 
@@ -356,7 +358,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 
 		await page.getByRole('button', { name: 'Pay $3,350.00' }).click();
 
-		await expect.element(page.getByText('Your payment did not go through. Try again.')).toBeVisible();
+		await expect.element(page.getByText("Your payment didn't go through. Try again.")).toBeVisible();
 	});
 
 	it('says so when confirming fails outright', async () => {
@@ -366,7 +368,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 
 		await page.getByRole('button', { name: 'Pay $3,350.00' }).click();
 
-		await expect.element(page.getByText('Your payment did not go through. Try again.')).toBeVisible();
+		await expect.element(page.getByText("Your payment didn't go through. Try again.")).toBeVisible();
 	});
 
 	it('says so when Stripe.js cannot be loaded', async () => {
@@ -376,7 +378,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 		stripeDouble.loadStripe.mockRejectedValue(new Error('blocked'));
 		await render(Page);
 
-		await expect.element(page.getByText('We could not load the payment form. Try again.')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load the payment form. Reload the page to try again.")).toBeVisible();
 	});
 
 	it('says so when Stripe.js loads nothing', async () => {
@@ -386,7 +388,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 		stripeDouble.loadStripe.mockResolvedValue(undefined);
 		await render(Page);
 
-		await expect.element(page.getByText('We could not load the payment form. Try again.')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load the payment form. Reload the page to try again.")).toBeVisible();
 	});
 });
 
@@ -436,7 +438,7 @@ describe('coming back from a payment method that left the page (#2225)', () => {
 	it('reads the real outcome from Stripe by the secret, never from redirect_status', async () => {
 		await setupInvoice(payable, returnedUrl, { status: 'requires_payment_method' });
 
-		await expect.element(page.getByText('Your payment did not go through. Try again.')).toBeVisible();
+		await expect.element(page.getByText("Your payment didn't go through. Try again.")).toBeVisible();
 		expect(stripeDouble.stripe.retrievePaymentIntent).toHaveBeenCalledWith('pi_1_secret_x');
 		await expect.element(page.getByRole('button', { name: 'Pay $3,350.00' })).toBeVisible();
 	});
@@ -458,13 +460,13 @@ describe('coming back from a payment method that left the page (#2225)', () => {
 	it('says it did not go through when Stripe cannot say', async () => {
 		await setupInvoice(payable, returnedUrl, { error: { message: 'No such payment_intent' } });
 
-		await expect.element(page.getByText('Your payment did not go through. Try again.')).toBeVisible();
+		await expect.element(page.getByText("Your payment didn't go through. Try again.")).toBeVisible();
 	});
 
 	it('says it did not go through when Stripe cannot be reached', async () => {
 		await setupInvoice(payable, returnedUrl, 'unreachable');
 
-		await expect.element(page.getByText('Your payment did not go through. Try again.')).toBeVisible();
+		await expect.element(page.getByText("Your payment didn't go through. Try again.")).toBeVisible();
 	});
 
 	it('leaves an address with no query as it is', async () => {
@@ -511,7 +513,7 @@ describe('the payment receipt of a paid Invoice (#3981)', () => {
 			'Not paid.'
 		],
 		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
-		['when no reason came back', () => Promise.reject('down'), 'We could not download your payment receipt. Try again.']
+		['when no reason came back', () => Promise.reject('down'), "We couldn't download your payment receipt. Try again."]
 	])('says why it did not download %s, and can be pressed again', async (_when, receipt, words) => {
 		const { clicked } = await setupReceipt(receipt);
 

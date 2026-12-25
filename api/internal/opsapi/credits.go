@@ -29,6 +29,25 @@ type OpenDisputeList struct {
 	Items []OpenDispute `json:"items"`
 }
 
+// StateSales is the Credit purchases billed to one state, in the current year and the one before it.
+type StateSales struct {
+	// Null for a purchase billed outside the United States, or made before the state was kept.
+	State               *string `json:"state,omitzero"`
+	Sales               int     `json:"sales"`
+	AmountCents         int64   `json:"amountCents"`
+	LastYearSales       int     `json:"lastYearSales"`
+	LastYearAmountCents int64   `json:"lastYearAmountCents"`
+	// Whether DoulaCloud already collects this state's sales tax.
+	Registered bool `json:"registered"`
+	// Whether either year is close to where a state commonly starts asking for sales tax.
+	NearTaxLine bool `json:"nearTaxLine"`
+}
+
+type SalesByStateRead struct {
+	Year   int          `json:"year"`
+	States []StateSales `json:"states"`
+}
+
 type MonthTotals struct {
 	CreditsBought        int `json:"creditsBought"`
 	CreditsSpent         int `json:"creditsSpent"`

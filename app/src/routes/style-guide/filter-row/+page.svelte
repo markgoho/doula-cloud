@@ -45,7 +45,7 @@
 {#snippet picks()}
 	<Link href={action} label="Current" variant="part" current onClick={(event) => event.preventDefault()} />
 	<Link href={action} label="Needs you" variant="part" current={false} onClick={(event) => event.preventDefault()} />
-	<Link href={action} label="No work yet" variant="part" current={false} onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="No care yet" variant="part" current={false} onClick={(event) => event.preventDefault()} />
 	<Link href={action} label="Past" variant="part" current={false} onClick={(event) => event.preventDefault()} />
 {/snippet}
 

@@ -48,17 +48,17 @@ test('a doula deletes her own login from /account, and cannot get back in', asyn
 	await expect(page.getByText(/membership of every Practice you work at/).first()).toBeVisible();
 	await expect(page.getByText(/Everything you did stays with the Practices/).first()).toBeVisible();
 
-	await page.getByRole('button', { name: 'Delete your login' }).first().click();
+	await page.getByRole('button', { name: 'Delete your account' }).first().click();
 
 	const dialog = page.getByRole('dialog');
-	await expect(dialog.getByRole('heading', { name: 'Delete your login' })).toBeVisible();
-	await expect(dialog.getByText(/You cannot sign in again/)).toBeVisible();
-	await dialog.getByRole('button', { name: 'Delete your login' }).click();
+	await expect(dialog.getByRole('heading', { name: 'Delete your account' })).toBeVisible();
+	await expect(dialog.getByText(/You can't sign in again/)).toBeVisible();
+	await dialog.getByRole('button', { name: 'Delete your account' }).click();
 
 	// She lands signed out. The cookie she arrived with is a dead token
 	// now, so the BFF refuses it rather than answering with her account.
 	await expect(page).toHaveURL(/\/login$/);
-	const deleted = page.getByRole('status').filter({ hasText: 'Login deleted' });
+	const deleted = page.getByRole('status').filter({ hasText: 'Account deleted' });
 	await expect(deleted).toBeVisible();
 	await expect(deleted).toBeFocused();
 	await expect(page.getByText(doula.email)).toHaveCount(0);
@@ -92,10 +92,10 @@ test('a sole Owner is refused, with the practice in the way named', async ({
 	await useSession(context, headers);
 
 	await page.goto('/account');
-	await page.getByRole('button', { name: 'Delete your login' }).first().click();
+	await page.getByRole('button', { name: 'Delete your account' }).first().click();
 
 	const dialog = page.getByRole('dialog');
-	await dialog.getByRole('button', { name: 'Delete your login' }).click();
+	await dialog.getByRole('button', { name: 'Delete your account' }).click();
 
 	// #804: the refusal renders inside the still-open dialog, not behind
 	// its backdrop -- ConfirmDialog stays open on a rejected onConfirm, and

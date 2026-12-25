@@ -33,6 +33,7 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import DeclineOfferDialog from '#lib/components/organisms/DeclineOfferDialog.svelte';
@@ -145,7 +146,7 @@
 			// Rethrown so ConfirmDialog stays open and renders this inside
 			// itself (#804), rather than closing over a failure with no
 			// account to sign back into and try again from.
-			declineError = error_ instanceof Error ? error_.message : 'Could not decline this offer';
+			declineError = error_ instanceof Error ? error_.message : "We couldn't decline this offer. Try again.";
 			throw error_;
 		}
 	}
@@ -195,7 +196,9 @@
 					/>
 				{/snippet}
 			</LabeledField>
-			<Button label="Open offer" type="submit" loading={submission.isSubmitting} />
+			<FormActions>
+				<Button label="Open offer" type="submit" loading={submission.isSubmitting} />
+			</FormActions>
 		</StackedForm>
 	{:else}
 		<RecordFacts facts={offerFacts(offer)} arrangement="card" />

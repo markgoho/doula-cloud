@@ -163,7 +163,7 @@ export function websiteValue(website: PracticeWebsite): SettingValue {
 	if (website.mode === 'undeclared') return { text: 'Not answered yet' };
 	if (website.mode === 'own') return { text: website.ownUrl, href: website.ownUrl };
 	if (website.pageState === 'live') return { text: website.pageUrl, href: website.pageUrl };
-	if (website.pageState === 'failed') return { text: 'Your page could not be loaded' };
+	if (website.pageState === 'failed') return { text: "Your page couldn't be loaded" };
 	return { text: 'Your page is being published' };
 }
 
@@ -279,7 +279,7 @@ function settingReads(
 		credits: async () => creditCount(await loadBalance(fetcher, practiceId)),
 		mfa: async () => {
 			const { required } = await loadMfaRequirementImpact(fetcher, practiceId);
-			return required ? 'On for every Staff member' : 'Off';
+			return required ? 'On' : 'Off';
 		},
 		blockedAddresses: async () => {
 			const suppressions = await loadEmailSuppressions(fetcher, practiceId);

@@ -537,5 +537,5 @@ func isPracticeSessionRoute(r *http.Request, practiceID string) bool {
 // live, valid session that may not enter this Practice without a second
 // factor. 403, not 401 -- the session itself is fine.
 func writeMFARequired(w http.ResponseWriter) {
-	apierr.Write(w, http.StatusForbidden, apierr.CodeMFARequired, "this Practice requires a second sign-in factor", nil)
+	apierr.Write(w, http.StatusForbidden, apierr.CodeMFARequired, "this Practice requires two-factor authentication", nil)
 }

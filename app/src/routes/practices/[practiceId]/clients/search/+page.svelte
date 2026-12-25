@@ -29,6 +29,7 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import {
 		EMPTY_DATE_PARTS,
@@ -49,8 +50,8 @@
 	const emailId = 'client-search-email';
 	const phoneId = 'client-search-phone';
 
-	const NOT_SEARCHED = 'We could not search. What you typed is kept. Try again.';
-	const NOT_SHOWN_MORE = 'We could not show more Clients. The ones above are kept. Try again.';
+	const NOT_SEARCHED = "We couldn't search. What you typed is kept. Try again.";
+	const NOT_SHOWN_MORE = "We couldn't show more Clients. The ones above are kept. Try again.";
 	const NOTHING_TYPED = 'Type a name, a date of birth, an email address or a phone number.';
 
 	const practiceId = $derived(page.params.practiceId!);
@@ -260,13 +261,13 @@
 				/>
 			{/snippet}
 		</LabeledField>
-		<cluster-l space="var(--space-3)" align="center">
+		<FormActions>
 			<Button
 				type="submit"
 				label={submission.isSubmitting ? 'Searching…' : 'Search'}
 				loading={submission.isSubmitting}
 			/>
-		</cluster-l>
+		</FormActions>
 	</StackedForm>
 
 	{#if failure}

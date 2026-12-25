@@ -57,7 +57,7 @@ const (
 	MsgAlreadyAsked  = "You already have a request waiting"
 	MsgClientGone    = "That request was already answered"
 	MsgStaffGone     = "Someone already answered that request"
-	MsgNotFound      = "That request was not found"
+	MsgNotFound      = "That request wasn't found"
 )
 
 // ErrNotFound is a request that is not on the Engagement named, and

@@ -26,7 +26,7 @@ func lineKey(i int, field string) string { return fmt.Sprintf("lines[%d].%s", i,
 
 func lineError(w http.ResponseWriter, i int, field, detail string) {
 	apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-		"A line is not valid.", map[string]string{lineKey(i, field): detail})
+		"A line isn't valid.", map[string]string{lineKey(i, field): detail})
 }
 
 // checkLines refuses the first line that breaks a rule, writing the 400
@@ -51,7 +51,7 @@ func lineFault(l LineRequest, today string) (field, detail string) {
 	case !validDate(l.ServiceDate):
 		return "serviceDate", "Enter the date of service as a real date, like 2027-04-23"
 	case l.ServiceDate > today:
-		return "serviceDate", "The date of service cannot be in the future"
+		return "serviceDate", "The date of service can't be in the future"
 	case !l.ServiceType.Valid():
 		return "serviceType", "Select the kind of care"
 	case !ValidProcedureCode(l.ProcedureCode):

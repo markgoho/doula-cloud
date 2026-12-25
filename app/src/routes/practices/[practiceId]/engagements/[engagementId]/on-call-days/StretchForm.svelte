@@ -3,7 +3,9 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FieldRow from '#lib/components/molecules/FieldRow.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import type { FormError } from '#lib/formErrors.js';
 	import { stretchErrors, type StretchDraft } from '#lib/onCallDays.js';
@@ -46,18 +48,20 @@
 	{#if errors.length > 0}
 		<ErrorSummary {errors} />
 	{/if}
-	<LabeledField id={FROM_ID} label="First day (optional)" error={errorFor(FROM_ID)}>
-		{#snippet children({ id, describedBy, invalid })}
-			<TextInput {id} {describedBy} {invalid} type="date" value={from} onInput={(value) => (from = value)} />
-		{/snippet}
-	</LabeledField>
-	<LabeledField id={TO_ID} label="Last day (optional)" error={errorFor(TO_ID)}>
-		{#snippet children({ id, describedBy, invalid })}
-			<TextInput {id} {describedBy} {invalid} type="date" value={to} onInput={(value) => (to = value)} />
-		{/snippet}
-	</LabeledField>
-	<cluster-l space="var(--space-3)">
+	<FieldRow>
+		<LabeledField id={FROM_ID} label="First day (optional)" error={errorFor(FROM_ID)}>
+			{#snippet children({ id, describedBy, invalid })}
+				<TextInput {id} {describedBy} {invalid} type="date" value={from} onInput={(value) => (from = value)} />
+			{/snippet}
+		</LabeledField>
+		<LabeledField id={TO_ID} label="Last day (optional)" error={errorFor(TO_ID)}>
+			{#snippet children({ id, describedBy, invalid })}
+				<TextInput {id} {describedBy} {invalid} type="date" value={to} onInput={(value) => (to = value)} />
+			{/snippet}
+		</LabeledField>
+	</FieldRow>
+	<FormActions>
 		<Button type="submit" label="Done" />
 		{#if onRemove}<Button label="Remove" variant="secondary" onClick={onRemove} />{/if}
-	</cluster-l>
+	</FormActions>
 </StackedForm>

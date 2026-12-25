@@ -110,7 +110,7 @@ describe('Not sent yet', () => {
 		await page.getByRole('button', { name: 'Cancel' }).click();
 		expect(unsentState.count).toBe(1);
 		await page.getByRole('button', { name: /^Delete: Message/ }).click();
-		await expect.element(page.getByText('It is only on this device.')).toBeVisible();
+		await expect.element(page.getByText("It's only on this device.")).toBeVisible();
 		await page.getByRole('button', { name: 'Delete Message', exact: true }).click();
 
 		await expect.element(page.getByRole('status')).toHaveTextContent('Deleted');

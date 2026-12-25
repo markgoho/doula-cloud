@@ -123,6 +123,8 @@ func addTools(server *mcp.Server, c call) {
 		func(in monthInput) (any, error) { return ask(c, monthlyCredits(d.DB), get().query("month", in.Month)) })
 	lookup(server, "read_unit_cost", "Read unit cost", "What one Engagement cost in a month that has ended, with the cost lines behind it. Amounts are in cents.",
 		func(in monthInput) (any, error) { return ask(c, unitCost(d), get().query("month", in.Month)) })
+	lookup(server, "read_sales_by_state", "Read Credit sales by state", "Credit purchases by the state they were billed to, this year and last, and which states are near where sales tax commonly starts. Amounts are in cents, before tax.",
+		func(noInput) (any, error) { return ask(c, salesByState(d.DB), get()) })
 	lookup(server, "list_disputes", "List disputes", "Bank disputes of a Credit purchase that are still open. Amounts are in cents.",
 		func(noInput) (any, error) { return ask(c, openDisputes(d.DB), get()) })
 	lookup(server, "read_system", "Read system health", "Stripe's mode and undelivered events, each webhook's last arrival and refusals, each outbox's counts, and the signup gate.",

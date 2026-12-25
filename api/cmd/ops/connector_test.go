@@ -259,7 +259,7 @@ func TestConnector_OffersOnlyTheLookupsAndThreeChangesThatAskAPersonFirst(t *tes
 	slices.Sort(lookups)
 	want := []string{
 		linkTool, "list_disputes", "list_dormant_practices", feedbackTool, "list_flags", "list_legal_versions", practicesTool,
-		"list_segments", "read_flag", "read_monthly_credits", logTool, "read_segment", "read_system", "read_unit_cost",
+		"list_segments", "read_flag", "read_monthly_credits", logTool, "read_sales_by_state", "read_segment", "read_system", "read_unit_cost",
 	}
 	if !slices.Equal(lookups, want) {
 		t.Errorf("lookups = %v, want %v", lookups, want)

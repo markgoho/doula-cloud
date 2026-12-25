@@ -244,7 +244,8 @@ func empty(value string) bool { return value == "" || value == "null" }
 // Client, so no seed can show what Erasure does with them.
 var neverFilled = []string{
 	"consultation_requests.name", "consultation_requests.email", "consultation_requests.phone", "consultation_requests.dedupe_digest",
-	"credit_ledger.refund_request_key", "credit_ledger.stripe_payment_intent_id", "credit_ledger.stripe_refund_id",
+	"client_drafts.email", "client_drafts.phone",
+	"credit_ledger.billing_state", "credit_ledger.refund_request_key", "credit_ledger.stripe_payment_intent_id", "credit_ledger.stripe_refund_id",
 }
 
 // erasureProblems compares the seeded rows with what Erasure left of them.

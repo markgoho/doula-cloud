@@ -329,7 +329,7 @@ const NO_WINDOW_WORDS: Record<OncallNoWindowReason, string> = {
 	no_due_date: 'Add a due date to see on-call days.',
 	no_due_date_no_doula: 'Add a due date and a Doula.',
 	nobody_attached: 'No Doula',
-	postpartum: 'Postpartum care is not on-call work.',
+	postpartum: 'Postpartum care has no on-call days.',
 	completed: 'Care has ended.',
 	ended_before_start: 'The pregnancy ended before on call would have started.'
 };

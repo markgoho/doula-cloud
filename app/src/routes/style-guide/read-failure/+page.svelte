@@ -9,11 +9,11 @@
 
 	<section>
 		<h2>Default</h2>
-		<ReadFailure message="Who is on call did not load." onRetry={retry} />
+		<ReadFailure message="Who is on call didn't load." onRetry={retry} />
 	</section>
 
 	<section>
 		<h2>Another list</h2>
-		<ReadFailure message="Your Invoices did not load." onRetry={retry} />
+		<ReadFailure message="Your Invoices didn't load." onRetry={retry} />
 	</section>
 </stack-l>

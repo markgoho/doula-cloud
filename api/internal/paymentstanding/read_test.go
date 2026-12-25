@@ -3,6 +3,7 @@ package paymentstanding_test
 import (
 	"database/sql"
 	"errors"
+	"maps"
 	"os"
 	"testing"
 
@@ -117,5 +118,30 @@ func TestReadCardRefund_FindsTheRefundAndWhetherItFailed(t *testing.T) {
 	}
 	if _, err := paymentstanding.ReadCardRefund(t.Context(), db.Admin, "re_unknown"); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatalf("ReadCardRefund(unknown) err = %v, want sql.ErrNoRows", err)
+	}
+}
+
+// #4703: what a closed card sent back may be returned by hand, less what
+// already was; a Payment with nothing of that kind is left out.
+func TestReadReturnableByHand_IsWhatTheCardSentBackLessWhatWasReturned(t *testing.T) {
+	db := testdb.New(t)
+	cardPayment := func(name string) (invoiceID, paymentID string) {
+		invoiceID, paymentID = paidInvoice(t, db, testdb.SeedPractice(t, db, name))
+		if _, err := db.Admin.ExecContext(t.Context(),
+			`UPDATE payments SET kind = 'stripe', method = NULL, stripe_payment_reference = $1 WHERE id = $2`, "pi_"+name, paymentID); err != nil {
+			t.Fatalf("make it a card Payment: %v", err)
+		}
+		return invoiceID, paymentID
+	}
+	invoiceID, sentBack := cardPayment("sent_back")
+	_, untouched := cardPayment("untouched")
+	point(t, db, invoiceID, cardRefund(t, db, invoiceID, sentBack, "re_1"), paymentstanding.KindRefundFailed, 4000)
+	point(t, db, invoiceID, sentBack, paymentstanding.KindRefund, -1500)
+	tx := begin(t, db)
+
+	got, err := paymentstanding.ReadReturnableByHand(t.Context(), tx, []string{sentBack, untouched})
+
+	if want := map[string]int64{sentBack: 2500}; err != nil || !maps.Equal(got, want) {
+		t.Fatalf("ReadReturnableByHand = %v, %v, want %v", got, err, want)
 	}
 }

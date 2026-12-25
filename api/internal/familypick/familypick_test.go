@@ -36,7 +36,7 @@ const (
 	appBaseURL   = "https://app.example.test"
 	pickedMail   = "A client picked a doula on DoulaCloud"
 	lenaPicked   = "picked Lena Vasquez"
-	lostMail     = "The doula a client picked is not available on DoulaCloud"
+	lostMail     = "The doula a client picked isn't available on DoulaCloud"
 )
 
 // env is a Practice with an Owner, an Admin and two Doulas who said yes to

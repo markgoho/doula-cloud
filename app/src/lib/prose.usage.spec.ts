@@ -262,11 +262,10 @@ const documentFiles = globFiles('docs/**/*.md', { cwd: repoRoot }).filter(
 	(file) => !file.startsWith('docs/research/transcripts/')
 );
 
-// GLOSSARY.md and CLAUDE.md are prose read the same raw way an ADR is; both
-// carry the sixth AC's "any other root-level markdown carrying prose".
-// README.md is the third, and CONTRIBUTING.md (#1682), the index of the
-// standards a reviewer reads, is the fourth root-level `.md` file.
-const rootProseFiles = ['GLOSSARY.md', 'README.md', 'CLAUDE.md', 'CONTRIBUTING.md'];
+// Every Markdown file at the repo root, by the same glob
+// `spelling.usage.spec.ts` uses, so a new one is read by both with no edit
+// to either (#1695).
+const rootProseFiles = globFiles('*.md', { cwd: repoRoot });
 
 const proseFiles = [...documentFiles, ...rootProseFiles].toSorted((a, b) => a.localeCompare(b));
 

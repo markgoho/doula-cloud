@@ -91,7 +91,7 @@ func wantNotOver(t *testing.T, body []byte, key string) {
 	if err := json.Unmarshal(body, &refusal); err != nil {
 		t.Fatal(err)
 	}
-	want := "This Visit is not over yet. Remove this line or, if the Visit has ended, add how long it lasted under Visits"
+	want := "This Visit isn't over yet. Remove this line or, if the Visit has ended, add how long it lasted under Visits"
 	if refusal.Message != superbill.MsgVisitNotOver || len(refusal.Details) != 1 || refusal.Details[key] != want {
 		t.Fatalf("refusal = %+v, want %q at %s", refusal, want, key)
 	}

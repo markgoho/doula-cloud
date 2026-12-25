@@ -87,7 +87,7 @@ func normalizeFields(fields []Field, previous []Field) ([]Field, string) {
 		}
 
 		if was, existed := previousByID[f.ID]; existed && was.Type != f.Type {
-			return nil, "field " + f.ID + ": type cannot change once created -- archive it and add a new field instead"
+			return nil, "field " + f.ID + ": type can't change once created -- archive it and add a new field instead"
 		}
 
 		out[i] = Field{ID: f.ID, Type: f.Type, Label: f.Label, Options: f.Options, Order: i, Archived: f.Archived}
@@ -95,7 +95,7 @@ func normalizeFields(fields []Field, previous []Field) ([]Field, string) {
 
 	for _, was := range previous {
 		if !seenIDs[was.ID] {
-			return nil, "field " + was.ID + " cannot be removed -- archive it instead"
+			return nil, "field " + was.ID + " can't be removed -- archive it instead"
 		}
 	}
 

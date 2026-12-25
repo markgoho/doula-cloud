@@ -91,7 +91,7 @@ const cwd = fileURLToPath(appRoot);
 // (ADR-0051) has component styles, and they answer to the same 320px
 // commitment as the app's.
 const svelteFiles = globFiles(
-	['src/{lib/components,routes}/**/*.svelte', '../site/src/{lib/components,routes}/**/*.svelte'],
+	['src/{lib/components,routes}/**/*.svelte', '../site/src/{lib/components,lib/help,routes}/**/*.svelte'],
 	{ cwd }
 );
 const cssFiles = globFiles(['src/**/*.css', '../site/src/**/*.css'], { cwd });

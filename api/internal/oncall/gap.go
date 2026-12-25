@@ -34,7 +34,7 @@ const (
 	// advice for four of them -- the same rule the roster follows when
 	// it states why a birth has no window rather than guessing a date.
 	MsgNoWindowNoDueDate  = "This birth has no on-call window yet, so you can't add time away. Add a due date first."
-	MsgNoWindowPostpartum = "Postpartum care isn't on-call work, so you can't add time away."
+	MsgNoWindowPostpartum = "Postpartum care has no on-call days, so you can't add time away."
 	MsgNoWindowCompleted  = "Care has ended on this birth, so you can't add time away."
 	MsgNoWindowNobodyOnIt = "Nobody is on this birth yet, so there is nobody to add a time for."
 	MsgNoWindowEnded      = "The baby arrived before on call would have opened, so you can't add time away."
@@ -53,7 +53,7 @@ const (
 	MsgReasonTooLong    = "Keep the reason to 500 characters or fewer."
 	MsgCoverIsTheSame   = "Choose someone other than the Doula who is away."
 	MsgOnlyYourOwnGap   = "You can add time away only for yourself. An Owner or Admin can add it for a colleague."
-	MsgGapNotFound      = "This time was not found. It may already have been cleared."
+	MsgGapNotFound      = "This time wasn't found. It may already have been cleared."
 )
 
 // GapRequest is the body of a gap create and a gap edit. An edit is a
@@ -147,7 +147,7 @@ func refuseNoStaffID(w http.ResponseWriter, req GapRequest) bool {
 	if req.StaffID != "" {
 		return false
 	}
-	apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "This time could not be saved.",
+	apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "We couldn't save this time.",
 		map[string]string{fieldStaffID: MsgStaffIDNeeded})
 	return true
 }
@@ -177,7 +177,7 @@ func (c gapWrite) accept(w http.ResponseWriter, req GapRequest) (gapFacts, bool)
 func (c gapWrite) validate(w http.ResponseWriter, req GapRequest) (gapFacts, bool) {
 	facts, details := c.check(req)
 	if len(details) > 0 {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "This time could not be saved.", details)
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "We couldn't save this time.", details)
 		return gapFacts{}, false
 	}
 	return facts, true

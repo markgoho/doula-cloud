@@ -84,11 +84,11 @@ func TestTransition_CheckSpeaksToThePerson(t *testing.T) {
 		t.Fatalf("Revoke.Check(expired) = (%v, %q), want (true, \"\") -- a lapsed Invitation can still be withdrawn", ok, refusal)
 	}
 	lifecycletest.RequireRefusals(t, []lifecycletest.Refusal[staffinvitation.Transition, staffinvitation.State]{
-		{Transition: staffinvitation.TransitionRevoke, Current: staffinvitation.StateAccepted, Want: "This invitation has been accepted, so you cannot revoke it."},
-		{Transition: staffinvitation.TransitionRevoke, Current: staffinvitation.StateRevoked, Want: "This invitation has been revoked, so you cannot revoke it."},
-		{Transition: staffinvitation.TransitionAccept, Current: staffinvitation.StateExpired, Want: "This invitation has expired, so you cannot accept it."},
-		{Transition: staffinvitation.TransitionInvite, Current: staffinvitation.StatePending, Want: "This invitation is still waiting for an answer, so you cannot invite this address."},
-		{Transition: staffinvitation.TransitionAccept, Current: staffinvitation.State("archived"), Want: "This invitation is archived, so you cannot accept it."},
+		{Transition: staffinvitation.TransitionRevoke, Current: staffinvitation.StateAccepted, Want: "This invitation has been accepted, so you can't revoke it."},
+		{Transition: staffinvitation.TransitionRevoke, Current: staffinvitation.StateRevoked, Want: "This invitation has been revoked, so you can't revoke it."},
+		{Transition: staffinvitation.TransitionAccept, Current: staffinvitation.StateExpired, Want: "This invitation has expired, so you can't accept it."},
+		{Transition: staffinvitation.TransitionInvite, Current: staffinvitation.StatePending, Want: "This invitation is still waiting for an answer, so you can't invite this address."},
+		{Transition: staffinvitation.TransitionAccept, Current: staffinvitation.State("archived"), Want: "This invitation is archived, so you can't accept it."},
 	})
 }
 

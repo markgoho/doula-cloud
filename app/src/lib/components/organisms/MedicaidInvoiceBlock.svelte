@@ -63,7 +63,7 @@
 			chosen = '';
 			written = '';
 		} catch (error_) {
-			submitError = error_ instanceof Error ? error_.message : 'We could not create the Invoice.';
+			submitError = error_ instanceof Error ? error_.message : "We couldn't create the Invoice. Try again.";
 		} finally {
 			isRaising = false;
 		}
@@ -73,8 +73,8 @@
 <Notice variant="info" message={MEDICAID_REFUSAL} />
 {#if block.canOverride}
 	<StackedForm onSubmit={handleSubmit} keeps="not-covered-invoice">
-		<Heading level={3} text="An Invoice for a service Medicaid does not cover" />
-		<Text text="Only an Owner or Admin can say this. It is recorded with your name and the service." />
+		<Heading level={3} text="An Invoice for a service Medicaid doesn't cover" />
+		<Text text="Only an Owner or Admin can say this. It's recorded with your name and the service." />
 		{#if errors.length > 0}
 			<ErrorSummary {errors} />
 		{/if}

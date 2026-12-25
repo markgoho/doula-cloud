@@ -22,6 +22,7 @@
 	 * a named Snippet prop, so `ErrorSummary` lives in exactly one place
 	 * (#467) rather than being rebuilt by each Template that positions it.
 	 */
+	import { orReload } from '#lib/readWords.js';
 	import type { Snippet } from 'svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -128,7 +129,7 @@
 		/**
 		 * Drops the `--form-max` cap for a screen that is a summary of
 		 * settings, not a form to fill in: its rows spend the room a window
-		 * gives them (#3437). Getting paid and the Multi-factor
+		 * gives them (#3437). Getting paid and the Two-factor
 		 * authentication screen are its consumers.
 		 */
 		isWide?: boolean;
@@ -180,7 +181,7 @@
 			<stack-l space="var(--space-group)" data-load-error>
 				<div class="title"><Heading level={isInsidePanel ? 2 : 1} variant={isInsidePanel ? 'section' : 'page'} text={title} /></div>
 				{@render introRegion()}
-				<Notice variant="error" message={read.message} />
+				<Notice variant="error" message={orReload(read.message)} />
 			</stack-l>
 		{:else if read.status === 'loading'}
 			<stack-l space="var(--space-group)">

@@ -10,6 +10,7 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import CheckboxGroup from '#lib/components/molecules/CheckboxGroup.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 
@@ -113,6 +114,8 @@
 				message={`${sentNames.length > 0 ? `Sent for ${sentNames.join(', ')}. ` : 'None were sent. '}Not sent for ${refusals.map((refusal) => `${refusal.clientName} (${refusal.message})`).join('; ')}.`}
 			/>
 		{/if}
-		<Button label={refusals.length > 0 ? 'Send the rest' : 'Send Offer'} type="submit" loading={isSending} />
+		<FormActions>
+			<Button label={refusals.length > 0 ? 'Send the rest' : 'Send Offer'} type="submit" loading={isSending} />
+		</FormActions>
 	</StackedForm>
 </Drawer>

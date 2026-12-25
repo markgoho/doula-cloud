@@ -234,7 +234,7 @@ func tokenMailCopy(kind TokenMailKind, appBaseURL, token, recipient string) (sub
 		return "Reset your DoulaCloud password", "Hello,\n\n" +
 			"We received a request to reset your DoulaCloud password.\n\n" +
 			link + "\n\n" +
-			"This link expires in one hour. If you didn't request this, you can safely ignore this email -- your password has not been changed.\n"
+			"This link expires in one hour. If you didn't request this, you can safely ignore this email -- your password hasn't been changed.\n"
 	case KindEmailVerification:
 		link := appBaseURL + "/verify-email#token=" + token
 		return "Verify your email address", "Hello,\n\n" +
@@ -309,7 +309,7 @@ const emailChangeSubject = "The email on your DoulaCloud account was changed"
 
 const emailChangeText = "Hello,\n\n" +
 	"The email address on your DoulaCloud account was changed.\n\n" +
-	"If you made this change, no action is needed. If you did not, reply to this email right away.\n"
+	"If you made this change, no action is needed. If you didn't, reply to this email right away.\n"
 
 // composeEmailChange carries no #892 skip-at-send recheck, and the
 // absence is a decision rather than an oversight. This is the one Staff

@@ -12,7 +12,7 @@ import (
 
 // The refusals the per-Engagement writes own.
 const (
-	MsgNotABirth      = "Only birth work has an on-call window."
+	MsgNotABirth      = "Only a birth has an on-call window."
 	MsgEngagementGone = "engagement not found"
 )
 
@@ -42,7 +42,7 @@ func PutRuleHandler() apierr.Endpoint[RuleResponse] {
 			return
 		}
 		if details := validateRule(req); len(details) > 0 {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The on-call rule could not be saved.", details)
+			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "We couldn't save the on-call rule.", details)
 			return
 		}
 

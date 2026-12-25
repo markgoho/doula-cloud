@@ -16,6 +16,7 @@
 	import EarlierContracts from '#lib/components/molecules/EarlierContracts.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import ContractTermsFields from './ContractTermsFields.svelte';
@@ -39,8 +40,8 @@
 	// The settings hub lists Rates only for an Owner or Admin, so only they get the link; anyone else is told who can set the rate.
 	const noRateMessage = $derived(
 		section.canDecide
-			? `Your Practice has no ${section.kind} rate yet, so you cannot make a Contract.`
-			: `Your Practice has no ${section.kind} rate yet, so you cannot make a Contract. Ask an owner or admin to set one.`
+			? `Your Practice has no ${section.kind} rate yet, so you can't make a Contract.`
+			: `Your Practice has no ${section.kind} rate yet, so you can't make a Contract. Ask an owner or admin to set one.`
 	);
 </script>
 
@@ -102,10 +103,10 @@
 					onValueChange={section.changeValue}
 				/>
 			{/if}
-			<cluster-l space="var(--space-3)">
+			<FormActions>
 				<Button label={section.isStarting ? 'Make a Contract' : 'Save Contract'} type="submit" loading={section.isBusy} />
 				<Button label="Cancel" variant="secondary" onClick={section.cancelForm} />
-			</cluster-l>
+			</FormActions>
 		</StackedForm>
 	{:else if contract}
 		{#if section.error}
