@@ -1,0 +1,46 @@
+{
+	"width": 1280,
+	"height": 1798,
+	"markers": [
+		{
+			"key": "picture-and-name",
+			"x": 15.9,
+			"y": 8.8
+		},
+		{
+			"key": "where-you-work",
+			"x": 17.53,
+			"y": 22.84
+		},
+		{
+			"key": "npi-and-certification",
+			"x": 17.53,
+			"y": 29.57
+		},
+		{
+			"key": "email-address",
+			"x": 17.53,
+			"y": 42.14
+		},
+		{
+			"key": "two-factor",
+			"x": 17.53,
+			"y": 47.98
+		},
+		{
+			"key": "notifications",
+			"x": 17.53,
+			"y": 54.39
+		},
+		{
+			"key": "recovery-codes",
+			"x": 15.63,
+			"y": 62.69
+		},
+		{
+			"key": "delete-your-login",
+			"x": 15.63,
+			"y": 78.77
+		}
+	]
+}
