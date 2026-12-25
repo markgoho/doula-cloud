@@ -287,7 +287,7 @@
 		.in-frame h1 {
 			display: flex;
 			align-items: center;
-			min-block-size: var(--start-button-block-size);
+			min-block-size: var(--first-row-block-size, var(--start-button-block-size));
 		}
 
 		fieldset {

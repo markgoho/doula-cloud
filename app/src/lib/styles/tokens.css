@@ -458,6 +458,12 @@
 	--shell-ground: 0.625rem;
 	--panel-inset: 1.25rem;
 	--panel-top: 1.5rem;
+	/* The first row of a wide Staff screen: the logo over the nav, the page's
+	   heading and the panel's header are each centered in it, so all three
+	   sit on one line. It holds the tallest of them, a name with a Badge over
+	   one line of facts, and starts `--panel-inset` below the panel's top,
+	   the distance it stands from the panel's side. */
+	--shell-first-row: 4rem;
 	--list-column-min: 20rem;
 	--list-column-max: 24rem;
 	/* What a shell's bottom bar covers at the foot of the window, so a docked
