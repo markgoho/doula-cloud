@@ -7,7 +7,6 @@
 	 * holds what Clients paid: a payer's money is never an Invoice's payment,
 	 * so nothing here changes an Invoice.
 	 */
-	import { failedAs } from '#lib/formErrors.js';
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -55,7 +54,7 @@
 	} = $props();
 
 	const LOAD_FAILED = 'Your payer payments did not load.';
-	const LOAD_MORE_FAILED = 'More deposits did not load. Try again.';
+	const LOAD_MORE_FAILED = 'We could not load more deposits.';
 
 	// #3477: the days the address names, counted by the day a payer paid.
 	// Read from the search as a string: a summary link changes only the address's fragment, and must not reseed what was typed.
@@ -83,13 +82,7 @@
 
 	const deposits = new PaginatedList<Deposit>({
 		first: { items: [], hasMore: false },
-		loadPage: async (cursor) => {
-			try {
-				return await loadClaimPayments(apiFetchWithSession, page.params.practiceId!, cursor, period);
-			} catch (error) {
-				throw failedAs(error, LOAD_MORE_FAILED);
-			}
-		},
+		loadPage: (cursor) => loadClaimPayments(apiFetchWithSession, page.params.practiceId!, cursor, period),
 		failureMessage: LOAD_MORE_FAILED
 	});
 

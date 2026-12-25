@@ -386,6 +386,28 @@ describe('the pills', () => {
 		expect(goto).toHaveBeenCalledWith(`${base}?needs=true&doula=staff-2`, { state: { clientsName: 'Zelda' } });
 	});
 
+	// #2737: a name typed and not yet searched goes with whatever is pressed next.
+	it.each([
+		['Needs you', () => pill('Needs you').click()],
+		['No work yet', () => pill('No work yet').click()],
+		['Past', () => pill('Past').click()],
+		['Owes money', () => toggle('Owes money', false).click()],
+		['No Contract', () => toggle('No Contract', false).click()],
+		['a Doula', () => doulaSelect().selectOptions('staff-2')],
+		['a due month', () => dueSelect().selectOptions('2027-03')]
+	])('narrow by a name only typed so far when %s is picked, and keep it out of the address', async (_pick, choose) => {
+		await setup(undefined, { doulas });
+		await search().fill('Camille');
+
+		await choose();
+
+		expect(goto).toHaveBeenCalledOnce();
+		const [href, options] = goto.mock.calls[0]!;
+		expect(options).toMatchObject({ state: { clientsName: 'Camille' } });
+		expect(href).not.toContain('Camille');
+		await expect.element(search()).toHaveValue('Camille');
+	});
+
 	it('keep what narrows the list when one is pressed', async () => {
 		pageState.url.searchParams.set('owes', 'true');
 		pageState.url.searchParams.set('noContract', 'true');
@@ -1117,7 +1139,7 @@ describe('Load more', () => {
 		await setup(undefined, { responder: (_path, init) => Promise.resolve(cursorOf(init) ? textResponse('the practice is gone') : jsonResponse(pages[0])) });
 		await loadMore().click();
 
-		await expect.element(testPage.getByText('More Clients did not load. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText('We could not load more Clients.')).toBeVisible();
 		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		await expect.element(testPage.getByText('the practice is gone')).not.toBeInTheDocument();
 	});
@@ -1169,7 +1191,7 @@ describe('Load more', () => {
 		await pill('Past').click();
 		late.resolve(textResponse('gone'));
 
-		await expect.element(testPage.getByText(/More Clients did not load/)).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(/could not load more Clients/)).not.toBeInTheDocument();
 	});
 
 	it('does not start the first page again when only the history entry\'s state is rewritten', async () => {

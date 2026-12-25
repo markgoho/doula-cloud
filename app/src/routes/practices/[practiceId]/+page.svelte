@@ -74,7 +74,7 @@
 	const waitingOnReply = new PaginatedList<WaitingOnReply>({
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) => loadWaitingOnReplyPage(apiFetchWithSession, page.params.practiceId!, cursor),
-		failureMessage: 'Failed to load more Clients waiting on a reply'
+		failureMessage: 'We could not load more Clients waiting on a reply.'
 	});
 	const waitingOnReplyError = $derived(overviewRead.value?.waitingOnReplyError ?? '');
 	$effect.pre(() => {

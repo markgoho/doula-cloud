@@ -353,7 +353,7 @@ describe('reading the whole month', () => {
 
 		await setup({ data: withVisits([anneToday], { hasMore: true, nextCursor: 'c1' }) });
 
-		await expect.element(testPage.getByText('More Visits did not load.')).toBeVisible();
+		await expect.element(testPage.getByText('We could not load more Visits.')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 		await expect.element(testPage.getByRole('link', { name: /^Later Page Client/ })).toBeVisible();
 	});

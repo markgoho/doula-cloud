@@ -321,7 +321,7 @@ describe('more of a group', () => {
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
-		await expect.element(testPage.getByText('More Invoices did not load. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText('We could not load more Invoices.')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: /Odalys Reyes/ })).toBeVisible();
 	});
 });

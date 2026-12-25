@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { failedAs } from '#lib/formErrors.js';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -76,9 +75,9 @@
 	} = $props();
 
 	const LOAD_FAILED = 'Your Contracts did not load.';
-	const LOAD_MORE_FAILED = 'More Contracts did not load. Try again.';
+	const LOAD_MORE_FAILED = 'We could not load more Contracts.';
 	const QUEUE_FAILED = 'The void requests did not load.';
-	const QUEUE_MORE_FAILED = 'More void requests did not load. Try again.';
+	const QUEUE_MORE_FAILED = 'We could not load more void requests.';
 
 	const basePath = $derived(resolve('/practices/[practiceId]/contracts', { practiceId: page.params.practiceId! }));
 	const session = $derived((page.data as { session: PracticeSession }).session);
@@ -115,13 +114,7 @@
 
 	const queueList = new PaginatedList<AwaitingVoidRequest>({
 		first: { items: [], hasMore: false },
-		loadPage: async (cursor) => {
-			try {
-				return await loadPracticeVoidRequests(apiFetchWithSession, page.params.practiceId!, landedQueue ?? EVERY_DOULA, cursor, book.shownSearch);
-			} catch (error) {
-				throw failedAs(error, QUEUE_MORE_FAILED);
-			}
-		},
+		loadPage: (cursor) => loadPracticeVoidRequests(apiFetchWithSession, page.params.practiceId!, landedQueue ?? EVERY_DOULA, cursor, book.shownSearch),
 		failureMessage: QUEUE_MORE_FAILED
 	});
 	let retriedQueue = $state.raw<VoidRequestsData>();

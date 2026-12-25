@@ -79,7 +79,7 @@ describe('ThreadPages reads older pages', () => {
 	});
 
 	it.each([
-		[new Error('The Messages are gone.'), 'The Messages are gone.'],
+		[new Error('The Messages are gone.'), 'We could not load the earlier Messages.'],
 		[new TypeError('Failed to fetch'), CONNECTION_PROBLEM],
 		['nothing to say', 'We could not load the earlier Messages.']
 	])('keeps the rows and says why after %s', async (thrown, said) => {

@@ -1096,6 +1096,13 @@ export function seedStartNotes(notes: readonly { engagementId: string; note: str
 	);
 }
 
+// Takes an Engagement's due date away. The BFF starts no birth without one
+// (#1614), but the column is nullable and the screens still have to say what a
+// birth with none looks like.
+export function clearDueDate(engagementId: string): void {
+	execSQL(`UPDATE engagements SET due_date = NULL WHERE id = ${sqlLiteral(engagementId)}::uuid`);
+}
+
 /**
  * Moves each Engagement's start and live Contract back `days`, with its sent, opened, signed
  * and voided instants and the Activity rows of its own lifecycle (created,

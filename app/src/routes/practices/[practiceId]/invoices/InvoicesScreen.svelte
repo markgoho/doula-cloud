@@ -68,7 +68,7 @@
 	} = $props();
 
 	const LOAD_FAILED = 'Your Invoices did not load.';
-	const LOAD_MORE_FAILED = 'More Invoices did not load. Try again.';
+	const LOAD_MORE_FAILED = 'We could not load more Invoices.';
 
 	const session = $derived((page.data as { session?: PracticeSession }).session);
 	const timeZone = $derived(session?.timezone ?? readerTimeZone());

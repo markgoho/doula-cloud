@@ -48,7 +48,7 @@
 	const ledger = new PaginatedList<LedgerEntry>({
 		first: untrack(() => data.ledger),
 		loadPage: (cursor) => loadLedgerPage(apiFetchWithSession, page.params.practiceId!, cursor),
-		failureMessage: 'Failed to load more ledger entries'
+		failureMessage: 'We could not load more ledger entries.'
 	});
 
 	let checkoutStatus = $derived(page.url.searchParams.get('checkout'));

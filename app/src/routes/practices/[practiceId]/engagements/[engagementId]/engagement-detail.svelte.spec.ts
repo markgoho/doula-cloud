@@ -1222,10 +1222,10 @@ describe('the Activity ledger section (#486, #3624)', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
 	});
 
-	it('reads the next page once every entry already read is shown', async () => {
+	async function withFurtherPage(next: Response) {
 		apiFetchWithSession.mockImplementation((path: string) => {
 			if (path.includes('/activity?engagement=engagement-1&cursor=next')) {
-				return Promise.resolve(jsonResponse({ items: ledgerEntries(1, 10), hasMore: false }));
+				return Promise.resolve(next);
 			}
 			if (path.includes('/activity')) {
 				return Promise.resolve(jsonResponse({ items: ledgerEntries(9), hasMore: true, nextCursor: 'next' }));
@@ -1238,10 +1238,22 @@ describe('the Activity ledger section (#486, #3624)', () => {
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 		await expect.element(testPage.getByText(/^Doula 9, today/)).toBeVisible();
-
 		await testPage.getByRole('button', { name: 'Load more' }).click();
+	}
+
+	it('reads the next page once every entry already read is shown', async () => {
+		await withFurtherPage(jsonResponse({ items: ledgerEntries(1, 10), hasMore: false }));
+
 		await expect.element(testPage.getByText(/^Doula 10, today/)).toBeVisible();
 	});
+
+	it("says a further page failed in the list's own words (#3005)", async () => {
+		await withFurtherPage(jsonResponse({ code: 'INTERNAL', message: 'pq: connection reset' }, 500));
+
+		await expect.element(testPage.getByText('We could not load more Activity.')).toBeVisible();
+		expect(testPage.getByText('pq: connection reset').query()).toBeNull();
+	});
+
 });
 
 const arrivalVisit = (visitId: string) => ({

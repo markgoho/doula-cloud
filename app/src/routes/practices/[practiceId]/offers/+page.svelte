@@ -47,7 +47,7 @@
 	const readUnanswered = (cursor?: string) => loadUnansweredWork(apiFetchWithSession, page.params.practiceId!, cursor);
 
 	function list<T>(loadPage: (cursor?: string) => Promise<CursorPage<T>>) {
-		return new PaginatedList<T>({ first: { items: [], hasMore: false }, loadPage, failureMessage: 'Failed to load more offers' });
+		return new PaginatedList<T>({ first: { items: [], hasMore: false }, loadPage, failureMessage: 'We could not load more Offers.' });
 	}
 
 	const toAnswer = list<Offer>((cursor) => readGroup('to-answer', cursor));

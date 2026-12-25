@@ -25,7 +25,7 @@
 	const requests = new PaginatedList<ConsultationRequestItem>({
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) => loadConsultationRequests(apiFetchWithSession, page.params.practiceId!, cursor),
-		failureMessage: 'Failed to load more consultation requests'
+		failureMessage: 'We could not load more consultation requests.'
 	});
 	const firstPage = new PageRead();
 	const outcome = takeOutcome(page.url);

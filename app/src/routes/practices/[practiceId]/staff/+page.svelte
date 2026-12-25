@@ -44,7 +44,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 			const roster = await loadStaff(apiFetchWithSession, page.params.practiceId!, cursor);
 			return roster.invitations;
 		},
-		failureMessage: 'Failed to load more invitations'
+		failureMessage: 'We could not load more invitations.'
 	});
 	// A roster read that failed draws the page `practices/+error.svelte`
 	// would, as Credits does (#2261): the roster is Owner-and-Admin, so a

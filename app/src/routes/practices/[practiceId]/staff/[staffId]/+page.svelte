@@ -97,12 +97,12 @@
 				}))
 			};
 		},
-		failureMessage: 'Failed to load work state history'
+		failureMessage: 'We could not load the work state history.'
 	});
 
 	const membershipHistory = PaginatedList.deferred<MembershipChange>({
 		loadPage: (cursor) => loadMembershipHistory(apiFetchWithSession, route.practiceId, route.staffId, cursor),
-		failureMessage: 'Failed to load membership history'
+		failureMessage: 'We could not load the membership history.'
 	});
 
 	const zoneNote = $derived(

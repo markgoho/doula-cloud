@@ -1,4 +1,4 @@
-import { CONNECTION_PROBLEM } from './formErrors.js';
+import { connectionOr } from './formErrors.js';
 
 /**
  * A cursor-paginated list that owns its own cursor, in-flight guard and
@@ -56,10 +56,9 @@ export interface PaginatedListOptions<Item> {
 	first: CursorPage<Item>;
 	loadPage: PageLoader<Item>;
 	/**
-	 * What to show when the loader throws something that is not an Error,
-	 * so the list never renders an empty error box. Written per list
-	 * because "Failed to load more Clients" and "Failed to load more
-	 * invoices" are the two the screens already said.
+	 * What to show when a page is refused, whatever the refusal said:
+	 * "We could not load more Clients." A request that never reached the
+	 * service says ADR-0059's sentence instead.
 	 */
 	failureMessage: string;
 }
@@ -209,10 +208,9 @@ export class PaginatedList<Item> {
 		}
 	}
 
-	// A request that never reached the service is a fetch `TypeError`, whose own words ("Failed to fetch") say nothing a person can use; ADR-0059's sentence does.
+	// Every refusal gets the list's own words (#3005): a list's reads send nothing a reader could correct, so no message the BFF gives one, 4xx or 5xx, is written for the person reading.
 	#messageOf(error_: unknown): string {
-		if (error_ instanceof TypeError) return CONNECTION_PROBLEM;
-		return error_ instanceof Error ? error_.message : this.#failureMessage;
+		return connectionOr(error_, this.#failureMessage);
 	}
 
 	async #loadNext(): Promise<void> {

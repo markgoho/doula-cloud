@@ -522,10 +522,11 @@ func TestSignupHandler_PainReliefIsAskedOnTheBirthPlanOnly(t *testing.T) {
 	}
 }
 
-// TestSignupHandler_SeededPlansAskWhatALaborCallNeeds proves a new
+// TestSignupHandler_SeededPlansAskWhatTheFirstCallAndNightNeed proves a new
 // Practice's plans ask for what a Doula looks up when a Client calls in
-// labor (#4023).
-func TestSignupHandler_SeededPlansAskWhatALaborCallNeeds(t *testing.T) {
+// labor (#4023) and on a first postpartum shift, on the plan postpartum
+// care is offered (#4626).
+func TestSignupHandler_SeededPlansAskWhatTheFirstCallAndNightNeed(t *testing.T) {
 	e := newSignupEnv(t, authntest.Verifier{UID: "call-owner", Email: jamieEmail})
 	out := e.signUp(founder("Call Practice"))
 
@@ -534,7 +535,11 @@ func TestSignupHandler_SeededPlansAskWhatALaborCallNeeds(t *testing.T) {
 	}
 	for planType, want := range map[string][]string{
 		birthPlanType: {"Name of your hospital or birth center"},
-		carePlanType:  {"Partner and support people: names and phone numbers", "Getting in: parking, door, pets"},
+		carePlanType: {
+			"Partner and support people: names and phone numbers", "Getting in: parking, door, pets",
+			"Allergies and pets at home", "How baby is fed, and where the bottles are", "Who wakes for a night feed",
+			"Where baby sleeps", "Older children: names, ages, bedtimes",
+		},
 	} {
 		var asked []string
 		for _, field := range seededPlanFields[planField](t, e, out.PracticeID, planType) {

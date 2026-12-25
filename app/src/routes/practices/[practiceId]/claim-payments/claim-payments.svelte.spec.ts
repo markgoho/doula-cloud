@@ -190,6 +190,6 @@ describe('the payer payments screen', () => {
 		await render(Page, { data: { ...data, hasMore: true, nextCursor: 'c2' } });
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse('bad', 500));
 		await testPage.getByRole('button', { name: 'Show more deposits' }).click();
-		await expect.element(testPage.getByText('More deposits did not load. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText('We could not load more deposits.')).toBeVisible();
 	});
 });

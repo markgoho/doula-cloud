@@ -170,6 +170,9 @@ func clientExists(ctx context.Context, tx *sql.Tx, clientID string) bool {
 // already spells the same way.
 const fieldKind = "kind"
 
+// fieldDueDate is the dueDate json tag.
+const fieldDueDate = "dueDate"
+
 // The sentences this package puts in APIError.Details (#488), following
 // the GOV.UK rules app/src/lib/formErrors.ts is already gated on and
 // apierr's TestDetailsWording holds this side to.
@@ -178,8 +181,11 @@ const (
 	// form, so nobody reaches this by typing; it is here for a caller
 	// that sent its own body, and it still names the control.
 	MsgKindNeeded = "Choose birth or postpartum"
-	// MsgDueDateMalformed is the dueDate field, which may be left empty
-	// but has to be a real date when it is given at all.
+	// MsgDueDateNeeded is the dueDate field on birth care (#1614), in the
+	// form's own words. Postpartum care may leave it empty.
+	MsgDueDateNeeded = "Enter the due date"
+	// MsgDueDateMalformed is the dueDate field when what it holds is no
+	// real date, whatever the kind.
 	MsgDueDateMalformed = "Enter a due date as a real date, like 2027-04-23"
 	// MsgKindAlreadyRequested is the kind field again, on the 409 a
 	// second request for the same Client and kind meets. It says what to
@@ -187,8 +193,10 @@ const (
 	MsgKindAlreadyRequested = "This Client already has a pending request of this kind. Choose the other kind, or withdraw the open one."
 )
 
-// parseRequestBody validates kind and, if present, dueDate. Writes its
-// own 400 and returns ok=false on failure.
+// parseRequestBody validates kind and dueDate. A birth has to have a due
+// date, because its On-call window is computed from one; postpartum care,
+// which is also where care after a loss starts, may have none (ADR-0017's
+// amendment on #1614). Writes its own 400 and returns ok=false on failure.
 func parseRequestBody(w http.ResponseWriter, body RequestBody) (kind string, dueDate sql.NullString, ok bool) {
 	kind = strings.TrimSpace(body.Kind)
 	if !validKinds[kind] {
@@ -198,11 +206,16 @@ func parseRequestBody(w http.ResponseWriter, body RequestBody) (kind string, due
 	}
 	due := strings.TrimSpace(body.DueDate)
 	if due == "" {
+		if kind == kindBirth {
+			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "a birth needs a dueDate",
+				map[string]string{fieldDueDate: MsgDueDateNeeded})
+			return "", sql.NullString{}, false
+		}
 		return kind, sql.NullString{}, true
 	}
 	if _, err := time.Parse(time.DateOnly, due); err != nil {
 		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "dueDate must be YYYY-MM-DD",
-			map[string]string{"dueDate": MsgDueDateMalformed})
+			map[string]string{fieldDueDate: MsgDueDateMalformed})
 		return "", sql.NullString{}, false
 	}
 	return kind, sql.NullString{String: due, Valid: true}, true

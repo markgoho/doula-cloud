@@ -1,4 +1,3 @@
-import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page as testPage } from 'vitest/browser';
@@ -62,7 +61,7 @@ describe('Who read private details', () => {
 		let isDown = true;
 		const { open } = await setup(() => (isDown ? new Response('We could not answer', { status: 500 }) : jsonResponse(sealedReadsPage)));
 		await open();
-		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
+		await expect.element(testPage.getByText('We could not load who read these details.')).toBeVisible();
 
 		isDown = false;
 		await testPage.getByRole('button', { name: 'Try again' }).click();

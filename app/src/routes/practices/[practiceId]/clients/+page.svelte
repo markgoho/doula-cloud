@@ -26,7 +26,7 @@
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
 	import { hasSecondFactor, isOwnerOrAdmin } from '#lib/roles.js';
 	import type { PracticeSession } from '../+layout.js';
-	import { connectionOr, failedAs, RefusalError } from '#lib/formErrors.js';
+	import { connectionOr, RefusalError } from '#lib/formErrors.js';
 	import { keepListReturn, pagesToRestore, putListBack, type ListReturn } from '#lib/listReturn.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
@@ -131,7 +131,7 @@
 	});
 
 	const LOAD_FAILED = 'Your Clients did not load.';
-	const LOAD_MORE_FAILED = 'More Clients did not load. Try again.';
+	const LOAD_MORE_FAILED = 'We could not load more Clients.';
 
 	$effect(() => {
 		rememberRecordNames(
@@ -145,13 +145,7 @@
 	// pressed while a newer filter loads cannot ask the new filter for the old list's next page.
 	const clients = new PaginatedList<ClientListItem>({
 		first: { items: [], hasMore: false },
-		loadPage: async (cursor) => {
-			try {
-				return await loadClients(apiFetchWithSession, page.params.practiceId!, { cursor, ...shown });
-			} catch (error) {
-				throw failedAs(error, LOAD_MORE_FAILED);
-			}
-		},
+		loadPage: (cursor) => loadClients(apiFetchWithSession, page.params.practiceId!, { cursor, ...shown }),
 		failureMessage: LOAD_MORE_FAILED
 	});
 	let error = $state('');
@@ -423,7 +417,7 @@
 	// A pill is a link, so it works with no script; with one it keeps the typed name.
 	function pickPill(event: MouseEvent, href: string) {
 		event.preventDefault();
-		return go(href, appliedName);
+		return go(href, typedIn(nameField, draftName));
 	}
 
 	const clearPath = $derived(clientsPath({ needs: isShowingNeeds, care: appliedCare }));

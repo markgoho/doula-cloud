@@ -16,7 +16,6 @@
 	 * dates turn at once and the read waits for the reader to stop.
 	 */
 	import { unreadWords } from '#lib/signalState.svelte.js';
-	import { failedAs } from '#lib/formErrors.js';
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick, untrack } from 'svelte';
@@ -93,7 +92,7 @@
 	} = $props();
 
 	const LOAD_FAILED = 'Your schedule did not load.';
-	const LOAD_MORE_FAILED = 'More Visits did not load.';
+	const LOAD_MORE_FAILED = 'We could not load more Visits.';
 	const SETTLE_MS = 300;
 	const WIDE_CALENDAR_REM = 44;
 	const MODES: readonly { mode: ScheduleMode; label: string }[] = [
@@ -215,13 +214,7 @@
 
 	const schedule = new PaginatedList<ScheduledVisit>({
 		first: untrack(() => data?.page) ?? { items: [], hasMore: false },
-		loadPage: async (cursor) => {
-			try {
-				return await loadPracticeSchedule(apiFetchWithSession, page.params.practiceId!, data!.filters, cursor);
-			} catch (error) {
-				throw failedAs(error, LOAD_MORE_FAILED);
-			}
-		},
+		loadPage: (cursor) => loadPracticeSchedule(apiFetchWithSession, page.params.practiceId!, data!.filters, cursor),
 		failureMessage: LOAD_MORE_FAILED
 	});
 

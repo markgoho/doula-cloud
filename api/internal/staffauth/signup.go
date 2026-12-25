@@ -476,13 +476,25 @@ func grantSignupBonus(ctx context.Context, tx *sql.Tx, practiceID, staffID strin
 // about, so that no group asks more than seven decisions at once, a
 // choose-several question counted one per box (MO-G14, #2195):
 // TestSignupHandler_SeededPlansShowNoGroupOverSeven holds it.
+//
+// "Once Baby Is Home" is what a doula needs on a first postpartum shift
+// (#4626). A Practice has one Care Plan for every Engagement, so a birth
+// asks it too: a birth is sold with postpartum visits, and the same doula
+// is at the same door for those. The group comes last and says when it is
+// for, so it can wait until then, and no question on a plan is required.
 const defaultCarePlanFields = `[
 	{"id": "support-people", "type": "section_header", "label": "Support People", "order": 0},
 	{"id": "support-people-names", "type": "long_text", "label": "Partner and support people: names and phone numbers", "order": 1},
 	{"id": "special-requests", "type": "long_text", "label": "Special requests or concerns", "order": 2},
 	{"id": "share-with-backup", "type": "checkbox", "label": "OK to share this plan with a backup doula", "order": 3},
 	{"id": "at-home", "type": "section_header", "label": "At Home", "order": 4},
-	{"id": "getting-in", "type": "long_text", "label": "Getting in: parking, door, pets", "order": 5}
+	{"id": "getting-in", "type": "long_text", "label": "Getting in: parking, door, pets", "order": 5},
+	{"id": "allergies", "type": "short_text", "label": "Allergies and pets at home", "order": 6},
+	{"id": "baby-home", "type": "section_header", "label": "Once Baby Is Home", "order": 7},
+	{"id": "feeding", "type": "long_text", "label": "How baby is fed, and where the bottles are", "order": 8},
+	{"id": "night-feeds", "type": "short_text", "label": "Who wakes for a night feed", "order": 9},
+	{"id": "baby-sleeps", "type": "short_text", "label": "Where baby sleeps", "order": 10},
+	{"id": "older-children", "type": "long_text", "label": "Older children: names, ages, bedtimes", "order": 11}
 ]`
 
 const defaultBirthPlanFields = `[

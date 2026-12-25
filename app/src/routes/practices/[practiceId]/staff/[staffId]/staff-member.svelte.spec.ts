@@ -290,7 +290,7 @@ describe("a Staff member's histories", () => {
 			answer: (path) => (path.includes('/work-state-history') ? refusal('Failed to load work state history', 500) : undefined)
 		});
 
-		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
+		await expect.element(testPage.getByText('We could not load the work state history.')).toBeVisible();
 		await expect.element(testPage.getByText('Joined as Owner, Admin, Doula (Employee)').first()).toBeVisible();
 	});
 
@@ -299,7 +299,7 @@ describe("a Staff member's histories", () => {
 			answer: (path) => (path.includes('/membership-history') ? refusal('Failed to load membership history', 500) : undefined)
 		});
 
-		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
+		await expect.element(testPage.getByText('We could not load the membership history.')).toBeVisible();
 	});
 
 	it('says when nothing is recorded', async () => {
@@ -533,7 +533,7 @@ describe('the Clients section', () => {
 		let isDown = true;
 		await setup({ variant: asBusyDoula, answer: (path) => (isDown && path.includes('/clients?doula=') ? refusal('no', 500) : undefined) });
 
-		await expect.element(testPage.getByText('The Clients did not load.')).toBeVisible();
+		await expect.element(testPage.getByText('We could not load the Clients.')).toBeVisible();
 		isDown = false;
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 
@@ -724,7 +724,7 @@ describe('adding a Doula to a Client from the page', () => {
 
 		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
 		const drawer = testPage.getByRole('dialog');
-		await expect.element(drawer.getByText('The Clients did not load.')).toBeVisible();
+		await expect.element(drawer.getByText('We could not load the Clients.')).toBeVisible();
 		isDown = false;
 		await drawer.getByRole('button', { name: 'Try again' }).click();
 

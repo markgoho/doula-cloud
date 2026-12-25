@@ -184,8 +184,10 @@ describe('contract-template settings screen: the terms as sections (#4591)', () 
 
 	it('first asks an Owner with no terms of their own what the Contract covers', async () => {
 		await setup({ as: starting });
-		await expect.element(testPage.getByRole('group', { name: 'What should your Contract cover?' })).toBeVisible();
+		await expect.element(testPage.getByRole('radio', { name: 'Births' })).toBeChecked();
 		expect(saveButton().query()).toBeNull();
+		await press('Continue');
+		await expect.element(testPage.getByRole('group', { name: 'What should your Contract cover?' })).toBeVisible();
 
 		await press('Continue');
 		await testPage.getByLabelText('Days of notice to cancel').fill('14');
@@ -200,6 +202,24 @@ describe('contract-template settings screen: the terms as sections (#4591)', () 
 		await press('Use the starting terms');
 
 		await expect.element(testPage.getByRole('button', { name: /^Dates of care/ })).toBeVisible();
+	});
+
+	it('offers the sections that fit the answer, whatever the Rates say (#4625)', async () => {
+		await setup({ as: starting });
+		await testPage.getByRole('radio', { name: 'Postpartum care' }).click();
+		await press('Use the starting terms');
+		await press('Add a section');
+
+		await expect.element(testPage.getByRole('button', { name: /^Shifts/ })).toBeVisible();
+		expect(testPage.getByRole('button', { name: /^On call/ }).query()).toBeNull();
+	});
+
+	it('offers every section where the Rates cannot be read', async () => {
+		await setup({ as: { ...fixture, respond: (path) => (path.endsWith('/rates') ? jsonResponse({ code: 'INTERNAL', message: 'It broke' }, 500) : fixture.respond!(path)) } });
+		await press('Add a section');
+
+		await expect.element(testPage.getByRole('button', { name: /^Shifts/ })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: /^On call/ })).toBeVisible();
 	});
 
 	it('refuses a blank, shows where it is from either view, and saves once it is filled', async () => {

@@ -138,7 +138,7 @@ describe('VisitsSection reads', () => {
 		});
 
 		await section.earlier.loadMore();
-		expect(section.earlier.loadMoreError).toBe(SERVICE_PROBLEM);
+		expect(section.earlier.loadMoreError).toBe('We could not load more Visits.');
 		expect(ids(section.earlier.items)).toEqual(['earlier']);
 
 		isDown = false;

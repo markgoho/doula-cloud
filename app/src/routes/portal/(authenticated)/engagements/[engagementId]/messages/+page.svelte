@@ -33,7 +33,7 @@
 		read: () => thread.value,
 		write: (next) => thread.set(next),
 		loadPage,
-		failureMessage: 'Failed to load older messages'
+		failureMessage: 'We could not load the earlier messages.'
 	});
 	const messages = $derived(pages.items);
 	let downloadError = $state('');

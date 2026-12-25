@@ -18,6 +18,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/ianazone"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/staffnotice"
 	"doula-cloud/api/internal/storedobject"
 )
 
@@ -135,6 +136,15 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 			return
 		}
 		if err := recordContractSigned(r.Context(), c.Tx, c.EngagementID, ct, signer); err != nil {
+			storedobject.Discard(r.Context(), c.Tx, store, objectPath)
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
+		// The mail goes out later, from the outbox, so a mail that can't be sent
+		// never undoes a signature.
+		if err := staffnotice.QueueContractSigned(r.Context(), c.Tx, signer.practiceID, ct.ID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			storedobject.Discard(r.Context(), c.Tx, store, objectPath)
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return

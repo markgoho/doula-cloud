@@ -123,7 +123,7 @@
 	const activity = new PaginatedList<ActivityEntry>({
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) => loadPortalActivityPage(apiFetchWithSession, page.params.engagementId!, cursor),
-		failureMessage: 'Failed to load more activity'
+		failureMessage: 'We could not load more of your history.'
 	});
 	let activityError = $state('');
 
@@ -133,7 +133,7 @@
 	const visits = new PaginatedList<PortalVisit>({
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) => loadPortalVisitsPage(apiFetchWithSession, page.params.engagementId!, cursor),
-		failureMessage: 'Failed to load more visits'
+		failureMessage: 'We could not load more visits.'
 	});
 	let visitsError = $state('');
 

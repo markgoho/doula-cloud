@@ -238,7 +238,7 @@ describe('the groups', () => {
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
-		await expect.element(testPage.getByText('More Contracts did not load. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText('We could not load more Contracts.')).toBeVisible();
 	});
 });
 
@@ -616,7 +616,7 @@ describe('the void request queue', () => {
 
 		await testPage.getByRole('button', { name: 'Load more' }).first().click();
 
-		await expect.element(testPage.getByText('More void requests did not load. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText('We could not load more void requests.')).toBeVisible();
 	});
 });
 

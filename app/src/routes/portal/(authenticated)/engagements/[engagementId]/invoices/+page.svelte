@@ -90,7 +90,7 @@
 			totalToPayCents = next.totalToPayCents;
 			return next;
 		},
-		failureMessage: 'Failed to load more invoices'
+		failureMessage: 'We could not load more invoices.'
 	});
 
 	async function readReceipts(engagementId: string): Promise<FirstRead['receipts']> {
