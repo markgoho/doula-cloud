@@ -74,11 +74,10 @@ describe('/pay-per-birth (#3088)', () => {
 		await expect.element(testPage.getByText('the three years only applies to refunds', { exact: false })).toBeVisible();
 	});
 
-	it('asks for one thing, a name on the waitlist, and takes no analytics tag', async () => {
+	it('asks for one thing, a name on the waitlist', async () => {
 		await render(Page);
 		await expect.element(testPage.getByText("Put your name down and I'll write to you when it opens.")).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Join the waitlist' })).toBeVisible();
-		expect(document.head.querySelector('script[src*="pirsch"]')).toBeNull();
 	});
 
 	it('says nothing about other tools, free Credits for each further doula, or a limit', async () => {

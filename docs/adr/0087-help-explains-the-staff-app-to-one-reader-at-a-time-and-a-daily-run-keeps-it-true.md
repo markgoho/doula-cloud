@@ -27,7 +27,7 @@ Decided on [#4304](https://github.com/markgoho/doula-cloud/issues/4304), where t
 | I'm a contractor | Contracted doula | `/help/contractor` |
 
 - **The tabs name how a person works, not a role.** A solo doula is Owner, Admin and Doula at once, and fits only one tab.
-- **The choice is in the address**, as in `/help/contractor/on-call`, and every link on the page keeps it. There is no JavaScript, and nothing is stored.
+- **The choice is in the address**, as in `/help/contractor/on-call`, and every link on the page keeps it. There is no JavaScript of ours, and nothing is stored. The one script is the tag that counts visits, which every page of the site has (ADR-0016).
 - **The side menu is that reader's own app menu**, in the same words and order, so a contractor's has no Invoices and no Staff.
 - **Changing tabs keeps the page.** Where the new reader doesn't have that section, a short page says so, says why, and says who to ask.
 

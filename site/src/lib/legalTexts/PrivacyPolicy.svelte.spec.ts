@@ -2,6 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import PrivacyPolicy20261217 from './PrivacyPolicy20261217.svelte';
+import PrivacyPolicy20261225 from './PrivacyPolicy20261225.svelte';
 import PrivacyPolicy20270101 from './PrivacyPolicy20270101.svelte';
 
 describe('the Privacy Policy of 2027-01-01 (#1393)', () => {
@@ -49,4 +50,18 @@ describe('the Privacy Policy of 2026-12-17 (#3178)', () => {
 			await expect.element(testPage.getByText(sentence, { exact: false })).toBeVisible();
 		}
 	);
+});
+
+describe('what each version says Pirsch counts', () => {
+	it.each([
+		['2026-12-25', PrivacyPolicy20261225],
+		['2027-01-01', PrivacyPolicy20270101]
+	])('%s: every page, less a Practice\'s own two', async (effective, Text) => {
+		await render(Text, { effective });
+
+		await expect.element(testPage.getByText('counts how many people visit each page', { exact: false })).toBeVisible();
+		await expect
+			.element(testPage.getByText("A practice's own page and its request page are not counted.", { exact: false }))
+			.toBeVisible();
+	});
 });
