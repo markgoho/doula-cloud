@@ -23,7 +23,7 @@
 	 */
 	import type { Snippet } from 'svelte';
 	import BackLink from '#lib/components/molecules/BackLink.svelte';
-	import Heading from '#lib/components/atoms/Heading.svelte';
+	import PageHeader from '#lib/components/molecules/PageHeader.svelte';
 	import PageReadPending from '#lib/components/molecules/PageReadPending.svelte';
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import EmptyState, { type EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
@@ -93,23 +93,23 @@
 				<!-- data-load-error: see FormPage.svelte's own comment on this
 				     attribute (#1258) -- the same fact, the same reason. -->
 				<stack-l space="var(--space-group)" data-load-error>
-					<PageReadPending {title} {read} skeleton="text" />
+					<PageReadPending {title} {read} skeleton="text" inHeaderRow />
 					{@render besideFailure?.()}
 				</stack-l>
 			{:else if read.status === 'loading'}
 				<stack-l space="var(--space-group)">
 					<!-- `text`, not ListPage's `row`: what is coming is prose and
 					     a list of facts, not table rows. -->
-					<PageReadPending {title} {read} skeleton="text" />
+					<PageReadPending {title} {read} skeleton="text" inHeaderRow />
 				</stack-l>
 			{:else if empty}
 				<stack-l space="var(--space-group)">
-					<Heading level={1} variant="page" text={title} />
+					<PageHeader {title} />
 					<EmptyState message={empty} action={emptyAction} />
 				</stack-l>
 			{:else}
 				<stack-l space="var(--space-group)">
-					<Heading level={1} variant="page" text={title} />
+					<PageHeader {title} />
 					{@render content()}
 				</stack-l>
 			{/if}

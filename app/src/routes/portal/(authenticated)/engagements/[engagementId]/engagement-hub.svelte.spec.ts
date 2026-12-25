@@ -192,7 +192,7 @@ describe('Client portal Engagement hub', () => {
 			record: { ...detail, openInvoiceCount: 1, totalToPayCents: 150_000, onlyOpenInvoiceId: 'invoice-9' }
 		});
 
-		await expect.element(page.getByText('$1,500.00')).toBeVisible();
+		await expect.element(page.getByText('$1,500.00', { exact: true })).toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'Pay this invoice' }))
 			.toHaveAttribute('href', `/portal/engagements/${detail.engagementId}/invoices/invoice-9`);
@@ -201,7 +201,7 @@ describe('Client portal Engagement hub', () => {
 	it('leads with the total and the list when two or more are open (#2697)', async () => {
 		await setupHub();
 
-		await expect.element(page.getByText('$3,350.00')).toBeVisible();
+		await expect.element(page.getByText('$3,350.00', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('2 invoices')).toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'See your invoices' }))
@@ -213,7 +213,7 @@ describe('Client portal Engagement hub', () => {
 
 		await expect.element(page.getByRole('heading', { name: 'Next visit' })).toBeVisible();
 		await expect.element(page.getByRole('heading', { name: 'Waiting for you' })).not.toBeInTheDocument();
-		await expect.element(page.getByRole('link', { name: 'Invoices, nothing to pay' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Invoices Nothing to pay' })).toBeVisible();
 	});
 
 	// #2217: once the Practice marks care complete, the page says so. The
@@ -239,13 +239,13 @@ describe('Client portal Engagement hub', () => {
 		await setupHub();
 
 		await expect
-			.element(page.getByRole('link', { name: 'Birth plan, read Aug 20' }))
+			.element(page.getByRole('link', { name: 'Birth plan Read Aug 20' }))
 			.toHaveAttribute('href', '/portal/engagements/engagement-1/birth-plan');
 		await expect
-			.element(page.getByRole('link', { name: 'Contract, signed Aug 14' }))
+			.element(page.getByRole('link', { name: 'Contract Signed Aug 14' }))
 			.toHaveAttribute('href', '/portal/engagements/engagement-1/contract');
 		await expect
-			.element(page.getByRole('link', { name: 'Invoices', exact: true }))
+			.element(page.getByRole('link', { name: 'Invoices $3,350.00 to pay' }))
 			.toHaveAttribute('href', '/portal/engagements/engagement-1/invoices');
 	});
 
@@ -303,14 +303,14 @@ describe('Client portal Engagement hub', () => {
 	it('mentions no birth plan when the Engagement does not call for one (#311)', async () => {
 		await setupHub({ record: { ...detail, offersBirthPlan: false, birthPlan: undefined } });
 
-		await expect.element(page.getByRole('link', { name: 'Contract, signed Aug 14' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Contract Signed Aug 14' })).toBeVisible();
 		await expect.element(page.getByText(/birth plan/i)).not.toBeInTheDocument();
 	});
 
 	it('names a voided contract, and nothing about what is owed', async () => {
 		await setupHub({ record: { ...detail, offersBirthPlan: false, contract: { status: 'voided' } } });
 
-		await expect.element(page.getByRole('link', { name: 'Contract, no longer active' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Contract No longer active' })).toBeVisible();
 	});
 });
 
@@ -647,7 +647,7 @@ describe('the hub, as a person the care is shared with (#4243, ADR-0083)', () =>
 		await expect.element(page.getByRole('heading', { level: 1, name: "Anne-Marie's care" })).toBeVisible();
 		await expect.element(page.getByRole('heading', { name: 'Doulas', exact: true })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Call (585) 555-0142' })).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Birth plan, ready to read' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Birth plan Ready to read' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Send a message' })).toBeVisible();
 	});
 

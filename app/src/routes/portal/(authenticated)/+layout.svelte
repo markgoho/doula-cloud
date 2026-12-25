@@ -10,7 +10,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { signOutTo } from '#lib/signOutTo.js';
 	import { engagementLabel } from '#lib/clientRegister.js';
 	import { sendPortalFeedback } from '#lib/feedback.js';
-	import { SHARE_CARE_HEADING, careTitle, isOpenWhenShared } from '#lib/sharedCare.js';
+	import { careTitle, isOpenWhenShared } from '#lib/sharedCare.js';
 	import type { PortalSupportAccess } from '#lib/bff.generated.js';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -114,7 +114,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	});
 
 	// Three places are in the phone's bar and the rest are behind More, so
-	// six places fit at 320px. Contract and Birth plan stay a tap away: what
+	// every place fits at 320px. Contract and Birth plan stay a tap away: what
 	// needs her in either is on Your care.
 	const navItems = $derived.by((): PortalNavItem[] => {
 		const path = page.url.pathname;
@@ -162,22 +162,6 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 				}),
 				icon: 'receipt' as const,
 				isInBar: true
-			},
-			{
-				label: 'Notifications',
-				href: resolve('/portal/(authenticated)/engagements/[engagementId]/notifications', {
-					engagementId
-				}),
-				icon: 'tray' as const,
-				isInBar: false
-			},
-			{
-				label: SHARE_CARE_HEADING,
-				href: resolve('/portal/(authenticated)/engagements/[engagementId]/share-care', {
-					engagementId
-				}),
-				icon: 'user-plus' as const,
-				isInBar: false
 			}
 		];
 		const open = access ? items.filter((item) => isOpenWhenShared(item.href.slice(hub.length), access)) : items;
@@ -199,7 +183,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	{navItems}
 	navLabel={careTitle(detail)}
 	name={access?.name ?? detail?.clientName ?? ''}
-	accountHref={resolve('/portal/(authenticated)/engagements/[engagementId]/sign-in-address', {
+	accountHref={resolve('/portal/(authenticated)/engagements/[engagementId]/account', {
 		engagementId
 	})}
 	onOpenFeedback={() => feedback?.open()}

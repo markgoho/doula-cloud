@@ -287,13 +287,19 @@
 				inset-block-start: 0;
 				display: flex;
 				flex-direction: column;
-				gap: var(--space-5);
 				align-self: start;
 				block-size: 100dvh;
-				padding: var(--space-5) var(--space-3) var(--space-3);
+				padding: calc(var(--shell-ground) + var(--panel-inset)) var(--space-3) var(--space-3);
 				background-color: var(--color-surface);
 				overflow-y: auto;
 				scrollbar-width: thin;
+			}
+
+			/* The Practice's name shares its line with the page's heading. */
+			.side .brand {
+				min-block-size: var(--shell-first-row);
+				padding-block-end: var(--space-4);
+				box-sizing: content-box;
 			}
 
 			.side .foot {
@@ -308,6 +314,8 @@
 
 			.stage {
 				margin: var(--shell-ground) var(--shell-ground) var(--shell-ground) 0;
+				--page-top: var(--panel-inset);
+				--first-row-block-size: var(--shell-first-row);
 				border-radius: var(--radius-panel);
 				background-color: var(--color-surface-bright);
 			}

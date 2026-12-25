@@ -165,15 +165,15 @@ describe('careFacts', () => {
 	it('reads a signed contract with its day', () => {
 		const facts = careFacts({ ...base, contract: { status: 'signed', signedAt: '2026-10-21T20:00:00Z' } });
 
-		expect(facts[0]).toMatchObject({ value: 'Contract, signed Oct 21', href: '/contract' });
+		expect(facts[0]).toMatchObject({ label: 'Contract', value: 'Signed Oct 21', href: '/contract' });
 	});
 
 	it('reads a signed contract with no day', () => {
-		expect(careFacts({ ...base, contract: { status: 'signed' } })[0]?.value).toBe('Contract, signed');
+		expect(careFacts({ ...base, contract: { status: 'signed' } })[0]?.value).toBe('Signed');
 	});
 
 	it('reads a voided contract', () => {
-		expect(careFacts({ ...base, contract: { status: 'voided' } })[0]?.value).toBe('Contract, no longer active');
+		expect(careFacts({ ...base, contract: { status: 'voided' } })[0]?.value).toBe('No longer active');
 	});
 
 	it('leaves a contract still to sign to the needs above', () => {
@@ -181,9 +181,9 @@ describe('careFacts', () => {
 	});
 
 	it('names the three states of a birth plan', () => {
-		expect(birthPlanValue(base)).toBe('No birth plan yet');
-		expect(birthPlanValue(base, {})).toBe('Birth plan, ready to read');
-		expect(birthPlanValue(base, { acknowledgedAt: '2026-12-02T15:00:00Z' })).toBe('Birth plan, read Dec 2');
+		expect(birthPlanValue(base)).toBe('None yet');
+		expect(birthPlanValue(base, {})).toBe('Ready to read');
+		expect(birthPlanValue(base, { acknowledgedAt: '2026-12-02T15:00:00Z' })).toBe('Read Dec 2');
 	});
 
 	it('offers no birth plan where none is offered', () => {
@@ -191,14 +191,14 @@ describe('careFacts', () => {
 	});
 
 	it('says what is owed, or that nothing is', () => {
-		expect(careFacts({ ...base, totalToPayCents: 75_000 })[0]?.value).toBe('Invoices');
-		expect(careFacts({ ...base })[0]?.value).toBe('Invoices, nothing to pay');
+		expect(careFacts({ ...base, totalToPayCents: 75_000 })[0]?.value).toBe('$750.00 to pay');
+		expect(careFacts({ ...base })[0]?.value).toBe('Nothing to pay');
 	});
 
 	it('adds who pays when that is confirmed', () => {
 		const facts = careFacts({ ...base, paidBy: 'Excellus' });
 
-		expect(facts.at(-1)).toMatchObject({ label: 'Paid by', value: 'Paid by Excellus' });
+		expect(facts.at(-1)).toMatchObject({ label: 'Paid by', value: 'Excellus' });
 	});
 });
 

@@ -18,7 +18,7 @@ test.use({ viewport: { width: 320, height: 640 } });
 // behind More, which opens a drawer (ADR-0077). seedEngagement's default
 // kind is a birth Engagement, which offers a Birth plan.
 const BAR_LABELS = ['Your care', 'Messages', 'Invoices', 'More'];
-const MORE_LABELS = ['Birth plan', 'Contract', 'Notifications', 'Share your care'];
+const MORE_LABELS = ['Birth plan', 'Contract', 'Account'];
 
 async function expectNoSidewaysScroll(page: Page): Promise<void> {
 	const { scrollWidth, clientWidth } = await page.evaluate(() => ({
@@ -79,6 +79,7 @@ test('no signed-in portal screen scrolls sideways at 320px', async ({ page, requ
 		{ path: `${hub}/notifications`, read: bffPath('GET /api/portal/engagements/{engagementId}/notification-preference', { engagementId }) },
 		{ path: `${hub}/invoices`, read: bffPath('GET /api/portal/engagements/{engagementId}/invoices', { engagementId }) },
 		{ path: `${hub}/invoices/${invoiceId}`, read: bffPath('GET /api/portal/engagements/{engagementId}/invoices/{invoiceId}', { engagementId, invoiceId }) },
+		{ path: `${hub}/account`, read: bffPath('GET /api/portal/engagements/{engagementId}/support-person', { engagementId }) },
 		{ path: `${hub}/share-care`, read: bffPath('GET /api/portal/engagements/{engagementId}/support-person', { engagementId }) },
 		{ path: `${hub}/sign-in-address`, read: bffPath('GET /api/portal/session', {}) }
 	];

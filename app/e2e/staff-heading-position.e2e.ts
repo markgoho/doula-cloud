@@ -1,7 +1,7 @@
 import { defined } from '../src/testing/defined';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { enterPractice } from './auth';
-import { seedPortalClient } from './portalClient';
+import { seedPortalClient, signInPortalClient } from './portalClient';
 
 /*
  * ADR-0077: the heading of every page the nav leads to starts at one
@@ -87,4 +87,17 @@ test("the logo, the page's heading and the panel's heading sit on one line in a 
 	const panel = await lineOf(panelHeading);
 	expect(Math.abs(title - logo)).toBeLessThanOrEqual(1);
 	expect(Math.abs(panel - logo)).toBeLessThanOrEqual(1);
+});
+
+test("the Practice's name and the page's heading sit on one line in the Client portal", async ({ page, request }) => {
+	const { engagementId, clientEmail } = await seedPortalClient(request, 'Riverside Doulas');
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await signInPortalClient(page, request, clientEmail);
+	for (const place of ['', '/contract', '/invoices', '/account']) {
+		await page.goto(`/portal/engagements/${engagementId}${place}`);
+		await headingOrigin(page);
+		const name = await lineOf(page.getByRole('link', { name: /^Riverside Doulas/ }));
+		const title = await lineOf(page.getByRole('heading', { level: 1 }));
+		expect(Math.abs(title - name)).toBeLessThanOrEqual(1);
+	}
 });

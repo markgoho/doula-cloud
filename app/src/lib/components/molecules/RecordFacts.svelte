@@ -31,9 +31,14 @@
 		 * page (#3213).
 		 */
 		isPacked?: boolean;
+		/**
+		 * The `card` arrangement with no box of its own, for facts that share a
+		 * card with something else.
+		 */
+		isBare?: boolean;
 	}
 
-	let { facts, arrangement = 'row', minLines, isPacked = false }: Properties = $props();
+	let { facts, arrangement = 'row', minLines, isPacked = false, isBare = false }: Properties = $props();
 </script>
 
 {#snippet cell(fact: RecordFact)}
@@ -69,7 +74,7 @@
 		</div>
 {/snippet}
 
-<div class="facts {arrangement}" class:packed={isPacked} style:--fact-lines={minLines}>
+<div class="facts {arrangement}" class:packed={isPacked} class:bare={isBare} style:--fact-lines={minLines}>
 	<dl class:compact={facts.every((fact) => fact.icon || fact.lead || fact.avatar)}>
 		{#each facts as fact, index (`${index}:${fact.label}`)}
 			{@render cell(fact)}
@@ -120,6 +125,11 @@
 		padding: var(--space-5);
 		border-radius: var(--radius-card);
 		background-color: var(--color-surface-container);
+	}
+
+	.card.bare {
+		padding: 0;
+		background-color: transparent;
 	}
 
 	.card dl {

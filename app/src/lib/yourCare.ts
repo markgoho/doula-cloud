@@ -25,7 +25,7 @@ import { inReadingOrder, type PortalVisit } from './portalVisits.js';
 import { dayIn } from './zonedTime.js';
 import type { ContractsClientGlance, Message, PlansClientGlance, PortalDoula, PortalSupportAccess } from './bff.generated.js';
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
-import type { RecordFact } from '#lib/components/molecules/RecordFacts.types.js';
+import type { LinkRow } from '#lib/components/molecules/LinkRows.types.js';
 
 export type ContractGlance = ContractsClientGlance;
 export type BirthPlanGlance = PlansClientGlance;
@@ -228,31 +228,28 @@ her Contract once it has reached her, her Birth plan where one is offered,
 her Invoices, and who pays for her care where that is confirmed. A Contract
 waiting for her signature is a need above, not a line here.
 */
-export function careFacts(input: GlanceInput): RecordFact[] {
+export function careFacts(input: GlanceInput): LinkRow[] {
 	const { contract, birthPlan, offersBirthPlan, totalToPayCents, paidBy, isShared = false, timeZone, hrefs, now = new Date() } = input;
-	const facts: RecordFact[] = [];
+	const facts: LinkRow[] = [];
 	if (contract?.status === 'signed') {
-		const signed = contract.signedAt ? `, signed ${formatInstantThisYear(contract.signedAt, timeZone, now)}` : ', signed';
-		facts.push({ label: 'Contract', icon: 'signature', value: `Contract${signed}`, href: hrefs.contract });
+		const day = contract.signedAt ? ` ${formatInstantThisYear(contract.signedAt, timeZone, now)}` : '';
+		facts.push({ label: 'Contract', value: `Signed${day}`, href: hrefs.contract });
 	} else if (contract?.status === 'voided') {
-		facts.push({ label: 'Contract', icon: 'signature', value: 'Contract, no longer active', href: hrefs.contract });
+		facts.push({ label: 'Contract', value: 'No longer active', href: hrefs.contract });
 	}
 	if (offersBirthPlan) {
 		const state = birthPlan?.acknowledgedAt
-			? `Birth plan, read ${formatInstantThisYear(birthPlan.acknowledgedAt, timeZone, now)}`
-			: (birthPlan
-				? 'Birth plan, ready to read'
-				: 'No birth plan yet');
-		facts.push({ label: 'Birth plan', icon: 'file-text', value: state, href: hrefs.birthPlan });
+			? `Read ${formatInstantThisYear(birthPlan.acknowledgedAt, timeZone, now)}`
+			: (birthPlan ? 'Ready to read' : 'None yet');
+		facts.push({ label: 'Birth plan', value: state, href: hrefs.birthPlan });
 	}
 	if (isShared) return facts;
 	facts.push({
 		label: 'Invoices',
-		icon: 'receipt',
-		value: totalToPayCents > 0 ? 'Invoices' : 'Invoices, nothing to pay',
+		value: totalToPayCents > 0 ? `${formatMoney(totalToPayCents, 'usd')} to pay` : 'Nothing to pay',
 		href: hrefs.invoices
 	});
-	if (paidBy) facts.push({ label: 'Paid by', icon: 'hand-coins', value: `Paid by ${paidBy}` });
+	if (paidBy) facts.push({ label: 'Paid by', value: paidBy });
 	return facts;
 }
 

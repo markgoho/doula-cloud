@@ -26,13 +26,14 @@ test('a Client walks from the hub to an Invoice and back', async ({ page, reques
 	// and a way through.
 	const main = page.getByRole('main');
 	await expect(main.getByText('$3,350.00').first()).toBeVisible();
-	await main.getByRole('link', { name: 'Invoices', exact: true }).click();
+	await main.getByRole('link', { name: 'Invoices $3,350.00 to pay' }).click();
 
 	await expect(page).toHaveURL(new RegExp(`/portal/engagements/${engagementId}/invoices$`));
 	await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'What you still owe' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'What you have paid' })).toBeVisible();
-	await expect(main.getByText('Total to pay').first()).toBeVisible();
+	// One Invoice to pay, so its own amount is the figure and no total repeats it.
+	await expect(main.getByText('$3,350.00').first()).toBeVisible();
 
 	await page.getByRole('link', { name: /A4B2-0011/ }).click();
 	await expect(page).toHaveURL(new RegExp(`/portal/engagements/${engagementId}/invoices/[0-9a-f-]+$`));

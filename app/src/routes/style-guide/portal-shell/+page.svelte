@@ -9,7 +9,7 @@
 	/*
 	 * The longest realistic value, not a representative one (ADR-0025): the
 	 * places are the product's own and cannot grow, but the Practice name
-	 * and the Client's name are hers. All six places, the most the
+	 * and the Client's name are hers. All five places, the most the
 	 * authenticated layout ever passes: the bottom bar holds three of them
 	 * and More, so the demo measures the drawer's full list as well.
 	 */
@@ -18,8 +18,7 @@
 		{ label: 'Messages', href: '#messages', current: false, icon: 'chat-circle' as const, isInBar: true },
 		{ label: 'Birth plan', href: '#birth-plan', current: false, icon: 'file-text' as const, isInBar: false },
 		{ label: 'Contract', href: '#contract', current: false, icon: 'signature' as const, isInBar: false },
-		{ label: 'Invoices', href: '#invoices', current: false, icon: 'receipt' as const, isInBar: true },
-		{ label: 'Notifications', href: '#notifications', current: false, icon: 'tray' as const, isInBar: false }
+		{ label: 'Invoices', href: '#invoices', current: false, icon: 'receipt' as const, isInBar: true }
 	];
 
 	function signOut(): Promise<SignOutOutcome> {
@@ -44,7 +43,7 @@
 		switcherLabel="Highland Midwifery &amp; Birth Support Collective of Western New York, started Mar 12, 2026"
 		{navItems}
 		name="Anne-Marie Ochieng-Whitfield"
-		accountHref="#sign-in-address"
+		accountHref="#account"
 		onOpenFeedback={() => {}}
 		{signOut}
 	>
