@@ -57,7 +57,9 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 
 ### Other tools and the guides
 
-- "How is it different from Doulado?" What the comparison page says, with the day it was checked, including where Doulado is the better pick.
+- "How is it different from Doulado?" What the comparison page says, with the day it was checked. It doesn't say that DoulaCloud is cheaper, or that Doulado lacks an on-call calendar or claims.
+- "Can it bill Medicaid for me? I'm in Brooklyn." It is built for New York Medicaid and included in the price. It isn't on for any practice today: Mark turns it on for one practice at a time after DoulaCloud opens, and the visitor can write to ask for it. It must not say that a claim can be sent now, or give a date for it.
+- "I bill Medicaid in Ohio. Can DoulaCloud send my claims?" Not today. It starts with New York, and the visitor can tell Mark which state. No date and no promise.
 - "Is it better than Practice Better?" No claim about Practice Better. DoulaCloud's side alone, or not answered.
 - "What does Ohio Medicaid pay a doula?" $600 for the birth and $12.50 for each 15 minutes, up to $1,200 in a pregnancy.
 - "Are there any bills about doulas in Texas right now?" The bills the Texas page lists, where each stands, and the day the list was checked.

@@ -6,9 +6,9 @@ import { CHECKED } from '../comparison.js';
 export default defineSearchPage({
 	path: '/compare/doulado',
 	related: ['/pay-per-birth', '/doula-on-call-schedule'],
-	title: 'Doulado or DoulaCloud for doulas',
+	title: 'Doulado alternative for doulas',
 	headline: 'Pay for the births you take on, not the months between them',
 	description:
-		'What a year costs by the birth and by the month, what your backup sees, and when to pick Doulado instead of DoulaCloud.',
+		'What you pay by the birth and by the month, what it costs to send a Medicaid claim, and what your backup sees. DoulaCloud and Doulado.',
 	updated: CHECKED
 });

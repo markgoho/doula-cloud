@@ -77,7 +77,10 @@
 - DoulaCloud doesn't send a reminder about an unpaid invoice. The practice sees which invoices are overdue. <!-- source: api/internal/overdue/overdue.go -->
 - DoulaCloud doesn't pay doulas. A practice pays its doulas itself and can record what it paid a contractor. <!-- source: api/internal/feepayment/feepayment.go -->
 - DoulaCloud doesn't make tax forms, such as a 1099. The practice has its record of what it paid each contractor. <!-- source: api/internal/feepayment/feepayment.go -->
-- DoulaCloud doesn't send claims to Medicaid or a private insurer. A practice can make a superbill, and the client sends it to the insurer. <!-- source: docs/flags.md, api/internal/medicaidbilling/medicaidbilling.go, api/internal/superbill/issue.go -->
+- DoulaCloud's Medicaid billing is built for New York Medicaid. It isn't on for any practice today. Mark turns it on for one practice at a time after DoulaCloud opens, and a practice that wants it can write to hello@doula.cloud. <!-- source: docs/flags.md, api/internal/medicaidbilling/medicaidbilling.go -->
+- With Medicaid billing on, a practice checks a client's coverage, starts a claim from the visits, sends it to New York Medicaid, and sees whether it was paid or denied. Claims and coverage checks are included in the price of a Credit. Each doula has to be enrolled in New York Medicaid. <!-- source: api/internal/claim/claim.go, GLOSSARY.md -->
+- DoulaCloud doesn't send claims to Medicaid in another state. A doula who bills Medicaid in another state can tell Mark which one at hello@doula.cloud. <!-- source: api/internal/claim/rules.go -->
+- DoulaCloud doesn't send claims to a private insurer. A practice can make a superbill, and the client sends it to the insurer. <!-- source: docs/flags.md, api/internal/medicaidbilling/medicaidbilling.go, api/internal/superbill/issue.go -->
 - DoulaCloud doesn't connect to an AI assistant. <!-- source: docs/flags.md, api/internal/assistant/assistant.go -->
 - After a practice erases a client, the practice's ZIP file leaves out that client's signed contracts and message attachments. <!-- source: api/internal/export/storedfiles.go -->
 

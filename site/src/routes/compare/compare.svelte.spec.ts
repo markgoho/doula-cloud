@@ -5,7 +5,6 @@ import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 import { searchPages } from '#lib/searchPages.js';
 import PageInLayout from '../PageInLayout.svelte';
 import { expectTheSiteFooter } from '../siteFooter.expect.js';
-import { cheaperClients, dollars } from './comparison.js';
 import Doulado from './doulado/+page.svelte';
 import { comparison as douladoComparison } from './doulado/comparison.js';
 import douladoDefinition from './doulado/search.js';
@@ -33,6 +32,7 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 	it('is indexable, with its own canonical', async () => {
 		await render(Page);
 		expect(document.title).toBe(`${definition.title} — DoulaCloud`);
+		expect(document.body.textContent).toContain(`${comparison.alternative}, and it opens in January 2027.`);
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			`https://doula.cloud${path}`
@@ -48,16 +48,23 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 			.toHaveAttribute('href', '#waitlist');
 	});
 
-	it('makes its own case first, and then says when to pick the other tool (ADR-0069)', async () => {
+	it('gives the reader no reason to pick the other tool (ADR-0069)', async () => {
 		await render(Page);
 		const headings = testPage.getByRole('heading', { level: 2 }).elements().map((heading) => heading.textContent);
-		const costs = 'You pay for births, not months';
-		const first = comparison.isPriceFirst ? [costs, comparison.needs.heading] : [comparison.needs.heading, costs];
 		expect(headings.slice(0, 4)).toEqual([
-			...first,
-			'Try it on your next client',
-			`When to pick ${comparison.tool} instead`
+			comparison.needs.heading,
+			'Medicaid billing for New York doulas, included in the price',
+			'You pay for births, not months',
+			'Try it on your next client'
 		]);
+		expect(document.body.textContent).not.toMatch(/costs? (you )?less|cheaper|instead|doesn't have/i);
+	});
+
+	it('says that Medicaid billing covers New York and is turned on one practice at a time', async () => {
+		await render(Page);
+		const text = document.body.textContent.replaceAll(/\s+/g, ' ');
+		expect(text).toContain(comparison.claims);
+		expect(text).toContain("It isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time.");
 	});
 
 	it('links to no site but this one (ADR-0069)', async () => {
@@ -75,29 +82,20 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 		);
 	});
 
-	it('prints the Credit price and the break-even from the Terms in force', async () => {
+	it('prints the Credit price from the Terms in force, beside what the other tool charges', async () => {
 		await render(Page);
 		await expect
 			.element(testPage.getByText(`DoulaCloud is ${price} for each birth you take on.`, { exact: false }))
 			.toBeVisible();
-		const breakEven = cheaperClients(comparison.yearly, dollars(price)) + 1;
-		const text = document.body.textContent.replaceAll(/\s+/g, ' ');
-		expect(text).toContain(`If you take on ${breakEven} births a year or more`);
-		expect(text).toContain(`In your first year it costs less from ${breakEven + 3}, because`);
-	});
-
-	it('says what the other tool charges, and that a second doula costs no more here', async () => {
-		await render(Page);
-		expect(comparison.charges).toContain(`$${comparison.yearly}`);
 		await expect.element(testPage.getByText(comparison.charges)).toBeVisible();
-		expect(document.body.textContent).toContain("adding another doula to your practice doesn't change what you pay");
+		expect(document.body.textContent).toContain("another doula in your practice doesn't change the price");
 	});
 
 	it('leads on to the page that says more about each reason', async () => {
 		await render(Page);
 		const more = comparison.needs.points.flatMap((point) => point.more ?? []);
 		expect(more.length).toBeGreaterThan(0);
-		for (const { href, text } of [...more, { href: '/pay-per-birth', text: 'How paying by the birth works' }]) {
+		for (const { href, text } of [...more, { href: '/pay-per-birth', text: "What DoulaCloud does and doesn't do" }]) {
 			await expect.element(testPage.getByRole('link', { name: text, exact: true })).toHaveAttribute('href', href);
 		}
 	});

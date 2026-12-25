@@ -6,9 +6,9 @@ import { CHECKED } from '../comparison.js';
 export default defineSearchPage({
 	path: '/compare/honeybook',
 	related: ['/pay-per-birth', '/doula-on-call-schedule'],
-	title: 'HoneyBook or DoulaCloud for doulas',
+	title: 'HoneyBook alternative for doulas',
 	headline: "A wedding has a date. A birth doesn't.",
 	description:
-		'What a birth needs from your software, what a year costs, and when to pick HoneyBook instead of DoulaCloud.',
+		'What a birth needs from your software, what it costs by the birth, and Medicaid billing for New York. DoulaCloud and HoneyBook, for doulas.',
 	updated: CHECKED
 });

@@ -70,7 +70,21 @@ Six births is $120. Twelve is $240. In your first year, take $60 off, because th
 
 You buy Credits when you need them, one at a time or a few at once. I won't charge your card unless you buy one.
 
-If you take on a lot of births, a monthly plan might cost you less. [DoulaCloud compared with other tools](site-sections.md)
+[DoulaCloud compared with other tools](site-sections.md)
+
+## Medicaid billing for New York doulas, included in the price
+
+New York Medicaid pays a doula up to $1,500 for one pregnancy in New York City, and up to $1,350 in the rest of the state. You have to send claims to get it, and DoulaCloud is built to send them.
+
+It isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time. If you want it early, write to me at [hello@doula.cloud](mailto:hello@doula.cloud). If you bill Medicaid in another state, tell me which one, because that's how I'll pick the next.
+
+Once it's on, you can:
+
+- **Check that Medicaid covers your client** before you bill, and see which plan it is.
+- **Start the claim from your visits.** The dates, the billing codes and what New York Medicaid should pay are already filled in.
+- **See what happened to it:** paid, or denied and why, with the last day you can fix it.
+
+You don't pay extra for a claim, a coverage check, or sending a denied claim again. Each doula has to be enrolled in New York Medicaid and sign a form for the state every year. A practice can bill as a group.
 
 ## What your clients pay goes to you
 
@@ -108,7 +122,8 @@ Or write to me at [hello@doula.cloud](mailto:hello@doula.cloud).
 | "twins are one birth" | A Credit is for the Engagement, however many babies are born | [#4022](https://github.com/markgoho/doula-cloud/issues/4022) |
 | "Adding another doula… neither does what you charge" | No seat price and no percentage | [#3766](https://github.com/markgoho/doula-cloud/issues/3766); [#3945](https://github.com/markgoho/doula-cloud/issues/3945) |
 | When it's another $20 | Each is its own Engagement. The free case is said beside the paid one | #4022; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md) |
-| What a year costs | Arithmetic, printed from the price, and a plain word that a busy doula may pay less elsewhere | ADR-0088; the three comparison pages |
+| What a year costs | Arithmetic, printed from the price | ADR-0088 |
+| Medicaid billing for New York doulas | What the price includes that a doula would otherwise pay for by the claim | [`medicaid-billing.md`](medicaid-billing.md) |
 | What your clients pay goes to you | The Practice is the merchant, and Stripe's fee is said before it is met on a statement | The Terms, "Your practice is the merchant" |
 | If the price goes up; If you change your mind | The Terms' promises, in the first person | The Terms; [`support-page.md`](support-page.md) |
 

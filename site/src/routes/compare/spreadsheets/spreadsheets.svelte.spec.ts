@@ -25,25 +25,14 @@ describe('/compare/spreadsheets (ADR-0088)', () => {
 	it('has a heading for each part', async () => {
 		await render(Page);
 		for (const name of [
-			'When to keep the spreadsheet',
 			'Where it comes apart',
 			'The same things in DoulaCloud',
+			'Medicaid billing for New York doulas, included in the price',
 			'Move one birth, not all of them',
-			"What it doesn't do",
 			'What it costs',
 			'Join the waitlist'
 		]) {
 			await expect.element(testPage.getByRole('heading', { level: 2, name })).toBeVisible();
-		}
-	});
-
-	it('says what it does not do (R7)', async () => {
-		await render(Page);
-		for (const line of [
-			"You can't import a spreadsheet.",
-			"DoulaCloud doesn't send texts"
-		]) {
-			await expect.element(testPage.getByText(line, { exact: false })).toBeVisible();
 		}
 	});
 

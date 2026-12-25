@@ -1,6 +1,7 @@
 <!-- The pricing page (#284), word for word from docs/copy/pricing-page.md. -->
 <script lang="ts">
 	import EntrySection from '#lib/components/EntrySection.svelte';
+	import MedicaidBilling from '#lib/components/MedicaidBilling.svelte';
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
 	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
@@ -86,10 +87,11 @@
 			one.
 		</p>
 		<p>
-			If you take on a lot of births, a monthly plan might cost you less.
 			<a href="/compare">DoulaCloud compared with other tools</a>
 		</p>
 	</EntrySection>
+
+	<MedicaidBilling />
 
 	<EntrySection heading="What your clients pay goes to you">
 		<p>

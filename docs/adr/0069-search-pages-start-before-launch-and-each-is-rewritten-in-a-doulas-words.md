@@ -90,7 +90,17 @@ The founder read the comparison pages and asked for them to be overhauled: "I do
 - **A comparison page links to no other tool.** This replaces the bullet above about `utm_*` and `rel="noreferrer"`, which has nothing left to govern. `site/src/lib/outboundLinks.usage.spec.ts` and `compare.svelte.spec.ts` check it.
 - **The page says once where its facts are from and the day they were checked**, in place of a date beside each. The address behind each fact stays in the page's document under `docs/copy/`, with its date.
 - **The page makes one argument and uses only the facts that argument needs.** A list of what the other tool does is for that tool's own site.
-- **The section on where the other tool is the better pick stays, near the end and short.** It holds the count of births at which the other tool costs less and what it has that DoulaCloud doesn't.
+- (Replaced by the second amendment of 2026-12-25 below.) **The section on where the other tool is the better pick stays, near the end and short.** It holds the count of births at which the other tool costs less and what it has that DoulaCloud doesn't.
 - **A page that isn't a comparison names no other tool.** `/pricing` links to `/compare`.
 
 The rest of "A rival's name on a comparison page" stands: a fact comes from the tool's own public page, is rechecked each quarter, and is true and fair.
+
+## Second amendment, 2026-12-25: a comparison page gives no reason to pick the other tool
+
+The founder read the rewritten pages the same day and ruled: "there shouldn't be anything feature or price based that leads people to our competitors, yes they'll pay more money at 18 births, but the value they get from our product is so much higher and we should really be selling medicaid billing HARD".
+
+- **The section on where the other tool is the better pick is gone**, on every comparison page, and so is the count of births at which it costs less. This replaces what this ADR said of that section.
+- **What the page says is still true and fair.** It never says that DoulaCloud is cheaper, it prints both prices, and it doesn't say that another tool lacks a thing when that tool's own pages show it.
+- **What DoulaCloud doesn't do stays on the site**, on `/pay-per-birth`, and a comparison page links there in those words. The Q&A answers a direct question about price or a missing feature truthfully.
+- **Medicaid billing is sold before it is on.** The section says that it is built for New York and turned on for one practice at a time, before it lists what it does ([`medicaid-billing.md`](../copy/medicaid-billing.md)).
+- **The title names the search**, such as "HoneyBook alternative for doulas", and one sentence near the top says what DoulaCloud is.
