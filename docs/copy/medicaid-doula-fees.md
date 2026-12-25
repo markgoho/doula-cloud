@@ -90,7 +90,7 @@ The note:
 
 {n} is counted from the states in both "Medicaid pays doulas" groups, so the note says nothing the pages don't; "and DC" is there only while DC is one of them. Under it, where the legislature has a lookup page that was checked: "Find your legislators on the site of {the legislature}". There is no form, and nothing is sent or collected: the reader copies the note.
 
-**Then, on every state's page:** "See what Medicaid pays a doula in another state", linking to the hub; the About DoulaCloud section and the waitlist card, as on New York's page.
+**Then, on every state's page:** "See what Medicaid pays a doula in another state", linking to the hub; the closing section, "For the clients who pay you themselves", and the waitlist card, as on New York's page.
 
 ## What these pages do not say
 

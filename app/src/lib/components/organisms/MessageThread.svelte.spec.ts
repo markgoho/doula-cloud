@@ -13,6 +13,7 @@ import {
 	MAX_ATTACHMENT_BYTES,
 	MESSAGE_OR_FILE
 } from '../../messageAttachment.js';
+import { unsentState } from '../../unsentWrites.svelte.js';
 import MessageThread from './MessageThread.svelte';
 import type { Message } from './MessageThread.types.js';
 
@@ -666,5 +667,30 @@ describe('a thread two people write on the Client\'s side (ADR-0083)', () => {
 		await expect.element(page.getByText('Grace Hopper, 7:00am', { exact: true }).last()).toBeVisible();
 		await expect.element(page.getByText('You, 7:01am', { exact: true }).last()).toBeVisible();
 		expect([isOwn('From Grace'), isOwn('From Alex')]).toEqual([false, true]);
+	});
+});
+
+describe('a Message written with no signal (#1933)', () => {
+	it('stands as not sent yet, and the form says it is on this device', async () => {
+		await setup({
+			messages: [...messages, { ...messages[0]!, messageId: 'unsent-1', body: 'On my way' }],
+			sentConfirmation: 'Message sent',
+			onSend: async () => {
+				unsentState.kept += 1;
+			}
+		});
+		await expect.element(page.getByText('Not sent yet')).toBeVisible();
+
+		await page.getByRole('textbox').fill('Two minutes');
+		await page.getByRole('button', { name: 'Send', exact: true }).click();
+
+		await expect.element(page.getByText('Kept on this device, not sent yet')).toBeVisible();
+		await expect.element(page.getByText('Message sent')).not.toBeInTheDocument();
+	});
+
+	it('says when it was written, once it is sent', async () => {
+		await setup({ messages: [{ ...messages[0]!, writtenAt: '2026-01-01T10:14:00Z' }] });
+		await expect.element(page.getByText(/^Written .*5:14am$/)).toBeVisible();
+		await expect.element(page.getByText('Not sent yet')).not.toBeInTheDocument();
 	});
 });

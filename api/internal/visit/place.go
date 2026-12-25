@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"net/http"
+	"reflect"
 	"slices"
 
 	"doula-cloud/api/internal/activity"
@@ -42,6 +43,7 @@ func Places() []Place {
 // a body that leaves it out is refused.
 type PlaceRequest struct {
 	Place jsontext.Value `json:"place"`
+	Was
 }
 
 // PlaceResponse confirms where a Visit happened after the write.
@@ -84,7 +86,11 @@ func PlaceHandler() apierr.Endpoint[PlaceResponse] {
 		if !lockVisit(w, r, c.Tx, `SELECT place FROM visits WHERE id = $1 AND engagement_id = $2 FOR UPDATE`, visitID, c.EngagementID, &before) {
 			return
 		}
-		if !samePlace(before, place.value) {
+		isSaved := samePlace(before, place.value)
+		if req.changedSince(r.Context(), w, Values{Place: before}, isSaved, func(a, b Values) bool { return samePlace(a.Place, b.Place) }) {
+			return
+		}
+		if !isSaved {
 			if _, err := c.Tx.ExecContext(r.Context(), `UPDATE visits SET place = $1 WHERE id = $2 AND engagement_id = $3`,
 				place.value, visitID, c.EngagementID); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -99,5 +105,5 @@ func PlaceHandler() apierr.Endpoint[PlaceResponse] {
 			}
 		}
 		w.JSON(http.StatusOK, PlaceResponse{VisitID: visitID, Place: place.value})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement())
+	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
 }

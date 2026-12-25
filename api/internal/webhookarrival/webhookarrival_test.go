@@ -49,14 +49,14 @@ func TestRecord_WritesOneRowWithTheRouteOutcomeEventAndClockTime(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	})
 
-	body := `{"id":"evt_1","type":"invoice.paid","data":{"object":{"customer_email":"hannah@example.com"}}}`
+	body := `{"id":"` + openEventID + `","type":"invoice.paid","data":{"object":{"customer_email":"hannah@example.com"}}}`
 	post(t, db.App, webhookarrival.StripeConnect, body, next)
 
 	if seen != body {
 		t.Fatalf("handler read %q, want the whole body", seen)
 	}
 	got := testdb.WebhookArrivals(t, db)
-	want := []testdb.WebhookArrival{{Route: "stripe_connect", Outcome: string(webhookarrival.Accepted), EventID: "evt_1", EventType: "invoice.paid", ArrivedAt: arrivalNow}}
+	want := []testdb.WebhookArrival{{Route: "stripe_connect", Outcome: string(webhookarrival.Accepted), EventID: openEventID, EventType: "invoice.paid", ArrivedAt: arrivalNow}}
 	if !slices.Equal(got, want) {
 		t.Fatalf("rows = %+v, want %+v", got, want)
 	}

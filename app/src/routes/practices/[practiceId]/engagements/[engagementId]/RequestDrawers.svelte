@@ -22,7 +22,7 @@
 		replying: StaffVisitRequest | undefined;
 		isReplyOpen: boolean;
 		onAdded: () => void | Promise<void>;
-		onReplied: (sent: { message: unknown; closed: boolean }) => void | Promise<void>;
+		onReplied: (sent: { message: unknown; closed: boolean; isKept: boolean }) => void | Promise<void>;
 		onMovedOn: () => void | Promise<void>;
 	}
 

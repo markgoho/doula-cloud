@@ -10,6 +10,7 @@ export interface Properties {
 		| 'isOutOfDate'
 		| 'error'
 		| 'upcoming'
+		| 'before'
 		| 'earlier'
 		| 'waitingListItems'
 		| 'lastVisit'

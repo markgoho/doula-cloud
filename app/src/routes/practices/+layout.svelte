@@ -3,8 +3,8 @@
 	import { afterNavigate, goto, invalidate, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
-	import { apiFetchWithSession } from '#lib/api.js';
-import { readRoute, routeRequest } from '#lib/bffRoute.js';
+	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
+	import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { signOutTo } from '#lib/signOutTo.js';
 	import { hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
@@ -12,7 +12,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { PRACTICE_SESSION_DEPENDENCY, practiceDetour } from '#lib/practiceSession.js';
 	import { keepDeviceCopyCurrent, watchForSignal } from '#lib/deviceCopy.js';
 	import { formatSavedAt } from '#lib/dates.js';
-	import { signalState } from '#lib/signalState.svelte.js';
+	import { signalState, turnPage } from '#lib/signalState.svelte.js';
+	import { didSendUnsent, unsentState } from '#lib/unsentWrites.svelte.js';
 	import { heldReadState } from '#lib/heldReads.svelte.js';
 	import { rememberOwnPicture } from '#lib/personPictures.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -70,7 +71,12 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 
 	// With no signal (#1931) the reads the app makes go on being answered from the
 	// device; once it is back, the ones a route's `load` makes are made again here.
-	$effect(() => (copiedPracticeId !== undefined && signalState.isLost ? watchForSignal(copiedPracticeId) : undefined));
+	const isWatching = $derived(signalState.isLost || unsentState.hasWaiting);
+	$effect(() => (copiedPracticeId !== undefined && isWatching ? watchForSignal(copiedPracticeId) : undefined));
+	// One written behind others that wait, while the service answers.
+	$effect(() => {
+		if (unsentState.kept > 0 && !untrack(() => signalState.isLost)) void untrack(() => didSendUnsent(apiFetch));
+	});
 	let returnsSeen = untrack(() => signalState.returns);
 	$effect(() => {
 		if (signalState.returns === returnsSeen) return;
@@ -78,14 +84,23 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		void untrack(() => invalidateAll());
 		if (untrack(() => session) === undefined) void readWhoIAm();
 	});
-	const isFromDevice = $derived(signalState.savedAt !== undefined);
+	const isFromDevice = $derived(signalState.hasAnswered);
 	const savedAt = $derived(
 		practiceSession === undefined || signalState.savedAt === undefined
 			? ''
 			: `Saved ${formatSavedAt(signalState.savedAt, practiceSession.timezone)}`
 	);
 
+	const isOnNotSent = $derived(page.url.pathname.endsWith('/not-sent'));
+	const notSent = $derived(isOnNotSent || unsentState.count === 0 ? '' : `${unsentState.count} not sent yet`);
+
+	let pathname = '';
+	onMount(() => {
+		pathname = location.pathname;
+	});
 	afterNavigate(() => {
+		if (location.pathname !== pathname) turnPage(location.pathname);
+		pathname = location.pathname;
 		heldReadState.isOutOfDate = false;
 	});
 
@@ -103,7 +118,9 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		}
 		if (sessionResponse.ok) {
 			session = await readRoute('GET /api/staff/session', sessionResponse);
-			if (session) rememberOwnPicture(session.staffId, session.pictureVersion);
+			if (!session) return;
+			unsentState.writer = { staffId: session.staffId, name: `${session.firstName} ${session.lastName}` };
+			rememberOwnPicture(session.staffId, session.pictureVersion);
 		}
 	}
 
@@ -257,9 +274,12 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		name. A new Practice is a new page, mounted from nothing.
 	-->
 	<div>
-		<div class="saved" class:is-shown={isFromDevice}>
+		<div class="saved" class:is-shown={isFromDevice || notSent !== ''}>
 			<span class="lost" aria-live="polite">{isFromDevice && signalState.isLost ? 'No signal' : ''}</span>
 			{#if savedAt}<span>{savedAt}</span>{/if}
+			{#if notSent && copiedPracticeId}
+				<Link href={resolve('/practices/[practiceId]/not-sent', { practiceId: copiedPracticeId })} label={notSent} />
+			{/if}
 		</div>
 		{#if heldReadState.isOutOfDate && !isFromDevice}
 			<div class="out-of-date">

@@ -40,7 +40,7 @@ describe('VisitsSection reads', () => {
 		await section.load();
 
 		expect(ids(section.upcoming)).toEqual(['coming', 'unscheduled']);
-		expect(ids(section.earlier.items)).toEqual(['earlier']);
+		expect(ids(section.before)).toEqual(['earlier']);
 		expect(section.lastVisit?.visitId).toBe('earlier');
 		expect(section.waitingListItems).toHaveLength(1);
 		expect(section.error).toBe('');
@@ -98,7 +98,7 @@ describe('VisitsSection reads', () => {
 		await section.load();
 
 		expect(ids(section.upcoming)).toEqual(['coming', 'unscheduled']);
-		expect(ids(section.earlier.items)).toEqual(['earlier']);
+		expect(ids(section.before)).toEqual(['earlier']);
 
 		held.resolve(jsonResponse({ upcoming: [], items: [], hasMore: false }));
 		await vi.waitFor(() => expect(section.upcoming).toEqual([]));
@@ -126,7 +126,7 @@ describe('VisitsSection reads', () => {
 		held.resolve(jsonResponse({ upcoming: [], items: [], hasMore: false }));
 		await settle();
 
-		expect(ids(section.earlier.items)).toEqual(['earlier', 'older']);
+		expect(ids(section.before)).toEqual(['earlier', 'older']);
 	});
 
 	it('reads the older page from the cursor, and says why when it cannot', async () => {
@@ -139,13 +139,13 @@ describe('VisitsSection reads', () => {
 
 		await section.earlier.loadMore();
 		expect(section.earlier.loadMoreError).toBe(SERVICE_PROBLEM);
-		expect(ids(section.earlier.items)).toEqual(['earlier']);
+		expect(ids(section.before)).toEqual(['earlier']);
 
 		isDown = false;
 		await section.earlier.loadMore();
 
 		expect(sent().at(-1)).toEqual(['POST', `${visitsPath}/list`, { cursor: 'c1' }]);
-		expect(ids(section.earlier.items)).toEqual(['earlier', 'older']);
+		expect(ids(section.before)).toEqual(['earlier', 'older']);
 	});
 
 	it('reads the Visits again when a change makes them stale', async () => {
@@ -196,11 +196,12 @@ describe('VisitsSection changes a Visit', () => {
 
 		expect(hasWritten).toBe(true);
 		const url = `${visitsPath}/unscheduled`;
+		const was = { type: unscheduled.type };
 		expect(writes()).toEqual([
-			['PATCH', `${url}/timing`, { startedAt: '2026-12-01T14:30:00.000Z', durationMinutes: 45 }],
-			['PUT', `${url}/type`, { type: 'birth' }],
-			['PATCH', `${url}/place`, { place: 'home' }],
-			['PATCH', `${url}/notes`, { notes: 'First check-in went well.' }]
+			['PATCH', `${url}/timing`, { startedAt: '2026-12-01T14:30:00.000Z', durationMinutes: 45, was }],
+			['PUT', `${url}/type`, { type: 'birth', was }],
+			['PATCH', `${url}/place`, { place: 'home', was }],
+			['PATCH', `${url}/notes`, { notes: 'First check-in went well.', was }]
 		]);
 		expect(changed).toHaveBeenCalledExactlyOnceWith('visitChanged');
 	});
@@ -211,7 +212,9 @@ describe('VisitsSection changes a Visit', () => {
 		await change(section, {}, visitOf('timed', { startedAt: '2026-12-01T14:30:00Z', durationMinutes: 45 }));
 
 		expect(writes().map(([method, path]) => [method, path])).toEqual([['PATCH', `${visitsPath}/timed/timing`]]);
-		expect(apiFetchWithSession.mock.calls[0]?.[1]?.body).toBe('{"startedAt":null,"durationMinutes":null}');
+		expect(apiFetchWithSession.mock.calls[0]?.[1]?.body).toBe(
+			'{"startedAt":null,"durationMinutes":null,"was":{"startedAt":"2026-12-01T14:30:00Z","durationMinutes":45,"type":"prenatal"}}'
+		);
 	});
 
 	it('sends nothing and reads nothing again for a change that changes nothing', async () => {

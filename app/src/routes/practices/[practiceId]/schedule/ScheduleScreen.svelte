@@ -74,6 +74,7 @@
 	import ReplyToRequestDrawer from '#lib/components/organisms/ReplyToRequestDrawer.svelte';
 	import VisitRequestCards from '#lib/components/organisms/VisitRequestCards.svelte';
 	import MonthCalendar from './MonthCalendar.svelte';
+	import { KEPT_NOT_SENT, isUnsentId } from '#lib/unsentWrites.svelte.js';
 	import MoveVisitDrawer from '#lib/components/organisms/MoveVisitDrawer.svelte';
 	import VisitDialog from './VisitDialog.svelte';
 	import WeekView from './WeekView.svelte';
@@ -750,7 +751,8 @@
 		onRequestMovedOn={movedOn}
 		onAdded={async ({ visitId, scheduledAt, staffId }) => {
 			void requests.read();
-			if (scheduledAt) await land({ visitId, scheduledAt, staffId }, 'Visit added');
+			if (isUnsentId(visitId)) savedMessage = KEPT_NOT_SENT;
+			else if (scheduledAt) await land({ visitId, scheduledAt, staffId }, 'Visit added');
 		}}
 	/>
 {/if}
@@ -760,8 +762,9 @@
 	{practiceId}
 	request={replying}
 	onMovedOn={movedOn}
-	onSent={({ closed }) => {
+	onSent={({ closed, isKept }) => {
 		savedMessage = closed ? 'Reply sent, request closed' : 'Reply sent';
+		if (isKept) savedMessage = KEPT_NOT_SENT;
 		return requests.read();
 	}}
 />
@@ -773,7 +776,11 @@
 	description={movingVisit ? `${movingVisit.clientName}, ${whenWords(movingVisit, timeZone, now)}` : undefined}
 	{timeZone}
 	{zoneHint}
-	onMoved={({ scheduledAt }) => {
+	onMoved={({ scheduledAt, isKept }) => {
+		if (isKept) {
+			savedMessage = KEPT_NOT_SENT;
+			return;
+		}
 		hasMoved = true;
 		return scheduledAt ? land({ visitId: movingVisit!.visitId, scheduledAt, staffId: movingVisit!.staffId }, 'Visit moved') : undefined;
 	}}

@@ -244,7 +244,7 @@ func recordRefundEvent(w http.ResponseWriter, r *http.Request, db *sql.DB, event
 	}
 	defer rollbackUnlessCommitted(tx, committed)
 
-	practiceID, err := resolvePracticeForEvent(r.Context(), tx, event.Account)
+	practiceID, err := resolvePracticeForEvent(r.Context(), tx, event.Account, event.Origin)
 	var invoiceID, targetPaymentID string
 	if err == nil {
 		targetPaymentID, invoiceID, err = refundedStripePayment(r.Context(), tx, practiceID, refund.PaymentIntent)

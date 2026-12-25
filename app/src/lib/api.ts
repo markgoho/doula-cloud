@@ -12,6 +12,7 @@ import { readRoute, routePath } from './bffRoute.js';
 import { CONNECTION_PROBLEM } from './formErrors.js';
 import { keyRequest } from './idempotencyKey.js';
 import { noteNoSignal } from './signalState.svelte.js';
+import { heldWrite } from './unsentWrites.svelte.js';
 import {
 	isFromBeforeSignOut,
 	isRefusedBySignOut,
@@ -212,7 +213,9 @@ says it could not reach it (ADR-0059, position 2). Longer than the 10 seconds
 the slowest read's own upstream is given (`api/internal/npiregistry`), so an
 answer that is only slow still arrives; short enough that a signal which has
 gone does not leave a screen loading for good. A write has no limit: the
-service may have taken it, so giving up on it would say something false.
+service may have taken it, so giving up on it would say something false. One the
+device can keep has the same limit, because its second try is told apart from the
+first (`unsentWrites.svelte.ts`).
 */
 export const READ_LIMIT_MS = 15_000;
 
@@ -235,7 +238,9 @@ A `fetch` that throws leaves its submit unsettled, which is the case the
 key exists for.
 
 A read the device keeps goes through `#lib/deviceReads.js` (#1931), which answers
-it from the device when the service cannot be reached.
+it from the device when the service cannot be reached. A Visit, what a Visit
+says and a Message in words go through `#lib/unsentWrites.svelte.js` (#1933), which
+keeps them to send later, and answers as the service would.
 
 A route's `load` passes its own `fetch` as `fetcher`: SvelteKit warns
 (`window_fetch_in_load`) about the window's.
@@ -252,9 +257,18 @@ export async function apiFetch(
 		(fetcher ?? fetch)(apiBaseURL() + path, { ...keyed.init, credentials: 'include', signal });
 	const sendWithin = (limit: AbortSignal) => send(init.signal ? AbortSignal.any([init.signal, limit]) : limit);
 	const kept = isWrite ? undefined : keptRead(path);
+	const held = isWrite ? heldWrite(path, keyed.init) : undefined;
 	let response: Response;
 	try {
-		if (kept) {
+		if (held) {
+			const answer = await held.ask(sendWithin);
+			response = answer.response;
+			if (answer.isKept) {
+				keyed.settle(response);
+				noteWrite(path);
+				return response;
+			}
+		} else if (kept) {
 			const answer = await kept.ask(sendWithin, READ_LIMIT_MS);
 			if (answer.isFromDevice) return answer.response;
 			response = answer.response;

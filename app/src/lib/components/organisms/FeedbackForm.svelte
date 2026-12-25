@@ -37,14 +37,17 @@
 	import type { Properties } from './FeedbackForm.types.js';
 
 	let {
-		legend,
-		errorKind,
+		legend = '',
+		errorKind = '',
+		fixedKind,
+		errorText,
 		textLabel,
 		textHint,
 		destination,
 		detailsSummary,
 		roleAndPractice,
 		submitLabel = 'Send feedback',
+		submitVariant = 'primary',
 		keeps,
 		onSend,
 		onSent
@@ -54,7 +57,8 @@
 	const kindName = `${idPrefix}-kind`;
 	const textId = `${idPrefix}-text`;
 
-	let kind = $state<Kind | ''>('');
+	let chosenKind = $state<Kind | ''>('');
+	const kind = $derived(fixedKind ?? chosenKind);
 	let text = $state('');
 	let errors = $state<FormError[]>([]);
 	let isSending = $state(false);
@@ -87,6 +91,10 @@
 			errors = [{ message: errorKind, targetId: radioFieldId(kindName, kindOptions[0].value) }];
 			return;
 		}
+		if (errorText && text.trim() === '') {
+			errors = [{ message: errorText, targetId: textId }];
+			return;
+		}
 
 		errors = [];
 		isSending = true;
@@ -98,7 +106,7 @@
 				appBuild: appBuild(),
 				screenWidth: window.innerWidth
 			});
-			kind = '';
+			chosenKind = '';
 			text = '';
 			onSent();
 		} catch (error) {
@@ -114,14 +122,16 @@
 		<ErrorSummary {errors} />
 	{/if}
 	<StackedForm onSubmit={handleSubmit} {keeps}>
-		<RadioGroup
-			{legend}
-			name={kindName}
-			options={kindOptions}
-			value={kind}
-			onChange={(value) => (kind = value)}
-			error={kindFieldError}
-		/>
+		{#if !fixedKind}
+			<RadioGroup
+				{legend}
+				name={kindName}
+				options={kindOptions}
+				value={kind}
+				onChange={(value) => (chosenKind = value)}
+				error={kindFieldError}
+			/>
+		{/if}
 		<LabeledField id={textId} label={textLabel} hint={textHint} error={textFieldError}>
 			{#snippet children({ id, describedBy, invalid })}
 				<Textarea {id} {describedBy} {invalid} value={text} onInput={(value) => (text = value)} rows={5} />
@@ -138,7 +148,7 @@
 				{/each}
 			</ul>
 		</Details>
-		<Button type="submit" label={submitLabel} loading={isSending} />
+		<Button type="submit" variant={submitVariant} label={submitLabel} loading={isSending} />
 	</StackedForm>
 </div>
 

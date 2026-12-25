@@ -9,10 +9,12 @@ import { whenAtRest } from './heldReads.svelte.js';
 
 /**
 `savedAt` is when the oldest answer the device gave was asked for, while any is on
-the screen. `returns` counts the times the signal came back.
+the screen, and `hasAnswered` whether it has given any since the signal was lost.
+`returns` counts the times the signal came back.
 */
-export const signalState = $state<{ isLost: boolean; savedAt?: number; returns: number }>({
+export const signalState = $state<{ isLost: boolean; hasAnswered: boolean; savedAt?: number | undefined; returns: number }>({
 	isLost: false,
+	hasAnswered: false,
 	returns: 0
 });
 
@@ -22,13 +24,32 @@ const last = { lostAt: -Infinity };
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
 const again = new Map<object, { pathname: string; read: () => void }>();
 
+type IsOn = (pathname: string) => boolean;
+let answers: { savedAt: number; isOn: IsOn }[] = [];
+
+function noteSavedAt(): void {
+	signalState.savedAt = answers.length === 0 ? undefined : Math.min(...answers.map((answer) => answer.savedAt));
+}
+
 /**
-A read did not reach the service. `savedAt` is given when the device answered it.
+A request did not reach the service. `savedAt` is given when the device answered it,
+and `isOn` says which pages that answer is about, for one read before its page opens.
 */
-export function noteNoSignal(savedAt?: number): void {
+export function noteNoSignal(savedAt?: number, isOn: IsOn = () => false): void {
 	last.lostAt = Date.now();
 	signalState.isLost = true;
-	if (savedAt !== undefined) signalState.savedAt = Math.min(savedAt, signalState.savedAt ?? savedAt);
+	if (savedAt === undefined) return;
+	signalState.hasAnswered = true;
+	answers.push({ savedAt, isOn });
+	noteSavedAt();
+}
+
+/**
+Another page opened: what the device answered for the last one says nothing of it.
+*/
+export function turnPage(pathname: string): void {
+	answers = answers.filter(({ isOn }) => isOn(pathname));
+	noteSavedAt();
 }
 
 /**
@@ -77,7 +98,9 @@ export function noteSignal(): void {
 	signalState.isLost = false;
 	whenAtRest(() => {
 		if (signalState.isLost) return;
-		signalState.savedAt = undefined;
+		answers = [];
+		signalState.hasAnswered = false;
+		noteSavedAt();
 		signalState.returns += 1;
 		const reads = again.values().toArray();
 		again.clear();
@@ -90,6 +113,8 @@ For sign-out, an ended session, and a spec.
 */
 export function forgetSignal(): void {
 	signalState.isLost = false;
-	signalState.savedAt = undefined;
+	signalState.hasAnswered = false;
+	answers = [];
+	noteSavedAt();
 	again.clear();
 }

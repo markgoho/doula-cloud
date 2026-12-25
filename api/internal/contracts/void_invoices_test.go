@@ -379,7 +379,8 @@ func (paysClient) RetrievePaymentIntent(_ context.Context, _, paymentIntentID st
 func (e *raceEnv) paysByCard(paymentIntentID string) act {
 	e.T.Helper()
 	srv := httptest.NewServer(payments.PostConnectWebhookHandler(e.DB.App,
-		paysClient{payments.NewStripeAPIClient("sk_test_unused", "https://app.test")}, voidWebhookSecret, stripemode.Test, tasknudge.NoOpEnqueuer{}))
+		stripemode.Same[payments.Client](paysClient{payments.NewStripeAPIClient("sk_test_unused", "https://app.test")}),
+		stripemode.Webhook{Secrets: stripemode.Same(voidWebhookSecret), Modes: stripemode.Same(stripemode.Test)}, tasknudge.NoOpEnqueuer{}))
 	e.T.Cleanup(srv.Close)
 	payload := fmt.Appendf(nil, `{"id": "evt_%[1]s", "object": "event", "type": "payment_intent.succeeded", "account": %[2]q,
 		"data": {"object": {"id": %[1]q, "object": "payment_intent", "status": "succeeded", "amount_received": 5000}}}`, paymentIntentID, voidAccount)

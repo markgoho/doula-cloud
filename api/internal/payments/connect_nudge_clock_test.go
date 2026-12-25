@@ -8,9 +8,8 @@ import (
 
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/payments"
-	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
 )
@@ -19,10 +18,7 @@ import (
 // clock is fixed at now (#1992), with a session seeded at that instant.
 func postConnectNudgeAt(t *testing.T, db *testdb.DB, uid, practiceID string, now time.Time) int {
 	t.Helper()
-	mux := http.NewServeMux()
-	g := staffauth.NewGatedRouter(mux, db.App)
-	ir := idempotency.NewRouter(g, db.App)
-	payments.Mount(g, ir, payments.NewFakeClient(), &tasknudge.FakeEnqueuer{}, db.App, testPublishableKey)
+	mux := paymentsMux(db, stripemode.Same[payments.Client](payments.NewFakeClient()), &tasknudge.FakeEnqueuer{}, stripemode.Same(testPublishableKey))
 	srv := httptest.NewServer(clock.Middleware(func() time.Time { return now })(mux))
 	defer srv.Close()
 	resp := postConnectNudge(t, srv, authntest.SeedSessionAt(t, db.App, uid, now), practiceID)

@@ -1291,7 +1291,7 @@ describe('the Practice landing page', () => {
 		it('says every role she holds when she holds all of them', async () => {
 			await setup({ roles: ['owner', 'admin', 'doula'], clients: [], overrides: { ...firstRun } });
 
-			await expect.element(testPage.getByText('Owner, Admin, Doula')).toBeVisible();
+			await expect.element(testPage.getByText('Owner, Admin, Doula', { exact: true })).toBeVisible();
 		});
 
 		it('draws the Offers that wait on a contractor who has no Client of her own', async () => {
@@ -1430,3 +1430,49 @@ describe('Visit requests on the Overview (#3687)', () => {
 	});
 });
 
+const sendButton = () => testPage.getByRole('button', { name: 'Send', exact: true });
+const feedbackCalls = () => apiFetchWithSession.mock.calls.filter(([path]) => path === '/api/staff/feedback');
+
+describe('the question a new Practice is asked (ADR-0088)', () => {
+	const QUESTION = 'What was going on when you went looking for something like DoulaCloud?';
+	const box = () => testPage.getByRole('textbox', { name: QUESTION });
+	const newPractice = { clients: [], overrides: { ...quiet, ...firstRun, feedback: new Response(undefined, { status: 204 }) } };
+
+	it('sends an Owner\'s answer as Feedback, with the question it answers, and thanks them', async () => {
+		Object.assign(pageState, { route: { id: '/practices/[practiceId]' } });
+		await setup(newPractice);
+
+		await box().fill('I lost a birth plan in my email.');
+		await sendButton().click();
+
+		await expect.element(testPage.getByText('Sent. Thank you.')).toBeVisible();
+		await expect.element(box()).not.toBeInTheDocument();
+		const body = JSON.parse((feedbackCalls()[0]![1] as RequestInit).body as string) as Record<string, unknown>;
+		expect(body).toMatchObject({
+			kind: 'something_else',
+			text: `${QUESTION}\n\nI lost a birth plan in my email.`,
+			practiceId
+		});
+	});
+
+	it('asks for an answer before it sends one', async () => {
+		await setup(newPractice);
+
+		await sendButton().click();
+
+		await expect.element(testPage.getByRole('link', { name: 'Enter your answer' })).toBeVisible();
+		expect(feedbackCalls()).toEqual([]);
+	});
+
+	it('is not asked of anyone but the Owner', async () => {
+		await setup({ ...newPractice, roles: ['doula'] });
+		await expect.element(testPage.getByText('Adding a Client')).toBeVisible();
+		expect(box().elements()).toEqual([]);
+	});
+
+	it('goes with the first Client', async () => {
+		await setup();
+		await expect.element(needsYou()).toBeVisible();
+		expect(box().elements()).toEqual([]);
+	});
+});

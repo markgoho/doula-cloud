@@ -1,8 +1,20 @@
-import type { ClientInput } from '#lib/feedback.js';
+import type { ClientInput, Kind } from '#lib/feedback.js';
 
 export interface Properties {
-	legend: string;
-	errorKind: string;
+	/**
+	 * Unread where `fixedKind` is given.
+	 */
+	legend?: string;
+	errorKind?: string;
+	/**
+	 * The kind, where the form asks one question of its own and so the radio
+	 * group has nothing to ask (the first Overview's question).
+	 */
+	fixedKind?: Kind;
+	/**
+	 * The refusal of an empty answer, where the form has nothing else to send.
+	 */
+	errorText?: string;
 	textLabel: string;
 	textHint: string;
 	destination: string;
@@ -21,6 +33,10 @@ export interface Properties {
 	*/
 	keeps?: string;
 	submitLabel?: string;
+	/**
+	 * `secondary` where the screen has another act that comes first.
+	 */
+	submitVariant?: 'primary' | 'secondary';
 	/**
 	 * Posts the send. Throws (a `RefusalError`, matching
 	 * `RefundPaymentForm.onConfirm`'s own contract) to report a refusal;

@@ -39,7 +39,7 @@ func systemRead(d Deps) apierr.Endpoint[opsapi.SystemView] {
 	return apierr.Respond(func(w apierr.Reply[opsapi.SystemView], r *http.Request) {
 		now := clock.Now(r.Context())
 		since := now.AddDate(0, 0, -systemWindowDays)
-		view := opsapi.SystemView{Stripe: readStripe(r.Context(), d.Stripe, d.StripeMode, since)}
+		view := opsapi.SystemView{Stripe: readStripe(r.Context(), d.Stripe.Main, d.StripeMode, since)}
 
 		tx, ok := dbtx.BeginReadOnly(w, r, d.DB)
 		if !ok {

@@ -15,6 +15,7 @@ import (
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/dbpool"
 	"doula-cloud/api/internal/stackswitch"
+	"doula-cloud/api/internal/stripemode"
 )
 
 const (
@@ -220,5 +221,28 @@ func TestIdentityOf_ReadsTheSecondFactorProvider(t *testing.T) {
 	}
 	if got := identityOf("uid", map[string]any{}); got != (Identity{UID: "uid"}) {
 		t.Errorf("identityOf with no claims = %+v", got)
+	}
+}
+
+func TestNewServer_ALiveKeyNeedsTheSandboxKeyBesideIt(t *testing.T) {
+	const live, test = "rk_live_1", "rk_test_1"
+	for _, tc := range []struct {
+		name, main, sandbox string
+		refused             bool
+	}{
+		{"live alone", live, "", true},
+		{"live with a live key as the Sandbox's", live, live, true},
+		{"live with the Sandbox's", live, test, false},
+		{"test alone", test, "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, db, err := newServer(t.Context(), envOf(map[string]string{tenantVar: testTenant, stripeKeyVar: tc.main, stripemode.SandboxAPIKeyVar: tc.sandbox}), fakeFactory, fakeAccounts)
+			if db != nil {
+				_ = db.Close()
+			}
+			if (err != nil) != tc.refused || (tc.refused && !strings.Contains(err.Error(), stripemode.SandboxAPIKeyVar)) {
+				t.Fatalf("err = %v, want refused %v, naming the Sandbox's key", err, tc.refused)
+			}
+		})
 	}
 }
