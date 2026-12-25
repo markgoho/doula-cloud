@@ -187,6 +187,6 @@ Decided by the founder on 2026-12-24 and built on [#4632](https://github.com/mar
 - **Ops cannot see whether Claude asked.** The tool is marked so that Claude asks a person on every call, and that mark is Claude's to honor. What bounds a call nobody approved is what the key can do: a Flag or a mark on one Practice, undone the same way, or one address allowed to sign up, which cannot be undone in ops. The key changed only the `example` Flag, which gates nothing, until the question had been seen in a project thread.
 - **Every other act stays in ops, behind what it asks for today.** The server refuses a fresh-code act to a key even if a tool for it were added by mistake. For those Claude gives the operator a link to the page.
 - **`operator_acts` says which key an act was made with**, and the Operator log shows it as the operator's name, "through Claude". Making a key and turning one off are acts of their own.
-- **What Claude reads goes to Anthropic.** The Privacy Policy names Anthropic before the connector reads a real Practice.
+- **What Claude reads goes to Anthropic.** The Privacy Policy says so before the connector reads a real Practice. It says it of business tools, such as email and AI assistants, and does not name Anthropic (founder, 2026-12-25).
 
 **Rejected:** signing in through OAuth, which would make `doula-ops` an authorization server for one person; a connector inside `doula-api`, which cannot read across Practices; and the staff lookup and the Stedi notices, whose whole answer is a person.
