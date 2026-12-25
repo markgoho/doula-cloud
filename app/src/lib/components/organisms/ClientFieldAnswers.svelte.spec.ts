@@ -1,7 +1,7 @@
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { describe, expect, it, vi } from 'vitest';
-import ClientFieldAnswers from './ClientFieldAnswers.svelte';
+import ClientFieldAnswers, { clientFieldTargetId } from './ClientFieldAnswers.svelte';
 import type { Field } from '#lib/clientFieldTemplate.js';
 import type { FieldValue } from '#lib/intakeDraft.svelte.js';
 
@@ -210,5 +210,19 @@ describe('ClientFieldAnswers', () => {
 
 		await expect.element(page.getByRole('group', { name: 'Nothing to choose' })).toBeVisible();
 		await expect.element(page.getByRole('group', { name: 'Nothing to tick' })).toBeVisible();
+	});
+});
+
+describe('clientFieldTargetId', () => {
+	it.each([
+		['the control itself', { type: 'short_text' }, 'intake-field-0-q'],
+		['the control itself, whatever options an older type left', { type: 'short_text', options: ['Home'] }, 'intake-field-0-q'],
+		['the first radio', { type: 'single_select', options: ['Home'] }, 'intake-field-0-q-Home'],
+		['the first box', { type: 'multi_select', options: ['Home'] }, 'intake-field-0-q-Home']
+	] as const)('is %s', (_, asked, expected) => {
+		const field: Field = { id: 'q', label: 'Question', order: 0, archived: false, type: asked.type };
+		if ('options' in asked) field.options = [...asked.options];
+
+		expect(clientFieldTargetId('intake-field-0', field)).toBe(expected);
 	});
 });
