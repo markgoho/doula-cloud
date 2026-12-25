@@ -207,19 +207,25 @@ func DeletePictureHandler(db *sql.DB, store objectstore.ObjectStore) apierr.Endp
 // change on each of the person's Memberships, since Activity is scoped to a
 // Practice, in the same transaction.
 func savePicture(ctx context.Context, tx *sql.Tx, staffID string, version sql.NullString, action activity.MembershipAction) error {
+	if _, err := tx.ExecContext(ctx, `UPDATE staff SET picture_version = $1 WHERE id = $2`, version, staffID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("staffauth: save picture: %w", err)
+	}
+	return recordOwnChange(ctx, tx, staffID, action)
+}
+
+// recordOwnChange writes one Activity entry, with nothing in its diff, on each
+// Membership of a person who changed a fact of their own.
+func recordOwnChange(ctx context.Context, tx *sql.Tx, staffID string, action activity.MembershipAction) error {
 	practiceIDs, err := membershipPracticeIDs(ctx, tx, staffID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE staff SET picture_version = $1 WHERE id = $2`, version, staffID); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("staffauth: save picture: %w", err)
-	}
 	diff, err := json.Marshal(struct{}{})
 	if err != nil {
 		// coverage:ignore reason: an empty struct always marshals cleanly, not exercised by unit tests
-		return fmt.Errorf("staffauth: marshal picture diff: %w", err)
+		return fmt.Errorf("staffauth: marshal %s diff: %w", action, err)
 	}
 	for _, practiceID := range practiceIDs {
 		if err := activity.Record(ctx, tx, activity.Entry{
@@ -231,7 +237,7 @@ func savePicture(ctx context.Context, tx *sql.Tx, staffID string, version sql.Nu
 			Actor:       activity.StaffActor(staffID),
 		}, activity.ScopedTo(practiceID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return fmt.Errorf("staffauth: record picture change: %w", err)
+			return fmt.Errorf("staffauth: record %s: %w", action, err)
 		}
 	}
 	return nil

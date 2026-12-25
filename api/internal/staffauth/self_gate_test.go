@@ -47,6 +47,7 @@ type selfRoute struct {
 var selfResolvingRoutes = map[string]selfRoute{
 	"GET /api/staff/session":                          {},
 	"PUT /api/staff/work-state":                       {body: `{"workState":"NY"}`},
+	"PUT /api/staff/phone":                            {body: `{"phone":"585 555 0142"}`},
 	"PUT /api/staff/name":                             {body: `{"firstName":"A","lastName":"B"}`},
 	"PUT /api/staff/credentials":                      {body: `{"npi":"","certification":""}`},
 	"GET /api/staff/npi-check":                        {},

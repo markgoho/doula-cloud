@@ -23,4 +23,9 @@
 		<h2>Two Doulas, one of them the reader</h2>
 		<div><OnCallDoulas doulas={[JOSS, ROWAN]} readerId="b" /></div>
 	</stack-l>
+
+	<stack-l space="var(--space-4)">
+		<h2>With a number to call</h2>
+		<div><OnCallDoulas doulas={[{ ...ROWAN, phone: '+15855550142' }]} canCall /></div>
+	</stack-l>
 </stack-l>

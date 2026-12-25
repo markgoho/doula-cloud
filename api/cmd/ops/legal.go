@@ -182,7 +182,7 @@ func legalPublishAct(d Deps) apierr.Endpoint[opsapi.LegalPublication] {
 		}
 		prior, isPublished := published[string(document)+" "+version.Effective]
 		if !isPublished {
-			if refusal := legalRefusal(r.Context(), d.Stripe, version, now); refusal != "" {
+			if refusal := legalRefusal(r.Context(), d.Stripe.Main, version, now); refusal != "" {
 				apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeFailedPrecondition, refusal, nil)
 				return
 			}

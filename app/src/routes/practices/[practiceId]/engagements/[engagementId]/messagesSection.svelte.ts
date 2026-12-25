@@ -6,6 +6,8 @@ import { downloadAttachment, loadAttachmentPreviews, loadMessagesPage, sendMessa
 import type { CursorPage } from '#lib/paginatedList.svelte.js';
 import { subscribeToThreadPushMessages } from '#lib/pushRefresh.js';
 import { SectionState } from '#lib/sectionState.svelte.js';
+import { messagesWithUnsent } from '#lib/unsentOverlay.js';
+import { isUnsentId } from '#lib/unsentWrites.svelte.js';
 import { ThreadPages } from '#lib/threadPages.svelte.js';
 import { firstShownMessage, unansweredSince } from '#lib/threadSummary.js';
 import type { PageData } from './$types';
@@ -45,8 +47,10 @@ export class MessagesSection {
 	readonly #previewURLs = $state<Record<string, string>>({});
 	#unsubscribe: () => void = () => {};
 
+	readonly #items = $derived.by(() => messagesWithUnsent(this.#screen.reference().engagementId, this.#pages.items));
+
 	readonly #shown = $derived.by(() => {
-		const items = this.#pages.items;
+		const items = this.#items;
 		const start = this.#isEarlierShown ? 0 : items.findIndex((message) => message.messageId === this.#firstShownId);
 		return items.slice(Math.max(0, start));
 	});
@@ -55,7 +59,7 @@ export class MessagesSection {
 		let read: ReadStatus = 'loading';
 		if (this.#read.error) read = 'failed';
 		else if (this.#read.hasSettled) read = 'ready';
-		const items = this.#pages.items;
+		const items = this.#items;
 		const unansweredAt = unansweredSince(items);
 		return messagesLine({
 			read,
@@ -67,7 +71,7 @@ export class MessagesSection {
 
 	// The Messages already read come first, then the BFF's older pages.
 	showEarlier = async (): Promise<void> => {
-		const hasHidden = this.#shown.length < this.#pages.items.length;
+		const hasHidden = this.#shown.length < this.#items.length;
 		this.#isEarlierShown = true;
 		if (hasHidden) return;
 		await this.#pages.loadOlder();
@@ -77,6 +81,8 @@ export class MessagesSection {
 	// Throws on a refusal; MessageThread shows it against its field.
 	send = async (body: string, attachment: File | undefined): Promise<void> => {
 		const created = await sendMessage(apiFetchWithSession, this.#screen.reference(), body, attachment);
+		// One the device kept is laid over the thread until it is sent.
+		if (isUnsentId(created.messageId)) return;
 		this.#pages.add(created);
 		await this.#screen.facts.changed('messageSent');
 	};
@@ -167,7 +173,7 @@ export class MessagesSection {
 	}
 
 	get isEmpty(): boolean {
-		return this.#pages.items.length === 0;
+		return this.#items.length === 0;
 	}
 
 	get messages(): Message[] {
@@ -175,7 +181,7 @@ export class MessagesSection {
 	}
 
 	get hasEarlier(): boolean {
-		return this.#shown.length < this.#pages.items.length || this.#pages.hasMore;
+		return this.#shown.length < this.#items.length || this.#pages.hasMore;
 	}
 
 	get isLoadingOlder(): boolean {

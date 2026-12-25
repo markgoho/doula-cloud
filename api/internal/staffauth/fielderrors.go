@@ -112,4 +112,8 @@ const (
 	// for a password on the common-password list (#1539). The same words
 	// as PASSWORD_TOO_COMMON in app/src/lib/passwordRule.ts.
 	MsgPasswordTooCommon = "Password is too common. Enter a different password"
+	// MsgPhoneMalformed is the phone field when what was typed is not a
+	// number contact.Phone reads. The same words as PHONE_REFUSAL in
+	// app/src/lib/contactDetails.ts.
+	MsgPhoneMalformed = "Enter a phone number in the correct format, like 585 555 0101"
 )

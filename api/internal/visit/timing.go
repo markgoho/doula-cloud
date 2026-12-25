@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"net/http"
+	"reflect"
 	"time"
 
 	"doula-cloud/api/internal/activity"
@@ -26,6 +27,7 @@ const (
 type TimingRequest struct {
 	StartedAt       jsontext.Value `json:"startedAt"`
 	DurationMinutes jsontext.Value `json:"durationMinutes"`
+	Was
 }
 
 // TimingResponse confirms a Visit's timing after the write.
@@ -139,7 +141,13 @@ func TimingHandler() apierr.Endpoint[TimingResponse] {
 		afterStarted := startedAt.apply(beforeStarted)
 		afterDuration := duration.apply(beforeDuration)
 
-		if !sameTime(beforeStarted, afterStarted) || !sameInt(beforeDuration, afterDuration) {
+		isSaved := sameTime(beforeStarted, afterStarted) && sameInt(beforeDuration, afterDuration)
+		if req.changedSince(r.Context(), w, Values{StartedAt: beforeStarted, DurationMinutes: beforeDuration}, isSaved, func(a, b Values) bool {
+			return (!startedAt.present || sameTime(a.StartedAt, b.StartedAt)) && (!duration.present || sameInt(a.DurationMinutes, b.DurationMinutes))
+		}) {
+			return
+		}
+		if !isSaved {
 			if _, err := c.Tx.ExecContext(r.Context(),
 				`UPDATE visits SET started_at = $1, duration_minutes = $2 WHERE id = $3 AND engagement_id = $4`,
 				afterStarted, afterDuration, visitID, engagementID,
@@ -160,5 +168,5 @@ func TimingHandler() apierr.Endpoint[TimingResponse] {
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, TimingResponse{VisitID: visitID, StartedAt: afterStarted, DurationMinutes: afterDuration})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement())
+	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
 }

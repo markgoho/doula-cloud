@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/stripemode"
 )
 
 // settleWithoutCard asks the Invoice's stored PaymentIntent before a Staff
@@ -19,17 +20,17 @@ import (
 // reopens is payable by card again under a new one; an Invoice with no PaymentIntent, or one
 // Stripe already canceled, has nothing to hold. When Stripe cannot be
 // reached the act fails closed.
-func settleWithoutCard(ctx context.Context, tx *sql.Tx, client Client, invoiceID, onItsWay string) (*invoiceRefusal, error) {
+func settleWithoutCard(ctx context.Context, tx *sql.Tx, clients stripemode.Pair[Client], invoiceID, onItsWay string) (*invoiceRefusal, error) {
 	held := &invoiceRefusal{status: http.StatusConflict, code: apierr.CodeFailedPrecondition, message: onItsWay}
 	unreachable := &invoiceRefusal{status: http.StatusBadGateway, code: apierr.CodeForStatus(http.StatusBadGateway), message: MsgCardPaymentUnreachable}
 	var paymentIntentID, accountID sql.NullString
-	var onItsWayHere bool
+	var onItsWayHere, forTesting bool
 	if err := tx.QueryRowContext(ctx,
-		`SELECT i.stripe_payment_intent_id, i.payment_processing_since IS NOT NULL, p.stripe_connect_account_id
+		`SELECT i.stripe_payment_intent_id, i.payment_processing_since IS NOT NULL, p.stripe_connect_account_id, p.for_testing
 		   FROM invoices i
 		   JOIN practices p ON p.id = i.practice_id
 		  WHERE i.id = $1`, invoiceID,
-	).Scan(&paymentIntentID, &onItsWayHere, &accountID); err != nil {
+	).Scan(&paymentIntentID, &onItsWayHere, &accountID, &forTesting); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("payments: settle without card: %w", err)
 	}
@@ -40,6 +41,7 @@ func settleWithoutCard(ctx context.Context, tx *sql.Tx, client Client, invoiceID
 		return nil, nil //nolint:nilnil // no refusal and no failure is nothing to hold
 	}
 
+	client := clients.For(forTesting)
 	intent, err := client.RetrievePaymentIntent(ctx, accountID.String, paymentIntentID.String)
 	if err != nil {
 		log.Printf("payments: settle without card: payment intent retrieve failed: %v", err)

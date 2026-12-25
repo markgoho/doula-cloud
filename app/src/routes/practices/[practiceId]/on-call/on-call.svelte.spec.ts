@@ -121,6 +121,15 @@ describe('Tonight', () => {
 		await expect.element(testPage.getByText('Cleo Marsh', { exact: true }).first()).toBeVisible();
 	});
 
+	it('links the number of a Doula on call, and draws none for the reader', async () => {
+		await setup();
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Call Jo Park, (585) 555-0142' }).first())
+			.toHaveAttribute('href', 'tel:+15855550142');
+		expect(testPage.getByRole('link', { name: /^Call You/ }).elements()).toHaveLength(0);
+	});
+
 	it('draws a warning card for each birth nobody covers, and gives an Owner “Add a Doula” on it', async () => {
 		vi.mocked(apiFetchWithSession).mockRejectedValue(new Error('offline'));
 		await setup();

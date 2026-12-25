@@ -90,6 +90,15 @@ export function callHref(phone: string): string | undefined {
 }
 
 /**
+ * A link that calls one person: the number is its text, and its name says
+ * whom it calls.
+ */
+export function callLink(name: string, phone: string): { href: string; label: string; ariaLabel: string } {
+	const label = formatPhoneNumber(phone);
+	return { href: callHref(phone)!, label, ariaLabel: `Call ${name}, ${label}` };
+}
+
+/**
  * The address a phone opens to dial 911: a short code, so no country code.
  */
 export const EMERGENCY_CALL_HREF = 'tel:911';

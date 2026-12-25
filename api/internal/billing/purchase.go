@@ -7,6 +7,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/stripemode"
 )
 
 // PurchaseRequest is the body of a POST to PostPurchaseHandler: how many
@@ -41,7 +42,7 @@ type PurchaseResponse struct {
 //
 // terms is the version history the price of a Credit is read from:
 // legal.Terms in production, a fixture in a test.
-func PostPurchaseHandler(stripeClient StripeClient, terms legal.Document) apierr.Endpoint[PurchaseResponse] {
+func PostPurchaseHandler(clients stripemode.Pair[StripeClient], terms legal.Document) apierr.Endpoint[PurchaseResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[PurchaseResponse], r *http.Request, c staffauth.Call) {
 		var req PurchaseRequest
 		if !apierr.DecodeJSON(w, r, &req) {
@@ -63,14 +64,16 @@ func PostPurchaseHandler(stripeClient StripeClient, terms legal.Document) apierr
 		}
 
 		var customerID sql.NullString
+		var forTesting bool
 		if err := c.Tx.QueryRowContext(r.Context(),
-			`SELECT stripe_customer_id FROM practices WHERE id = $1`, c.PracticeID,
-		).Scan(&customerID); err != nil {
+			`SELECT stripe_customer_id, for_testing FROM practices WHERE id = $1`, c.PracticeID,
+		).Scan(&customerID, &forTesting); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 
+		stripeClient := clients.For(forTesting)
 		if !customerID.Valid {
 			id, err := stripeClient.CreateCustomer(r.Context(), c.PracticeID)
 			if err != nil {

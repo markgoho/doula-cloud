@@ -15,13 +15,14 @@ import (
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
 )
 
 func mountClientAndPayments(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB) {
 	client.Mount(g, ir)
-	payments.Mount(g, ir, payments.NewFakeClient(), tasknudge.NoOpEnqueuer{}, db, "pk_test")
+	payments.Mount(g, ir, stripemode.Same[payments.Client](payments.NewFakeClient()), tasknudge.NoOpEnqueuer{}, db, stripemode.Same("pk_test"))
 }
 
 // owedInvoice is one Invoice on a Contract: dueDays is counted from now, and

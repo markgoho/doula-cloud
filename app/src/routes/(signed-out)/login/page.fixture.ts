@@ -34,6 +34,7 @@ export const session: SessionInfo = {
 	workStateReportedAt: '2026-01-01T00:00:00Z',
 	npi: '',
 	certification: '',
+	phone: '',
 	secondFactor: false,
 	soleOwner: false
 	// jscpd:ignore-end

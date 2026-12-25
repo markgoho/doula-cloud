@@ -16,6 +16,7 @@ import (
 	"doula-cloud/api/internal/push"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
 )
@@ -29,8 +30,8 @@ func TestPastDoulas_EveryScreenNamesTheSameOnes(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Owner()), withEngagement(fixture.Status(fixture.StatusCompleted)),
 		fixture.AlsoMounting(func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
 			client.Mount(g, ir)
-			contracts.Mount(g, ir, app, objectstore.NewMemoryStore(), push.NewFakePusher(), payments.VoidWithContract(payments.NewFakeClient()))
-			payments.Mount(g, ir, payments.NewFakeClient(), tasknudge.NoOpEnqueuer{}, app, "pk_test")
+			contracts.Mount(g, ir, app, objectstore.NewMemoryStore(), push.NewFakePusher(), payments.VoidWithContract(stripemode.Same[payments.Client](payments.NewFakeClient())))
+			payments.Mount(g, ir, stripemode.Same[payments.Client](payments.NewFakeClient()), tasknudge.NoOpEnqueuer{}, app, stripemode.Same("pk_test"))
 		}))
 	testdb.NameClient(t, e.DB, e.Engagement.Client.ID, "Quinn", "Bishop")
 	contractID := testdb.Scalar[string](t, e.DB.Admin,

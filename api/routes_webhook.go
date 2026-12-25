@@ -17,14 +17,14 @@ import (
 // it exempts a request with no Origin header, which is what these are.
 func registerWebhookRoutes(g *staffauth.GatedRouter, d Deps) {
 	g.Write("POST /api/stripe/webhook", webhookarrival.Record(d.DB, webhookarrival.StripePlatform,
-		billing.PostPurchaseWebhookHandler(d.DB, d.StripeWebhookSecret, d.StripeMode, d.StripeClient)))
+		billing.PostPurchaseWebhookHandler(d.DB, d.StripeWebhook, d.StripeClient)))
 	g.Write("POST /api/stripe/connect-webhook", webhookarrival.Record(d.DB, webhookarrival.StripeConnect,
-		payments.PostConnectWebhookHandler(d.DB, d.PaymentsClient, d.PaymentsWebhookSecret, d.StripeMode, d.NudgeEnqueuer)))
+		payments.PostConnectWebhookHandler(d.DB, d.PaymentsClient, d.PaymentsWebhook, d.NudgeEnqueuer)))
 	// A second Connect route, not a second feature: Stripe's v2 account
 	// events are thin and a destination carries one payload type, so they
 	// cannot share connect-webhook's endpoint or its secret (#247).
 	g.Write("POST /api/stripe/account-webhook", webhookarrival.Record(d.DB, webhookarrival.StripeAccount,
-		payments.PostAccountWebhookHandler(d.DB, d.PaymentsClient, d.PaymentsAccountWebhookSecret, d.StripeMode, d.NudgeEnqueuer)))
+		payments.PostAccountWebhookHandler(d.DB, d.PaymentsClient, d.PaymentsAccountWebhook, d.NudgeEnqueuer)))
 	// #340/ADR-0010: Mailgun's bounce/complaint delivery-event webhook,
 	// same no-staffauth shape as the Stripe webhooks above -- signature
 	// verified instead of a session.

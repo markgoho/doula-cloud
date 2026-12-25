@@ -815,6 +815,13 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		h1: 'Change invitation'
 	},
 	{
+		// #1933: what this device has not sent; nothing here.
+		key: 'practices/[practiceId]/not-sent',
+		archetype: 'C',
+		url: (s) => `/practices/${s.practiceId}/not-sent`,
+		h1: 'Not sent yet'
+	},
+	{
 		// #2006: the whole activity ledger Settings links to.
 		key: 'practices/[practiceId]/activity',
 		archetype: 'C',
@@ -1186,6 +1193,12 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		archetype: 'E',
 		url: () => '/account/work-state',
 		h1: 'Which state do you work from?'
+	},
+	{
+		key: 'account/phone',
+		archetype: 'E',
+		url: () => '/account/phone',
+		h1: 'What is your phone number?'
 	},
 	{
 		key: 'account/credentials',

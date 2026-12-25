@@ -6,7 +6,7 @@ import { CONNECTION_PROBLEM, RefusalError } from './formErrors.js';
 import { forgetHeldReads } from './heldReads.svelte.js';
 import { PageRead } from './pageRead.svelte.js';
 import { SectionState } from './sectionState.svelte.js';
-import { forgetSignal, noteNoSignal, noteSignal, readAgainWithSignal, signalState } from './signalState.svelte.js';
+import { forgetSignal, noteNoSignal, noteSignal, readAgainWithSignal, signalState, turnPage } from './signalState.svelte.js';
 import {
 	PRACTICE,
 	SECRET,
@@ -428,6 +428,35 @@ async function settledWithin() {
 	vi.useRealTimers();
 	await settled();
 }
+
+describe('when the page is turned', () => {
+	it.each([
+		['an Engagement', RECORD, '/practices/practice-1/engagements/e-1'],
+		['a Client', CLIENT, '/practices/practice-1/clients/client-1'],
+		['the Clients list', LIST, '/practices/practice-1/clients']
+	])('what was read of %s is on its own page and no other', async (_, path, own) => {
+		await setupRead({ [path]: { items: [listed('client-1')] } });
+		await apiFetch(path);
+
+		turnPage(own);
+		expect(signalState.savedAt).toBeDefined();
+
+		turnPage('/practices/practice-1/settings');
+		expect(signalState.savedAt).toBeUndefined();
+	});
+
+	it('the time stays only for what is on the new page', () => {
+		noteNoSignal(1000);
+		noteNoSignal(2000, (pathname) => pathname === '/practices/practice-1/clients');
+		expect(signalState.savedAt).toBe(1000);
+
+		turnPage('/practices/practice-1/clients');
+		expect(signalState.savedAt).toBe(2000);
+
+		turnPage('/practices/practice-1');
+		expect(signalState).toMatchObject({ isLost: true, hasAnswered: true, savedAt: undefined });
+	});
+});
 
 describe('when the signal returns', () => {
 	it('every read of the screen is made again, once', async () => {

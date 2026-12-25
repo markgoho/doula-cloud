@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import favicon from '#lib/assets/favicon.svg';
 	import { registerLayoutPrimitives } from '#lib/primitives/index.js';
+	import UnsentAtSignOut from '#lib/components/UnsentAtSignOut.svelte';
 	import RouteAnnouncer from '#lib/components/RouteAnnouncer.svelte';
 	import '#lib/styles/app.css';
 
@@ -45,4 +46,5 @@
 
 {@render children()}
 
+<UnsentAtSignOut />
 <RouteAnnouncer />

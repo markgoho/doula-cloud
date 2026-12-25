@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { callLink } from '#lib/contactDetails.js';
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { FormSubmission, orThrownErrors } from '#lib/formSubmission.svelte.js';
@@ -16,6 +17,7 @@
 	import { shortDay, type BarSegment } from '#lib/onCallBar.js';
 	import type { FormError } from '#lib/formErrors.js';
 	import CoverageGapWhen from '#lib/components/molecules/CoverageGapWhen.svelte';
+	import StaffName from '#lib/components/molecules/StaffName.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -268,6 +270,8 @@
 			.map((doula) => ({ value: doula.staffId, label: doula.name }))
 	);
 
+	const callable = $derived((onCall?.doulas ?? []).flatMap(({ staffId, name, phone }) => (phone ? [{ staffId, name, phone }] : [])));
+
 	const isNoDoulaYet = $derived(isDoulaWanted && !!onCall && onCall.doulas.length === 0);
 	const noWindowReason = $derived(isNoDoulaYet && onCall?.noWindowReason === 'no_due_date_no_doula' ? 'no_due_date' : onCall?.noWindowReason);
 	const noWindowWords = $derived(
@@ -400,6 +404,14 @@
 		{/if}
 	{/if}
 
+	{#if callable.length > 0}
+		<ul class="calls" aria-label="Phone numbers">
+			{#each callable as { staffId, name, phone } (staffId)}
+				<li><StaffName {staffId} {name} /><Link {...callLink(name, phone)} icon="phone" /></li>
+			{/each}
+		</ul>
+	{/if}
+
 	{#if ruleFacts.length > 0}<RecordFacts facts={ruleFacts} />{/if}
 
 	{#if canChangeStart || isAttachQuestion || canRecordGap || hasGaps}
@@ -517,6 +529,19 @@
 	@layer components {
 		.quiet {
 			margin-inline-start: calc(-1 * var(--space-4));
+		}
+
+		.calls {
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.calls li {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0 var(--space-3);
 		}
 
 		.rows {
