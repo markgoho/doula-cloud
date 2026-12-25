@@ -41,9 +41,7 @@ func TestAcceptHandler_ACoverOfferHoldsItsDays(t *testing.T) {
 
 func TestAcceptHandler_AnOfferForTheWholeBirthSetsNoDays(t *testing.T) {
 	f := newFixture(t)
-	offerID := f.makeOffer(t, offerBody(f.doulaID, 45000))
-
-	expectStatus(t, do(t, http.MethodPost, f.offerURL(offerID, "accept"), f.doulaSession, nil), http.StatusOK)
+	f.act(t, f.doulaSession, f.makeOffer(t, offerBody(f.doulaID, 45000)), "accept", http.StatusOK)
 
 	if n := testdb.Scalar[int](t, f.db.Admin, `SELECT count(*) FROM on_call_stretches`); n != 0 {
 		t.Fatalf("stretches = %d, want none", n)

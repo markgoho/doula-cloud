@@ -202,3 +202,21 @@ func (e *env) refusesEngagementsItCannotReach(method, path string, opts ...reqte
 		return e.contractURLOf(engagementID, path)
 	}, append([]reqtest.Option{e.SignedIn}, opts...)...)
 }
+
+// refusesContractsThatAre proves an Owner's POST to path is a 409 that emails
+// nobody from each of statuses.
+func refusesContractsThatAre(t *testing.T, path string, statuses ...string) {
+	t.Helper()
+	for _, status := range statuses {
+		t.Run(status, func(t *testing.T) {
+			e := newEnv(t, signedInAs(fixture.Owner()))
+			e.seedContract(status)
+
+			reqtest.ExpectStatus(t, http.MethodPost, e.contractURL(path), http.StatusConflict, e.SignedIn)
+
+			if got := e.pendingNotices(); got != "" {
+				t.Fatalf("queued = %q, want nothing", got)
+			}
+		})
+	}
+}

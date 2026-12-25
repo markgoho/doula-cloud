@@ -14,18 +14,7 @@ import (
 func (e *env) takeBack() string { return e.contractURL("/take-back") }
 
 func TestPostTakeBackContractHandler_RefusesEverythingButASentContract(t *testing.T) {
-	for _, status := range []string{statusDraft, statusSigned, statusVoided} {
-		t.Run(status, func(t *testing.T) {
-			e := newEnv(t, signedInAs(fixture.Owner()))
-			e.seedContract(status)
-
-			reqtest.ExpectStatus(t, http.MethodPost, e.takeBack(), http.StatusConflict, e.SignedIn)
-
-			if got := e.pendingNotices(); got != "" {
-				t.Fatalf("queued = %q, want nothing", got)
-			}
-		})
-	}
+	refusesContractsThatAre(t, "/take-back", statusDraft, statusSigned, statusVoided)
 }
 
 func TestPostTakeBackContractHandler_RefusesAPlainDoula(t *testing.T) {

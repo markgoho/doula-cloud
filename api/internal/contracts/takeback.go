@@ -1,6 +1,8 @@
 package contracts
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 
 	"doula-cloud/api/internal/activity"
@@ -27,19 +29,7 @@ func PostTakeBackContractHandler() apierr.Endpoint[ContractResponse] {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
 		}
-		if _, err := c.Tx.ExecContext(r.Context(),
-			`UPDATE contracts SET status = 'draft', sent_at = NULL, sent_by = NULL, opened_at = NULL WHERE id = $1`, ct.ID,
-		); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionContractTakenBack, nil, activity.About(activity.DiffKeyContractID, ct.ID)); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		if err := contractnotice.Queue(r.Context(), c.Tx, c.PracticeID, ct.ID, contractnotice.KindTakenBack, c.StaffID); err != nil {
+		if err := takeBack(r.Context(), c, ct.ID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -52,4 +42,21 @@ func PostTakeBackContractHandler() apierr.Endpoint[ContractResponse] {
 		}
 		writeContract(w, r, c, http.StatusOK, contractBody(c.EngagementID, back))
 	}, staffauth.Engagement())
+}
+
+func takeBack(ctx context.Context, c staffauth.Call, contractID string) error {
+	_, err := c.Tx.ExecContext(ctx,
+		`UPDATE contracts SET status = 'draft', sent_at = NULL, sent_by = NULL, opened_at = NULL WHERE id = $1`, contractID)
+	if err == nil {
+		err = activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID),
+			activity.ActionContractTakenBack, nil, activity.About(activity.DiffKeyContractID, contractID))
+	}
+	if err == nil {
+		err = contractnotice.Queue(ctx, c.Tx, c.PracticeID, contractID, contractnotice.KindTakenBack, c.StaffID)
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("contracts: take back: %w", err)
+	}
+	return nil
 }
