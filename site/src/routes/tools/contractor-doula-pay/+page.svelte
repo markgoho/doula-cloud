@@ -72,9 +72,9 @@ calculator under it is added by script and reads the same pay.ts.
 		<Calculator />
 	</PageSection>
 
-	<PageSection heading="Put the fee in writing first">
+	<PageSection heading="Agree on the fee before the birth">
 		<p>
-			In {PRODUCT_NAME}, a contractor sees the fee before accepting a birth, and you record what you paid and
+			In {PRODUCT_NAME}, a contractor sees the fee on the offer before accepting a birth, and you record what you paid and
 			when. It doesn't send the money for you.
 			<a href="/contractor-doulas">Working with contractors</a>
 		</p>

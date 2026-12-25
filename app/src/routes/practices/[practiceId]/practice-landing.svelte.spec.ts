@@ -1432,7 +1432,7 @@ describe('Visit requests on the Overview (#3687)', () => {
 
 
 describe('the question a new Practice is asked (ADR-0088)', () => {
-	const QUESTION = 'What was going on in your life that brought you to DoulaCloud today?';
+	const QUESTION = 'What was going on when you went looking for something like DoulaCloud?';
 	const box = () => testPage.getByRole('textbox', { name: QUESTION });
 	const send = () => testPage.getByRole('button', { name: 'Send', exact: true });
 	const newPractice = { clients: [], overrides: { ...quiet, ...firstRun, feedback: new Response(undefined, { status: 204 }) } };

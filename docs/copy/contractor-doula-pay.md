@@ -65,9 +65,9 @@ Table (printed from `pay.ts`):
 | Result | For each client: You pay the contractor $720.00; You keep $480.00. For 5 clients in a month: the same two lines for the month |
 | Flat amount over the fee | The flat amount is more than the fee, so you would pay out more than you take in. |
 
-**Section: Put the fee in writing first** (rewritten 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md); not read aloud yet)
+**Section: Agree on the fee before the birth** (rewritten 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md); not read aloud yet)
 
-> In DoulaCloud, a contractor sees the fee before accepting a birth, and you record what you paid and when. It doesn't send the money for you. [Working with contractors](contractor-doulas-page.md)
+> In DoulaCloud, a contractor sees the fee on the offer before accepting a birth, and you record what you paid and when. It doesn't send the money for you. [Working with contractors](contractor-doulas-page.md)
 >
 > I'm Mark, and I'm building DoulaCloud. It's software for running a doula practice, and it opens in January 2027. Put your name down and I'll write to you when it opens.
 

@@ -156,8 +156,8 @@ which is the only part that needs a script, and [state] passes nothing.
 
 	<PageSection heading="For the clients who pay you themselves">
 		<p>
-			In {PRODUCT_NAME}, you set every payment for a birth on the day the contract is signed. It doesn't bill
-			Medicaid.
+			{PRODUCT_NAME} doesn't bill Medicaid. For a client who pays you, you set what's due and when, once the
+			contract is signed.
 			<a href="/doula-payment-schedule">Getting paid by your clients</a>
 		</p>
 		<p>

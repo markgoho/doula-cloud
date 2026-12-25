@@ -88,11 +88,11 @@ The founder chose the first paragraph and the first sentence of the second on 20
 
 **Section: For the clients who pay you themselves** (rewritten 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md); not read aloud yet)
 
-> In DoulaCloud, you set every payment for a birth on the day the contract is signed. It doesn't bill Medicaid. [Getting paid by your clients](doula-payment-schedule.md)
+> DoulaCloud doesn't bill Medicaid. For a client who pays you, you set what's due and when, once the contract is signed. [Getting paid by your clients](doula-payment-schedule.md)
 >
 > I'm Mark, and I'm building DoulaCloud. It's software for running a doula practice, and it opens in January 2027. Put your name down and I'll write to you when it opens.
 
-"It doesn't bill Medicaid" is true until claims are turned on for every practice, and changes on that day.
+"DoulaCloud doesn't bill Medicaid" is true until claims are turned on for every practice, and changes on that day.
 
 **The waitlist card** (`WaitlistCard`, unchanged, with `WAITLIST_FORM_ACTION`; its own copy is the home page's)
 

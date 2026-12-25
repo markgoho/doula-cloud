@@ -81,7 +81,7 @@ A table of Month, Could give birth, and With 3 a month: February 2027 1 Room lef
 
 **Section: See which days nobody is on call** (rewritten 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md); not read aloud yet)
 
-> In DoulaCloud, each birth shows who's on call and which days nobody is, so you know where you need a backup. [On call and backups](doula-on-call-schedule.md)
+> A full month is easier with a backup. In DoulaCloud, each birth shows who's on call and which days nobody is, so you know where you need one. [On call and backups](doula-on-call-schedule.md)
 >
 > I'm Mark, and I'm building DoulaCloud. It's software for running a doula practice, and it opens in January 2027. Put your name down and I'll write to you when it opens.
 

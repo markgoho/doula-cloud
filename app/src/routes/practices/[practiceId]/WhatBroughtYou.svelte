@@ -13,7 +13,7 @@
 
 	let { practiceId, practiceName, roles }: { practiceId: string; practiceName: string; roles: string[] } = $props();
 
-	const QUESTION = 'What was going on in your life that brought you to DoulaCloud today?';
+	const QUESTION = 'What was going on when you went looking for something like DoulaCloud?';
 
 	let isSent = $state(false);
 </script>
@@ -25,7 +25,7 @@
 		fixedKind={KIND_SOMETHING_ELSE}
 		textLabel={QUESTION}
 		errorText="Enter your answer"
-		textHint="Optional"
+		textHint="Optional. Leave out your Clients' names."
 		destination="This goes to Mark, who built DoulaCloud."
 		detailsSummary="What else we send with your answer"
 		roleAndPractice={`${rolesLabel(roles)}, ${practiceName}`}

@@ -93,8 +93,7 @@ under it is added by script and reads the same capacity.ts.
 
 	<PageSection heading="See which days nobody is on call">
 		<p>
-			In {PRODUCT_NAME}, each birth shows who's on call and which days nobody is, so you know where you need a
-			backup.
+			A full month is easier with a backup. In {PRODUCT_NAME}, each birth shows who's on call and which days nobody is, so you know where you need one.
 			<a href="/doula-on-call-schedule">On call and backups</a>
 		</p>
 		<p>

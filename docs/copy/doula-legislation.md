@@ -66,7 +66,7 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 | | The last action comes from the legislature's own record. If something here disagrees with the legislature's page, the legislature's page is right. Please email me when you see that. |
 | Credit | Bill data comes from LegiScan, under the Creative Commons Attribution 4.0 license. The stage labels are mine. Software writes the line under each bill from the bill's text, unless I've written one. |
 | `h2` | Who keeps this page |
-| | I'm Mark, and I keep this page. I'm also building DoulaCloud, software for running a doula practice. It opens in January 2027. [What it does](home-page.md) |
+| | I'm Mark. I'm also building DoulaCloud, software for running a doula practice. It opens in January 2027. [What it does](home-page.md) |
 | Before the first check | The first weekly check hasn't run yet, so there are no bills to show. (noindexed) |
 
 ### A place's page, `/doula-legislation/<place>`
