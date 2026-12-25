@@ -63,7 +63,7 @@ Because it never reaches the live account, a payment here proves nothing about t
 
 ## The leftover walk accounts
 
-Listed from Identity Platform on 2026-12-12 (`accounts:batchGet`). All are kept: pre-launch they cost nothing and no customer is behind any, and the walks that made them may still be cited by tickets. None is the standing test Practice, and none is used by this page.
+Listed from Identity Platform on 2026-12-12 (`accounts:batchGet`). The accounts are kept: pre-launch they cost nothing and no customer is behind any, and the walks that made them may still be cited by tickets. Their eleven Practices are not: each is set to be deleted from ops, ten on January 13, 2027 and Walk 1488 Solo on January 24, 2027 (#3208, #3625). None is the standing test Practice, and none is used by this page.
 
 | Account | Second factor | Why kept |
 | --- | --- | --- |
