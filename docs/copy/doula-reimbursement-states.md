@@ -66,7 +66,7 @@ No count of enrolled doulas was found, and none of the yearly reports insurers s
 | The 2012 report; 42 active on September 28, 2018; 121 claims, 29 turned down | [2018 assessment](https://www.oregon.gov/oha/EI/Documents/Doula%20Workforce%20Needs%20Assesment%20Full%20Report%202018.pdf) |
 | May 2022 | [National Health Law Program, November 2022](https://healthlaw.org/current-state-of-doula-medicaid-implementation-efforts-in-november-2022/) |
 | 496 in September 2025; 26, 130 and 192 by year | [Workforce analysis](https://oregonperinatalcollaborative.org/wp-content/uploads/2025/11/Doula-Workforce-Analysis-Final-Report-2025.pdf) |
-| $1,505 and the 4 more visits | [Billing guide, January 2025](https://www.oregon.gov/oha/HSD/OHP/Tools/Doula-Billing-Guide.pdf), read 2026-12-12 |
+| $1,505 and the 4 more visits at $215 each, which add up to $2,365 | [Billing guide, January 2025](https://www.oregon.gov/oha/HSD/OHP/Tools/Doula-Billing-Guide.pdf), read 2026-12-12 |
 | Private insurance, the $3,760, the mistake about 2028 and what changes then | [Bulletin 2026-9](https://dfr.oregon.gov/laws-rules/Documents/Bulletins/bulletin2026-09.pdf) |
 
 ## Copy review

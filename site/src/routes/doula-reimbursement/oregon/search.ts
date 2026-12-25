@@ -5,7 +5,7 @@ export default defineSearchPage({
 	related: ['/doula-reimbursement', '/tools/medicaid-doula-fees'],
 	title: 'Doula reimbursement in Oregon: who pays, and since when',
 	description:
-		'Oregon Medicaid has paid for a doula since 2014, when it was $75 a birth. It pays $1,505 now, and private insurance has had to pay since January 2026.',
+		'Oregon Medicaid has paid for a doula since 2014, now up to $2,365 a pregnancy when the state pays you directly. Private insurance has to pay too, since January 2026.',
 	updated: '2026-12-25',
 	sources: [
 		{
