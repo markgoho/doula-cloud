@@ -21,6 +21,7 @@ const actionPracticeDataExported = string(activity.ActionPracticeDataExported)
 // two entities share a meaning beyond the name.
 const (
 	colCreatedAt          = "created_at"
+	colWrittenOnDeviceAt  = "written_on_device_at"
 	colPracticeID         = "practice_id"
 	colVersion            = "version"
 	colBody               = "body"
@@ -811,10 +812,10 @@ func entities() []entity {
 		{
 			file:        "message.csv",
 			description: "Every Message sent on a piece of work's thread, and the file attached to it, with the filename, type and size it was sent with.",
-			header:      []string{"id", colEngagementID, "sender_type", "sender_id", colBody, "attachment_filename", "attachment_content_type", "attachment_byte_size", colCreatedAt, "support_person_id", "attachment_file"},
+			header:      []string{"id", colEngagementID, "sender_type", "sender_id", colBody, "attachment_filename", "attachment_content_type", "attachment_byte_size", colCreatedAt, "support_person_id", colWrittenOnDeviceAt, "attachment_file"},
 			query: `SELECT m.id::text, m.engagement_id::text, m.sender_type::text, m.sender_id::text, m.body,
 			               m.attachment_filename, m.attachment_content_type, m.attachment_byte_size::text,
-			               m.created_at::text, m.support_person_id::text,
+			               m.created_at::text, m.support_person_id::text, m.written_on_device_at::text,
 			               ` + attachmentFile + `
 			          FROM messages m
 			          JOIN engagements e ON e.id = m.engagement_id
@@ -876,11 +877,11 @@ func entities() []entity {
 			// back as whatever JSON its own write site shaped.
 			file:        "activity.csv",
 			description: "This Practice's whole audit history. The title is what the Activity screen calls the entry; the action is its fixed code. A diff reading {\"v\":1,\"enc\":\"...\"} is sealed under a Client's own key: it is not decrypted here, and once she is erased her key is shredded and it cannot be read anywhere.",
-			header:      []string{"id", "subject_kind", "subject_id", "action", "title", "diff", "actor_kind", colActorStaffID, "actor_client_id", colCreatedAt, "operator", "actor_support_person_id"},
+			header:      []string{"id", "subject_kind", "subject_id", "action", "title", "diff", "actor_kind", colActorStaffID, "actor_client_id", colCreatedAt, "operator", "actor_support_person_id", colWrittenOnDeviceAt},
 			finish:      func(record []string) { record[4] = activity.Title(record[3], record[5]) },
 			query: `SELECT id::text, subject_kind, subject_id::text, action, '', diff::text, actor_kind::text,
 			               actor_staff_id::text, actor_client_id::text, created_at::text,
-			               operator_act_actor_name(actor_operator_act_id), actor_support_person_id::text
+			               operator_act_actor_name(actor_operator_act_id), actor_support_person_id::text, written_on_device_at::text
 			          FROM activity WHERE practice_id = $1
 			         ORDER BY created_at`,
 		},

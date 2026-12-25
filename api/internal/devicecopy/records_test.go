@@ -63,10 +63,9 @@ func TestRecordsHandler_AnswersWhatEachRouteAnswersTheSameReader(t *testing.T) {
 	e := newRecordsEnv(t)
 	on := e.practicePath("/engagements/" + e.Engagement.ID)
 	of := e.practicePath("/clients/" + e.Engagement.Client.ID)
-	want := []string{
-		e.practicePath("/clients?mine=true"),
-		on, on + "/visits", on + "/messages", on + "/on-call", on + "/handoff-notes", on + "/plans/birth_plan", on + "/plans/care_plan",
-		of,
+	wanted := func(asked ...string) []string {
+		care := []string{e.practicePath("/clients?mine=true"), on, on + "/visits", on + "/messages", on + "/on-call", on + "/handoff-notes"}
+		return slices.Concat(care, asked, []string{on + "/plans/birth_plan", on + "/plans/care_plan", of})
 	}
 	for _, who := range []fixture.StaffRecord{
 		e.Colleague(fixture.Owner(), fixture.Doula()),
@@ -74,6 +73,11 @@ func TestRecordsHandler_AnswersWhatEachRouteAnswersTheSameReader(t *testing.T) {
 		e.Colleague(fixture.Doula(), fixture.Contractor()),
 	} {
 		testdb.SeedGrantedAttachment(t, e.DB, e.Engagement.ID, who.ID)
+
+		want := wanted()
+		if slices.Contains(who.Roles, "owner") {
+			want = wanted(on + "/visit-assignees")
+		}
 
 		answers := e.recordsFor(who)
 

@@ -66,7 +66,7 @@ var visitRoutes = []visitRoute{
 		},
 	},
 	{
-		name: "schedule", method: http.MethodPatch, path: "/visits/{visit}/schedule", attachedOnly: true,
+		name: scheduleField, method: http.MethodPatch, path: "/visits/{visit}/schedule", attachedOnly: true,
 		body: func(fixture.StaffRecord) reqtest.Option {
 			return visitBody(visit.ScheduleRequest{ScheduledAt: new(scheduledTime)})
 		},
@@ -178,7 +178,7 @@ func TestVisitRoutes_Allow(t *testing.T) {
 				testdb.SeedGrantedAttachment(e.T, e.DB, e.Engagement.ID, contractor.ID)
 				return seedVisit(e.T, e.DB, e.Engagement.ID, e.Staff.ID), visitBody(visit.ReassignRequest{StaffID: contractor.ID})
 			}},
-		{"schedule by an Admin who is not a Doula", "schedule", []fixture.StaffOption{fixture.Admin()},
+		{"schedule by an Admin who is not a Doula", scheduleField, []fixture.StaffOption{fixture.Admin()},
 			func(e *env) (string, reqtest.Option) {
 				visitID, _ := e.heldVisit()
 				return visitID, visitBody(visit.ScheduleRequest{ScheduledAt: new(scheduledTime)})

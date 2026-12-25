@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/contractnotice"
 	"doula-cloud/api/internal/csrf"
+	"doula-cloud/api/internal/devicetime"
 	"doula-cloud/api/internal/doulapick"
 	"doula-cloud/api/internal/engagementrequest"
 	"doula-cloud/api/internal/feedback"
@@ -287,7 +288,7 @@ func routes(d Deps) (http.Handler, []staffauth.GatedRoute, []idempotency.Route) 
 	// staffauth.Middleware, clientauth.Middleware, or the ~20 other
 	// signatures between them and authn.Begin -- see api/internal/clock's
 	// package doc for why that mattered.
-	return httpcompress.Middleware(noStore(csrf.WrapWithPublic(d.ExpectedOrigins, d.PublicOrigins, clock.Middleware(d.Now)(mux)))), g.Routes(), ir.Routes()
+	return httpcompress.Middleware(noStore(csrf.WrapWithPublic(d.ExpectedOrigins, d.PublicOrigins, clock.Middleware(d.Now)(devicetime.Middleware(mux))))), g.Routes(), ir.Routes()
 }
 
 // noStore marks reads only: a write is never cached, and the e2e suite

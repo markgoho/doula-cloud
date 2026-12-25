@@ -11,6 +11,8 @@ import { signOutTo } from './signOutTo.js';
 import { captureLanding } from './testOutcome.js';
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
+const isLeavingUnsent = vi.hoisted(() => vi.fn(async () => true));
+vi.mock('./unsentAtSignOut.svelte.js', () => ({ isLeavingUnsent }));
 vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
 vi.mock('./firebase.js', () => import('#testing/firebaseMock.js'));
 
@@ -67,6 +69,17 @@ describe('signOutTo (#4110)', () => {
 
 		expect(landing).toEqual({ href, message: 'Signed out' });
 		expect(refreshAll).not.toHaveBeenCalled();
+	});
+
+	it.each(ACTS)('%s ends nothing when the person stays with what is not sent (#1933)', async (_name, act) => {
+		const { sent } = await setup();
+		sent.mockClear();
+		isLeavingUnsent.mockResolvedValueOnce(false);
+
+		await expect(signOutTo(STAFF_DOOR, { act })).resolves.toEqual({ ok: false, message: '' });
+
+		expect(sent).not.toHaveBeenCalled();
+		expect(goto).not.toHaveBeenCalled();
 	});
 
 	it('reads a stale load again before it leaves', async () => {

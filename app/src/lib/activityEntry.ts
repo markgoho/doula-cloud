@@ -24,7 +24,7 @@ import { contractsExportedDetail } from './contractExport.js';
 import { invoicesExportedDetail } from './invoiceExport.js';
 import { DISMISSAL_REASONS } from './consultationRequest.js';
 import { formatPhoneNumber } from './contactDetails.js';
-import { formatActivityClock, formatActivityDay, formatCalendarDayThisYear, formatInstantThisYear } from './dates.js';
+import { formatActivityClock, formatActivityDay, formatCalendarDayThisYear, formatInstantThisYear, formatSavedAt } from './dates.js';
 import { engagementStatusText, visitPlaceLabel, visitTypeLabel } from './engagementDetail.js';
 import { kindLabel } from './engagementRequest.js';
 import { hoursKindLabel } from './hours.js';
@@ -816,7 +816,9 @@ Who and when as one line: the actor left out where the Client did it herself, si
 function metaOf(entry: ActivityEntry, zone: string, viewerId: string | undefined, isClockOnly: boolean, now: Date): string {
 	const who = entry.actorKind === 'client' ? undefined : actorWords(entry.actorName, entry.actorStaffId, viewerId);
 	const when = entryWhen(entry.createdAt, zone, isClockOnly, now);
-	return who ? `${who}, ${when}` : `${when.charAt(0).toUpperCase()}${when.slice(1)}`;
+	const meta = who ? `${who}, ${when}` : `${when.charAt(0).toUpperCase()}${when.slice(1)}`;
+	// A claim of the device it was written on, so it stands beside the service's own time.
+	return entry.writtenAt === undefined ? meta : `${meta}. Written ${formatSavedAt(Date.parse(entry.writtenAt), zone, now)}`;
 }
 
 export interface ViewOptions {

@@ -293,6 +293,10 @@ export interface KeptRead {
 	): Promise<{ response: Response; isFromDevice: boolean }>;
 }
 
+function isPageOf({ for: whose, engagementId, clientId }: KeptPlace, pathname: string): boolean {
+	return whose === 'clients' ? pathname.endsWith('/clients') : pathname.split('/').includes(engagementId || clientId);
+}
+
 /**
 The read of `path` as one the device keeps, or undefined: the route is not one, or
 no Staff session is live in this browser, as on the Client portal.
@@ -319,7 +323,7 @@ export function keptRead(path: string): KeptRead | undefined {
 				if (!(error instanceof TypeError)) throw error;
 				const copy = await onDevice(place);
 				if (copy === undefined) throw error;
-				noteNoSignal(place.for === 'person' || place.for === 'practice' ? undefined : copy.at);
+				noteNoSignal(place.for === 'person' || place.for === 'practice' ? undefined : copy.at, (pathname) => isPageOf(place, pathname));
 				return { response: fromDevice(Response.json(copy.body, { status: copy.status })), isFromDevice: true };
 			}
 		}

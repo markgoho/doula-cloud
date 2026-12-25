@@ -302,6 +302,7 @@ export interface ActivityfeedPracticeEntry {
 	count: number;
 	small: boolean;
 	actorStaffId?: string;
+	writtenAt?: string;
 }
 
 export interface ActivityfeedPracticeListResponse {
@@ -367,6 +368,7 @@ export type ApierrCode =
 	| 'MEDICAID_BILLING_OFF'
 	| 'VISIT_REQUEST_NOT_WAITING'
 	| 'VISIT_OVERLAP'
+	| 'CHANGED_SINCE'
 	| 'ALREADY_IN_A_PRACTICE'
 	| 'CURSOR_IN_URL'
 	| 'IDEMPOTENCY_KEY_REUSED'
@@ -2400,6 +2402,7 @@ export interface Message {
 	attachmentContentType?: string;
 	attachmentFilename?: string;
 	createdAt: string;
+	writtenAt?: string;
 	senderPicture?: string;
 	senderColor?: DoulacolorColor;
 	supportPersonId?: string;
@@ -4058,6 +4061,14 @@ export interface VisitBatchResponse {
 	notifiedStaffIds: string[];
 }
 
+export interface VisitChangedResponse {
+	code: ApierrCode;
+	message: string;
+	details?: Record<string, string>;
+	reason?: string;
+	now?: VisitValues;
+}
+
 export interface VisitCreateResponse {
 	visitId: string;
 	staffId: string;
@@ -4166,6 +4177,16 @@ export interface VisitTimingResponse {
 }
 
 export type VisitType = 'prenatal' | 'birth' | 'postpartum';
+
+export interface VisitValues {
+	notes?: string;
+	startedAt?: string;
+	durationMinutes?: number;
+	type?: VisitType;
+	place?: VisitPlace;
+	scheduledAt?: string;
+	scheduledEndAt?: string;
+}
 
 export interface VisitWaitingEngagement {
 	engagementId: string;
@@ -4311,7 +4332,10 @@ export interface BffAlsoBodies {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsContractorInvoicesResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': PlansAnswerConflictResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}': VisitOverlapResponse;
-	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule': VisitOverlapResponse;
+	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes': VisitChangedResponse;
+	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/place': VisitChangedResponse;
+	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule': VisitOverlapResponse | VisitChangedResponse;
+	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/timing': VisitChangedResponse;
 	'PATCH /api/practices/{practiceId}/staff/invitations/{invitationId}/membership': StaffauthOpenOfferResponse;
 	'PATCH /api/practices/{practiceId}/staff/{staffId}/membership': StaffauthOpenOfferResponse;
 	'POST /api/assistant/token': AssistantoauthError;
@@ -4326,6 +4350,7 @@ export interface BffAlsoBodies {
 	'POST /api/practices/{practiceId}/staff/invitations': StaffauthOpenOfferResponse;
 	'POST /api/practices/{practiceId}/staff/invitations/{invitationId}/revoke': StaffauthOpenOfferResponse;
 	'PUT /api/practices/{practiceId}/clients/{clientId}': ClientEditConflictResponse;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/type': VisitChangedResponse;
 }
 
 export interface BffRoutes {

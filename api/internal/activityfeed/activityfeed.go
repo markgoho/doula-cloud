@@ -87,6 +87,9 @@ type PracticeEntry struct {
 	// "You" for the one reading.
 	Small        bool   `json:"small,omitempty"`
 	ActorStaffID string `json:"actorStaffId,omitempty"`
+	// WrittenAt is when it was done on a device with no signal, by that
+	// device's clock (#1933); CreatedAt is when it arrived.
+	WrittenAt *time.Time `json:"writtenAt,omitempty"`
 }
 
 // PracticeListResponse is ListResponse of PracticeEntry.

@@ -79,6 +79,8 @@ func RecordsHandler() apierr.Endpoint[RecordsResponse] {
 	ofEngagement := engagementReads()
 	detail := readAhead{route: clientRoute, handler: client.DetailHandler()}
 	list := readAhead{route: practiceRoute + "/clients?mine=true", handler: client.ListHandler()}
+	// Who a Visit written with no signal may be for: an Owner or an Admin is asked.
+	assignees := readAhead{route: engagementRoute + "/visit-assignees", handler: visit.AssigneesHandler()}
 	plan := readAhead{route: planRoute, handler: plans.GetInstanceHandler(), none: http.StatusNotFound}
 	return staffauth.HandlerOf(func(w apierr.Reply[RecordsResponse], r *http.Request, c staffauth.Call) {
 		if !ratelimit.Enforce(w, r, c.Tx, "staff_device_records", recordsRules) {
@@ -99,6 +101,9 @@ func RecordsHandler() apierr.Endpoint[RecordsResponse] {
 			values := pathValues{"practiceId": c.PracticeID, "engagementId": e.EngagementID, "clientId": e.ClientID}
 			for _, each := range ofEngagement {
 				run.read(each, values)
+			}
+			if c.Reader.IsOwnerOrAdmin() {
+				run.read(assignees, values)
 			}
 			for _, planType := range []string{string(activity.TargetBirthPlan), string(activity.TargetCarePlan)} {
 				values["planType"] = planType
