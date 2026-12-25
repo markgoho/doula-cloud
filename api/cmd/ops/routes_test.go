@@ -30,6 +30,7 @@ var wantRoutes = []string{
 	"GET /api/practices/deleted",
 	"GET /api/practices/dormant",
 	"GET /api/credits/monthly",
+	"GET /api/credits/by-state",
 	"GET /api/disputes",
 	"GET /api/costs/unit",
 	"POST /api/costs/lines",

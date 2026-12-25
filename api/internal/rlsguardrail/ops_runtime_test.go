@@ -110,6 +110,7 @@ var wantDefinerFunctions = map[string][]string{
 		"ops_legal_publications()",
 		"ops_monthly_credits(timestamp with time zone,timestamp with time zone)",
 		"ops_open_disputes()",
+		"ops_sales_by_state(timestamp with time zone,timestamp with time zone,timestamp with time zone)",
 		"ops_open_signup_gate(uuid,timestamp with time zone)",
 		"ops_operator_log_names(uuid[],uuid[])",
 		"ops_outbox_retries_exhausted(timestamp with time zone)",

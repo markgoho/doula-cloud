@@ -922,6 +922,11 @@ export interface RefundResult {
 	requestedOn: string;
 }
 
+export interface SalesByStateRead {
+	year: number;
+	states: StateSales[];
+}
+
 export interface SecondFactorClearedDetails {
 	requestKey: string;
 }
@@ -1021,6 +1026,16 @@ export interface StaffLookupResult {
 	staff: FoundStaff[];
 }
 
+export interface StateSales {
+	state?: string;
+	sales: number;
+	amountCents: number;
+	lastYearSales: number;
+	lastYearAmountCents: number;
+	registered: boolean;
+	nearTaxLine: boolean;
+}
+
 export type StepUpRefusalReason = 'no_sign_in' | 'not_verified' | 'other_operator' | 'no_authenticator_code' | 'stale_sign_in';
 
 export interface StepUpRefusedDetails {
@@ -1085,6 +1100,7 @@ export interface BffRoutes {
 	'GET /api/clearinghouse-notices': ClearinghouseNotices;
 	'GET /api/connector-key': ConnectorKeyView;
 	'GET /api/costs/unit': UnitCostRead;
+	'GET /api/credits/by-state': SalesByStateRead;
 	'GET /api/credits/monthly': MonthlyCreditsRead;
 	'GET /api/disputes': OpenDisputeList;
 	'GET /api/feedback': FeedbackPage;
