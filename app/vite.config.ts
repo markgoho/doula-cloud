@@ -169,6 +169,10 @@ export default defineConfig({
 					// no longer overlap the Chromium renderers, so the run has
 					// one peak instead of two stacked on each other.
 					sequence: { groupOrder: 1 },
+					// Help's data files are plain TypeScript, so Bun loads them as they
+					// are. Vite would look for the site's tsconfig, which extends one
+					// that exists only once the site is installed.
+					server: { deps: { external: [/\/site\/src\/lib\/help\/content\//] } },
 					include: ['src/**/*.{test,spec}.{js,ts}'],
 					exclude: [
 						'src/**/*.svelte.{test,spec}.{js,ts}',
