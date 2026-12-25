@@ -2,11 +2,13 @@ package message_test
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/message"
 	"doula-cloud/api/internal/pagecursortest"
+	"doula-cloud/api/internal/push"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -31,7 +33,7 @@ func (e *env) waitingEngagement(body string, opts ...fixture.EngagementOption) f
 // zero-data case renders an empty, terminal page rather than an error --
 // #455's AC1, and the block's own zero-Client-message state.
 func TestAwaitingReplyHandler_EmptyPracticeHasNoEngagementsWaiting(t *testing.T) {
-	e := newEnv(t)
+	e := newEnv(t, signedInAs(fixture.Owner()))
 
 	got := e.awaiting("")
 	if len(got.Items) != 0 || got.HasMore || got.NextCursor != nil {
@@ -45,7 +47,7 @@ func TestAwaitingReplyHandler_EmptyPracticeHasNoEngagementsWaiting(t *testing.T)
 // Engagement where staff already replied after the Client's own last word
 // does not, even though the Client wrote there too.
 func TestAwaitingReplyHandler_OnlyEngagementsAwaitingReplyAppear(t *testing.T) {
-	e := newEnv(t)
+	e := newEnv(t, signedInAs(fixture.Owner()))
 
 	waiting := e.AnotherEngagement(fixture.NewClient(fixture.ClientName("Priya"), fixture.ClientEmail("priya@example.com")))
 	// #2111: the Overview's table sets every waiting Client side by side,
@@ -76,7 +78,7 @@ func TestAwaitingReplyHandler_OnlyEngagementsAwaitingReplyAppear(t *testing.T) {
 // the Overview's "3 new messages": only the Client's Messages after the
 // last Staff Message count.
 func TestAwaitingReplyHandler_CountsTheClientsMessagesSinceTheLastReply(t *testing.T) {
-	e := newEnv(t)
+	e := newEnv(t, signedInAs(fixture.Owner()))
 
 	waiting := e.AnotherEngagement(fixture.NewClient(fixture.ClientName("Priya"), fixture.ClientEmail("priya@example.com")))
 	seedMessage(t, e.DB, waiting.ID, "client", waiting.Client.ID, "Before the reply.")
@@ -94,7 +96,7 @@ func TestAwaitingReplyHandler_CountsTheClientsMessagesSinceTheLastReply(t *testi
 // TestAwaitingReplyHandler_CountsEveryMessageWhenStaffNeverReplied covers a
 // thread with no Staff Message at all.
 func TestAwaitingReplyHandler_CountsEveryMessageWhenStaffNeverReplied(t *testing.T) {
-	e := newEnv(t)
+	e := newEnv(t, signedInAs(fixture.Owner()))
 
 	waiting := e.waitingEngagement("Hello?")
 	seedMessage(t, e.DB, waiting.ID, "client", waiting.Client.ID, "Anyone there?")
@@ -109,7 +111,7 @@ func TestAwaitingReplyHandler_CountsEveryMessageWhenStaffNeverReplied(t *testing
 // the Overview turns into weeks along: a birth carries it, a postpartum
 // Engagement does not.
 func TestAwaitingReplyHandler_SaysTheDueDayOfABirthUnderWay(t *testing.T) {
-	e := newEnv(t)
+	e := newEnv(t, signedInAs(fixture.Owner()))
 
 	birth := e.waitingEngagement("Hello?", fixture.DueDate("2027-01-04"))
 	postpartum := e.waitingEngagement("Hello?", fixture.Kind(fixture.KindPostpartum), fixture.DueDate("2027-01-04"))
@@ -127,27 +129,53 @@ func TestAwaitingReplyHandler_SaysTheDueDayOfABirthUnderWay(t *testing.T) {
 	}
 }
 
-// TestAwaitingReplyHandler_ContractorSeesOnlyHerAttachedEngagements is
-// #455's own security boundary: "a contractor doula cannot see an entry
-// for an Engagement she is not attached to" -- the same
-// staffauth.Reader.CanAccessEngagement narrowing message.ListHandler
-// already applies, proven here at the Practice-wide roll-up rather than a
-// single Engagement's thread.
-func TestAwaitingReplyHandler_ContractorSeesOnlyHerAttachedEngagements(t *testing.T) {
-	e := newEnv(t, signedInAs(fixture.Contractor()))
-	attached := e.waitingEngagement("Waiting on you.", fixture.WithDoula(e.Staff))
-	e.waitingEngagement("Also waiting.")
+// TestAwaitingReplyHandler_ListsAThreadOnlyForTheStaffItIsFor is #4590:
+// an Owner and an Admin read every thread, and anyone else only the ones on
+// an Engagement they hold a granted attachment on, whatever their
+// Employment type. An ended attachment and an accrued one list nothing.
+func TestAwaitingReplyHandler_ListsAThreadOnlyForTheStaffItIsFor(t *testing.T) {
+	a := newAgency(t)
+	always := []string{admin, contractorOwner, owner}
+	births := map[string]struct {
+		id   string
+		want []string
+	}{}
+	for name, on := range map[string][]string{
+		"an employee and a contractor on it": {employeeOn, contractorOn},
+		"an Owner on it, as the Doula":       {contractorOwner},
+		"no Doula on it":                     nil,
+	} {
+		e := a.birth(t, a.practice, on...)
+		seedMessage(t, a.db, e.ID, "client", e.Client.ID, "Question about my visit.")
+		want := slices.Concat(always, on)
+		slices.Sort(want)
+		births[name] = struct {
+			id   string
+			want []string
+		}{e.ID, slices.Compact(want)}
+	}
 
-	got := e.awaiting("")
-	if len(got.Items) != 1 || got.Items[0].EngagementID != attached.ID {
-		t.Fatalf("Items = %+v, want exactly the one attached Engagement (no leak of the unattached one)", got.Items)
+	listed := map[string][]string{}
+	for name, staff := range a.staff {
+		srv, session := newServerWithPusher(t, a.db, staff, push.NewFakePusher())
+		got := reqtest.Expect[message.AwaitingReplyResponse](t, http.MethodGet, srv.URL+"/api/practices/"+a.practice.ID+"/messages/awaiting-reply", http.StatusOK, reqtest.Session(session))
+		srv.Close()
+		for _, item := range got.Items {
+			listed[item.EngagementID] = append(listed[item.EngagementID], name)
+		}
+	}
+	for name, birth := range births {
+		got := listed[birth.id]
+		slices.Sort(got)
+		if !slices.Equal(got, birth.want) {
+			t.Errorf("%s: listed for %q, want %q", name, got, birth.want)
+		}
 	}
 }
 
 // TestAwaitingReplyHandler_OwnerOrAdminContractorSeesTheWholePractice is
-// #1635: the list narrows only for the contractor who holds neither the
-// Owner role nor the Admin role (staffauth.Reader.IsAmbientContractor,
-// the population ADR-0008 confines). Employment type is independent of
+// #1635: the list never narrows for an Owner or an Admin. Employment type is
+// independent of
 // roles (GLOSSARY.md), so an Owner or an Admin whose Membership reads
 // "contractor" is real, and she reaches the whole Practice. She reads
 // each Engagement whose thread awaits a reply, one she holds a granted
@@ -189,7 +217,7 @@ func TestAwaitingReplyHandler_OwnerOrAdminContractorSeesTheWholePractice(t *test
 // TestAwaitingReplyHandler_InvalidCursorRejected mirrors
 // activityfeed.TestPracticeHandler_InvalidCursorRejected.
 func TestAwaitingReplyHandler_InvalidCursorRejected(t *testing.T) {
-	e := newEnv(t)
+	e := newEnv(t, signedInAs(fixture.Owner()))
 
 	reqtest.ExpectStatus(t, http.MethodGet, e.PracticeURL("/messages/awaiting-reply?cursor=not!valid!base64!"), http.StatusBadRequest, e.SignedIn)
 }
@@ -197,17 +225,17 @@ func TestAwaitingReplyHandler_InvalidCursorRejected(t *testing.T) {
 // TestAwaitingReplyHandler_PaginatesAcrossPages proves the "one request,
 // no per-Engagement fan-out" AC holds across more Engagements than one
 // page: a second, cursor-driven request reaches the rest, newest first,
-// with no gap or duplicate at the boundary. For a contractor it also
+// with no gap or duplicate at the boundary. For a Doula it also
 // exercises the attached-Engagements query's own cursor branch
 // (listAttachedAwaitingReply's `after != nil` path).
 func TestAwaitingReplyHandler_PaginatesAcrossPages(t *testing.T) {
 	for _, tc := range []struct {
-		name       string
-		staff      []fixture.StaffOption
-		contractor bool
+		name     string
+		staff    []fixture.StaffOption
+		attached bool
 	}{
-		{"every Engagement at the Practice", nil, false},
-		{"a contractor's attached Engagements", []fixture.StaffOption{fixture.Contractor()}, true},
+		{"every Engagement at the Practice", []fixture.StaffOption{fixture.Owner()}, false},
+		{"a Doula's own Engagements", nil, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newEnv(t, signedInAs(tc.staff...))
@@ -216,7 +244,7 @@ func TestAwaitingReplyHandler_PaginatesAcrossPages(t *testing.T) {
 			engagementIDs := make([]string, total)
 			for i := range total {
 				var engagementOpts []fixture.EngagementOption
-				if tc.contractor {
+				if tc.attached {
 					engagementOpts = append(engagementOpts, fixture.WithDoula(e.Staff))
 				}
 				engagementIDs[i] = e.waitingEngagement("Waiting.", engagementOpts...).ID
