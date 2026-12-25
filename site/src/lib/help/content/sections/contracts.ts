@@ -51,12 +51,12 @@ export default {
 			heading: 'Not signed, and signed',
 			words: [
 				"**Not signed** has the drafts still to be sent, and the ones a Client hasn't signed yet. Once one is sent, you see how long it's been waiting. Any that were voided are at the bottom, under **Voided**.",
-				{ readers: ['work-alone'], text: "When a Client signs a Contract you sent, you get an email. It moves down to **Signed**, and then you can send an [Invoice](invoices#send-an-invoice)." },
+				{ readers: ['work-alone'], text: 'When a Client signs a Contract you sent, you get an email. It moves down to **Signed**, and then you can send an [Invoice](invoices#send-an-invoice).' },
 				{
 					readers: ['run-a-team', 'on-a-team'],
 					text: 'When a Client signs, the person who sent the Contract gets an email. It moves down to **Signed**, and then you can send an [Invoice](invoices#send-an-invoice).'
 				},
-				{ readers: ['contractor'], text: "When a Client signs a Contract you sent, you get an email. It moves down to **Signed**." },
+				{ readers: ['contractor'], text: 'When a Client signs a Contract you sent, you get an email. It moves down to **Signed**.' },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Press a name to open it. A signed one has **Download signed PDF**, if you need a copy.' },
 				{ readers: ['work-alone', 'run-a-team'], text: 'To get the whole list as a spreadsheet, press **Download CSV**.' },
 				{ readers: ['run-a-team'], text: "To see only one Doula's Clients, press **Any Doula** and pick a name." },
