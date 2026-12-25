@@ -115,6 +115,10 @@ describe('the values the retired detail sentence held (#3986)', () => {
 		});
 	});
 
+	it('says how a refund made by hand went back', () => {
+		expect(value({ kind: 'amount', values: { amountCents: -5000, method: 'check' } }, 'payment_refunded')).toEqual({ fact: '$50.00, by check' });
+	});
+
 	it('shows a reversed Payment with no minus sign', () => {
 		expect(value({ kind: 'amount', values: { amountCents: -5000 } }, 'payment_reversed')).toEqual({ fact: '$50.00' });
 	});

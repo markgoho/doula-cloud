@@ -532,9 +532,9 @@ export async function reversePayment(
 
 /** What refundPayment sends (#1009). amountCents is supplied, unlike
  * recording a Payment: a partial Refund is the same shape as a full one.
- * method is required when the Payment was recorded by hand and must be
- * absent when it was a card Payment -- Stripe returns that money itself,
- * so there is no way the Practice sent it back to name. */
+ * method is required when the Payment was recorded by hand. On a card
+ * Payment it is absent, and Stripe returns the money to the card, unless
+ * the card refused it and the Practice returned it another way (#4703). */
 export interface RefundPaymentInput {
 	amountCents: number;
 	method?: PaymentMethod;
