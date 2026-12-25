@@ -228,7 +228,7 @@ describe('RefundPaymentForm', () => {
 			await confirmRefused(byHand, new RefusalError('refused', { amountCents: 'Amount is more than is left' }, 400));
 
 			await expect.element(continueButton()).toBeVisible();
-			await expect.element(amountField()).toHaveValue(10);
+			await expect.element(amountField()).toHaveValue('10');
 			await expect.element(checkOption()).toBeChecked();
 			await expect.poll(() => document.activeElement?.textContent).toContain('There is a problem');
 		});
@@ -238,7 +238,7 @@ describe('RefundPaymentForm', () => {
 
 			await expect.element(page.getByRole('alert')).toHaveTextContent('Only an Owner or Admin can refund a payment.');
 			await expect.element(page.getByRole('alert')).toHaveFocus();
-			await expect.element(amountField()).toHaveValue(10);
+			await expect.element(amountField()).toHaveValue('10');
 			await expect.element(checkOption()).toBeChecked();
 			await expect.element(continueButton()).toBeVisible();
 		});

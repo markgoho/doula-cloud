@@ -43,6 +43,7 @@ describe('ContractTermsFields', () => {
 		await expect.element(page.getByText('Select how this care is sold')).toBeVisible();
 		expect(document.querySelector(`#${TERMS_FIELD_IDS.soldBy}`)).not.toBeNull();
 		expect(page.getByRole('spinbutton').elements()).toHaveLength(0);
+		expect(page.getByRole('textbox').elements()).toHaveLength(0);
 		await page.getByRole('radio', { name: 'By the hour' }).click();
 
 		expect(onChange).toHaveBeenCalledWith({ soldBy: 'hour' });
@@ -69,7 +70,7 @@ describe('ContractTermsFields', () => {
 		await setup({ offer: { soldBy: ['hour'], hasOvernight: false } });
 
 		await expect.element(field('Hours')).toHaveValue(24);
-		await expect.element(field('Hourly rate, in dollars')).toHaveValue(45);
+		await expect.element(field('Hourly rate, in dollars')).toHaveValue('45.00');
 		await expect.element(page.getByText('$1,080.00')).toBeVisible();
 		expect(page.getByText(/daytime|overnight/i).elements()).toHaveLength(0);
 		expect(question().elements()).toHaveLength(0);
@@ -96,6 +97,7 @@ describe('ContractTermsFields', () => {
 
 		await expect.element(page.getByText('$1,800.00')).toBeVisible();
 		expect(page.getByRole('spinbutton').elements()).toHaveLength(0);
+		expect(page.getByRole('textbox').elements()).toHaveLength(0);
 	});
 
 	it.each(['hour', 'price'] as const)('shows a contractor no money, sold by %s (ADR-0008)', async (soldBy) => {
@@ -113,6 +115,7 @@ describe('ContractTermsFields', () => {
 
 		expect(onChange).toHaveBeenCalledWith({ includedHours: '20' });
 		expect(page.getByRole('spinbutton').elements()).toHaveLength(1);
+		expect(page.getByRole('textbox').elements()).toHaveLength(0);
 	});
 
 	it('adds an overnight rate to a Draft at one rate', async () => {
