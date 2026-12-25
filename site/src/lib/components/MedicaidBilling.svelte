@@ -44,5 +44,6 @@ changes. Copy and where each fact was read: docs/copy/medicaid-billing.md.
 		You don't pay extra for a claim, a coverage check, or sending a denied claim again. Each doula has to be enrolled
 		in New York Medicaid and sign a form for the state every year. A practice can bill as a group.
 	</p>
+	<p><a href="/doula-medicaid-billing">{`How to bill New York Medicaid from ${PRODUCT_NAME}`}</a></p>
 	{#if theirs}<p>{theirs}</p>{/if}
 </EntrySection>

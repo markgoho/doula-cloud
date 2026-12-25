@@ -47,6 +47,7 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 		whole: true
 	},
 	{ path: 'docs/copy/doula-payment-schedule.md', sentences: [/A Credit is (\$[\d,.]+), and/g], whole: true },
+	{ path: 'docs/copy/doula-medicaid-billing.md', sentences: [/A Credit is (\$[\d,.]+)\./g], whole: true },
 	{ path: 'docs/copy/doula-on-call-schedule.md', sentences: [/A Credit is (\$[\d,.]+), and/g], whole: true },
 	{ path: 'docs/copy/contractor-doulas-page.md', sentences: [/A Credit is (\$[\d,.]+), and/g], whole: true },
 	{ path: 'docs/copy/compare-spreadsheets.md', sentences: [/A Credit is (\$[\d,.]+), and/g], whole: true },

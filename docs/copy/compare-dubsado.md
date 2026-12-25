@@ -81,6 +81,8 @@ Once it's on, you can:
 
 You don't pay extra for a claim, a coverage check, or sending a denied claim again. Each doula has to be enrolled in New York Medicaid and sign a form for the state every year. A practice can bill as a group.
 
+[How to bill New York Medicaid from DoulaCloud](doula-medicaid-billing.md)
+
 Dubsado's home page and pricing page don't mention Medicaid or insurance claims.
 
 ## You pay for births, not months

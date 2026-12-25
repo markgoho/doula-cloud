@@ -1,6 +1,6 @@
 # The Medicaid billing section
 
-One section, `site/src/lib/components/MedicaidBilling.svelte`, on `/pricing` and the four comparison pages. A comparison page adds one line on what the other tool's own pages say about claims, recorded in that page's document.
+One section, `site/src/lib/components/MedicaidBilling.svelte`, on `/pricing` and the four comparison pages. A comparison page adds one line on what the other tool's own pages say about claims, recorded in that page's document. It links to the full page, [`/doula-medicaid-billing`](doula-medicaid-billing.md).
 
 **Written 2026-12-25,** after the founder said "we should really be selling medicaid billing HARD", and then: "we're not 100% live with medicaid billing, but we shouldn't be sending people away because we don't have it yet". So the section sells it, and says before the list of what it does that it is being turned on one practice at a time. The founder has not read it aloud yet.
 
@@ -37,3 +37,5 @@ Once it's on, you can:
 - **See what happened to it:** paid, or denied and why, with the last day you can fix it.
 
 You don't pay extra for a claim, a coverage check, or sending a denied claim again. Each doula has to be enrolled in New York Medicaid and sign a form for the state every year. A practice can bill as a group.
+
+[How to bill New York Medicaid from DoulaCloud](doula-medicaid-billing.md)
