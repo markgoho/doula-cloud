@@ -9,10 +9,11 @@ source of each fact: docs/copy/doula-reimbursement-new-york.md.
 	import { formatUpdated } from '#lib/practicePage.js';
 	import { allCounts } from './counts.js';
 	import EnrolledGraph from './EnrolledGraph.svelte';
+	import hub from '../search.js';
 	import page from './search.js';
 </script>
 
-<SearchPageFrame {page}>
+<SearchPageFrame {page} parents={[hub]}>
 	<div class="opening">
 		<p>
 			New York Medicaid pays for a doula. Since March 1, 2024 it has paid doulas in every county, up to $1,500 a
@@ -161,6 +162,7 @@ source of each fact: docs/copy/doula-reimbursement-new-york.md.
 			You can <a href="/tools/medicaid-doula-fees/new-york">add up what the state pays for a pregnancy</a>,
 			or see <a href="/how-many-doulas">how many doulas are registered in New York</a>, whether or not they
 			take Medicaid.
+			For other states, see <a href="/doula-reimbursement">who pays for a doula in each state</a>.
 		</p>
 	</PageSection>
 

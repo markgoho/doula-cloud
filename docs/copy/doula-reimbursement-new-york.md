@@ -14,7 +14,7 @@ A state's page sits at `/doula-reimbursement/<state>`, the way its fees sit at `
 - **The first paragraph is the whole answer,** so it can be quoted alone. Two sections are headed with the question a person would type.
 - **What Medicaid pays, in detail, belongs to the fee page,** so the two don't compete: this one gives the most a pregnancy pays and links there.
 
-The page spent its first hours at `/new-york-doula-medicaid-history`, which redirects here for good. `/doula-reimbursement` alone redirects here until a second state has a page, and then becomes the list of them.
+The page spent its first hours at `/new-york-doula-medicaid-history`, which redirects here for good. `/doula-reimbursement` is [who pays in every state](doula-reimbursement.md).
 
 ## The reader
 
