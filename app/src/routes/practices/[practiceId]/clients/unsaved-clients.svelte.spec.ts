@@ -56,7 +56,7 @@ describe('the forms not saved yet (#1715)', () => {
 
 		await page.getByRole('button', { name: 'Discard the draft: Wilhelmina' }).click();
 		await dialog().getByRole('button', { name: 'Discard' }).click();
-		await expect.element(page.getByText('The draft was not discarded. Try again.')).toBeVisible();
+		await expect.element(page.getByText("We couldn't discard the draft. Try again.")).toBeVisible();
 
 		await dialog().getByRole('button', { name: 'Discard' }).click();
 		await expect.element(page.getByText('Draft discarded')).toBeVisible();

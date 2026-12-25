@@ -3,6 +3,7 @@ import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { expectPageFrame } from '#testing/pageFrame.js';
 import OverviewHub from './OverviewHub.svelte';
 // The loading Skeleton reserves space with `var(--text-body-size)`, which
 // only exists once the tokens are loaded -- the real app loads them in the
@@ -96,10 +97,7 @@ describe('OverviewHub.svelte', () => {
 	it('owns the page frame and renders no chrome', async () => {
 		const { container } = await setup();
 
-		expect(container.querySelector('center-l')).toHaveAttribute('max', 'none');
-		expect(container.querySelector('center-l')).toHaveAttribute('gutters', 'var(--page-gutter)');
-		expect(container.querySelector('nav')).toBeNull();
-		expect(container.querySelector('header')).toBeNull();
+		expectPageFrame(container, 'none');
 	});
 
 	it('requires isEmpty and empty at the type level', () => {

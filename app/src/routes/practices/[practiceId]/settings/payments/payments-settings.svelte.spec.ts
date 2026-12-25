@@ -960,7 +960,7 @@ describe('payments settings screen: billing mode (#271, #2046)', () => {
 	it('says the mode could not be loaded, in its row', async () => {
 		await setup({ roles: ['owner'], billingModeBody: 'refused' });
 
-		await expect.element(testPage.getByText(/^Couldn't load this: /)).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 });
 
@@ -991,7 +991,7 @@ describe('payments settings screen: payment terms (#768, #2046)', () => {
 	it('says the terms could not be loaded, with no Change', async () => {
 		await setup({ roles: ['owner'], paymentTermsBody: 'refused' });
 
-		await expect.element(testPage.getByText(/^Couldn't load this: /)).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Change', exact: true })).not.toBeInTheDocument();
 	});
 

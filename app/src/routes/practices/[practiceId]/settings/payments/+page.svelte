@@ -427,10 +427,6 @@
 		resolve('/practices/[practiceId]/settings/payments/payment-terms', { practiceId: page.params.practiceId! })
 	);
 
-	function readFailed(message: string): string {
-		return orReload(message);
-	}
-
 	const factRows = $derived.by((): FactRow[] => {
 		const rows: FactRow[] = [
 			{
@@ -438,7 +434,7 @@
 				label: 'How Clients pay',
 				value:
 					billingModeRead.state.status === 'failed'
-						? readFailed(billingModeRead.state.message)
+						? orReload(billingModeRead.state.message)
 						: billingModeValue(billingMode),
 				...(isPracticeOwner && billingMode !== undefined && { changes: 'how Clients pay', isDetailShown: isBillingModeOpen })
 			},
@@ -447,7 +443,7 @@
 				label: 'Payment terms',
 				value:
 					paymentTermsRead.state.status === 'failed'
-						? readFailed(paymentTermsRead.state.message)
+						? orReload(paymentTermsRead.state.message)
 						: paymentTermsValue(paymentTermsRead.value!),
 				...(isPracticeOwnerOrAdmin && paymentTermsRead.isLoaded && { changes: 'the payment terms' })
 			}

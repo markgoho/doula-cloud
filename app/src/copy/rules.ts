@@ -59,11 +59,9 @@ export function lowercasePhrases(text: string): string[] {
 		.toArray();
 }
 
-// Medicaid claims screens sit behind a Flag and contract wording is legal text, so neither has had this pass; the rest is no copy.
-const NOT_REWRITTEN = /claim|billing-setup|enrollment|sign-?contract|style-guide|readFailureSpec|assistants\/connect/i;
-
 // The words of a control agree with what it leads to, and one fact has one name (#3667).
-const REFUSED: readonly { pattern: RegExp; say: string; except?: RegExp }[] = [
+// `isFailureVoice` is the voice of a failure and its contractions, which legal text and screens behind a Flag keep out of.
+const REFUSED: readonly { pattern: RegExp; say: string; isFailureVoice?: boolean }[] = [
 	{ pattern: /\bNo Doula yet\b/, say: 'No Doula' },
 	{ pattern: /\bNobody yet\b/, say: 'No Doula, or Nobody on call for days with nobody' },
 	{ pattern: /\bNobody on call now\b/, say: 'Nobody on call' },
@@ -89,15 +87,15 @@ const REFUSED: readonly { pattern: RegExp; say: string; except?: RegExp }[] = [
 	{ pattern: /\b[Ss]tart(?:s|ed|ing)? (?:new |birth |postpartum )?work\b/, say: 'Add care' },
 	{ pattern: /\b(?:[Nn]o work yet|Kind of work|[Oo]n this work|[Oo]ffer this work)\b/, say: 'No care yet, Kind of care, one of the Doulas here, Offer to a Doula' },
 	{ pattern: /\b(?:Refuse(?:d by)?\b(?! to\b)|or refuse\b)/, say: 'Decline, Declined by' },
-	{ pattern: /^Failed to (?!fetch)/, say: "We couldn't load, We couldn't save", except: NOT_REWRITTEN },
-	{ pattern: /\b(?:[Cc]ould not|[Cc]annot)\b(?!-)/, say: "couldn't, can't", except: NOT_REWRITTEN }
+	{ pattern: /^Failed to (?!fetch)/, say: "We couldn't load, We couldn't save", isFailureVoice: true },
+	{ pattern: /\b(?:[Cc]ould not|[Cc]annot)\b(?!-)/, say: "couldn't, can't", isFailureVoice: true }
 ];
 
 /**
-What to say in place of each refused form in one line of `file`.
+What to say in place of each refused form in one line. `hasFailureVoice` is false for a line that has not had that pass.
 */
-export function refusedForms(text: string, file = ''): string[] {
-	return REFUSED.filter(({ pattern, except }) => pattern.test(text) && except?.test(file) !== true).map(({ say }) => say);
+export function refusedForms(text: string, hasFailureVoice = true): string[] {
+	return REFUSED.filter(({ pattern, isFailureVoice }) => pattern.test(text) && (hasFailureVoice || isFailureVoice !== true)).map(({ say }) => say);
 }
 
 const LOG_IN = /\blog(?:ged|ging)?[ -](?:in|out)\b/i;
