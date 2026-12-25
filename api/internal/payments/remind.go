@@ -136,6 +136,17 @@ type remindTarget struct {
 	isBeingPaid         bool
 }
 
+// listedReminding keys each listed Invoice's InvoiceReminding by its id, for
+// setInvoiceReminding to fill in.
+func listedReminding[T any](items []T, of func(*T) (invoiceID string, reminding *InvoiceReminding)) map[string]*InvoiceReminding {
+	page := make(map[string]*InvoiceReminding, len(items))
+	for i := range items {
+		id, reminding := of(&items[i])
+		page[id] = reminding
+	}
+	return page
+}
+
 // setInvoiceReminding fills in the open Invoices among page, keyed by Invoice
 // id: the last reminder, and whether another can go. One is withheld, in this
 // order, while a payment is on its way, from a Client it can't reach, from

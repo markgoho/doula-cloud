@@ -642,12 +642,11 @@ func listPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 		return nil, nil, err
 	}
 	page := make([]stampedRow, len(items))
-	reminding := make(map[string]*InvoiceReminding, len(items))
 	for i := range items {
 		it := &items[i]
 		page[i] = it.row(it.EngagementID, it.ID, it.Status, it.ActivePaymentKind, it.RefundedCents)
-		reminding[it.ID] = &it.InvoiceReminding
 	}
+	reminding := listedReminding(items, func(it *PracticeInvoiceView) (string, *InvoiceReminding) { return it.ID, &it.InvoiceReminding })
 	if err := setInvoiceReminding(ctx, tx, reminding, days.zone); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, nil, err
