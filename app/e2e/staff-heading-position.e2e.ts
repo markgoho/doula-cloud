@@ -1,5 +1,5 @@
 import { defined } from '../src/testing/defined';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { enterPractice } from './auth';
 import { seedPortalClient } from './portalClient';
 
@@ -65,3 +65,26 @@ for (const { name, width, height } of CONTINUUM) {
 		}
 	});
 }
+
+function lineOf(target: Locator): Promise<number> {
+	return target.evaluate((element) => {
+		const { top, height } = element.getBoundingClientRect();
+		return top + height / 2;
+	});
+}
+
+test("the logo, the page's heading and the panel's heading sit on one line in a wide window", async ({ page, request, context }) => {
+	const { staffHeaders: headers, practiceId } = await seedPortalClient(request, 'Riverside Doulas');
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await enterPractice(context, page, headers, practiceId);
+	await page.goto(`/practices/${practiceId}/settings/rates`);
+	const panelHeading = page.getByRole('heading', { level: 2, name: 'Rates' });
+	await expect(panelHeading).toBeVisible();
+	await headingOrigin(page);
+
+	const logo = await lineOf(page.getByRole('banner').getByText('DoulaCloud', { exact: true }));
+	const title = await lineOf(page.getByRole('heading', { level: 1 }));
+	const panel = await lineOf(panelHeading);
+	expect(Math.abs(title - logo)).toBeLessThanOrEqual(1);
+	expect(Math.abs(panel - logo)).toBeLessThanOrEqual(1);
+});

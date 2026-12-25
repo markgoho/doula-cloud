@@ -255,7 +255,7 @@
 			flex-wrap: wrap;
 			gap: var(--space-2) var(--space-4);
 			align-items: center;
-			min-block-size: var(--start-button-block-size);
+			min-block-size: var(--first-row-block-size, var(--start-button-block-size));
 			min-inline-size: 0;
 		}
 

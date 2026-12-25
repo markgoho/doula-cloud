@@ -56,7 +56,11 @@
 			flex: none;
 		}
 
+		/* As tall as the shell's first row, so the name lines up with the page's
+		   heading and the logo beside it, with or without a lead or actions. */
 		.who {
+			align-content: center;
+			min-block-size: var(--first-row-block-size, 0);
 			min-inline-size: 0;
 		}
 

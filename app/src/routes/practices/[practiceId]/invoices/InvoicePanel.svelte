@@ -22,13 +22,13 @@
 		type RecordPaymentInput
 	} from '#lib/invoice.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
-	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import RecordPaymentForm from '#lib/components/organisms/RecordPaymentForm.svelte';
+	import PanelHeader from '#lib/components/molecules/PanelHeader.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 
 	let {
@@ -131,16 +131,15 @@
 </script>
 
 <stack-l space="var(--space-group)">
-	<header class="who">
-		<Avatar size="xl" personId={avatarId} />
-		<div class="name">
-			<cluster-l space="var(--space-related)" align="center">
-				<Heading level={2} variant="section" text={invoice.clientName} />
-				{#if badge}<Badge label={badge.label} variant={badge.variant} icon={badge.variant === 'error' ? 'receipt' : undefined} />{/if}
-			</cluster-l>
-			<p class="care">{kindLabel(invoice.engagementKind)}</p>
-		</div>
-	</header>
+	<PanelHeader
+		name={invoice.clientName}
+		line={kindLabel(invoice.engagementKind)}
+		badge={badge && { ...badge, icon: badge.variant === 'error' ? 'receipt' : undefined }}
+	>
+		{#snippet lead()}
+			<Avatar size="lg" personId={avatarId} />
+		{/snippet}
+	</PanelHeader>
 
 	{#if recorded}
 		<Notice variant="status" message={recorded} />
@@ -202,23 +201,6 @@
 
 <style>
 	@layer components {
-		.who {
-			display: flex;
-			align-items: center;
-			gap: var(--space-4);
-			min-inline-size: 0;
-		}
-
-		.name {
-			min-inline-size: 0;
-			overflow-wrap: anywhere;
-		}
-
-		.care {
-			margin: 0;
-			color: var(--color-on-surface-muted);
-		}
-
 		.document {
 			max-inline-size: var(--measure);
 			padding: var(--space-5);
