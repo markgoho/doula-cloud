@@ -74,9 +74,11 @@ var reminderSubject = fmt.Sprintf(
 func reminderText(link string, finalizeOn practicetimezone.Day) string {
 	return "Hello,\n\n" +
 		"Your Practice is scheduled to be deleted on " + finalizeOn.Time().Format("January 2, 2006") + ".\n\n" +
-		"Once that happens, every Client on file will have their personal data erased, any unspent " +
-		"Credit balance will be forfeited, and no Staff member or Client will be able to sign in.\n\n" +
-		"To keep your Practice, restore it before then:\n" +
+		"Once that happens, every Client's personal details will be erased, with everything kept for " +
+		"Medicaid Claims, and any unspent Credits will be lost. This can't be undone.\n\n" +
+		"Your Practice's Visits and Visit notes, plans, Messages and files, Contracts, Invoices and " +
+		"Payments will stay with DoulaCloud, and nobody at your Practice will be able to open them again.\n\n" +
+		"To keep your Practice, or to download its records first, restore it before then:\n" +
 		link + "\n\n" +
 		"If you have questions, reply to this email.\n"
 }

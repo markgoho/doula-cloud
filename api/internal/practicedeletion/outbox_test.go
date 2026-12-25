@@ -330,6 +330,32 @@ func TestWorker_ReminderNamesThePracticesDay(t *testing.T) {
 	}
 }
 
+// #4623: the last mail before a Deletion says what the Delete screen and the
+// Privacy Policy say: what is erased, and what stays closed to the Practice.
+func TestWorker_ReminderSaysWhatIsErasedAndWhatStays(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, staffID := newOwnedPractice(t, db, "owner-reminder-stays")
+	seedOwnerEmail(t, db, staffID, "owner@example.test")
+	markPendingDeletion(t, db, practiceID, time.Now())
+
+	sender := &mail.FakeSender{}
+	runAct(t, db, practiceID, "reminder", sender)
+
+	sent := sender.Sent()
+	if len(sent) != 1 {
+		t.Fatalf("sent %d mails, want 1", len(sent))
+	}
+	for _, want := range []string{
+		"everything kept for Medicaid Claims",
+		"Visits and Visit notes, plans, Messages and files, Contracts, Invoices and Payments will stay with DoulaCloud",
+		"nobody at your Practice will be able to open them again",
+	} {
+		if !strings.Contains(sent[0].Text, want) {
+			t.Errorf("mail = %q, want it to say %q", sent[0].Text, want)
+		}
+	}
+}
+
 func TestWorker_ReminderFailsItsOwnRowForAZoneThatWillNotLoad(t *testing.T) {
 	db := testdb.New(t)
 	practiceID, _ := newOwnedPractice(t, db, "owner-reminder-zone")
