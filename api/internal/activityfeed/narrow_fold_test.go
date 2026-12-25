@@ -114,11 +114,12 @@ func TestPracticeHandler_NarrowsByKindAndPerson(t *testing.T) {
 	practiceID := testdb.SeedPractice(t, db, "Feed Narrows Practice")
 	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, uid, []string{ownerRole}, employeeType)
 	doulaID := testdb.SeedStaffAtPractice(t, db, practiceID, "doula-feed-narrows", []string{doulaRole}, employeeType)
-	_, engagementID := testdb.SeedEngagementInStatus(t, db, practiceID, "Narrow Client", "feed-narrows@example.com", "active")
+	clientID, engagementID := testdb.SeedEngagementInStatus(t, db, practiceID, "Narrow Client", "feed-narrows@example.com", "active")
 
 	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, string(activity.ActionVisitLogged), activity.StaffActor(doulaID))
 	testdb.SeedActivityWithDiff(t, db, practiceID, activity.SubjectEngagement, engagementID, string(activity.ActionInvoiceRaised), activity.StaffActor(ownerID), []byte(`{"amountCents":75000,"stripeId":"pi_1"}`))
 	testdb.SeedActivity(t, db, practiceID, activity.SubjectPractice, practiceID, string(activity.ActionPracticeNameChanged), activity.StaffActor(ownerID))
+	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, string(activity.ActionVisitLogged), activity.ClientActor(clientID))
 
 	base := "/api/practices/" + practiceID + "/activity"
 	expectActions(t, db, uid, base, map[string][]string{
@@ -126,6 +127,9 @@ func TestPracticeHandler_NarrowsByKindAndPerson(t *testing.T) {
 		"?kind=practice":               {string(activity.ActionPracticeNameChanged)},
 		"?person=" + doulaID:           {string(activity.ActionVisitLogged)},
 		"?kind=care&person=" + ownerID: {},
+		"?kind=money,practice":         {string(activity.ActionPracticeNameChanged), string(activity.ActionInvoiceRaised)},
+		"?person=clients":              {string(activity.ActionVisitLogged)},
+		"?person=clients," + doulaID:   {string(activity.ActionVisitLogged), string(activity.ActionVisitLogged)},
 	})
 
 	money := readPage(t, db, uid, base+"?kind=money").Items[0]

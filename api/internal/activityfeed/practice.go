@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -47,8 +48,9 @@ const practiceBatchSize = practicePageSize * 4
 // states it for a cross-subject reader (activitygate.CanSeeAction's own
 // doc comment). Must be mounted behind staffauth.Middleware.
 //
-// #3623: ?kind= narrows to one activity.Group and ?person= to what one
-// Staff member did; each entry says what it opens for this reader, carries
+// #3623: ?kind= narrows to activity.Groups and ?person= to what Staff
+// members did, or to what Clients did for "clients", each one or several
+// joined by commas (#4789); each entry says what it opens for this reader, carries
 // its detail, and a small edit folds into its run. #3624: ?client= narrows
 // to one Client's record and her care, ?engagement= to one piece of care.
 func PracticeHandler() apierr.Endpoint[PracticeListResponse] {
@@ -59,18 +61,20 @@ func PracticeHandler() apierr.Endpoint[PracticeListResponse] {
 		}
 		q := r.URL.Query()
 		if kind := q.Get(paramKind); kind != "" {
-			if !slices.Contains(activity.Groups, activity.Group(kind)) {
+			kinds := strings.Split(kind, ",")
+			if slices.ContainsFunc(kinds, func(k string) bool { return !slices.Contains(activity.Groups, activity.Group(k)) }) {
 				apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, MsgNotShown, map[string]string{paramKind: MsgKindUnknown})
 				return
 			}
-			n.actions = activity.ActionsWhere(func(k activity.Kind) bool { return k.Group == activity.Group(kind) })
+			n.actions = activity.ActionsWhere(func(k activity.Kind) bool { return slices.Contains(kinds, string(k.Group)) })
 		}
 		if person := q.Get(paramPerson); person != "" {
-			if uuid.Validate(person) != nil {
+			who, ok := peopleOf(person)
+			if !ok {
 				apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, MsgNotShown, map[string]string{paramPerson: MsgPersonUnknown})
 				return
 			}
-			n.actor = person
+			n.people = who
 		}
 		subjects, ok := subjectsOf(w, r, c, q.Get(paramClient), q.Get(paramEngagement))
 		if !ok {
@@ -121,6 +125,20 @@ const (
 	MsgClientUnknown = "Choose a Client at this Practice"
 	MsgCareUnknown   = "Choose care at this Practice"
 )
+
+// peopleClients is the ?person= that stands for every Client.
+const peopleClients = "clients"
+
+// peopleOf reads ?person=: Staff ids, and peopleClients, joined by commas.
+func peopleOf(raw string) ([]string, bool) {
+	people := strings.Split(raw, ",")
+	for _, person := range people {
+		if person != peopleClients && uuid.Validate(person) != nil {
+			return nil, false
+		}
+	}
+	return people, true
+}
 
 // subjectsOf is the subjects ?client= or ?engagement= narrows to, nil for
 // neither. The gate still decides each entry, so a Client or a piece of
@@ -369,7 +387,7 @@ const personSubjectKind = activity.SubjectMembership
 // already reads.
 // #3623 widened both texts into one. $2 and $3 are the cursor, NULL on the
 // first page. $4 is the actions of the ?kind= the reader chose, $5 the
-// Staff member of ?person=, $8 the subjects a Client's moments read, each
+// people of ?person=, $8 the subjects a Client's moments read, each
 // NULL for no narrowing; all three are bound, never spliced in.
 //
 // $6 is every small action (activity.Kind.Small) and $7 the Practice's
@@ -412,7 +430,8 @@ const listPracticeActivityQueryTemplate = `SELECT a.id, a.subject_kind, a.subjec
 	LEFT JOIN clients sc ON sc.id = CASE WHEN a.subject_kind = '%[6]s' THEN a.subject_id ELSE se.client_id END
 	WHERE a.practice_id = $1%[18]s
 	  AND ($2::text[] IS NULL OR a.action = ANY($2::text[]))
-	  AND ($3::uuid IS NULL OR a.actor_staff_id = $3::uuid)
+	  AND ($3::text[] IS NULL OR a.actor_staff_id = ANY(array_remove($3::text[], 'clients')::uuid[])
+	       OR ('clients' = ANY($3::text[]) AND a.actor_kind = 'client'))
 	  AND ($6::uuid[] IS NULL OR (a.subject_kind IN ('%[5]s', '%[6]s') AND a.subject_id = ANY($6::uuid[])))
 	  AND NOT (a.action = ANY($4::text[])
 	           AND EXISTS (SELECT 1 FROM activity f WHERE %[15]s AND (f.created_at, f.id) > (a.created_at, a.id) AND f.created_at < %[17]s))
@@ -453,7 +472,7 @@ var smallActions = activity.ActionsWhere(func(k activity.Kind) bool { return k.S
 type narrowing struct {
 	after    *pagecursor.Cursor
 	actions  []string
-	actor    string
+	people   []string
 	subjects []string
 	zone     string
 	pageSize int
@@ -464,7 +483,7 @@ type narrowing struct {
 
 // query is the text n reads and its arguments.
 func (n narrowing) query(practiceID string) (string, []any) {
-	args := []any{practiceID, nullable(n.actions), sql.NullString{String: n.actor, Valid: n.actor != ""}, smallActions, n.zone, nullable(n.subjects), n.claims}
+	args := []any{practiceID, nullable(n.actions), nullable(n.people), smallActions, n.zone, nullable(n.subjects), n.claims}
 	if n.after == nil {
 		return listPracticeActivityQuery, args
 	}

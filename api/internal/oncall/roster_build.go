@@ -82,7 +82,7 @@ func buildRoster(ctx context.Context, tx *sql.Tx, practiceID string, settings pr
 		if q.coverNeeded && !b.row.Uncovered {
 			continue
 		}
-		if q.staffID != "" && !involves(b.row, q.staffID) {
+		if q.staffIDs != nil && !involves(b.row, q.staffIDs) {
 			continue
 		}
 		if filter.attachedStaffID != "" {
@@ -98,7 +98,7 @@ func buildRoster(ctx context.Context, tx *sql.Tx, practiceID string, settings pr
 		resp.NextBirth = nextBirthAfter(engagements, q)
 	}
 	for _, n := range noWindow {
-		if q.coverNeeded || (q.staffID != "" && !slices.ContainsFunc(n.Doulas, func(s StaffReference) bool { return s.StaffID == q.staffID })) {
+		if q.coverNeeded || (q.staffIDs != nil && !slices.ContainsFunc(n.Doulas, func(s StaffReference) bool { return slices.Contains(q.staffIDs, s.StaffID) })) {
 			continue
 		}
 		resp.NoWindow = append(resp.NoWindow, n)
@@ -111,7 +111,7 @@ func buildRoster(ctx context.Context, tx *sql.Tx, practiceID string, settings pr
 
 // nextBirthAfter is the birth whose on-call days start soonest after the
 // range, among the Engagements the reader may read and, under staffId, those
-// that Doula is attached to. Nil when none starts later.
+// one of those Doulas is attached to. Nil when none starts later.
 func nextBirthAfter(engagements []engagementOnCall, q rosterQuery) *NextBirth {
 	var next *NextBirth
 	for _, e := range engagements {
@@ -119,11 +119,14 @@ func nextBirthAfter(engagements []engagementOnCall, q rosterQuery) *NextBirth {
 			continue
 		}
 		start := e.window.Start
-		if q.staffID != "" {
+		if q.staffIDs != nil {
 			start = ""
 			for _, d := range e.doulas {
-				if d.staffID == q.staffID {
-					start = firstStartAfter(e.window.Held(d.stretches), q.rng.End)
+				if !slices.Contains(q.staffIDs, d.staffID) {
+					continue
+				}
+				if own := firstStartAfter(e.window.Held(d.stretches), q.rng.End); own != "" && (start == "" || own < start) {
+					start = own
 				}
 			}
 		}
@@ -157,14 +160,14 @@ func staffRefs(doulas []attachedDoula) []StaffReference {
 
 // involves reports whether staffID is on call for the row in the range, or
 // covers one of its gaps.
-func involves(row RosterWindow, staffID string) bool {
+func involves(row RosterWindow, staffIDs []string) bool {
 	for _, d := range row.OnCall {
-		if d.StaffID == staffID {
+		if slices.Contains(staffIDs, d.StaffID) {
 			return true
 		}
 	}
 	for _, g := range row.Gaps {
-		if g.CoveringStaffID != nil && *g.CoveringStaffID == staffID {
+		if g.CoveringStaffID != nil && slices.Contains(staffIDs, *g.CoveringStaffID) {
 			return true
 		}
 	}

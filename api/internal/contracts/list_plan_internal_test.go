@@ -27,12 +27,12 @@ func TestListContracts_PlanStaysSmall(t *testing.T) {
 
 	for name, q := range map[string]listQuery{
 		"the whole book":                  {},
-		"one Doula":                       {doula: practiceID},
+		"one Doula":                       {doulas: []string{practiceID}},
 		"You":                             {mine: true, staffID: practiceID},
 		"a contractor":                    {ambient: true, staffID: practiceID},
-		"a contractor, You and one Doula": {ambient: true, mine: true, staffID: practiceID, doula: practiceID},
-		"one Doula and a search":          {doula: practiceID, search: "bishop"},
-		"You, one Doula and a search":     {mine: true, staffID: practiceID, doula: practiceID, search: "bishop"},
+		"a contractor, You and one Doula": {ambient: true, mine: true, staffID: practiceID, doulas: []string{practiceID}},
+		"one Doula and a search":          {doulas: []string{practiceID}, search: "bishop"},
+		"You, one Doula and a search":     {mine: true, staffID: practiceID, doulas: []string{practiceID}, search: "bishop"},
 	} {
 		for _, viewName := range []string{viewNotSigned, viewDraft, viewSent, viewSigned, viewVoided, viewAll} {
 			view, _ := resolveView(viewName)
@@ -94,9 +94,9 @@ func TestVoidRequestsAwaiting_PlanStaysSmall(t *testing.T) {
 func voidRequestQueries(practiceID, doula string) map[string]voidRequestQuery {
 	return map[string]voidRequestQuery{
 		"every request":     {practiceID: practiceID},
-		"one Doula's":       {practiceID: practiceID, doula: doula},
-		"the reader's":      {practiceID: practiceID, mineStaffID: doula},
-		"You and one Doula": {practiceID: practiceID, mineStaffID: doula, doula: doula},
+		"one Doula's":       {practiceID: practiceID, doulas: []string{doula}},
+		"the reader's":      {practiceID: practiceID, mine: []string{doula}},
+		"You and one Doula": {practiceID: practiceID, mine: []string{doula}, doulas: []string{doula}},
 	}
 }
 
@@ -116,8 +116,8 @@ func TestListContracts_CareIsReadThroughAnIndex(t *testing.T) {
 	sort, _ := resolveSort(orderNewest, view)
 
 	names, namesArgs := listQuery{sort: sort}.pageQuery(practiceID, nil, listPageSize+1)
-	filter, filterArgs := listQuery{doula: practiceID}.countQuery(practiceID)
-	requests := voidRequestQuery{practiceID: practiceID, doula: practiceID}
+	filter, filterArgs := listQuery{doulas: []string{practiceID}}.countQuery(practiceID)
+	requests := voidRequestQuery{practiceID: practiceID, doulas: []string{practiceID}}
 	page, pageArgs := requests.pageQuery(nil)
 	count, countArgs := requests.countQuery()
 	for what, plan := range map[string]string{

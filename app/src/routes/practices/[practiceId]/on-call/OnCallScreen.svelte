@@ -76,6 +76,8 @@
 	import OnCallDoulas from '#lib/components/molecules/OnCallDoulas.svelte';
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import { severalOf } from '#lib/severalOf.js';
+	import type { DoulaNarrowing } from '#lib/doulaNarrowing.js';
 	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
@@ -128,7 +130,7 @@
 	// The BFF refuses a contractor's change to a due date.
 	const canGiveDueDate = $derived(isOwnerView || (isDoula(session) && !isAmbientContractor(session)));
 	const recordGapHref = $derived(
-		journeyHref(practiceId, 'doula', { back: viewKey(view).replace(/^\?/, ''), doula: isOwnerView ? view.doula : '' })
+		journeyHref(practiceId, 'doula', { back: viewKey(view).replace(/^\?/, ''), doula: isOwnerView && severalOf(view.doula).length === 1 ? view.doula : '' })
 	);
 	const wantedKey = $derived(viewKey(view));
 	const isSolo = $derived(!hasDoulaChoice(session));
@@ -304,6 +306,7 @@
 	}
 
 	const doulaValue = $derived(view.isMine ? session.staffId! : view.doula);
+	const withDoulas = ({ isMine, doula }: DoulaNarrowing): OnCallView => ({ ...view, isMine: false, doula: isMine ? session.staffId! : doula });
 
 	const isBirthsShown = $derived(view.by === 'births');
 	const VIEWS: readonly { by: OnCallBy; label: string }[] = [
@@ -453,7 +456,7 @@
 	const emptyWords = $derived(
 		onCallEmptyWords({
 			isMine: data?.view.isMine || (data?.view.doula !== '' && data?.view.doula === session.staffId),
-			doulaName: data && data.view.doula !== '' && data.view.doula !== session.staffId ? doulaNameOf(data.view.doula) : undefined,
+			doulaName: data && data.view.doula !== '' && data.view.doula !== session.staffId ? severalOf(data.view.doula).map((id) => doulaNameOf(id)).join(' or ') : undefined,
 			needsCover: data?.view.needsCover
 		})
 	);
@@ -508,7 +511,7 @@
 	const isFilteredToDoula = $derived(view.isMine || view.doula !== '');
 	const lanes = $derived(
 		roster && !isBirthsShown
-			? doulaLanes(roster, clock, today).filter((each) => !isFilteredToDoula || each.staffId === doulaValue)
+			? doulaLanes(roster, clock, today).filter((each) => !isFilteredToDoula || severalOf(doulaValue).includes(each.staffId))
 			: []
 	);
 	const freeDoulas = $derived(
@@ -584,7 +587,8 @@
 			doulas={doulaChoices}
 			isRosterLanded={knownDoulas.length > 0}
 			narrowing={view}
-			onChoose={({ isMine, doula }) => void change({ ...view, isMine: false, doula: isMine ? session.staffId! : doula })}
+			hrefOf={(chosen) => onCallHref(basePath, withDoulas(chosen))}
+			onChoose={(chosen) => void change(withDoulas(chosen))}
 		/>
 		{#if isNeedsCoverDrawn}
 			<Link

@@ -60,6 +60,7 @@
 	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
 	import EmptyState, { type EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
 	import { showAllLabel } from '#lib/emptyFilter.js';
+	import { severalOf } from '#lib/severalOf.js';
 	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
@@ -425,7 +426,7 @@
 			mode: view.mode,
 			...(isWeek ? { week: week === currentWeek ? undefined : week } : { month: month === currentMonth ? undefined : month }),
 			isMine: view.isMine && isOwn,
-			doula: view.doula !== '' && view.doula === staffId ? view.doula : '',
+			doula: staffId !== undefined && severalOf(view.doula).includes(staffId) ? view.doula : '',
 			needsDoula: false,
 			type: ''
 		};
@@ -495,6 +496,7 @@
 			{doulas}
 			isRosterLanded={data !== undefined && !data.isRosterUnavailable}
 			narrowing={view}
+			hrefOf={(chosen) => scheduleHref(basePath, { ...view, ...chosen })}
 			onChoose={(chosen) => void go({ ...view, ...chosen })}
 		/>
 		{#if isTypeDrawn}

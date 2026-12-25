@@ -187,7 +187,7 @@ type PracticeInvoicesResponse struct {
 // pregnancy, so a GET that carries one is refused (#4122).
 //
 // ?doula= and ?mine=true (#3763) narrow the rows and the totals to the
-// care one Doula holds, or the reader does, the Contracts list's own two.
+// care any of those Doulas holds, or the reader does, the Contracts list's own two.
 //
 // ?paidFrom= and ?paidTo= (#2895) narrow both to the Invoices paid between
 // two days, both included, by the day a row shows as paid. An Invoice sent in
@@ -558,7 +558,7 @@ func (q invoiceListQuery) filterClause(days bookDays, bind func(v any) int) stri
 	if q.period.Set() {
 		clause = narrowPaid.clause("") + q.period.DayClause(paidDayExpr(days.zone.String(), bind), func(v any) string { return fmt.Sprintf("$%d", bind(v)) })
 	}
-	clause += q.doulas.clause("i", func(id string) int { return bind(id) })
+	clause += q.doulas.clause("i", func(ids []string) int { return bind(ids) })
 	if q.search != "" {
 		pattern := bind(textmatch.Contains(q.search))
 		amount := 0

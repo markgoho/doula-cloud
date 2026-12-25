@@ -78,6 +78,12 @@ func TestRoster_TheNextBirthFollowsTheDoulaAskedFor(t *testing.T) {
 	if got.NextBirth == nil || got.NextBirth.EngagementID != theirs.ID {
 		t.Errorf("nextBirth = %+v, want the birth that Doula is on", got.NextBirth)
 	}
+
+	either := readAs(e, emptyRangeQuery+"&staffId="+other.ID+","+e.Employee.ID)
+
+	if either.NextBirth == nil || either.NextBirth.ClientName != "Sasha Sooner" {
+		t.Errorf("nextBirth = %+v, want the sooner of the two Doulas' births", either.NextBirth)
+	}
 }
 
 func TestRoster_TheNextBirthOfADoulaWhoTakesOverLaterStartsOnHerOwnDay(t *testing.T) {

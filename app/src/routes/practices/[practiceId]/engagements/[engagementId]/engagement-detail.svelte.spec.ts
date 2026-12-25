@@ -4698,15 +4698,15 @@ describe("the record's section states and failures (#2755)", () => {
 		await openSection('Activity');
 		const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
 
-		await expect.element(activity.getByRole('link', { name: 'All', exact: true })).toHaveAttribute('aria-current', 'true');
-		const money = activity.getByRole('link', { name: 'Money', exact: true });
+		const money = activity.getByRole('checkbox', { name: 'Money', exact: true });
+		await expect.element(money).not.toBeChecked();
 		await expect.element(money).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1?activity=money#activity');
 		await money.click();
 
 		expect(goto).toHaveBeenCalledWith('/practices/practice-1/engagements/engagement-1?activity=money#activity', { reset: false });
 	});
 
-	it('reads the kind from the address: only the Activity is read again, marked current, and says when it holds nothing', async () => {
+	it('reads the kind from the address: only the Activity is read again, its box on, and says when it holds nothing', async () => {
 		const original = pageState.url;
 		try {
 			pageState.url = new URL('https://example.test/?activity=money#activity');
@@ -4715,7 +4715,7 @@ describe("the record's section states and failures (#2755)", () => {
 			);
 			const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
 
-			await expect.element(activity.getByRole('link', { name: 'Money', exact: true })).toHaveAttribute('aria-current', 'true');
+			await expect.element(activity.getByRole('checkbox', { name: 'Money', exact: true })).toBeChecked();
 			await expect.element(activity.getByText('Nothing of this kind yet.')).toBeVisible();
 			expect(askedPaths().some((path) => path.includes('/activity?kind=money'))).toBe(true);
 		} finally {

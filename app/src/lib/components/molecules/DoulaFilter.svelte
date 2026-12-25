@@ -1,12 +1,14 @@
 <script lang="ts">
 	/*
-	 * Whose work a list shows (#3680, #3763, #4120): "Any Doula", "You", then
-	 * each Doula for an Owner or an Admin. It draws nothing where there is no
-	 * choice, and is held in place, disabled, until the roster lands.
+	 * Whose work a list shows (#3680, #3763, #4120): "You", then each Doula for
+	 * an Owner or an Admin, as boxes up to five and a dropdown past that
+	 * (`ChoiceFilter`). It draws nothing where there is no choice, and is held
+	 * in place, disabled, until the roster lands.
 	 */
-	import Select from '../atoms/Select.svelte';
+	import ChoiceFilter from './ChoiceFilter.svelte';
+	import { severalOf } from '../../severalOf.js';
 	import { doulaNarrowingTo, type DoulaNarrowing } from '../../doulaNarrowing.js';
-	import { canNarrowToMine, doulaFilterOptions, isDoulaFilterOffered, isOwnerOrAdmin, type LabeledValue, type RoleSession } from '../../roles.js';
+	import { ANY_DOULA, canNarrowToMine, doulaFilterOptions, isDoulaFilterOffered, isOwnerOrAdmin, type LabeledValue, type RoleSession } from '../../roles.js';
 
 	interface Properties {
 		session: RoleSession & { staffId: string; hasOtherDoulas?: boolean; hasMultipleDoulas?: boolean };
@@ -15,7 +17,7 @@
 		narrowing: DoulaNarrowing;
 		/**
 		 * What the group holds, for a screen reader: "Which Invoices". Left out
-		 * where the select is one control in a row of them.
+		 * where the filter is part of a row of them.
 		 */
 		label?: string;
 		/**
@@ -28,6 +30,10 @@
 		 * session says.
 		 */
 		isYouOffered?: boolean;
+		/**
+		 * The list's address under a narrowing.
+		 */
+		hrefOf: (narrowing: DoulaNarrowing) => string;
 		onChoose: (narrowing: DoulaNarrowing) => void;
 	}
 
@@ -39,33 +45,42 @@
 		label,
 		canPickMatch = true,
 		isYouOffered = canNarrowToMine(session),
+		hrefOf,
 		onChoose
 	}: Properties = $props();
 
 	const isPickerOffered = $derived(isOwnerOrAdmin(session));
 	const isDrawn = $derived(isDoulaFilterOffered(session, isPickerOffered, narrowing.doula !== '', { canPickMatch, isYouOffered }));
 	const offered = $derived(doulaFilterOptions(session, doulas, isPickerOffered, isYouOffered));
-	const isNameAwaited = $derived(!isRosterLanded && offered.every((option) => option.value !== narrowing.doula));
-	const options = $derived(isNameAwaited ? [...offered, { value: narrowing.doula, label: '' }] : offered);
-	const value = $derived(narrowing.isMine ? session.staffId : narrowing.doula);
+	const isAwaited = $derived(isPickerOffered && !isRosterLanded);
+	const own = $derived(session.staffId);
+	const chosen = $derived([...new Set([...(narrowing.isMine ? [own] : []), ...severalOf(narrowing.doula)])]);
+	// One the roster does not name is still a choice, so it can be switched off.
+	const unnamed = $derived(
+		chosen.filter((id) => offered.every((option) => option.value !== id)).map((value) => ({ value, label: isAwaited ? '' : 'Another Doula' }))
+	);
+	const choices = $derived([...offered.slice(1), ...unnamed]);
+	const narrowingOf = (ids: string[]) => doulaNarrowingTo(ids.join(','), session);
 </script>
 
-{#snippet select()}
-	<Select
-		pill
-		ariaLabel="Doula"
+{#snippet filter()}
+	<ChoiceFilter
 		name="doula"
-		{options}
-		{value}
-		disabled={isPickerOffered && !isRosterLanded}
-		onChange={(chosen) => onChoose(doulaNarrowingTo(chosen, session))}
+		label="Doula"
+		{choices}
+		{chosen}
+		everyLabel={ANY_DOULA}
+		severalLabel={(count) => `${count} Doulas`}
+		{isAwaited}
+		hrefOf={(ids) => hrefOf(narrowingOf(ids))}
+		onChoose={(ids) => onChoose(narrowingOf(ids))}
 	/>
 {/snippet}
 
 {#if isDrawn && label}
-	<div role="group" aria-label={label}>{@render select()}</div>
+	<div role="group" aria-label={label}>{@render filter()}</div>
 {:else if isDrawn}
-	{@render select()}
+	{@render filter()}
 {/if}
 
 <style>

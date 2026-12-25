@@ -49,7 +49,6 @@
 	import { EngagementFacts } from './engagementFacts.svelte.js';
 	import { landOnSection } from '#lib/landOnRow.js';
 	import ActivityEntries from '#lib/components/molecules/ActivityEntries.svelte';
-	import Tabs from '#lib/components/molecules/Tabs.svelte';
 	import { isSearchShown } from '#lib/listSearch.js';
 	import { formatActivityTimestamp, formatCalendarDayNear, formatPostpartum, weeksAlong } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
@@ -70,8 +69,8 @@
 		type ReadStatus
 	} from './sectionLines.js';
 	import type { ActivityEntry } from '#lib/activityLedger.js';
-	import type { ActivityGroup } from '#lib/bff.generated.js';
-	import { ACTIVITY_GROUPS, entryView, loadActivityPage } from '#lib/activityEntry.js';
+	import { severalOf, toggled } from '#lib/severalOf.js';
+	import { ACTIVITY_GROUPS, activityKindsOf, entryView, loadActivityPage } from '#lib/activityEntry.js';
 	import CarePlanPane from './CarePlanPane.svelte';
 	import BirthPlanPane from './BirthPlanPane.svelte';
 	import { PlanSection } from './planSection.svelte.js';
@@ -508,13 +507,10 @@
 	// The kind is in the address (`?activity=`, #2755), so Back and a shared link
 	// keep it; the Engagement's own read never takes the query, so a change of
 	// kind re-reads only the Activity.
-	type ActivityKind = Exclude<ActivityGroup, 'practice'> | '';
-	const ACTIVITY_CARE_KINDS = ACTIVITY_GROUPS.filter((option): option is { kind: ActivityKind; label: string } => option.kind !== 'practice');
-	const kindOfAddress = (): ActivityKind =>
-		ACTIVITY_CARE_KINDS.find((option) => option.kind !== '' && option.kind === page.url.searchParams.get('activity'))
-			?.kind ?? '';
-	let activityKind = $state<ActivityKind>(kindOfAddress());
-	const careNarrowing = (kind: ActivityKind) => ({ engagement: reference.engagementId, kind });
+	const ACTIVITY_CARE_KINDS = ACTIVITY_GROUPS.filter((option) => option.kind !== 'practice');
+	const kindOfAddress = (): string => activityKindsOf(page.url.searchParams.get('activity'), ACTIVITY_CARE_KINDS).join(',');
+	let activityKind = $state(kindOfAddress());
+	const careNarrowing = (kind: string) => ({ engagement: reference.engagementId, kind });
 	const activity = new PaginatedList<ActivityEntry>({
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) => loadActivityPage(apiFetchWithSession, reference.practiceId, careNarrowing(activityKind), cursor),
@@ -921,7 +917,7 @@
 		});
 	});
 
-	function activityKindHref(kind: ActivityKind): string {
+	function activityKindHref(kind: string): string {
 		return `${page.url.pathname}${kind === '' ? '' : `?activity=${kind}`}#activity`;
 	}
 
@@ -2063,18 +2059,23 @@
 	{@const isActivityReady = activityLoad.hasSettled && !activityError}
 	<stack-l space="var(--space-4)">
 		{#if isSearchShown({ count: activity.items.length, hasNextPage: activity.hasMore, isSearching: activityKind !== '' })}
-			<Tabs
-				label="Which activity"
-				tabs={ACTIVITY_CARE_KINDS.filter((option) => isMultiDoula || option.kind !== 'doulas').map((option) => ({
-					href: activityKindHref(option.kind),
-					label: option.label,
-					current: option.kind === activityKind ? 'true' : false,
-					onClick: (event) => {
-						event.preventDefault();
-						void goto(activityKindHref(option.kind), { reset: false });
-					}
-				}))}
-			/>
+			<div role="group" aria-label="Which activity">
+				<cluster-l space="var(--space-2)">
+					{#each ACTIVITY_CARE_KINDS.filter((option) => isMultiDoula || option.kind !== 'doulas') as option (option.kind)}
+						{@const href = activityKindHref(toggled(severalOf(activityKind), option.kind).join(','))}
+						<Link
+							{href}
+							label={option.label}
+							variant="box"
+							pressed={severalOf(activityKind).includes(option.kind)}
+							onClick={(event) => {
+								event.preventDefault();
+								void goto(href, { reset: false });
+							}}
+						/>
+					{/each}
+				</cluster-l>
+			</div>
 		{/if}
 		{#if isActivityReady && shownActivity.length > 0}
 			<ActivityEntries

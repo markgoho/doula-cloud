@@ -399,7 +399,7 @@ describe('what is owed, and who it is for (#3556)', () => {
 });
 
 const row = (name: RegExp) => testPage.getByRole('link', { name });
-const select = () => testPage.getByRole('combobox', { name: 'Doula' });
+const doulaBox = (name: string) => testPage.getByRole('checkbox', { name, exact: true });
 const narrowedTo = (narrowing: { isMine?: boolean; doula?: string }, shown = data) => ({ ...shown, ...narrowing });
 function atPracticeOfOne() {
 	const { session } = practiceSession(['owner', 'doula']);
@@ -430,25 +430,25 @@ describe('whose Invoices the list shows (#3763)', () => {
 
 		await expect.element(row(/Imani Brooks/)).toBeVisible();
 		await expect.element(row(/Imani Brooks/)).not.toHaveTextContent('You');
-		await expect.element(select()).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('checkbox')).not.toBeInTheDocument();
 	});
 
-	it('goes to the Doula an Owner chooses, and back to any', async () => {
+	it('adds the Doula an Owner chooses, and takes one off', async () => {
 		await setup(narrowedTo({ doula: 'staff-2' }));
 
-		await expect.element(select()).toHaveDisplayValue('Persephone Featherstonehaugh-Montgomery');
-		await select().selectOptions('Priya Raman');
-		expect(goto).toHaveBeenLastCalledWith(`/practices/${practiceId}/invoices?doula=staff-3`);
-		await select().selectOptions('Any Doula');
+		await expect.element(doulaBox('Persephone Featherstonehaugh-Montgomery')).toBeChecked();
+		await doulaBox('Priya Raman').click();
+		expect(goto).toHaveBeenLastCalledWith(`/practices/${practiceId}/invoices?doula=staff-2%2Cstaff-3`);
+		await doulaBox('Persephone Featherstonehaugh-Montgomery').click();
 		expect(goto).toHaveBeenLastCalledWith(`/practices/${practiceId}/invoices`);
 	});
 
-	it('offers an employed Doula "Any Doula" and "You"', async () => {
+	it('offers an employed Doula "You" alone', async () => {
 		at('', ['doula']);
 		await setup();
 
-		await expect.element(select().getByRole('option')).toHaveLength(2);
-		await select().selectOptions('You');
+		await expect.element(testPage.getByRole('checkbox')).toHaveLength(1);
+		await doulaBox('You').click();
 		expect(goto).toHaveBeenLastCalledWith(`/practices/${practiceId}/invoices?mine=true`);
 	});
 
@@ -471,7 +471,7 @@ describe('whose Invoices the list shows (#3763)', () => {
 
 		await expect.element(testPage.getByText('No Invoices match.')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Show all Invoices' })).toHaveAttribute('href', `/practices/${practiceId}/invoices`);
-		await expect.element(select()).toBeVisible();
+		await expect.element(doulaBox('Persephone Featherstonehaugh-Montgomery')).toBeChecked();
 	});
 
 	it('runs a typed search again when the Doula changes', async () => {

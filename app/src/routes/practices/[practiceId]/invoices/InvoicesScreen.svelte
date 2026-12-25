@@ -246,6 +246,7 @@
 				{isRosterLanded}
 				{narrowing}
 				label="Which Invoices"
+				hrefOf={(chosenDoula) => invoicesAddress(invoicesHref, { ...chosenDoula, days })}
 				onChoose={(chosenDoula) => void goto(invoicesAddress(invoicesHref, { ...chosenDoula, days }))}
 			/>
 		{/if}

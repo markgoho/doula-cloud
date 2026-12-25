@@ -17,6 +17,7 @@ import type { ActivityAction, ActivityGroup } from './bff.generated.js';
 import { activityIcon } from './activityLedger.js';
 import { assistantName, suggestionTargetLabel } from './assistants.js';
 import { actorWords } from './actorWords.js';
+import { severalOf } from './severalOf.js';
 import { readRoute, routePath } from './bffRoute.js';
 import { refusalError } from './formErrors.js';
 import { clientsExportedDetail } from './clientExport.js';
@@ -870,10 +871,29 @@ export function entryView(entry: ActivityEntry, options: ViewOptions): ActivityE
 What the Practice's activity is narrowed to: a kind, a person, one Client, one piece of care.
 */
 export interface ActivityNarrowing {
-	kind?: ActivityGroup | '';
+	/**
+	 * `ActivityGroup`s, joined by commas; empty for every kind.
+	 */
+	kind?: string;
+	/**
+	 * Staff ids and `CLIENTS_ACTED`, joined by commas; empty for anyone.
+	 */
 	person?: string;
 	client?: string;
 	engagement?: string;
+}
+
+/**
+What a narrowing's `person` holds for everything Clients did.
+*/
+export const CLIENTS_ACTED = 'clients';
+
+/**
+The kinds an address names, among those offered.
+*/
+export function activityKindsOf(named: string | null, offered: readonly { kind: ActivityGroup }[] = ACTIVITY_GROUPS): ActivityGroup[] {
+	const kinds = severalOf(named ?? '');
+	return offered.map((group) => group.kind).filter((kind) => kinds.includes(kind));
 }
 
 /**
@@ -923,8 +943,7 @@ export async function loadClientMoments(fetcher: Fetcher, practiceId: string, cl
 /**
 The kinds a list narrows by, in the words its pills show.
 */
-export const ACTIVITY_GROUPS: readonly { kind: ActivityGroup | ''; label: string }[] = [
-	{ kind: '', label: 'All' },
+export const ACTIVITY_GROUPS: readonly { kind: ActivityGroup; label: string }[] = [
 	{ kind: 'care', label: 'Care' },
 	{ kind: 'money', label: 'Money' },
 	{ kind: 'doulas', label: 'Doulas' },

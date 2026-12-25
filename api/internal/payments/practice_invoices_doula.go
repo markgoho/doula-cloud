@@ -12,39 +12,39 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-// invoiceDoulas is the Staff ids an Invoices read is narrowed to (#3763):
-// an Invoice is in when every one of them holds the care it bills for.
-// Empty is the whole book.
-type invoiceDoulas []string
+// invoiceDoulas is the groups of Staff ids an Invoices read is narrowed to
+// (#3763): an Invoice is in when, in every group, any one of them holds the
+// care it bills for. Empty is the whole book.
+type invoiceDoulas [][]string
 
 // newInvoiceDoulas reads ?doula= and ?mine=true, the Contracts list's own
 // two, writing the 400 itself for a doula that is not an id. Neither can
 // widen the read: each only ever adds a condition.
 func newInvoiceDoulas(w http.ResponseWriter, c staffauth.Call, doula string, mine bool) (invoiceDoulas, bool) {
-	id, ok := client.DoulaParam(w, doula)
+	ids, ok := client.DoulasParam(w, doula)
 	if !ok {
 		return nil, false
 	}
 	var out invoiceDoulas
 	if mine {
-		out = append(out, c.StaffID)
+		out = append(out, []string{c.StaffID})
 	}
-	if id != "" {
-		out = append(out, id)
+	if ids != nil {
+		out = append(out, ids)
 	}
 	return out, true
 }
 
 // clause is the narrowing on the Invoices aliased invoice, ANDed onto a
-// query whose $1 is the Practice, with each id bound by bind.
-func (d invoiceDoulas) clause(invoice string, bind func(id string) int) string {
+// query whose $1 is the Practice, with each group bound by bind.
+func (d invoiceDoulas) clause(invoice string, bind func(ids []string) int) string {
 	var out strings.Builder
-	for _, id := range d {
+	for _, ids := range d {
 		fmt.Fprintf(&out, ` AND %s.contract_id IN (
 			SELECT dc.id FROM engagement_attachments ea
 			  JOIN engagements e ON e.id = ea.engagement_id
 			  JOIN contracts dc ON dc.engagement_id = e.id
-			 WHERE e.practice_id = $1 AND ea.staff_id = $%d::uuid AND `+client.CareDoulaExpr+`)`, invoice, bind(id))
+			 WHERE e.practice_id = $1 AND ea.staff_id = ANY($%d::uuid[]) AND `+client.CareDoulaExpr+`)`, invoice, bind(ids))
 	}
 	return out.String()
 }

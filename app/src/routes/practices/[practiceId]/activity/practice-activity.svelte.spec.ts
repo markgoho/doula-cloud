@@ -71,12 +71,12 @@ describe("The Practice's whole activity (#2006, #3624)", () => {
 		await testPage.viewport(1440, 900);
 		await setup();
 
-		const money = testPage.getByRole('link', { name: 'Money', exact: true });
+		const money = testPage.getByRole('checkbox', { name: 'Money', exact: true });
 		await expect.element(money).toHaveAttribute('href', '/practices/practice-1/activity?kind=money');
 		await money.click();
 		expect(goto).toHaveBeenCalledWith('/practices/practice-1/activity?kind=money', { reset: false });
 
-		await testPage.getByRole('combobox', { name: 'Done by' }).selectOptions('Marguerite Vandenberg-Whitfield');
+		await testPage.getByRole('group', { name: 'Done by' }).getByRole('checkbox', { name: 'Marguerite Vandenberg-Whitfield' }).click();
 		await expect.poll(() => goto.mock.lastCall).toEqual(['/practices/practice-1/activity?person=staff-2', { reset: false }]);
 	});
 
@@ -85,7 +85,7 @@ describe("The Practice's whole activity (#2006, #3624)", () => {
 		await setup(toApiResponder(fixture), 'https://example.test/practices/practice-1/activity?kind=care&client=client-1');
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/activity?kind=care&client=client-1');
-		await expect.element(testPage.getByRole('link', { name: 'Care', exact: true })).toHaveAttribute('aria-current', 'true');
+		await expect.element(testPage.getByRole('checkbox', { name: 'Care', exact: true })).toBeChecked();
 		await expect
 			.element(testPage.getByRole('checkbox', { name: 'Persephone Adeyemi-Wollstonecraft' }))
 			.toHaveAttribute('href', '/practices/practice-1/activity?kind=care');
@@ -95,9 +95,8 @@ describe("The Practice's whole activity (#2006, #3624)", () => {
 		await testPage.viewport(1440, 900);
 		await setup(toApiResponder(fixture), fixture.url, { hasOtherStaff: false });
 
-		await expect.element(testPage.getByRole('link', { name: 'Care', exact: true })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Doulas', exact: true })).not.toBeInTheDocument();
-		await expect.element(testPage.getByRole('combobox', { name: 'Done by' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('checkbox', { name: 'Care', exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('group', { name: 'Done by' })).not.toBeInTheDocument();
 		expect(apiFetchWithSession).not.toHaveBeenCalledWith(expect.stringContaining('/staff'));
 	});
 
@@ -110,8 +109,8 @@ describe("The Practice's whole activity (#2006, #3624)", () => {
 		await testPage.viewport(1440, 900);
 		await setup(toApiResponder(fixture), fixture.url, { roles });
 
-		await expect.element(testPage.getByRole('link', { name: 'Care', exact: true })).toBeVisible();
-		expect(testPage.getByRole('link', { name: 'Practice', exact: true }).elements()).toHaveLength(pills);
+		await expect.element(testPage.getByRole('checkbox', { name: 'Care', exact: true })).toBeVisible();
+		expect(testPage.getByRole('checkbox', { name: 'Practice', exact: true }).elements()).toHaveLength(pills);
 	});
 
 	it('loads the next page when asked, and says so when it cannot', async () => {
