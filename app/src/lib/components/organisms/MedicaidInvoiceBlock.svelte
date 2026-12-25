@@ -2,9 +2,9 @@
 	/**
 	 * What stands in Create Invoice's place on an Engagement with a Medicaid
 	 * Payer (#3478): the refusal in plain words for everyone, and for an
-	 * Owner the one way past it, a statement that the Invoice is for a
+	 * Owner or an Admin the one way past it, a statement that the Invoice is for a
 	 * service the program does not cover, chosen from the program's list or
-	 * written in. An Admin or a Doula is told only an Owner can say it.
+	 * written in. A Doula is told who can say it.
 	 */
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -16,7 +16,7 @@
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
-	import { MEDICAID_REFUSAL, MEDICAID_OWNER_ONLY, type MedicaidBlock } from '#lib/invoice.js';
+	import { MEDICAID_REFUSAL, MEDICAID_OVERRIDE_REFUSED, type MedicaidBlock } from '#lib/invoice.js';
 
 	const OTHER = '__other__';
 	const selectFieldId = 'medicaid-service';
@@ -28,7 +28,7 @@
 	}: {
 		block: MedicaidBlock;
 		/**
-		Raises the Invoice with the Owner's statement; rejects with the refusal's words.
+		Raises the Invoice with the statement; rejects with the refusal's words.
 		*/
 		onOverride: (service: string) => Promise<void>;
 	} = $props();
@@ -74,7 +74,7 @@
 {#if block.canOverride}
 	<StackedForm onSubmit={handleSubmit}>
 		<Heading level={3} text="An Invoice for a service Medicaid does not cover" />
-		<Text text="Only an Owner can say this. It is recorded with your name and the service." />
+		<Text text="Only an Owner or Admin can say this. It is recorded with your name and the service." />
 		{#if errors.length > 0}
 			<ErrorSummary {errors} />
 		{/if}
@@ -103,5 +103,5 @@
 		</FormActions>
 	</StackedForm>
 {:else}
-	<Text text={MEDICAID_OWNER_ONLY} />
+	<Text text={MEDICAID_OVERRIDE_REFUSED} />
 {/if}

@@ -104,6 +104,7 @@ The Billing screen is automated for an *Owner* (`billing.e2e.ts`); no spec reads
 | --- | --- | --- | --- |
 | 8.1 | `POST .../contract/invoices` | **Creates the Invoice.** On a Practice that bills by card and whose Stripe account is connected, **Create Invoice** on a signed Contract takes the Contract's amount, asks nothing, and answers "Invoice created." with a row: the reference, the day raised, the amount and **Open**, Stripe-backed (`billingMode: "stripe"`). Dee is not an Owner; the endpoint never was owner-gated. On a card-billing Practice that has *not* connected, **Create Invoice** is withheld and the endpoint answers `409 FAILED_PRECONDITION` "Clients cannot pay this Practice yet. A Practice Owner has to connect Stripe before an Invoice can be sent." | `manual` |
 | 8.2 | Read the message the UI shows | On a Practice that bills by card and has not connected: no **Create Invoice**, and "Clients cannot pay this Practice yet. A Practice Owner has to connect Stripe.", with no link. **Getting paid** says the same and offers **Email the Practice Owners** ([DW-G2](https://github.com/markgoho/doula-cloud/issues/270), closed; the Engagement's missing link is on [#2200](https://github.com/markgoho/doula-cloud/issues/2200)) | `manual` |
+| 8.1-a | On an Engagement with a Medicaid Payer, open the Invoices section, choose a service Medicaid does not cover and press **Create Invoice for this service** | The Invoice is created, and **Activity** shows "Medicaid check overridden" with the service, under the Admin's name ([#4604](https://github.com/markgoho/doula-cloud/issues/4604)). A Doula is told that only an Owner or Admin can say it | `manual` |
 | 8.B-screens | Count the screens from the stage's entry to its end | **Screens**: 1 (Hick's Law, Flow) | `manual` |
 | 8.B-decisions | On each screen, count the decisions visible at once; record the largest | **Decisions**: 2 (Hick's Law, Miller's Law). The amount, and **Create Invoice** | `manual` |
 | 8.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule) | `manual` |
@@ -147,7 +148,7 @@ A live Stripe account would not fix this step. It is not the out-of-scope Stripe
 | Mark | Steps |
 | --- | --- |
 | `automated` | 12 (9 of them [budget steps](README.md#budget-steps)) |
-| `manual` | 53 (31 of them [budget steps](README.md#budget-steps)) |
+| `manual` | 54 (31 of them [budget steps](README.md#budget-steps)) |
 | `blocked` | 0 (8.1 cleared on the walk — Connect completed) |
 | `missing-feature` | 0 (RA-G4, DW-G3 and DW-G5 are built, and their steps were walked on 2026-10-28) |
 

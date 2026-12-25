@@ -128,7 +128,7 @@ type InvoiceView struct {
 	// (paymentProcessingExpr).
 	PaymentProcessing bool `json:"paymentProcessing"`
 	// MedicaidOverrideActivityID (#3478) is the Activity entry in which an
-	// Owner stated the Invoice is for a service Medicaid does not cover,
+	// Owner or an Admin stated the Invoice is for a service Medicaid does not cover,
 	// absent on every Invoice raised the ordinary way. Sent on the raising
 	// response.
 	MedicaidOverrideActivityID string `json:"medicaidOverrideActivityId,omitempty"`
@@ -234,7 +234,7 @@ type CreateInvoiceRequest struct {
 	BillingMode     *string `json:"billingMode,omitempty"`
 	DueOn           *string `json:"dueOn,omitempty"`
 	GestationalWeek *int    `json:"gestationalWeek,omitempty"`
-	// NotCoveredService (#3478) is an Owner's statement that the Invoice is
+	// NotCoveredService (#3478) is an Owner's or an Admin's statement that the Invoice is
 	// for a service Medicaid does not cover, the one thing that lets an
 	// Invoice onto an Engagement with a Medicaid Payer. Chosen from the
 	// program's list or written in; ignored where no Medicaid Payer is.

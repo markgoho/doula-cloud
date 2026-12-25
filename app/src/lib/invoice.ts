@@ -391,8 +391,8 @@ export async function createInvoice(
 
 export const MEDICAID_REFUSAL =
 	"Medicaid pays for this Client's care, so no Invoice can be raised for it. Medicaid-covered care costs the Client nothing.";
-export const MEDICAID_OWNER_ONLY =
-	'Only an Owner can say an Invoice is for a service Medicaid does not cover. Ask an Owner to raise it.';
+export const MEDICAID_OVERRIDE_REFUSED =
+	'Only an Owner or Admin can say an Invoice is for a service Medicaid does not cover. Ask one of them to raise it.';
 
 /**
 Reads whether a Medicaid Payer refuses Invoices on the Engagement.

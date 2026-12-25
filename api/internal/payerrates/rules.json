@@ -1684,7 +1684,7 @@
       ],
       "code": [
         "payments.MsgMedicaidInvoiceRefused",
-        "payments.MsgMedicaidOverrideOwnerOnly"
+        "payments.MsgMedicaidOverrideRefused"
       ],
       "source": "[PM] §13.2.3",
       "quote": "\"Medicaid providers are not allowed to balance bill Medicaid members; reimbursement received through Medicaid is considered payment in full for services rendered.\"",
