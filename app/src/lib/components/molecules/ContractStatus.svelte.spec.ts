@@ -101,6 +101,11 @@ describe('ContractStatus.svelte', () => {
 			await expect.element(page.getByText('Net 30')).toBeVisible();
 		});
 
+		it('says a Contract taken back is not sent again yet (#4718)', async () => {
+			await setup({ status: 'draft', sent: SENT });
+			await expect.element(page.getByRole('listitem').nth(1)).toHaveTextContent('Not sent again yet');
+		});
+
 		it('draws a Draft with Sent as not sent yet', async () => {
 			await setup({ status: 'draft' });
 			const steps = page.getByRole('listitem');
@@ -171,6 +176,43 @@ describe('ContractStatus.svelte', () => {
 		])('names nobody where $why', async ({ isVoidedByErasure, said }) => {
 			await setup({ status: 'voided', voided: { at: `${YEAR}-08-25T15:00:00Z`, by: '' }, isVoidedByErasure });
 			await expect.element(page.getByText(said, { exact: true })).toBeVisible();
+		});
+	});
+
+	describe('Take this Contract back', () => {
+		it('asks first, then takes it back', async () => {
+			const onTakeBack = vi.fn().mockResolvedValue(undefined);
+			await setup({ status: 'sent', sent: SENT, onTakeBack });
+			await page.getByRole('button', { name: 'Take this Contract back' }).click();
+			await expect.element(page.getByRole('heading', { name: 'Take this Contract back?' })).toHaveFocus();
+			expect(onTakeBack).not.toHaveBeenCalled();
+			await page.getByRole('button', { name: 'Take it back' }).click();
+			expect(onTakeBack).toHaveBeenCalledOnce();
+			await expect.element(page.getByRole('heading', { name: 'Take this Contract back?' })).not.toBeInTheDocument();
+		});
+
+		it('returns to its opener on Cancel', async () => {
+			await setup({ status: 'sent', sent: SENT, onTakeBack: vi.fn() });
+			await page.getByRole('button', { name: 'Take this Contract back' }).click();
+			await page.getByRole('button', { name: 'Cancel' }).click();
+			await expect.element(page.getByRole('button', { name: 'Take this Contract back' })).toHaveFocus();
+		});
+
+		it.each([
+			[new Error("This Contract is signed, so you can't take it back."), "This Contract is signed, so you can't take it back."],
+			['no', "We couldn't take the Contract back. Try again."]
+		])('shows a refusal beside it', async (refusal, words) => {
+			await setup({ status: 'sent', sent: SENT, onTakeBack: vi.fn().mockRejectedValue(refusal) });
+			await page.getByRole('button', { name: 'Take this Contract back' }).click();
+			await page.getByRole('button', { name: 'Take it back' }).click();
+			await expect.element(page.getByRole('alert')).toHaveTextContent(words);
+		});
+
+		it('is not offered once signed, or to a reader who cannot decide', async () => {
+			await setup({ status: 'signed', sent: SENT, signed: SIGNED, onTakeBack: vi.fn() });
+			await expect.element(page.getByRole('button', { name: 'Take this Contract back' })).not.toBeInTheDocument();
+			await setup({ status: 'sent', sent: SENT });
+			await expect.element(page.getByRole('button', { name: 'Take this Contract back' })).not.toBeInTheDocument();
 		});
 	});
 

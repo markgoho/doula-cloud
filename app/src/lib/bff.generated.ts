@@ -66,6 +66,7 @@ export type ActivityAction =
 	| 'contract_reminded'
 	| 'contract_sent'
 	| 'contract_signed'
+	| 'contract_taken_back'
 	| 'contract_void_declined'
 	| 'contract_void_requested'
 	| 'contract_voided'
@@ -1093,6 +1094,7 @@ export type ClientActivityAction =
 	| 'contract_priced'
 	| 'contract_sent'
 	| 'contract_signed'
+	| 'contract_taken_back'
 	| 'contract_voided'
 	| 'doula_picked'
 	| 'engagement_completed'
@@ -4696,6 +4698,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/payment-schedule': PaymentScheduleResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/remind': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/send': ContractResponse;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/take-back': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request/{requestId}/decline': ContractResponse;

@@ -17,6 +17,11 @@ What a void costs where the Contract has open Invoices, which are listed with it
 export const VOID_CONSEQUENCE_WITH_INVOICES =
 	'This ends the Contract for good. Nothing more can be invoiced under it.';
 
+/**
+What taking a sent Contract back does, said before it is done (#4718).
+*/
+export const TAKE_BACK_CONSEQUENCE = 'It becomes a draft you can change and send again. The Client is emailed that it was taken back.';
+
 export interface Properties {
 	/**
 	Why a reminder is not offered, said in words in its place (#2981). "emailed_today" and "reminded_today" are said with canRemindOn's day.
@@ -92,6 +97,10 @@ export interface Properties {
 	The signed-in Staff member, so a request she made reads "You asked" (#2958).
 	*/
 	viewerId?: string;
+	/**
+	Turns a Sent Contract back into a Draft (#4718), present for an Owner or an Admin. A refusal it throws is shown here.
+	*/
+	onTakeBack?: () => Promise<void>;
 	onVoid?: () => Promise<void>;
 	/**
 	The page that voids it with its open Invoices, in place of the confirm here (#4433); absent where none is open.

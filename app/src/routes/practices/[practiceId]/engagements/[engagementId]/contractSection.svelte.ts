@@ -17,6 +17,7 @@ import {
 	requestContractVoid,
 	saveContractValues,
 	sendContract,
+	takeBackContract,
 	voidContract,
 	type Contract
 } from '#lib/contract.js';
@@ -196,11 +197,19 @@ export class ContractSection {
 		await this.#screen.facts.changed('contractChanged');
 	};
 
-	// ContractStatus shows a refusal beside its own Button, so this and the three writes below throw it.
+	// ContractStatus shows a refusal beside its own Button, so this and the four writes below throw it.
 	remind = async (): Promise<void> => {
 		this.#screen.acted.clear();
 		const { practiceId, engagementId } = this.#screen.reference();
 		this.#contract.value = await remindContract(apiFetchWithSession, practiceId, engagementId);
+		await this.#screen.facts.changed('contractChanged');
+	};
+
+	takeBack = async (): Promise<void> => {
+		this.#screen.acted.clear();
+		const { practiceId, engagementId } = this.#screen.reference();
+		this.#contract.value = await takeBackContract(apiFetchWithSession, practiceId, engagementId);
+		this.#screen.acted.say("Contract taken back. It's a draft again.");
 		await this.#screen.facts.changed('contractChanged');
 	};
 

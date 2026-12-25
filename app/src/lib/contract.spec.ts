@@ -22,6 +22,7 @@ import {
 	saveContractValues,
 	openContract,
 	remindContract,
+	takeBackContract,
 	reminderDeliveryWords,
 	sendContract,
 	signContract,
@@ -182,6 +183,22 @@ describe('remindContract', () => {
 		await expect(remindContract(fetcher, 'practice-1', 'eng-1')).rejects.toThrow(
 			'This Client was already emailed about a Contract today.'
 		);
+	});
+});
+
+describe('takeBackContract', () => {
+	it('POSTs to the take-back path and returns the draft', async () => {
+		const contract = { engagementId: 'eng-1', status: 'draft', prose: '', mergeFields: [], values: {} };
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse(contract));
+
+		await expect(takeBackContract(fetcher, 'practice-1', 'eng-1')).resolves.toEqual(contract);
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/engagements/eng-1/contract/take-back', { method: 'POST' });
+	});
+
+	it('throws with the refusal on a non-ok response', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse("This Contract is signed, so you can't take it back.", 409));
+
+		await expect(takeBackContract(fetcher, 'practice-1', 'eng-1')).rejects.toThrow("This Contract is signed, so you can't take it back.");
 	});
 });
 

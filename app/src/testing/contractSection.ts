@@ -8,6 +8,7 @@ The fixture's Contract, back in draft (#885): what only a signed one carries is 
 */
 export function draftOf(overrides: Partial<Contract> = {}): Contract {
 	const draft: Contract = { ...contract, status: 'draft', hasSignedPdf: false };
+	delete draft.sent;
 	delete draft.amountChangedAt;
 	delete draft.voidRequests;
 	return { ...draft, ...overrides };
@@ -57,6 +58,7 @@ export function contractPaneSection(section: Partial<Properties['section']> = {}
 		save: async () => {},
 		send: async () => {},
 		remind: async () => {},
+		takeBack: async () => {},
 		voidContract: async () => {},
 		requestVoid: async () => {},
 		declineVoidRequest: async () => {},

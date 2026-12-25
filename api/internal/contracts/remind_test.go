@@ -91,6 +91,7 @@ func remindable(t *testing.T, opts ...envOption) *env {
 	t.Helper()
 	e := newEnv(t, append([]envOption{withPortalLogin(), atInstant(remindedNov20)}, opts...)...)
 	e.seedContract(statusSent)
+	e.Exec(`UPDATE contracts SET sent_at = $1 WHERE engagement_id = $2`, remindedNov20.AddDate(0, 0, -2), e.Engagement.ID)
 	return e
 }
 

@@ -93,6 +93,7 @@ func TestTransitions_TableIsComplete(t *testing.T) {
 		"sign it":                  contracts.StatusSent,
 		"open it":                  contracts.StatusSent,
 		"send a reminder":          contracts.StatusSent,
+		"take it back":             contracts.StatusSent,
 		"void it":                  contracts.StatusSigned,
 		"create an Invoice for it": contracts.StatusSigned,
 		"change its amount":        contracts.StatusDraft,

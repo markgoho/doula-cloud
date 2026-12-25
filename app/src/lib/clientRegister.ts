@@ -222,6 +222,7 @@ const CLIENT_ACTIVITY_PHRASES = {
 	// Practice -- a name this row does not carry.
 	contract_created: 'Your contract was prepared.',
 	contract_sent: 'Your contract was sent to you.',
+	contract_taken_back: 'Your contract was taken back to be changed.',
 	contract_signed: 'Your contract was signed.',
 	contract_voided: 'Your contract is no longer active.',
 	contract_hours_added: 'More hours were sent to you to agree to.',

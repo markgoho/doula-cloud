@@ -52,7 +52,7 @@ func deliveryOf(status string) ReminderDelivery {
 	}
 }
 
-// latestReminder is the newest reminder asked for on contractID, whatever
+// latestReminder is the newest reminder asked for since contractID was sent, whatever
 // became of its mail, or nil when none has been.
 func latestReminder(ctx context.Context, tx *sql.Tx, contractID string) (*ContractReminder, error) {
 	r, found, err := readLatestReminder(ctx, tx, contractID)
@@ -70,7 +70,8 @@ func readLatestReminder(ctx context.Context, tx *sql.Tx, contractID string) (r C
 	err = tx.QueryRowContext(ctx,
 		`SELECT o.created_at, o.status::text, `+staffNameSQL("o.triggered_by_staff_id")+`
 		   FROM contract_notice_outbox o
-		  WHERE o.contract_id = $1 AND o.kind = 'reminder'
+		   JOIN contracts ct ON ct.id = o.contract_id
+		  WHERE o.contract_id = $1 AND o.kind = 'reminder' AND o.created_at >= ct.sent_at
 		  ORDER BY o.created_at DESC, o.id DESC LIMIT 1`, contractID,
 	).Scan(&r.At, &status, &by)
 	if errors.Is(err, sql.ErrNoRows) {

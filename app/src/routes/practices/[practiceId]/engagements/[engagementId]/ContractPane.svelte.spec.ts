@@ -329,6 +329,26 @@ describe('the Contract pane once sent', () => {
 	});
 });
 
+describe('taking back a sent Contract (#4718)', () => {
+	const sent: Contract = { ...signed, status: 'sent', signed: undefined };
+
+	it('is offered to an Owner or Admin', async () => {
+		const takeBack = vi.fn(async () => {});
+		await setup({ section: { contract: sent, takeBack } });
+
+		await button('Take this Contract back').click();
+		await button('Take it back').click();
+
+		expect(takeBack).toHaveBeenCalledOnce();
+	});
+
+	it('is not offered to a Doula', async () => {
+		await setup({ section: { contract: sent, canDecide: false } });
+
+		expect(button('Take this Contract back').elements()).toHaveLength(0);
+	});
+});
+
 describe('the Contract pane once signed, by role', () => {
 	const [first] = defined(signed.voidRequests);
 	const request = defined(first);

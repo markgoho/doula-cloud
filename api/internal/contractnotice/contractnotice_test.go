@@ -210,6 +210,52 @@ func TestWorker_SkipsAContractThatIsNoLongerSent(t *testing.T) {
 	}
 }
 
+// takenBack is a Contract taken back whose send had reached the Client, or not.
+func (f fixture) takenBack(t *testing.T, wasTold bool) {
+	t.Helper()
+	f.acceptedClient(t)
+	if wasTold {
+		f.queue(t, contractnotice.KindSent)
+		if sent := f.mails(t); len(sent) != 1 {
+			t.Fatalf("sent %d messages at the send, want 1", len(sent))
+		}
+	}
+	if _, err := f.db.Admin.ExecContext(t.Context(), `UPDATE contracts SET status = 'draft', sent_at = NULL WHERE id = $1`, f.contractID); err != nil {
+		t.Fatalf("take back: %v", err)
+	}
+	f.queue(t, contractnotice.KindTakenBack)
+}
+
+func TestWorker_TellsTheClientTheContractWasTakenBack(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.takenBack(t, true)
+
+	sent := f.mails(t)
+	if len(sent) != 1 || sent[0].Subject != "Your contract isn't ready to sign yet" {
+		t.Fatalf("sent = %+v, want one", sent)
+	}
+	requireContentFree(t, sent[0])
+}
+
+func TestWorker_SaysNothingOfAContractTheClientNeverHeardOf(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.takenBack(t, false)
+
+	f.requireAlreadyResolved(t)
+}
+
+func TestWorker_SaysNothingOfAContractSentAgain(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.takenBack(t, true)
+	if _, err := f.db.Admin.ExecContext(t.Context(), `UPDATE contracts SET status = 'sent', sent_at = now() WHERE id = $1`, f.contractID); err != nil {
+		t.Fatalf("send again: %v", err)
+	}
+
+	if sent := f.mails(t); len(sent) != 0 {
+		t.Fatalf("sent %d messages, want 0", len(sent))
+	}
+}
+
 func (f fixture) requireAlreadyResolved(t *testing.T) {
 	t.Helper()
 	if sent := f.mails(t); len(sent) != 0 {

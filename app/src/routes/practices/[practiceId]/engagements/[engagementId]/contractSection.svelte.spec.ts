@@ -354,6 +354,7 @@ describe('ContractSection writes', () => {
 
 	it.each<[string, string, (section: ContractSection) => Promise<void>, unknown, string]>([
 		['remind', '/remind', (section) => section.remind(), undefined, 'contractChanged'],
+		['takeBack', '/take-back', (section) => section.takeBack(), undefined, 'contractChanged'],
 		['void', '/void', (section) => section.voidContract(), undefined, 'contractVoided'],
 		['ask to void', '/void-request', (section) => section.requestVoid('Moved away'), { reason: 'Moved away' }, 'contractChanged'],
 		[
@@ -378,6 +379,7 @@ describe('ContractSection writes', () => {
 
 	it.each<[string, (section: ContractSection) => Promise<void>]>([
 		['remind', (section) => section.remind()],
+		['takeBack', (section) => section.takeBack()],
 		['void', (section) => section.voidContract()],
 		['ask to void', (section) => section.requestVoid('Moved away')],
 		['decline a void request', (section) => section.declineVoidRequest('void-request-1', 'Still on')]

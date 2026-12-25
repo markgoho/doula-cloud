@@ -135,6 +135,7 @@
 			onRemind={contract.canRemind ? section.remind : undefined}
 			price={section.price}
 			rows={contract.terms}
+			onTakeBack={section.canDecide ? section.takeBack : undefined}
 			onVoid={section.canDecide ? section.voidContract : undefined}
 			voidHref={contract.openInvoices?.length
 				? resolve('/practices/[practiceId]/engagements/[engagementId]/void-contract', reference)
