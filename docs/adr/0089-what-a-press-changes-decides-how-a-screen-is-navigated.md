@@ -25,12 +25,26 @@ A filter and a view switch are not levels, because they take nobody anywhere. So
 
 - **Side nav: places, not tasks.** A person goes there with no one Client in mind, and goes most weeks. The name is a plain noun that no other place has. A filtered list, a single task and a part of one Client are not places. Past nine places, they go in groups under headings.
 - **List with a panel: a run of short jobs.** All three hold: a person works through several in one sitting; each is finished in the panel, in a press or two; and a row still makes sense in a narrow column, as a name and a fact or two. Otherwise the list has the full width and each item has its own page, which is the default.
-- **Filter: the same rows, fewer of them.** One yes is enough: every choice shows the same kind of row; "All" would be a sensible choice; two could be wanted at once. It is a select or a switch beside the search, and it says what is on.
+- **Filter: the same rows, fewer of them.** One yes is enough: every choice shows the same kind of row; "All" would be a sensible choice; two could be wanted at once. It is check boxes beside the search, and what is on says so. [Which control](#which-control-holds-the-choices) says when it is a dropdown instead.
 - **View switch: the same rows, another layout.** Nothing is added or taken away. It is the `JoinedChoices` track, the gray one with a raised pill, beside the page's heading.
 - **Tabs: parts of one thing a person goes between.** The parts belong to one named thing, whose name is right above them; a person goes back and forth; each part holds something different; and nobody needs two side by side. Seven at most, on one line. Short parts are one page with headings instead, and that is tried first.
 - **Overview page: separate jobs a person does and leaves.** There are too many for tabs, or two are rarely opened in a row. Each row shows its current value, and each opens a full page with the overview's name as the way up.
 
-On a phone the side nav is the bar at the bottom, a list with a panel shows the list and then the item, and tabs that do not fit on one line become one picker.
+On a phone the side nav is the bar at the bottom, a list with a panel shows the list and then the item, and tabs that do not fit on one line become rows on the first part: each row opens its part as a screen of its own, with the thing's name as the way up and the part's name as the heading.
+
+## Which control holds the choices
+
+A dropdown hides every choice but one, so it is the last resort. The founder decided this on 2026-12-25: "dropdowns should be an option of last resort", with a line at five ("Maybe there's a threshold where we convert to a dropdown, like past 5"). GOV.UK says the same of its own [Select](https://design-system.service.gov.uk/components/select/).
+
+| The choice | Up to five | Past five |
+| --- | --- | --- |
+| A filter | Check boxes a person switches on (`Link` with `variant="box"`) | One dropdown (`Select` with `pill`) |
+| A question in a form | Every answer on the gray track (`RadioGroup`) | Type to find (`SearchField` over a list of rows) |
+| A date or a month | Arrows, or the days typed | The same |
+
+- **Count the choices in one group.** A Practice's Doulas are one group; what a list shows is another. "Everything" is not a choice to count.
+- **No box on means everything**, so there is no "All" box. Several on in one group means any of them, and two groups together narrow by both.
+- **The count is the Practice's own.** Two Doulas are two boxes, and eight are a dropdown, on the same screen.
 
 ## What this changes
 
