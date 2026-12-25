@@ -6,7 +6,7 @@ business associate agreement, and the Stripe services a covered practice
 does not use. Copy, and the record behind each sentence:
 docs/copy/terms-of-service-page.md. Once the version is in force this text never
 changes: a change to a sentence is a new version, with its own component
-beside this one and its entry in site/src/lib/legal.ts and api/internal/legal,
+beside this one and its entry in api/internal/legal/history.json,
 all in one commit. The trigger sentence was corrected on 2026-12-17, before
 the version started (ADR-0053, 2026-12-17 amendment).
 -->
@@ -125,9 +125,11 @@ the version started (ADR-0053, 2026-12-17 amendment).
 	</p>
 	<p>
 		<strong>Deletion.</strong> An Owner can delete your practice from its settings, with no call and
-		no reason asked. Deletion starts a 30-day window. During it, the practice is locked for everyone,
-		and an Owner can restore it. We email each Owner 7 days before the window ends. When it ends,
-		every client record is erased and the practice is closed.
+		no reason asked. Deletion starts a 30-day window. During it, the practice is locked for
+		everyone, and an Owner can restore it. We email each Owner 7 days before the window ends. When
+		it ends, the practice is closed. Each client's name, contact details, address and date of birth
+		are erased, with that client's answers to your practice's questions, your practice's notes on
+		the client's page, and everything kept for a Medicaid claim.
 	</p>
 	<p>
 		<strong>Credits when you leave.</strong> Ask us for a refund of your unspent purchased Credits
@@ -135,12 +137,17 @@ the version started (ADR-0053, 2026-12-17 amendment).
 		ends with the practice.
 	</p>
 	<p>
-		<strong>What stays after deletion.</strong> We keep our own records of your practice: its name and
-		details, the Credits it bought and spent, the record of what was done and by whom, with each
-		client's details made unreadable, and the record of when your practice agreed to these terms and
-		to the Privacy Policy. We keep them for our accounts and taxes, and to answer a question or a
-		dispute about your practice after it has gone. Your practice's Stripe account is its own, and
-		deletion does not close it.
+		<strong>What stays after deletion.</strong> The rest of your practice's records stay with us,
+		and nobody at your practice can open them: its visits and visit notes, plans, messages and
+		files, contracts, invoices and payments. They stay as they were written, even where they name a
+		client. A signed contract keeps the client's name, signature and IP address.
+	</p>
+	<p>
+		We also keep our own records of your practice: its name and details, the Credits it bought and
+		spent, the record of what was done and by whom, with each client's details made unreadable, and
+		the record of when your practice agreed to these terms and to the Privacy Policy. We keep them
+		for our accounts and taxes, and to answer a question or a dispute about your practice after it
+		has gone. Your practice's Stripe account is its own, and deletion does not close it.
 	</p>
 	<p>Nothing in these terms is there to make leaving cost you more.</p>
 </PageSection>
@@ -290,10 +297,11 @@ the version started (ADR-0053, 2026-12-17 amendment).
 	<p>
 		<strong>Ending the agreement.</strong> If we break a material term of this agreement, your
 		practice may end these terms, and Leaving says how it takes everything with it. However these
-		terms end, your Owners can download the export first, and then every client's record is erased, as
-		Leaving describes. Where returning or destroying any protected health information is infeasible,
-		including what stays after deletion and our backups until they expire, the protections of this
-		agreement continue for it, and we use it only for the reason it is kept.
+		terms end, your Owners can download the export first. When your practice is deleted, we destroy
+		what Leaving says is erased. We do not return or destroy the records that Leaving says stay, or
+		our backups until they expire. The protections of this agreement continue for any protected
+		health information in them for as long as we hold them, and we use it only for the reason it is
+		kept.
 	</p>
 	<p>
 		<strong>How it is read.</strong> We are not your practice's agent. This agreement is read so that
