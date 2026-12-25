@@ -139,7 +139,7 @@ export async function searchQuestions(
 	filter: QuestionFilter,
 	words: string,
 	cursor: string | undefined,
-	fetcher: Fetch = fetch
+	fetcher: Fetch
 ): Promise<Outcome<QuestionPage>> {
 	const route = 'POST /api/questions/search';
 	const [path, init] = routeRequest(route);
@@ -156,7 +156,7 @@ export async function sendMark(
 	questionId: string,
 	change: { mark: QuestionMark; on: boolean; note?: string },
 	key: string,
-	fetcher: Fetch = fetch
+	fetcher: Fetch
 ): Promise<Outcome<QuestionMarkResult>> {
 	const route = 'POST /api/questions/{questionId}/marks';
 	return answer(route, await postAct(routeRequest(route, { questionId }), key, change, fetcher), { note: NOTE_FIELD });
