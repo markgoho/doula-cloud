@@ -13,11 +13,11 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/dayperiod"
 	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/practicetimezone"
-	"doula-cloud/api/internal/sentperiod"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/textmatch"
 )
@@ -168,7 +168,7 @@ type listQuery struct {
 	doula      string
 	mine       bool
 	search     string
-	period     sentperiod.Period
+	period     dayperiod.Period
 	zone       *time.Location
 	ambient    bool
 	staffID    string
@@ -193,7 +193,7 @@ func newListQuery(w http.ResponseWriter, c staffauth.Call, req ListRequest, zone
 	if !ok {
 		return listQuery{}, false
 	}
-	period, ok := sentperiod.Parse(w, req.SentFrom, req.SentTo)
+	period, ok := dayperiod.Parse(w, dayperiod.Sent, req.SentFrom, req.SentTo)
 	if !ok {
 		return listQuery{}, false
 	}
@@ -239,7 +239,7 @@ func (q listQuery) where(practiceID string, args *[]any) string {
 		out.WriteString(careDoulaClause(q.staffID, bind))
 	}
 	out.WriteString(careDoulaClause(q.doula, bind))
-	out.WriteString(q.period.Clause("c.sent_at", q.zone, bind))
+	out.WriteString(q.period.InstantClause("c.sent_at", q.zone, bind))
 	out.WriteString(clientSearchClause(q.search, args))
 	return out.String()
 }

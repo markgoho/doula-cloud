@@ -52,7 +52,7 @@ func (e *env) listRequestAfter(cursor string, query ...string) payments.Practice
 	}
 	req := payments.PracticeInvoicesListRequest{
 		Cursor: cursor, Order: values.Get("order"), Doula: values.Get("doula"), Mine: values.Get("mine") == "true",
-		SentFrom: values.Get("sentFrom"), SentTo: values.Get("sentTo"),
+		PaidFrom: values.Get("paidFrom"), PaidTo: values.Get("paidTo"),
 	}
 	for _, view := range []string{unpaidView, viewOverdue, viewOwed, viewPaid, viewClosed} {
 		if values.Get(view) == "true" {

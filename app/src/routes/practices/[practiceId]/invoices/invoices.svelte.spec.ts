@@ -1,7 +1,7 @@
 import { sentJson } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { PracticeInvoiceGroupsData } from '#lib/invoice.js';
@@ -244,16 +244,16 @@ describe('the count', () => {
 	it.each([
 		[1, '1 Invoice'],
 		[30, '30 Invoices']
-	])('says the %i the read matched, not the rows drawn', async (matchCount, words) => {
+	])('says the %i the read matched, not the rows drawn', async (invoiceCount, words) => {
 		const shown = groupsOf({ owed: [{ ...owed, paymentProcessing: false }] });
-		shown.groups.overdue = { ...shown.groups.overdue, matchCount };
+		shown.groups.overdue = { ...shown.groups.overdue, invoiceCount };
 		await setup(shown);
 
 		await expect.element(testPage.getByRole('status').getByText(words, { exact: true })).toBeVisible();
 	});
 
 	it('says what a search matched in one status, and no other', async () => {
-		apiFetchWithSession.mockImplementation(async () => jsonResponse({ ...pageOf([late]), matchCount: 3 }));
+		apiFetchWithSession.mockImplementation(async () => jsonResponse({ ...pageOf([late]), invoiceCount: 3 }));
 		await setup(longBook());
 
 		await testPage.getByRole('searchbox').fill('anne');
@@ -496,4 +496,98 @@ describe('whose Invoices the list shows (#3763)', () => {
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledOnce());
 		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toEqual({ view: 'all', search: '', mine: true });
 	});
+});
+
+const picker = () => testPage.getByRole('combobox', { name: 'When paid' });
+const term = (text: string) => testPage.getByRole('term').filter({ hasText: text });
+
+describe('what was paid between two days (#2895)', () => {
+	const year = { from: '2026-01-01', to: '2026-12-31' };
+
+	beforeEach(() => {
+		vi.setSystemTime(new Date('2026-08-29T16:00:00Z'));
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('says the total by the day paid, and what of it was refunded, in place of what is owed', async () => {
+		await setup({ ...groupsOf({ paid: [paid] }), days: year });
+
+		await expect.element(term('Paid in 2026, by the day paid')).toBeVisible();
+		await expect.element(testPage.getByRole('definition').filter({ hasText: '$2,500.00' }).first()).toBeVisible();
+		await expect.element(term('Refunded from these')).toBeVisible();
+		await expect.element(picker()).toHaveValue('this-year');
+		expect(term('Owed').query()).toBeNull();
+	});
+
+	it('goes to the days a named period holds, keeping whose care it is, and back to any time', async () => {
+		await setup({ ...groupsOf({ paid: [paid] }), doula: 'staff-2' });
+		await picker().selectOptions('Paid last month');
+		expect(goto).toHaveBeenLastCalledWith('/practices/practice-1/invoices?doula=staff-2&from=2026-07-01&to=2026-07-31');
+
+		await picker().selectOptions('Any time');
+		expect(goto).toHaveBeenLastCalledWith('/practices/practice-1/invoices?doula=staff-2');
+	});
+
+	it('asks for two days, refuses what is not a period, and goes to one that is', async () => {
+		await setup();
+		await picker().selectOptions('Paid between two days');
+		await testPage.getByLabelText('From').fill('2026-04-01');
+		await testPage.getByRole('button', { name: 'Show' }).click();
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent('Enter a To day');
+		expect(goto).not.toHaveBeenCalled();
+
+		await testPage.getByLabelText('To', { exact: true }).fill('2026-06-30');
+		await testPage.getByRole('button', { name: 'Show' }).click();
+		expect(goto).toHaveBeenCalledExactlyOnceWith('/practices/practice-1/invoices?from=2026-04-01&to=2026-06-30');
+	});
+
+	it('opens on days of its own, and says when nothing was paid on them', async () => {
+		await setup({ ...groupsOf({}), days: { from: '2026-04-01', to: '2026-06-30' } });
+
+		await expect.element(testPage.getByText('Nothing paid Apr 1 to Jun 30, 2026.')).toBeVisible();
+		await expect.element(testPage.getByLabelText('From')).toHaveValue('2026-04-01');
+		await expect.element(testPage.getByRole('link', { name: 'Show all Invoices' })).toHaveAttribute('href', '/practices/practice-1/invoices');
+	});
+
+	it('downloads the same days', async () => {
+		apiFetchWithSession.mockResolvedValue(new Response('Client', { headers: { 'Invoice-Count': '1' } }));
+		await setup({ ...groupsOf({ paid: [paid] }), days: year });
+		await testPage.getByRole('button', { name: 'Download CSV' }).click();
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
+		expect(sentJson(apiFetchWithSession.mock.lastCall![1] as RequestInit)).toMatchObject({ paidFrom: '2026-01-01', paidTo: '2026-12-31' });
+	});
+
+	it('is left to an Owner or an Admin', async () => {
+		at('', ['doula']);
+		await setup();
+
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Overdue' })).toBeVisible();
+		expect(picker().query()).toBeNull();
+	});
+});
+
+describe('the Owed and Overdue totals under a search (#2924)', () => {
+	it.each([
+		['with no Doula picked', ''],
+		['with a Doula picked', 'staff-2']
+	])('are what the search finds, %s', async (_which, doula) => {
+		apiFetchWithSession.mockImplementation(async () => jsonResponse({ ...pageOf([late]), outstandingCents: 450_000, overdueCents: 12_300 }));
+		await setup({ ...longBook(), doula });
+		await expect.element(testPage.getByRole('definition').filter({ hasText: '$6,300.00' })).toBeVisible();
+
+		await testPage.getByRole('searchbox').fill('anne');
+
+		await expect.element(testPage.getByRole('definition').filter({ hasText: '$123.00' })).toBeVisible();
+		expect(testPage.getByRole('definition').filter({ hasText: '$6,300.00' }).query()).toBeNull();
+	});
+});
+
+it('says how an Invoice is paid, and never "Billed" (#2924)', async () => {
+	await setup();
+
+	await expect.element(testPage.getByRole('term').filter({ hasText: 'How paid' })).toBeInTheDocument();
+	expect(testPage.getByText('Billed', { exact: true }).query()).toBeNull();
 });

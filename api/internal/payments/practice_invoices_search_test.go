@@ -84,8 +84,8 @@ func (e *env) expectSearches(t *testing.T, cases map[string][]string) {
 
 // TestListPracticeInvoicesHandler_SearchFindsAClientis a bank transfer that
 // names a Client: part of her name, in any case, or her full name, finds
-// every Invoice of hers and no other Client's. The totals stay the whole
-// book's.
+// every Invoice of hers and no other Client's. The totals are of what the
+// search finds (#2924).
 func TestListPracticeInvoicesHandler_SearchFindsAClient(t *testing.T) {
 	e := newEnv(t)
 	_, quinnContract := e.contractWithStatus("draft", fixture.NewClient(fixture.ClientName("Quinn Harper")))
@@ -101,11 +101,8 @@ func TestListPracticeInvoicesHandler_SearchFindsAClient(t *testing.T) {
 			if got := rowIDs(out.Items); strings.Join(got, ",") != second+","+first {
 				t.Fatalf("search %q = %v, want [%s %s] (newest first)", search, got, second, first)
 			}
-			if out.MatchCount != 2 {
-				t.Fatalf("match count = %d, want 2", out.MatchCount)
-			}
-			if out.InvoiceCount != 3 || out.OutstandingCents != 5000 {
-				t.Fatalf("totals = (%d, %d), want the whole book's (3, 5000)", out.InvoiceCount, out.OutstandingCents)
+			if out.InvoiceCount != 2 || out.OutstandingCents != 1000 {
+				t.Fatalf("totals = (%d, %d), want what the search finds (2, 1000)", out.InvoiceCount, out.OutstandingCents)
 			}
 		})
 	}
@@ -161,8 +158,8 @@ func TestListPracticeInvoicesHandler_CountsWhatMatches(t *testing.T) {
 		"a search that finds nothing": {payments.PracticeInvoicesListRequest{Search: "moss"}, 0},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if got := e.searchInvoices(c.req).MatchCount; got != c.want {
-				t.Fatalf("match count = %d, want %d", got, c.want)
+			if got := e.searchInvoices(c.req).InvoiceCount; got != c.want {
+				t.Fatalf("count = %d, want %d", got, c.want)
 			}
 		})
 	}

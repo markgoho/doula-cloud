@@ -3195,10 +3195,7 @@ export interface PaymentsPracticeInvoicesResponse {
 	hasMore: boolean;
 	outstandingCents: number;
 	outstandingCount: number;
-	billedCents: number;
-	billedCount: number;
 	invoiceCount: number;
-	matchCount: number;
 	paidCents: number;
 	refundedCents: number;
 	overdueCents: number;

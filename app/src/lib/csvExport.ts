@@ -93,13 +93,14 @@ export function saveFile(blob: Blob, filename: string) {
 }
 
 /**
- * Whose rows a download held and the days they were sent on, from its
+ * Whose rows a download held and the days they were sent or paid on, from its
  * Activity diff, in the words its feed line says them.
  */
-export function exportedNarrowingWords({ mine, doulaId, sentFrom, sentTo }: Record<string, unknown>): string[] {
+export function exportedNarrowingWords({ mine, doulaId, sentFrom, sentTo, paidFrom, paidTo }: Record<string, unknown>): string[] {
 	const words: string[] = [];
 	if (mine === true) words.push("the downloader's own");
 	if (typeof doulaId === 'string') words.push("one Doula's");
 	if (typeof sentFrom === 'string' && typeof sentTo === 'string') words.push(`sent ${sentPeriodWords({ from: sentFrom, to: sentTo })}`);
+	if (typeof paidFrom === 'string' && typeof paidTo === 'string') words.push(`paid ${sentPeriodWords({ from: paidFrom, to: paidTo })}`);
 	return words;
 }

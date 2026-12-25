@@ -70,6 +70,6 @@ export function requestInvoicesExport(fetcher: Fetcher, practiceId: string, scop
 		...(scope.isMine && { mine: true }),
 		...(scope.doula && { doula: scope.doula }),
 		...(scope.order && { order: scope.order }),
-		...(scope.days && { sentFrom: scope.days.from, sentTo: scope.days.to })
+		...(scope.days && { paidFrom: scope.days.from, paidTo: scope.days.to })
 	});
 }
