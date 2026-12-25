@@ -104,3 +104,10 @@ The founder read the rewritten pages the same day and ruled: "there shouldn't be
 - **What DoulaCloud doesn't do stays on the site**, on `/pay-per-birth`, and a comparison page links there in those words. The Q&A answers a direct question about price or a missing feature truthfully.
 - **Medicaid billing is sold before it is on.** The section says that it is built for New York and turned on for one practice at a time, before it lists what it does ([`medicaid-billing.md`](../copy/medicaid-billing.md)).
 - **The title names the search**, such as "HoneyBook alternative for doulas", and one sentence near the top says what DoulaCloud is.
+
+## Third amendment, 2026-12-25: an address with a page under it has a page of its own
+
+The founder saw `/doula-reimbursement/new-york` live with nothing written for `/doula-reimbursement`, and ruled: "whenever we have a nested url scheme like `/doula-reimbursement/new-york` we need to also think about the content that lives on `/doula-reimbursement`".
+
+- **The parent page ships with the first page under it**, not once there are several. It answers the wider question on its own, and links to every page under it. A redirect to a page under it doesn't count.
+- `site/src/lib/parentPages.usage.spec.ts` fails the build on a nested route whose parent has no page. It names the two parents that have none on purpose, `/p` and `/request`, with the reason for each.
