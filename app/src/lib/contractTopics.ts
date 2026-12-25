@@ -179,7 +179,7 @@ export const TOPICS: readonly Topic[] = [
 	{ key: 'privacy', title: 'Privacy', text: 'We keep what you tell us private, and share it only with the people caring for you.' }
 ];
 
-export const topicsFor = (care: CareSold): readonly Topic[] => TOPICS.filter(({ soldAs }) => soldAs?.includes(care) ?? true);
+export const topicsFor = (care?: CareSold): readonly Topic[] => TOPICS.filter(({ soldAs }) => soldAs?.some((sold) => sold === care) ?? true);
 
 /**
 What the Practice sells, by the Rates it has set; nothing before it sets one.

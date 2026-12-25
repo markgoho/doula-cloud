@@ -42,7 +42,7 @@
 
 	let care = $derived(sold);
 	let step = $state<'care' | 'topics' | 'numbers'>('care');
-	const topics = $derived(care ? topicsFor(care) : []);
+	const topics = $derived(topicsFor(care));
 	let picked = $derived<string[]>(topics.filter(({ isUsual }) => isUsual).map(({ key }) => key));
 	const answers = $state<Record<string, string>>({});
 	let error = $state<string>();
