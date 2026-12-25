@@ -66,7 +66,9 @@ export default {
 			name: 'contract-start',
 			reader: 'run-a-team',
 			path: 'settings/contract-template',
-			crop: { to: [{ text: 'What should your Contract cover?' }, { role: 'button', name: 'Continue' }] }
+			steps: [{ press: { role: 'button', name: 'Continue' } }],
+			// A long list: its first five.
+			crop: { to: [{ text: 'What should your Contract cover?' }, { role: 'button', name: 'Continue' }], height: 597 }
 		},
 		{
 			name: 'contract-edit',

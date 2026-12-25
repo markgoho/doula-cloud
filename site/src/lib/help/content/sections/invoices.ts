@@ -39,7 +39,10 @@ export default {
 					text: 'The total at the top is everything Clients still owe your Practice. Anyone past the due date goes first, under **Overdue**, with how many days late the Invoice is.'
 				},
 				"Then come the ones that aren't due yet, and the ones that are paid. **Closed** has any that were voided or written off.",
-				{ readers: ['work-alone', 'run-a-team'], text: 'To get the whole list as a spreadsheet, press **Download CSV**.' },
+				{
+					readers: ['work-alone', 'run-a-team'],
+					text: "To add up a year for your taxes, press **Any time** and pick this year or last year. The top then shows what came in, by the day each Invoice was paid, and what you refunded. **Download CSV** gives you the list you're looking at as a spreadsheet."
+				},
 				{ readers: ['run-a-team'], text: "To see only one Doula's Clients, press **Any Doula** and pick a name." },
 				{ readers: ['on-a-team'], text: 'To see only your own Clients, press **Any Doula** and pick **You**.' }
 			],

@@ -211,14 +211,14 @@ export default {
 			isOnScreen: false,
 			words: [
 				{ readers: ['work-alone', 'run-a-team'], text: 'These are the terms every new Contract starts from. You write them once.' },
-				{ readers: ['work-alone', 'run-a-team'], text: 'The first time, check what you want it to cover, press **Continue** and enter your numbers. Then press **Make my Contract**.' },
+				{ readers: ['work-alone', 'run-a-team'], text: 'The first time, pick the care you offer and press **Continue**. Check what you want it to cover, press **Continue** again and enter your numbers. Then press **Make my Contract**.' },
 				{ readers: ['work-alone', 'run-a-team'], text: 'After that, press a part to change its words, or drag it to move it. Press **Save** when it reads the way you want.' },
 				{ readers: ['work-alone', 'run-a-team'], text: 'The shaded words, such as **Client name**, fill themselves in. To see what a Client will see, press **Read as a Client**.' },
 				{ readers: ['on-a-team', 'contractor'], text: 'These are the terms every new Contract starts from. The shaded words, such as **Client name**, are filled in for each Client.' },
 				{ readers: ['on-a-team', 'contractor'], text: 'Only an Owner or an Admin can change them.' }
 			],
 			pictures: [
-				{ name: 'contract-start', readers: ['work-alone', 'run-a-team'], alt: 'What should your Contract cover? There are nine boxes to check. What’s included, Paying, Canceling, On call, Backup doula and What a doula doesn’t do are checked. Refunds, Photos and Privacy are not. The button is Continue.' },
+				{ name: 'contract-start', readers: ['work-alone', 'run-a-team'], alt: 'What should your Contract cover? The list starts with What’s included, Paying, Shifts, Changing a shift and Hours not used, each with the words it adds. All five are checked.' },
 				{ name: 'contract-edit', readers: ['work-alone', 'run-a-team'], alt: 'Contract, with Write and Read as a Client at the top. Below are Opening, What’s included, Dates of care, Price and Signing, then Add a section.' },
 				{ name: 'contract-terms-on-a-team', readers: ['on-a-team'], alt: 'Contract, set by Lantern Street Doulas. The words Practice name, Client name, Scope of service and the dates are shaded.' },
 				{ name: 'contract-terms-contractor', readers: ['contractor'], alt: 'Contract, set by Lantern Street Doulas. The words Practice name, Client name, Scope of service and the dates are shaded.' }
