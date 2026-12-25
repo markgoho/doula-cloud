@@ -621,9 +621,9 @@ function changeValue(action: string, values: Record<string, unknown>, zone: stri
 	}
 	if (Object.hasOwn(values, 'scheduledAtBefore') || Object.hasOwn(values, 'scheduledAtAfter')) {
 		const now = plannedValue(values.scheduledAtAfter, values.scheduledEndAtAfter, zone);
-		if (now === undefined) return undefined;
 		const was = plannedValue(values.scheduledAtBefore, values.scheduledEndAtBefore, zone);
-		return was ? { was, now } : { fact: now };
+		if (was) return { was, now: now ?? 'Not yet scheduled' };
+		return now === undefined ? undefined : { fact: now };
 	}
 	for (const [key, side] of CHANGES) {
 		const before = `${key}Before`;
@@ -734,6 +734,7 @@ export function entryValue(entry: ActivityEntry, zone: string): ActivityValue | 
 	const notes = [
 		addedTogetherText(values?.visitsAddedTogether),
 		values?.overlapAllowed === true && OVERLAPPED,
+		values?.clientEmailed === true && 'Client emailed',
 		values?.overridden === true && '8-week limit overridden'
 	].filter(Boolean);
 	if (!value || 'typed' in value || notes.length === 0) return value;

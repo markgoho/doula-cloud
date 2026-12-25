@@ -4105,6 +4105,7 @@ export interface VisitAssigneesResponse {
 export interface VisitBatchResponse {
 	visits: VisitAddedVisit[];
 	notifiedStaffIds: string[];
+	clientEmailed: boolean;
 }
 
 export interface VisitChangedResponse {
@@ -4121,6 +4122,7 @@ export interface VisitCreateResponse {
 	scheduledAt?: string;
 	scheduledEndAt?: string;
 	notifiedStaffIds: string[];
+	clientEmailed: boolean;
 }
 
 export interface VisitListResponse {
@@ -4191,6 +4193,7 @@ export interface VisitScheduleResponse {
 	visitId: string;
 	scheduledAt?: string;
 	scheduledEndAt?: string;
+	clientEmailed: boolean;
 }
 
 export interface VisitScheduledVisit {

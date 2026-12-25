@@ -275,9 +275,9 @@ export function heldMessage(write: UnsentWrite): Message {
  */
 function answerFor(write: UnsentWrite): Response {
 	if (write.kind === 'message') return Response.json(heldMessage(write), { status: 201 });
-	if (write.kind !== 'visit') return Response.json({});
+	if (write.kind !== 'visit') return Response.json({ clientEmailed: false });
 	const { staffId = writerNow().staffId } = bodyOf(write);
-	return Response.json({ visitId: write.visitId, staffId, notifiedStaffIds: [] }, { status: 201 });
+	return Response.json({ visitId: write.visitId, staffId, notifiedStaffIds: [], clientEmailed: false }, { status: 201 });
 }
 
 /**

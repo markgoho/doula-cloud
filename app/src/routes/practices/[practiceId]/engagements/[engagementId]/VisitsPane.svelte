@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
+	import { tick, untrack, type ComponentProps } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import {
+		toldWords,
 		visitPlaceLabel,
 		visitPlaces,
 		visitTimingText,
@@ -345,10 +346,8 @@
 		const which = visit.scheduledAt
 			? `The Visit on ${formatPlannedVisit(visit, timeZone)}`
 			: "The Visit that isn't yet scheduled";
-		// #2436: who was emailed, never that anyone knows: an email can be
-		// sent and still not be read.
 		const emailedNames = emailed.map((id) => (id === newStaffId ? staffName(newStaffId) : visit.staffName));
-		const told = emailedNames.length > 0 ? ` We emailed ${emailedNames.join(' and ')} to say so.` : '';
+		const told = toldWords(emailedNames, false);
 		visitsActed.say(`${which} is ${staffName(newStaffId)}'s now, not ${visit.staffName}'s.${told}`);
 	}
 
@@ -398,7 +397,7 @@
 	const focusAdd = () =>
 		focusAfterRedraw(() => [...document.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Add a Visit'));
 
-	async function handleAdded({ visitId, staffId, emailed }: { visitId: string; staffId: string | undefined; emailed: string[] }) {
+	async function handleAdded({ visitId, staffId, emailed, isClientEmailed }: Parameters<ComponentProps<typeof AddVisitDrawer>['onAdded']>[0]) {
 		await section.saved('visitAdded');
 		if (isUnsentId(visitId)) {
 			visitsActed.say(KEPT_NOT_SENT);
@@ -406,11 +405,11 @@
 			return;
 		}
 		// #2540: the same words a move uses when the Doula it names is emailed.
-		const told = staffId && emailed.includes(staffId) ? ` We emailed ${staffName(staffId)} to say so.` : '';
+		const told = toldWords(staffId && emailed.includes(staffId) ? [staffName(staffId)] : [], isClientEmailed);
 		visitsActed.say(
 			staffId && staffId !== callerStaffId
 				? `The Visit for ${staffName(staffId)} is added.${told}`
-				: 'Your Visit is added.'
+				: `Your Visit is added.${told}`
 		);
 		await focusAdd();
 	}
@@ -437,14 +436,14 @@
 			: undefined
 	);
 
-	async function handleMoved({ scheduledAt, scheduledEndAt, isKept }: { scheduledAt: string | undefined; scheduledEndAt: string | undefined; isKept: boolean }) {
+	async function handleMoved({ scheduledAt, scheduledEndAt, isKept, isClientEmailed }: Parameters<ComponentProps<typeof MoveVisitDrawer>['onMoved']>[0]) {
 		const moved = movingVisit;
 		await section.saved('visitMoved');
 		if (isKept) visitsActed.say(KEPT_NOT_SENT);
 		else visitsActed.say(
-			scheduledAt
+			(scheduledAt
 				? `Visit saved: ${formatPlannedVisit({ scheduledAt, scheduledEndAt }, timeZone)}.`
-				: 'Visit saved. Not yet scheduled.'
+				: 'Visit saved. Not yet scheduled.') + toldWords([], isClientEmailed)
 		);
 		if (!moved) return;
 		await focusAfterRedraw(() =>

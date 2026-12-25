@@ -41,9 +41,9 @@
 		*/
 		canClear?: boolean;
 		/**
-		Runs once the Visit is moved and the step has closed; `scheduledAt` is absent when the day was cleared, and `isKept` says the device kept the change to send later.
+		Runs once the Visit is moved and the step has closed; `scheduledAt` is absent when the day was cleared, `isKept` says the device kept the change to send later, and `isClientEmailed` that the Client was told.
 		*/
-		onMoved: (moved: { scheduledAt: string | undefined; scheduledEndAt: string | undefined; isKept: boolean }) => void | Promise<void>;
+		onMoved: (moved: { scheduledAt: string | undefined; scheduledEndAt: string | undefined; isKept: boolean; isClientEmailed: boolean }) => void | Promise<void>;
 	}
 
 	let { open = $bindable(), practiceId, visit, description, timeZone, zoneHint, canClear = false, onMoved }: Properties = $props();
@@ -86,20 +86,21 @@
 				const scheduledEndAt = isClearing ? undefined : endInstantOn(day, time, endTime, timeZone);
 				const was = { scheduledAt: moving.scheduledAt, scheduledEndAt: moving.scheduledEndAt };
 				let isSaved = false;
+				let isClientEmailed = false;
 				const isKept = await wasKept(async () => {
-					isSaved = await overlap.save(plan, (allowOverlap) =>
-						scheduleVisit(
+					isSaved = await overlap.save(plan, async (allowOverlap) => {
+						({ clientEmailed: isClientEmailed } = await scheduleVisit(
 							apiFetchWithSession,
 							{ practiceId, engagementId: moving.engagementId },
 							moving.visitId,
 							{ scheduledAt, scheduledEndAt, allowOverlap },
 							was
-						)
-					);
+						));
+					});
 				});
 				if (!isSaved) return;
 				open = false;
-				await onMoved({ scheduledAt, scheduledEndAt, isKept });
+				await onMoved({ scheduledAt, scheduledEndAt, isKept, isClientEmailed });
 			},
 			refusedAs({ scheduledAt: ids.day, scheduledEndAt: ids.end }, (message) => (forbidden = message))
 		);

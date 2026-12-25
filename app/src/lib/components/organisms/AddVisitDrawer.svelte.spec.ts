@@ -60,7 +60,7 @@ beforeEach(() => {
 	forgetHeldReads();
 	apiFetchWithSession.mockReset();
 	apiFetchWithSession.mockImplementation((path: string) =>
-		Promise.resolve(jsonResponse(path.includes('/clients') ? clients : { visitId: 'v', notifiedStaffIds: ['staff-9'] }))
+		Promise.resolve(jsonResponse(path.includes('/clients') ? clients : { visitId: 'v', notifiedStaffIds: ['staff-9'], clientEmailed: true }))
 	);
 });
 
@@ -83,7 +83,7 @@ describe('AddVisitDrawer', () => {
 		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await vi.waitFor(() =>
-			expect(onAdded).toHaveBeenCalledWith({ visitId: 'v', scheduledAt: '2026-12-20T15:00:00.000Z', staffId: undefined, emailed: ['staff-9'] })
+			expect(onAdded).toHaveBeenCalledWith({ visitId: 'v', scheduledAt: '2026-12-20T15:00:00.000Z', staffId: undefined, emailed: ['staff-9'], isClientEmailed: true })
 		);
 	});
 
@@ -100,7 +100,7 @@ describe('AddVisitDrawer', () => {
 
 		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
-		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith({ visitId: 'v', scheduledAt: undefined, staffId: undefined, emailed: ['staff-9'] }));
+		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith({ visitId: 'v', scheduledAt: undefined, staffId: undefined, emailed: ['staff-9'], isClientEmailed: true }));
 		expect(sentJson(apiFetchWithSession.mock.calls[0]?.[1])).toEqual({});
 	});
 

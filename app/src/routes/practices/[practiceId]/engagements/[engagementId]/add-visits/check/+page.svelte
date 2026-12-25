@@ -5,7 +5,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { page } from '#lib/appState.svelte.js';
 	import { formatCalendarDayThisYear } from '#lib/dates.js';
-	import { createVisits } from '#lib/engagementDetail.js';
+	import { createVisits, toldWords, type Told } from '#lib/engagementDetail.js';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import {
@@ -138,17 +138,17 @@
 		const sent = $state.snapshot(visits);
 		await submission.run(
 			async () => {
-				let emailed: string[] = [];
+				let told: Told = { emailed: [], isClientEmailed: false };
 				const isSaved = await overlap.save(plan, async (allowOverlap) => {
-					emailed = await createVisits(
+					told = await createVisits(
 						apiFetchWithSession,
 						{ practiceId, engagementId },
 						{ visits: sent.map((visit) => ({ ...plannedTimes(visit, timeZone), staffId: visit.staffId || undefined })), allowOverlap }
 					);
 				});
 				if (!isSaved) return;
-				const told = emailed.length > 0 ? ` We emailed ${new Intl.ListFormat('en-US').format(emailed.map((staffId) => doulaName(staffId)))} to say so.` : '';
-				await gotoWithOutcome(visitsHref, `${countVisits(sent.length)} added.${told}`);
+				const words = toldWords(told.emailed.map((staffId) => doulaName(staffId)), told.isClientEmailed);
+				await gotoWithOutcome(visitsHref, `${countVisits(sent.length)} added.${words}`);
 				dropSeveralVisits();
 			},
 			(cause) => severalVisitsRefusals(cause, sent, timeZone)

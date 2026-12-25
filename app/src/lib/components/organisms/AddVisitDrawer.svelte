@@ -89,9 +89,9 @@
 		*/
 		onRequestMovedOn?: () => void | Promise<void>;
 		/**
-		Runs once the Visit is saved and the step has closed; `emailed` names who was told.
+		Runs once the Visit is saved and the step has closed; `emailed` names the Staff members told, and `isClientEmailed` says whether the Client was.
 		*/
-		onAdded: (added: { visitId: string; scheduledAt: string | undefined; staffId: string | undefined; emailed: string[] }) => void | Promise<void>;
+		onAdded: (added: { visitId: string; scheduledAt: string | undefined; staffId: string | undefined; emailed: string[]; isClientEmailed: boolean }) => void | Promise<void>;
 	}
 
 	let {
@@ -298,10 +298,11 @@
 				const scheduledEndAt = endInstantOn(chosenDay, time, endTime, timeZone);
 				const sent = staffId || undefined;
 				let emailed: string[] = [];
+				let isClientEmailed = false;
 				let visitId = '';
 				try {
 					const isSaved = await overlap.save(plan, async (allowOverlap) => {
-						({ visitId, notifiedStaffIds: emailed } = await createVisit(
+						({ visitId, notifiedStaffIds: emailed, clientEmailed: isClientEmailed } = await createVisit(
 							apiFetchWithSession,
 							{ practiceId, engagementId: chosen.engagementId },
 							{ scheduledAt, scheduledEndAt, staffId: sent, visitRequestId: request && !isRequestMovedOn ? request.id : undefined, allowOverlap }
@@ -315,7 +316,7 @@
 					return [{ message: ALREADY_ANSWERED }];
 				}
 				open = false;
-				await onAdded({ visitId, scheduledAt, staffId: sent, emailed });
+				await onAdded({ visitId, scheduledAt, staffId: sent, emailed, isClientEmailed });
 			},
 			refusedAs(assignee.isAsked ? { staffId: ids.staff, scheduledAt: ids.day, scheduledEndAt: ids.end } : { scheduledAt: ids.day, scheduledEndAt: ids.end }, (message) => (forbidden = message))
 		);

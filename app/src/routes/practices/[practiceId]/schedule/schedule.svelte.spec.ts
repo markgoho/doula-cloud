@@ -582,7 +582,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 		apiFetchWithSession.mockImplementation(async (url: string, init?: RequestInit) => {
 			if (url.endsWith('/clients?live=true') || url.endsWith('/clients/list')) return jsonResponse(clients);
 			if (url.endsWith('/visit-assignees')) return jsonResponse(soloAssignees);
-			if (url.endsWith('/visits') && init?.method === 'POST') return jsonResponse({ visitId: 'v-new', staffId: 'staff-2', notifiedStaffIds: [] }, 201);
+			if (url.endsWith('/visits') && init?.method === 'POST') return jsonResponse({ visitId: 'v-new', staffId: 'staff-2', notifiedStaffIds: [], clientEmailed: true }, 201);
 			if (url.endsWith('/schedule') && init?.method === 'PATCH') return jsonResponse({ visitId: 'visit-5' });
 			return jsonResponse({ message: 'not here' }, 404);
 		});
@@ -648,7 +648,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 
 		await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
 		expect(sent('POST').body).toEqual({ scheduledAt: '2026-12-24T14:00:00.000Z', staffId: 'staff-1' });
-		await expect.element(testPage.getByRole('status').getByText('Visit added')).toBeVisible();
+		await expect.element(testPage.getByRole('status').getByText('Visit added, Client emailed')).toBeVisible();
 	});
 
 	it('stops looking for the saved Visit once the read after the save leaves it out', async () => {

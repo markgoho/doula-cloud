@@ -9,7 +9,9 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/portalinvite"
 )
 
 // Lock takes the waiting request requestID on engagementID for the rest of
@@ -89,6 +91,84 @@ func QueueAdded(ctx context.Context, tx *sql.Tx, practiceID, engagementID, staff
 		return fmt.Errorf("visitrequest: queue client notice of several visits: %w", err)
 	}
 	return nil
+}
+
+// CanEmail reports whether an email to the Client of engagementID can go now:
+// they can sign in to the portal, and their address is on file and not blocked.
+func CanEmail(ctx context.Context, tx *sql.Tx, engagementID string) (bool, error) {
+	var clientID string
+	if err := tx.QueryRowContext(ctx, `SELECT client_id FROM engagements WHERE id = $1`, engagementID).Scan(&clientID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("visitrequest: read the client: %w", err)
+	}
+	s, err := client.FetchPortalInviteState(ctx, tx, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("visitrequest: read the client's access: %w", err)
+	}
+	return s.HasEmail && !s.EmailSuppressed && s.Access != nil && s.Access.State == portalinvite.StateAccepted, nil
+}
+
+// OneVisit is a Staff member's act on one Visit still to come (#4757): added,
+// moved, or its day cleared.
+type OneVisit struct {
+	PracticeID   string
+	EngagementID string
+	StaffID      string
+	VisitID      string
+	// IsChange is whether the Visit already had a day the Client could read.
+	IsChange bool
+	// IsDayCleared is whether it has no day now.
+	IsDayCleared bool
+}
+
+// Tell queues the Client's one email about v, and reports whether they get
+// one. An email still waiting to go about the same Visit says it already, so
+// two moves before it goes are one. Call it with the Visit's row locked.
+func (v OneVisit) Tell(ctx context.Context, tx *sql.Tx) (bool, error) {
+	canEmail, err := CanEmail(ctx, tx, v.EngagementID)
+	if err != nil || !canEmail {
+		return false, err
+	}
+	res, err := tx.ExecContext(ctx,
+		`INSERT INTO visit_request_notice_outbox (practice_id, engagement_id, visit_ids, is_change, triggered_by_staff_id, next_attempt_at, created_at)
+		 SELECT $1::uuid, $2::uuid, ARRAY[$3::uuid], $4::boolean, $5::uuid, $6::timestamptz, $6::timestamptz
+		  WHERE NOT EXISTS (
+		        SELECT 1 FROM visit_request_notice_outbox o
+		          LEFT JOIN visit_requests vr ON vr.id = o.request_id
+		         WHERE o.status = 'pending' AND ($3::uuid = ANY(o.visit_ids) OR vr.visit_id = $3::uuid))`,
+		v.PracticeID, v.EngagementID, v.VisitID, v.IsChange, v.StaffID, clock.Now(ctx),
+	)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("visitrequest: queue client notice of one visit: %w", err)
+	}
+	queued, err := res.RowsAffected()
+	if err != nil {
+		// coverage:ignore reason: the pgx driver always reports rows affected for an INSERT
+		return false, fmt.Errorf("visitrequest: count client notice of one visit: %w", err)
+	}
+	if queued > 0 || !v.IsDayCleared {
+		return true, nil
+	}
+	return v.isClearedDayTold(ctx, tx)
+}
+
+// isClearedDayTold reports whether the email still waiting to go about v goes
+// with no day on it. One that says the Visit was added does not.
+func (v OneVisit) isClearedDayTold(ctx context.Context, tx *sql.Tx) (bool, error) {
+	var isTold bool
+	if err := tx.QueryRowContext(ctx,
+		`SELECT EXISTS (
+		        SELECT 1 FROM visit_request_notice_outbox o
+		          LEFT JOIN visit_requests vr ON vr.id = o.request_id
+		         WHERE o.status = 'pending' AND ((o.is_change AND $1::uuid = ANY(o.visit_ids)) OR vr.visit_id = $1::uuid))`,
+		v.VisitID,
+	).Scan(&isTold); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("visitrequest: read client notice of one visit: %w", err)
+	}
+	return isTold, nil
 }
 
 // Close ends the locked request without a Visit, because staffID replied to
