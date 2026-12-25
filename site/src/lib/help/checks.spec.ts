@@ -39,7 +39,7 @@ describe('helpProblems', () => {
 		expect(problems({ menus: { ...madeUpHelp.menus, contractor: ['clients', 'nowhere'] } })).toContain(
 			'contractor\'s menu has "nowhere", which is not a section.'
 		);
-		expect(problems({ menus: {} })).toHaveLength(4 + 2);
+		expect(problems({ menus: {} })).toHaveLength(4 + 1);
 	});
 
 	it('refuses two files for one section, a file for no section, and two parts with one key', () => {
@@ -85,22 +85,19 @@ describe('pictures', () => {
 		expect(problems({ pictures: {}, written: [{ ...clients, isFinished: false }, staff, signingIn] })).toEqual([]);
 		expect(problems({ pictures: {} })).toEqual([
 			'clients, run-a-team, has no picture "screen-team".',
-			'clients, run-a-team, "a-card" has no picture "card".',
-			'clients, run-a-team, "a-card" has no marker on the whole screen. Say isOnScreen: false if none should point at it.',
+			'clients, run-a-team and contractor, "a-card" has no picture "card".',
+			'clients, run-a-team and contractor, "a-card" has no marker on the whole screen. Say isOnScreen: false if none should point at it.',
 			'clients, run-a-team, "add" has no marker on the whole screen. Say isOnScreen: false if none should point at it.',
-			'clients, contractor, has no picture "screen-contractor".',
-			'clients, contractor, "a-card" has no picture "card".',
-			'clients, contractor, "a-card" has no marker on the whole screen. Say isOnScreen: false if none should point at it.'
+			'clients, contractor, has no picture "screen-contractor".'
 		]);
 	});
 
 	it('needs one whole screen for each reader, but for a page with none', () => {
 		expect(withClients({ screens: undefined })).toEqual([
-			'clients, run-a-team, has no picture of the whole screen.',
-			'clients, contractor, has no picture of the whole screen.'
+			'clients, run-a-team and contractor, has no picture of the whole screen.'
 		]);
 		const both = [...(clients.screens ?? []), { name: 'card', alt: 'Both.' }];
-		expect(withClients({ screens: both })).toContain('clients, run-a-team, has two whole screens.');
+		expect(withClients({ screens: both })).toContain('clients, run-a-team and contractor, has two whole screens.');
 	});
 
 	it('needs a text alternative for each reader, finished or not', () => {

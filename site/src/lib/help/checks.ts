@@ -12,6 +12,7 @@ import {
 	type HelpSource
 } from './source.js';
 import { CANONICAL_READER } from './pages.js';
+import { firstClientNoteProblems, wordProblems } from './wordChecks.js';
 import { isFor, linesFor, runsOf } from './words.js';
 
 /**
@@ -24,6 +25,7 @@ import { isFor, linesFor, runsOf } from './words.js';
 export function helpProblems(source: HelpSource, isOpen: boolean): string[] {
 	return [
 		...listProblems(source),
+		...firstClientNoteProblems(source),
 		...repeated(source.written.map(({ page }) => page)).map((page) => `${page}: has two files.`),
 		...source.written.flatMap((section) => sectionProblems(source, section, isOpen)),
 		...(isOpen ? openingProblems(source) : [])
@@ -83,13 +85,25 @@ function sectionProblems(source: HelpSource, section: HelpSection, isOpen: boole
 	const readers = isShared(source, page) ? [undefined] : source.readers.map(({ key }) => key);
 	return [
 		...repeated(keys).map((key) => `${page}: two parts have the key "${key}".`),
-		...readers.flatMap((reader) =>
-			(reader === undefined || hasInMenu(source, reader, page)
-				? versionProblems(source, section, reader, isOpen)
-				: notInMenuProblems(source, section, reader, isOpen)
-			).map((problem) => [page, reader, problem].filter((each) => each !== undefined).join(', '))
-		)
+		...byReader(
+			readers.flatMap((reader) =>
+				[
+					...(reader === undefined || hasInMenu(source, reader, page)
+						? versionProblems(source, section, reader, isOpen)
+						: notInMenuProblems(source, section, reader, isOpen)),
+					...wordProblems(source, section, reader)
+				].map((problem) => ({ problem, reader }))
+			)
+		).map((problem) => `${page}, ${problem}`)
 	];
+}
+
+// A line several readers share is wrong once, for all of them.
+function byReader(found: readonly { problem: string; reader: string | undefined }[]): string[] {
+	const readers = Map.groupBy(found, ({ problem }) => problem);
+	return [...readers].map(([problem, each]) =>
+		[[...new Set(each.flatMap(({ reader }) => reader ?? []))].join(' and '), problem].filter((words) => words !== '').join(', ')
+	);
 }
 
 function notInMenuProblems(source: HelpSource, section: HelpSection, reader: string, isOpen: boolean): string[] {

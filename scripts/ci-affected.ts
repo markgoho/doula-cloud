@@ -294,6 +294,17 @@ export function ciJobBlocks(ciYml: string): Map<string, string> {
 
 export type Change = { file: string; previous?: string };
 
+// What the daily run may change of Help. The check of Help's labels against
+// the app's text runs only with a change here, so an app change that renames
+// a button never fails on Help's words (#4665).
+const HELP_CONTENT = 'site/src/lib/help/content/';
+
+export function hasHelpChange(changes: readonly Change[]): boolean {
+  return changes.some(({ file, previous }) =>
+    [file, previous].some((changed) => changed?.startsWith(HELP_CONTENT))
+  );
+}
+
 export type Classification = { affected: Affected; reasons: string[] };
 
 export function classify(
@@ -378,7 +389,10 @@ if (import.meta.main) {
     result = classify(changes, edges);
   }
   for (const reason of result.reasons) console.log(reason);
-  const lines = JOBS.map((job) => `${job}=${result.affected[job]}`);
+  const lines = [
+    ...JOBS.map((job) => `${job}=${result.affected[job]}`),
+    `help=${hasHelpChange(changes)}`,
+  ];
   console.log(lines.join(' '));
   if (process.env.GITHUB_OUTPUT)
     appendFileSync(process.env.GITHUB_OUTPUT, lines.join('\n') + '\n');

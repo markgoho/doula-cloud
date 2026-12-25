@@ -14,6 +14,7 @@ import {
   ciJobBlocks,
   classify,
   findEdges,
+  hasHelpChange,
   literalsIn,
   ownJobs,
   parseChanges,
@@ -396,7 +397,7 @@ describe('the command', () => {
       RUN_EVERYTHING: 'a scheduled run',
     });
     expect(written).toBe(
-      'api=true\napp=true\nops=true\nseed=true\nsite=true\n'
+      'api=true\napp=true\nops=true\nseed=true\nsite=true\nhelp=false\n'
     );
     expect(stdout).toContain('a scheduled run; running everything');
   });
@@ -404,14 +405,14 @@ describe('the command', () => {
   test('runs nothing for an empty range', () => {
     const { written } = run('', '0');
     expect(written).toBe(
-      'api=false\napp=false\nops=false\nseed=false\nsite=false\n'
+      'api=false\napp=false\nops=false\nseed=false\nsite=false\nhelp=false\n'
     );
   });
 
   test('runs everything when the list does not hold every changed file', () => {
     const { written, stdout } = run('docs/a.md\t\n', '2');
     expect(written).toBe(
-      'api=true\napp=true\nops=true\nseed=true\nsite=true\n'
+      'api=true\napp=true\nops=true\nseed=true\nsite=true\nhelp=false\n'
     );
     expect(stdout).toContain('listed 1 of 2 changed files');
   });
@@ -424,7 +425,40 @@ describe('the command', () => {
     ];
     const { written } = run(changed.join('\t\n') + '\t\n', '3');
     expect(written).toBe(
-      'api=false\napp=false\nops=false\nseed=false\nsite=false\n'
+      'api=false\napp=false\nops=false\nseed=false\nsite=false\nhelp=false\n'
+    );
+  });
+});
+
+const helpOf = (...changed: string[]) =>
+  /^help=(.*)$/m.exec(
+    run(changed.join('\t\n') + '\t\n', String(changed.length)).written
+  )?.[1];
+
+describe("the check of Help's labels", () => {
+  test('runs with a change to what Help says', () => {
+    expect(helpOf('site/src/lib/help/content/sections/on-call.ts')).toBe(
+      'true'
+    );
+    expect(
+      hasHelpChange([
+        { file: 'x', previous: 'site/src/lib/help/content/pages.ts' },
+      ])
+    ).toBe(true);
+  });
+
+  test('stays off for a change to the app, or to how Help is built', () => {
+    expect(
+      helpOf('app/src/lib/roles.ts', 'site/src/lib/help/HelpPage.svelte')
+    ).toBe('false');
+  });
+
+  test('is a step of the site job, on a pull request that changes Help', () => {
+    const site = ciJobBlocks(
+      readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8')
+    ).get('site');
+    expect(site).toContain(
+      "if: github.event_name == 'pull_request' && needs.changes.outputs.help == 'true'\n        run: bun scripts/help-labels.ts"
     );
   });
 });
@@ -457,6 +491,7 @@ describe('this repository', () => {
       'all <- scripts/install-bun.sh',
       'site <- app/src/lib/components/',
       'site <- app/src/lib/',
+      'site <- app/src/copy/',
       'site <- api/internal/legal/legal.go',
       'site <- api/internal/payerrates/rates.json',
     ]) {
@@ -718,7 +753,7 @@ describe('the trunk deploy gates in ci.yml', () => {
     const push = siteOnlyPushAfterMigration(false);
     expect(push.stdout).toContain('api/db/migrations/00002_second.sql');
     expect(push.written).toBe(
-      'api=true\napp=true\nops=true\nseed=true\nsite=true\n'
+      'api=true\napp=true\nops=true\nseed=true\nsite=true\nhelp=false\n'
     );
     expect(push.ran).toContain('migrate');
   });
@@ -726,7 +761,7 @@ describe('the trunk deploy gates in ci.yml', () => {
   test('a site-only push after a migration whose run passed runs site alone', () => {
     const push = siteOnlyPushAfterMigration(true);
     expect(push.written).toBe(
-      'api=false\napp=false\nops=false\nseed=false\nsite=true\n'
+      'api=false\napp=false\nops=false\nseed=false\nsite=true\nhelp=false\n'
     );
     expect(push.ran).toEqual([]);
   });

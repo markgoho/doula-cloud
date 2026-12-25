@@ -204,6 +204,12 @@ jobs:
         working-directory: site
         run: bun run build:help
 
+      # Not in the scripts job: a pull request that only renames a button in
+      # the app must not fail on Help's words. The daily run finds those (#4665).
+      - name: Check that the app has every label Help quotes
+        if: github.event_name == 'pull_request' && needs.changes.outputs.help == 'true'
+        run: bun scripts/help-labels.ts
+
   # The formatting AND typecheck gates for the repo's own tooling trees,
   # `.claude/hooks/` and `scripts/` (#1120, #1335). Which tree is gated by
   # what, and why these two needed a gate of their own, is in
@@ -341,6 +347,7 @@ jobs:
       ops: ${{ steps.classify.outputs.ops }}
       seed: ${{ steps.classify.outputs.seed }}
       site: ${{ steps.classify.outputs.site }}
+      help: ${{ steps.classify.outputs.help }}
     steps:
       - uses: actions/checkout@v7
 
