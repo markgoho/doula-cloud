@@ -512,6 +512,11 @@ describe('this repository', () => {
   describe('what runs site', () => {
     test('a change under site/ runs site alone', () => {
       expect(jobsFor('site/src/routes/+page.svelte')).toEqual(['site']);
+      expect(jobsFor('site/src/lib/searchPages.ts')).toEqual(['site']);
+    });
+
+    test("Help's lists run app too, since the picture command reads them", () => {
+      expect(jobsFor('site/src/lib/help/content/pages.ts')).toContain('app');
     });
 
     test('an app component, primitive or stylesheet the site imports runs site', () => {
