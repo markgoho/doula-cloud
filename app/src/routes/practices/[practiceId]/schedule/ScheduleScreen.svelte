@@ -60,7 +60,7 @@
 	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
 	import EmptyState, { type EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
 	import { showAllLabel } from '#lib/emptyFilter.js';
-	import Tabs from '#lib/components/molecules/Tabs.svelte';
+	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
@@ -687,15 +687,6 @@
 						<div class="landed-note"><Notice variant="status" message={savedMessage} /></div>
 					{/if}
 					<stack-l space="var(--space-related)">
-						<Tabs
-							label="View"
-							tabs={MODES.map((choice) => ({
-								href: scheduleHref(basePath, viewFor(choice.mode)),
-								label: choice.label,
-								current: choice.mode === mode,
-								onClick: (event) => changeMode(event, choice.mode)
-							}))}
-						/>
 						{#if isSearchDrawn}
 							<SearchField label="Find a Visit by Client" value={search.typed} onInput={(value) => (search.typed = value)} result={searchResult} />
 						{/if}
@@ -709,12 +700,26 @@
 {/snippet}
 
 {#snippet actions()}
-	<Button label="Add a Visit" icon="plus" onClick={() => addOn()} />
+	<cluster-l space="var(--space-related)">
+		<!-- With no view in the address the panel's width picks one, so none is marked until it is measured. -->
+		<JoinedChoices isRow label="View">
+			{#each MODES as choice (choice.mode)}
+				<Link
+					href={scheduleHref(basePath, viewFor(choice.mode))}
+					label={choice.label}
+					variant="part"
+					current={isMeasured && choice.mode === mode}
+					onClick={(event) => changeMode(event, choice.mode)}
+				/>
+			{/each}
+		</JoinedChoices>
+		{#if canAdd}<Button label="Add a Visit" icon="plus" onClick={() => addOn()} />{/if}
+	</cluster-l>
 {/snippet}
 
 <svelte:document onvisibilitychange={refreshNow} />
 
-<ListPage title="Schedule" actions={canAdd ? actions : undefined} {content} />
+<ListPage title="Schedule" {actions} {content} />
 
 <VisitDialog
 	bind:open={isDialogOpen}

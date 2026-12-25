@@ -76,7 +76,7 @@
 	import OnCallDoulas from '#lib/components/molecules/OnCallDoulas.svelte';
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import Tabs from '#lib/components/molecules/Tabs.svelte';
+	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import type { EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
@@ -767,19 +767,7 @@
 		{#if data?.tonight && hasTonight}{@render tonightSection()}{/if}
 
 		<section class="timeline" bind:this={timelineElement}>
-			{#if hasDoulasView(session)}
-				<Tabs
-					label="Show"
-					tabs={VIEWS.map(({ by, label }) => ({
-						href: onCallHref(basePath, { ...view, by }),
-						label,
-						current: by === view.by,
-						onClick: (event) => follow(event, { ...view, by })
-					}))}
-				/>
-			{:else}
-				<Heading level={2} text="Births" />
-			{/if}
+			{#if !hasDoulasView(session)}<Heading level={2} text="Births" />{/if}
 
 			{@render controls()}
 
@@ -801,12 +789,19 @@
 
 {#snippet actions()}
 	<span class="acts">
+		{#if hasDoulasView(session)}
+			<JoinedChoices isRow label="View">
+				{#each VIEWS as { by, label } (by)}
+					<Link href={onCallHref(basePath, { ...view, by })} {label} variant="part" current={by === view.by} onClick={(event) => follow(event, { ...view, by })} />
+				{/each}
+			</JoinedChoices>
+		{/if}
 		{#if canRecordGap}<Link href={recordGapHref} label="Add time away" variant="pill" icon="plus" />{/if}
 		{#if isOwnerView}<Link href={resolve('/practices/[practiceId]/settings/on-call', { practiceId })} label="On-call rule" variant="outline" icon="gear" />{/if}
 	</span>
 {/snippet}
 
-<ListPage title="On call" actions={canRecordGap || isOwnerView ? actions : undefined} outcome={filled || outcome} {content} />
+<ListPage title="On call" actions={hasDoulasView(session) || canRecordGap || isOwnerView ? actions : undefined} outcome={filled || outcome} {content} />
 
 {#if isOwnerView}
 	<AvailableDoulasDrawer bind:open={isHoleOpen} {hole} fetcher={apiFetchWithSession} description={holeDescription} onDone={covered} />
