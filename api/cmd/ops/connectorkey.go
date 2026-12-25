@@ -17,10 +17,10 @@ import (
 
 const connectorKeyLife = 90 * 24 * time.Hour
 
-// connectorNeedsNoCode is the one act behind a fresh code that a connector key
-// can take without one (#4632). Every other such act is refused to a key even
+// connectorNeedsNoCode is the acts behind a fresh code that a connector key
+// can take without one (#4632, #4585). Every other such act is refused to a key even
 // if a tool for it were added by mistake.
-const connectorNeedsNoCode = opsapi.ActFlagPracticeChanged
+var connectorNeedsNoCode = map[opsapi.LogAction]bool{opsapi.ActFlagPracticeChanged: true, opsapi.ActFlagEveryoneChanged: true}
 
 const (
 	msgConnectorKeyOtherField = "Send no fields. Whose key it is comes from your sign-in."

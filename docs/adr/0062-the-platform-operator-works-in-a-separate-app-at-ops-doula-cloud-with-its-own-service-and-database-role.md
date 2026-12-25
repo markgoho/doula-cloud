@@ -193,3 +193,11 @@ Decided by the founder on 2026-12-24 and built on [#4632](https://github.com/mar
 - **What Claude reads goes to Anthropic.** The Privacy Policy says so before the connector reads a real Practice. It says it of business tools, such as email and AI assistants, and does not name Anthropic (founder, 2026-12-25).
 
 **Rejected:** signing in through OAuth, which would make `doula-ops` an authorization server for one person; a connector inside `doula-api`, which cannot read across Practices; and the staff lookup and the Stedi notices, whose whole answer is a person.
+
+## Amendment, 2026-12-25: Claude also changes a Flag for everyone
+
+The founder asked for it when the Q&A was to open ([#4585](https://github.com/markgoho/doula-cloud/issues/4585)): its Flag works only for everyone, and Claude could not switch it.
+
+- **A Flag for everyone joins the acts with two ways in**, as a Flag for one Practice did. The operator approves it in Claude, and gives no code. On its screen the act still asks for one.
+- **What this gives up.** Ops cannot see whether anyone was asked, so whoever holds the connector's key can switch any Flag for everyone, and that reaches every Practice. It can be switched back the same way, the Operator log shows it as "through Claude", and turning the key off stops it at once.
+- **A Flag for a Segment, and every other act behind a code, stay in ops.**
