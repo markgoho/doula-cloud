@@ -102,7 +102,7 @@ type Overview struct {
 	Missing []string `json:"missing"`
 	// NPICheck is the public NPI registry's last answer about the Practice's
 	// NPI while it holds an enrollment back; absent when nothing does.
-	NPICheck *NPICheck   `json:"npiCheck,omitempty"`
+	NPICheck *NPICheck   `json:"npiCheck,omitzero"`
 	Payers   []PayerView `json:"payers"`
 }
 

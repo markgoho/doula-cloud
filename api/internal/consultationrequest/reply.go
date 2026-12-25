@@ -18,7 +18,7 @@ import (
 // when, absent once the mark is taken back.
 type ReplyResponse struct {
 	RequestID string     `json:"requestId"`
-	RepliedAt *time.Time `json:"repliedAt,omitempty"`
+	RepliedAt *time.Time `json:"repliedAt,omitzero"`
 }
 
 // replyMark is who recorded a reply and when, read under the request's row

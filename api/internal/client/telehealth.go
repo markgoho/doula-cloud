@@ -54,7 +54,7 @@ type TelehealthConsent struct {
 type TelehealthConsentAsked struct {
 	PayerName string             `json:"payerName,omitempty"`
 	Tell      []string           `json:"tell"`
-	OnRecord  *TelehealthConsent `json:"onRecord,omitempty"`
+	OnRecord  *TelehealthConsent `json:"onRecord,omitzero"`
 }
 
 // ReadTelehealthConsent is the consent a Client last gave, or nil.

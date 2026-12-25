@@ -247,7 +247,7 @@ type CreateInvoiceRequest struct {
 	// sold by the hour. With no AmountCents the amount is what they come to,
 	// held to what is left to bill. The hours count as billed whatever the
 	// amount.
-	Hours *InvoiceHoursRequest `json:"hours,omitempty"`
+	Hours *InvoiceHoursRequest `json:"hours,omitzero"`
 }
 
 // railOf is the BillingMode an InvoiceTransition's Check asks for, read off
@@ -266,11 +266,11 @@ type ListInvoicesResponse struct {
 	// ContractBilling is the Engagement's current Contract's price, what
 	// its Invoices have billed and what is left (#2829); absent while the
 	// Engagement has no Contract.
-	ContractBilling *ContractBilling `json:"contractBilling,omitempty"`
+	ContractBilling *ContractBilling `json:"contractBilling,omitzero"`
 	// Owed (#2755) is what every open Invoice of the Engagement adds up to
 	// and what part of it is overdue. The contractor's response has none:
 	// she reads no money (ADR-0008).
-	Owed *OwedSummary `json:"owed,omitempty"`
+	Owed *OwedSummary `json:"owed,omitzero"`
 	// SoldByTheHour is whether the current Contract is signed and sold by the
 	// hour, so an Invoice can fill in from hours worked (#4285).
 	SoldByTheHour bool `json:"soldByTheHour"`

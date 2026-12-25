@@ -33,7 +33,7 @@ const msgNoBirthPlan = "no birth plan found for this engagement"
 // when she has not since it last changed. The answers stay on the Birth
 // Plan page.
 type ClientGlance struct {
-	AcknowledgedAt *time.Time `json:"acknowledgedAt,omitempty"`
+	AcknowledgedAt *time.Time `json:"acknowledgedAt,omitzero"`
 }
 
 // ClientBirthPlanGlance reads her Birth Plan's acknowledgment; found is

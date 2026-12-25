@@ -83,7 +83,7 @@ type Filing struct {
 	// TriesCount is what uses one of the CorrectionTries.
 	TriesCount TriesCount `json:"triesCount,omitempty"`
 	// PayerAccepts is nil where the file does not state the payer's own number.
-	PayerAccepts *PayerAccepts `json:"payerAccepts,omitempty"`
+	PayerAccepts *PayerAccepts `json:"payerAccepts,omitzero"`
 	Source       string        `json:"source"`
 }
 
@@ -249,12 +249,12 @@ type CertificationStatement struct {
 	Source string `json:"source"`
 	// Group is set where a group that bills signs one of its own, and it must
 	// be current as well as the doula's.
-	Group *Sourced `json:"group,omitempty"`
+	Group *Sourced `json:"group,omitzero"`
 	// ServiceDate is set where a statement must also cover the date of service.
-	ServiceDate *Sourced `json:"serviceDate,omitempty"`
+	ServiceDate *Sourced `json:"serviceDate,omitzero"`
 	// Eligibility is set where an Eligibility check needs the billing
 	// provider's statement.
-	Eligibility *Sourced `json:"eligibility,omitempty"`
+	Eligibility *Sourced `json:"eligibility,omitzero"`
 }
 
 // CertificationYears is how long every Certification Statement lasts. The

@@ -42,7 +42,7 @@ type Visit struct {
 	VisitID     string    `json:"visitId"`
 	ScheduledAt time.Time `json:"scheduledAt"`
 	// ScheduledEndAt is the planned end, where the Practice gave one (#3935).
-	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitempty"`
+	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitzero"`
 	// DoulaName is the name of the Doula who is coming -- GLOSSARY.md's
 	// own settled word for this surface ("a Client sees the visits on her
 	// own Engagement, past and scheduled, with who is coming").

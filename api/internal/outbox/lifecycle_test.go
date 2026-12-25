@@ -191,6 +191,7 @@ func TestTransitions_TableIsComplete(t *testing.T) {
 		outbox.TransitionDeadLetter.Name: {outbox.StatusPending, outbox.StatusDeadLettered, true},
 		outbox.TransitionBounce.Name:     {outbox.StatusSent, outbox.StatusBounced, false},
 		outbox.TransitionComplain.Name:   {outbox.StatusSent, outbox.StatusComplained, false},
+		outbox.TransitionRequeue.Name:    {outbox.StatusDeadLettered, outbox.StatusPending, false},
 	}
 	if len(outbox.Transitions) != len(want) {
 		t.Fatalf("len(Transitions) = %d, want %d", len(outbox.Transitions), len(want))

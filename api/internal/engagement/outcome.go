@@ -88,7 +88,7 @@ type BirthOutcomeResponse struct {
 	// RecordedBy and RecordedAt are who recorded the pair the Engagement
 	// holds now, and when; see birthOutcomeRecord.
 	RecordedBy *string    `json:"birthOutcomeRecordedBy,omitempty"`
-	RecordedAt *time.Time `json:"birthOutcomeRecordedAt,omitempty"`
+	RecordedAt *time.Time `json:"birthOutcomeRecordedAt,omitzero"`
 }
 
 // birthOutcomeRecord is who recorded the birth outcome an Engagement holds

@@ -46,7 +46,7 @@ type ContractResponse struct {
 	// Never set for an ambient contractor (shapeForReader), the same
 	// gate the "price" merge-field value itself is read through --
 	// ADR-0008's money tier as amended by #282.
-	AmountChangedAt *time.Time `json:"amountChangedAt,omitempty"`
+	AmountChangedAt *time.Time `json:"amountChangedAt,omitzero"`
 	// VoidRequests is #971's own addition: every void request against
 	// this Contract row, newest first, regardless of who asked or who is
 	// reading -- unlike Values, a request's reason and outcome carry no
@@ -80,21 +80,21 @@ type ContractResponse struct {
 	// was made, from contracts.created_at, and by whom, from created_by. By
 	// is empty where created_by is null (a backfilled row whose Activity is
 	// gone); a Contract redrafted after a void is a new row with its own.
-	Drafted *activitypage.Stamp `json:"drafted,omitempty"`
-	Sent    *activitypage.Stamp `json:"sent,omitempty"`
-	Signed  *activitypage.Stamp `json:"signed,omitempty"`
+	Drafted *activitypage.Stamp `json:"drafted,omitzero"`
+	Sent    *activitypage.Stamp `json:"sent,omitzero"`
+	Signed  *activitypage.Stamp `json:"signed,omitzero"`
 	// Voided (#4462) is a Staff read's, on a voided Contract. By is empty
 	// where nobody is on record and where the Client's erasure voided it,
 	// which VoidedByErasure says.
-	Voided          *activitypage.Stamp `json:"voided,omitempty"`
+	Voided          *activitypage.Stamp `json:"voided,omitzero"`
 	VoidedByErasure bool                `json:"voidedByErasure,omitzero"`
 	// OpenedAt is when the Client first opened it, a Staff read's only.
-	OpenedAt *time.Time `json:"openedAt,omitempty"`
+	OpenedAt *time.Time `json:"openedAt,omitzero"`
 	// Reminded is the latest reminder a Staff member asked for about this
 	// Contract (#2951), who asked, and whether the mail was queued, sent
 	// or never delivered (#2978); a Staff read's only, omitted until one
 	// has been asked for.
-	Reminded *ContractReminder `json:"reminded,omitempty"`
+	Reminded *ContractReminder `json:"reminded,omitzero"`
 	// CanRemind and CanRemindOn are a Staff read's, on a Sent Contract:
 	// whether a reminder goes out now, and when it cannot, the
 	// Practice-zone day it can. They come from the rule the reminder
@@ -115,7 +115,7 @@ type ContractResponse struct {
 	// contractor (ADR-0008). Terms are the lines the Signed PDF prints for
 	// the hours (#4282), and Revision names the Draft a save was made from.
 	AmountCents     *int64           `json:"amountCents,omitzero"`
-	PostpartumHours *PostpartumHours `json:"postpartumHours,omitempty"`
+	PostpartumHours *PostpartumHours `json:"postpartumHours,omitzero"`
 	Terms           []carehours.Term `json:"terms,omitempty"`
 	Revision        string           `json:"revision,omitempty"`
 	// AddedHours are the hours added since it was signed (#4284), oldest

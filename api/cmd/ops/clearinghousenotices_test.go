@@ -23,7 +23,13 @@ type noticeStack struct {
 
 func newNoticeStack(t *testing.T) *noticeStack {
 	t.Helper()
-	s := &noticeStack{opsStack: newOpsStack(t, false)}
+	return noticesOn(t, newOpsStack(t, false))
+}
+
+// noticesOn gives a stack one Practice registered with Stedi.
+func noticesOn(t *testing.T, on *opsStack) *noticeStack {
+	t.Helper()
+	s := &noticeStack{opsStack: on}
 	s.practiceID = testdb.SeedPractice(t, s.db, grantPracticeName)
 	s.staffID = testdb.SeedStaff(t, s.db, "notice-owner")
 	s.cookie = s.signedInCookie()

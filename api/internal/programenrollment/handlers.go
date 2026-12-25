@@ -60,7 +60,7 @@ type Record struct {
 	NPI string `json:"npi"`
 	// CertificationAsked is the statement a program she can enroll with asks
 	// for, absent where none asks for one.
-	CertificationAsked *StatementAsked `json:"certificationAsked,omitempty"`
+	CertificationAsked *StatementAsked `json:"certificationAsked,omitzero"`
 }
 
 // PutRequest is the whole body of a save: it replaces the enrollment.

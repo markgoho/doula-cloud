@@ -20,7 +20,7 @@ import (
 // its prose to say one sentence about it.
 type ClientGlance struct {
 	Status   string     `json:"status"`
-	SignedAt *time.Time `json:"signedAt,omitempty"`
+	SignedAt *time.Time `json:"signedAt,omitzero"`
 	// WaitingHours are hours added to it that the Client has still to agree to.
 	WaitingHours *AddedHours `json:"waitingHours,omitzero"`
 }

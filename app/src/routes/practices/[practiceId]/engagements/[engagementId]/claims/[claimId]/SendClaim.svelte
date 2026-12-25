@@ -36,8 +36,15 @@
 	const isUnanswered = $derived(claim.problems.some((problem) => problem.overridable && problem.code === 'payer_not_confirmed'));
 	const isWithoutRemittance = $derived(claim.problems.some((problem) => problem.code === 'remittance_not_live'));
 
+	/**
+	 * The send checks coverage itself, so a check nobody has made stops nothing.
+	 */
+	const isStopped = $derived(claim.status === 'draft' && claim.problems.some((problem) => !problem.overridable && problem.code !== 'payer_not_confirmed'));
+
 	const late = $derived(claim.late);
 	const isAnswered = $derived(claim.claimStatus.answerWaits === true && claim.claimStatus.action === undefined);
+	const isSendOffered = $derived(!isStopped && !isAnswered);
+	const isShown = $derived(!isStopped || isAnswered || late !== undefined || refusal !== '');
 	const isUnfit = $derived(late !== undefined && (late.reasons.length === 0 || delayReason === NONE_FITS));
 	const paperReason = $derived(late?.reasons.find((reason) => reason.code === delayReason && reason.onPaper));
 	const forReview = $derived(late?.forReview);
@@ -149,76 +156,78 @@
 	<MailClaim {claim} {reason} arrives={arrivalWords(reason.days, reason.dateLabel ?? causeDateLabel ?? 'Date of the cause', delayEnded)} isRecording={isSending} onRecord={record} />
 {/snippet}
 
-<section class="send" {@attach keepsTyped(() => `send-claim:${reference.claimId}`)} aria-labelledby="send-claim"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-	<Heading level={2} variant="section" id="send-claim" text={heading} />
-	{#if claim.status === 'draft'}
-		{#if !isAnswered}
-			<Text text="A sent Claim cannot be changed." />
-		{/if}
-		{@render delayQuestion(true)}
-		{#if isUnanswered && !paperReason && !isAnswered}
-			<Notice variant="error" message="The eligibility check did not answer, so coverage could not be confirmed." />
-			<LabeledField label="I confirmed this Client's coverage another way" orientation="inline">
-				{#snippet children(control)}
-					<Checkbox {...control} checked={isConfirmedElsewhere} onChange={(checked) => (isConfirmedElsewhere = checked)} />
-				{/snippet}
-			</LabeledField>
-		{/if}
-		{#if isWithoutRemittance && !paperReason && !isAnswered}
-			<LabeledField label="I will track this payment outside DoulaCloud" orientation="inline">
-				{#snippet children(control)}
-					<Checkbox {...control} checked={isTrackedElsewhere} onChange={(checked) => (isTrackedElsewhere = checked)} />
-				{/snippet}
-			</LabeledField>
-		{/if}
-		{#if refusal}
-			<Notice variant="error" message={refusal} />
-		{/if}
-		{#if paperReason}
-			{@render mailing(paperReason)}
-		{:else if !isUnfit && !isAnswered}
-			<div>
-				<Button label="Send this Claim" loading={isSending} onClick={send} />
-			</div>
-		{/if}
-	{:else if claim.submission}
-		{@const submission = claim.submission}
-		{#if submission.status === 'sending'}
-			<Text text="Sending. This can take a few minutes." />
-		{:else if submission.status === 'sent'}
-			<Text text="Sent." />
-		{:else if submission.status === 'not_sent'}
-			<Notice variant="error" message="Not sent. The clearinghouse refused this Claim before the payer saw it." />
-			<ul class="reasons" aria-label="Why it was not sent">
-				{#each submission.notSentReasons ?? [] as reason (reason)}
-					<li>{reason}</li>
-				{/each}
-			</ul>
-		{:else}
-			<Notice variant="error" message="Nothing was filed." />
-			{@render delayQuestion(false)}
+{#if isShown}
+	<section class="send" {@attach keepsTyped(() => `send-claim:${reference.claimId}`)} aria-labelledby="send-claim"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+		<Heading level={2} variant="section" id="send-claim" text={heading} />
+		{#if claim.status === 'draft'}
+			{#if !isAnswered}
+				<Text text="A sent Claim cannot be changed." />
+			{/if}
+			{@render delayQuestion(true)}
+			{#if isUnanswered && !paperReason && isSendOffered}
+				<Notice variant="error" message="The eligibility check did not answer, so coverage could not be confirmed." />
+				<LabeledField label="I confirmed this Client's coverage another way" orientation="inline">
+					{#snippet children(control)}
+						<Checkbox {...control} checked={isConfirmedElsewhere} onChange={(checked) => (isConfirmedElsewhere = checked)} />
+					{/snippet}
+				</LabeledField>
+			{/if}
+			{#if isWithoutRemittance && !paperReason && isSendOffered}
+				<LabeledField label="I will track this payment outside DoulaCloud" orientation="inline">
+					{#snippet children(control)}
+						<Checkbox {...control} checked={isTrackedElsewhere} onChange={(checked) => (isTrackedElsewhere = checked)} />
+					{/snippet}
+				</LabeledField>
+			{/if}
 			{#if refusal}
 				<Notice variant="error" message={refusal} />
 			{/if}
 			{#if paperReason}
 				{@render mailing(paperReason)}
-			{:else if submission.canSendAgain && !isUnfit && !isAnswered}
+			{:else if !isUnfit && isSendOffered}
 				<div>
-					<Button label="Send again" loading={isSending} onClick={send} />
+					<Button label="Send this Claim" loading={isSending} onClick={send} />
 				</div>
 			{/if}
+		{:else if claim.submission}
+			{@const submission = claim.submission}
+			{#if submission.status === 'sending'}
+				<Text text="Sending. This can take a few minutes." />
+			{:else if submission.status === 'sent'}
+				<Text text="Sent." />
+			{:else if submission.status === 'not_sent'}
+				<Notice variant="error" message="Not sent. The clearinghouse refused this Claim before the payer saw it." />
+				<ul class="reasons" aria-label="Why it was not sent">
+					{#each submission.notSentReasons ?? [] as reason (reason)}
+						<li>{reason}</li>
+					{/each}
+				</ul>
+			{:else}
+				<Notice variant="error" message="Nothing was filed." />
+				{@render delayQuestion(false)}
+				{#if refusal}
+					<Notice variant="error" message={refusal} />
+				{/if}
+				{#if paperReason}
+					{@render mailing(paperReason)}
+				{:else if submission.canSendAgain && !isUnfit && !isAnswered}
+					<div>
+						<Button label="Send again" loading={isSending} onClick={send} />
+					</div>
+				{/if}
+			{/if}
+			{#if submission.delayReason}
+				<Text text="Reason it was late: {submission.delayReason}" />
+			{/if}
+			{#if submission.reviewCause && submission.reviewCauseOn}
+				<Text text="Cause for the review: {submission.reviewCause}, {formatCalendarDay(submission.reviewCauseOn)}" />
+			{/if}
+			{#if submission.eligibilityOverriddenByName}
+				<Text text="{submission.eligibilityOverriddenByName} confirmed this Client's coverage another way." />
+			{/if}
 		{/if}
-		{#if submission.delayReason}
-			<Text text="Reason it was late: {submission.delayReason}" />
-		{/if}
-		{#if submission.reviewCause && submission.reviewCauseOn}
-			<Text text="Cause for the review: {submission.reviewCause}, {formatCalendarDay(submission.reviewCauseOn)}" />
-		{/if}
-		{#if submission.eligibilityOverriddenByName}
-			<Text text="{submission.eligibilityOverriddenByName} confirmed this Client's coverage another way." />
-		{/if}
-	{/if}
-</section>
+	</section>
+{/if}
 
 <style>
 	@layer components {

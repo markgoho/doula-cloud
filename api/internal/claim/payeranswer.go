@@ -74,7 +74,7 @@ type SpokenAnswer struct {
 	// Replaced is true once a later answer stands in its place.
 	Replaced bool `json:"replaced"`
 	// SentSince is the answer the payer sent electronically in its place.
-	SentSince *SentAnswer `json:"sentSince,omitempty"`
+	SentSince *SentAnswer `json:"sentSince,omitzero"`
 }
 
 // SentAnswer is a status answer or a remittance from the payer itself.

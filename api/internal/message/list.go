@@ -43,7 +43,7 @@ type Message struct {
 	CreatedAt             time.Time  `json:"createdAt"`
 	// WrittenAt is when a Staff member wrote it with no signal, by their
 	// device's clock (#1933). A Staff read only.
-	WrittenAt *time.Time `json:"writtenAt,omitempty"`
+	WrittenAt *time.Time `json:"writtenAt,omitzero"`
 	// SenderPicture is the version of a Staff sender's picture, set only on a
 	// Client's read and only where portalpicture lets her read it (#3700).
 	SenderPicture string `json:"senderPicture,omitempty"`

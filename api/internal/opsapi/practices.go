@@ -87,7 +87,7 @@ type DeletionView struct {
 	PracticeName         string     `json:"practiceName"`
 	ForTesting           bool       `json:"forTesting"`
 	Pending              bool       `json:"pending"`
-	FinalizeAt           *time.Time `json:"finalizeAt,omitempty"`
+	FinalizeAt           *time.Time `json:"finalizeAt,omitzero"`
 	HasUnsettledInvoices bool       `json:"hasUnsettledInvoices"`
 }
 

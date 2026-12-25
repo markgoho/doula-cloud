@@ -83,7 +83,7 @@ func FeedbackHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[Feedbac
 			return
 		}
 
-		if !feedback.RequireValid(w, req.Kind, req.Text, MsgFeedbackKindNeeded, MsgFeedbackTextTooLong) {
+		if !feedback.RequireValid(w, req.ClientInput, MsgFeedbackKindNeeded, MsgFeedbackTextTooLong) {
 			return
 		}
 

@@ -30,10 +30,10 @@ type DetailResponse struct {
 	Phone           *string          `json:"phone,omitempty"`
 	Message         *string          `json:"message,omitempty"`
 	ReceivedAt      time.Time        `json:"receivedAt"`
-	DeleteOn        *time.Time       `json:"deleteOn,omitempty"`
-	DecidedAt       *time.Time       `json:"decidedAt,omitempty"`
+	DeleteOn        *time.Time       `json:"deleteOn,omitzero"`
+	DecidedAt       *time.Time       `json:"decidedAt,omitzero"`
 	DecidedByName   *string          `json:"decidedByName,omitempty"`
-	RepliedAt       *time.Time       `json:"repliedAt,omitempty"`
+	RepliedAt       *time.Time       `json:"repliedAt,omitzero"`
 	RepliedByName   *string          `json:"repliedByName,omitempty"`
 	DismissalReason *DismissalReason `json:"dismissalReason,omitempty"`
 	ClientID        *string          `json:"clientId,omitempty"`

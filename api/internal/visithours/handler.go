@@ -26,7 +26,7 @@ type Response struct {
 	Visits         []VisitHours        `json:"visits"`
 	Missing        []MissingLength     `json:"missing"`
 	// Money is there once care has ended with hours unused.
-	Money *Money `json:"money,omitempty"`
+	Money *Money `json:"money,omitzero"`
 }
 
 // DoulaHours is what one Doula worked of the hours used.
@@ -41,7 +41,7 @@ type VisitHours struct {
 	VisitID string         `json:"visitId"`
 	StaffID string         `json:"staffId"`
 	Name    string         `json:"name"`
-	At      *time.Time     `json:"at,omitempty"`
+	At      *time.Time     `json:"at,omitzero"`
 	Minutes int64          `json:"minutes"`
 	Kind    carehours.Kind `json:"kind"`
 }
@@ -52,7 +52,7 @@ type MissingLength struct {
 	StaffID    string     `json:"staffId"`
 	Name       string     `json:"name"`
 	At         time.Time  `json:"at"`
-	PlannedEnd *time.Time `json:"plannedEnd,omitempty"`
+	PlannedEnd *time.Time `json:"plannedEnd,omitzero"`
 }
 
 // Money is what the hours unused are worth at the Contract's rates, beside

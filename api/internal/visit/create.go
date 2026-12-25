@@ -56,8 +56,8 @@ type CreateRequest struct {
 type CreateResponse struct {
 	VisitID          string     `json:"visitId"`
 	StaffID          string     `json:"staffId"`
-	ScheduledAt      *time.Time `json:"scheduledAt,omitempty"`
-	ScheduledEndAt   *time.Time `json:"scheduledEndAt,omitempty"`
+	ScheduledAt      *time.Time `json:"scheduledAt,omitzero"`
+	ScheduledEndAt   *time.Time `json:"scheduledEndAt,omitzero"`
 	NotifiedStaffIDs []string   `json:"notifiedStaffIds"`
 }
 

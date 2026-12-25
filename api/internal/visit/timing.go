@@ -33,7 +33,7 @@ type TimingRequest struct {
 // TimingResponse confirms a Visit's timing after the write.
 type TimingResponse struct {
 	VisitID         string     `json:"visitId"`
-	StartedAt       *time.Time `json:"startedAt,omitempty"`
+	StartedAt       *time.Time `json:"startedAt,omitzero"`
 	DurationMinutes *int       `json:"durationMinutes,omitempty"`
 }
 

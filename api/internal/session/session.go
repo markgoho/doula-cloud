@@ -51,7 +51,7 @@ type StatusResponse struct {
 // 404.
 type CreateResponse struct {
 	OK    bool                       `json:"ok"`
-	Staff *staffauth.SessionResponse `json:"staff,omitempty"`
+	Staff *staffauth.SessionResponse `json:"staff,omitzero"`
 }
 
 // CreateHandler accepts an ID token in the Authorization header --

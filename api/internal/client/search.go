@@ -52,7 +52,7 @@ type SearchRequest struct {
 type LatestCare struct {
 	Kind       engagementkind.Kind     `json:"kind"`
 	State      engagementstatus.Status `json:"state"`
-	EndedAt    *time.Time              `json:"endedAt,omitempty"`
+	EndedAt    *time.Time              `json:"endedAt,omitzero"`
 	DoulaNames []string                `json:"doulaNames"`
 }
 
@@ -69,7 +69,7 @@ type SearchMatch struct {
 	Matched          []SearchBox         `json:"matched"`
 	PartialName      bool                `json:"partialName,omitempty"`
 	MatchedLegalName bool                `json:"matchedLegalName,omitempty"`
-	LatestCare       *LatestCare         `json:"latestCare,omitempty"`
+	LatestCare       *LatestCare         `json:"latestCare,omitzero"`
 	// CareDoulaNames is every Doula who held any of her care, the latest care's first, each once; it is set only when she has more than one piece of care.
 	CareDoulaNames []string `json:"careDoulaNames,omitempty"`
 	// WaitingRequestKinds is the kind of each request for care that waits for approval, as the Clients list's own PendingRequestKinds reads it.

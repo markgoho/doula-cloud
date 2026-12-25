@@ -46,7 +46,7 @@ type ErasureResponse struct {
 	// Held is set when a submitted Claim made the Erasure hold her name,
 	// date of birth, address and member ID (#3479): until when, and the
 	// fixed wording the Client is told.
-	Held *HeldSummary `json:"held,omitempty"`
+	Held *HeldSummary `json:"held,omitzero"`
 }
 
 // erasureScope is the plaintext diff on the 'erased' activity row: what
@@ -243,7 +243,7 @@ func lookupErasedAt(w http.ResponseWriter, r *http.Request, tx *sql.Tx, clientID
 // (possibly empty) slice, never nil, so the frontend can check its
 // length without a null guard.
 type EraseEligibility struct {
-	ErasedAt          *time.Time                `json:"erasedAt,omitempty"`
+	ErasedAt          *time.Time                `json:"erasedAt,omitzero"`
 	UnsettledInvoices []UnsettledInvoiceSummary `json:"unsettledInvoices"`
 	// HoldsClaim says a Claim was submitted on one of her Engagements, so an
 	// Erasure would hold her name, date of birth, address and member ID

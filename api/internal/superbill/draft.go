@@ -113,7 +113,7 @@ type DraftView struct {
 	Status       Status     `json:"status"`
 	Reference    *string    `json:"reference,omitempty"`
 	CreatedAt    time.Time  `json:"createdAt"`
-	VoidedAt     *time.Time `json:"voidedAt,omitempty"`
+	VoidedAt     *time.Time `json:"voidedAt,omitzero"`
 	VoidedByName *string    `json:"voidedByName,omitempty"`
 	VoidReason   *string    `json:"voidReason,omitempty"`
 	Lines        []Line     `json:"lines"`
@@ -128,7 +128,7 @@ type DraftView struct {
 	// price. ContractPrice is live on a draft and frozen after; a draft that
 	// could not print one has none, and ContractPriceRefusal says why.
 	IncludeContractPrice bool           `json:"includeContractPrice"`
-	ContractPrice        *ContractPrice `json:"contractPrice,omitempty"`
+	ContractPrice        *ContractPrice `json:"contractPrice,omitzero"`
 	ContractPriceRefusal string         `json:"contractPriceRefusal,omitempty"`
 	// IncludeHours is whether the document prints the hours of its postpartum
 	// lines, and Hours is them: live on a draft and frozen after.
@@ -164,8 +164,8 @@ type Summary struct {
 	Status      Status     `json:"status"`
 	Reference   *string    `json:"reference,omitempty"`
 	CreatedAt   time.Time  `json:"createdAt"`
-	IssuedAt    *time.Time `json:"issuedAt,omitempty"`
-	VoidedAt    *time.Time `json:"voidedAt,omitempty"`
+	IssuedAt    *time.Time `json:"issuedAt,omitzero"`
+	VoidedAt    *time.Time `json:"voidedAt,omitzero"`
 	VoidReason  *string    `json:"voidReason,omitempty"`
 	LineCount   int        `json:"lineCount"`
 	TotalCents  int64      `json:"totalCents"`

@@ -40,9 +40,9 @@ type PortalInviteState struct {
 // invite stops being redeemable. Each is absent until it happened. Nil on
 // the wire for a Client never invited.
 type PortalInviteDates struct {
-	SentAt     *time.Time `json:"sentAt,omitempty"`
-	AcceptedAt *time.Time `json:"acceptedAt,omitempty"`
-	ExpiresAt  *time.Time `json:"expiresAt,omitempty"`
+	SentAt     *time.Time `json:"sentAt,omitzero"`
+	AcceptedAt *time.Time `json:"acceptedAt,omitzero"`
+	ExpiresAt  *time.Time `json:"expiresAt,omitzero"`
 }
 
 const portalInviteDatesQuery = `

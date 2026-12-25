@@ -120,21 +120,21 @@ type Detail struct {
 	// OffersBirthPlan is false, so it never mentions a plan she cannot
 	// have. BirthPlan is `omitzero`: encoding/json/v2's `omitempty` drops
 	// a value that encodes as `{}`, which a plan she has not read does.
-	Contract    *contracts.ClientGlance `json:"contract,omitempty"`
+	Contract    *contracts.ClientGlance `json:"contract,omitzero"`
 	BirthPlan   *plans.ClientGlance     `json:"birthPlan,omitzero"`
-	LastMessage *message.Message        `json:"lastMessage,omitempty"`
+	LastMessage *message.Message        `json:"lastMessage,omitzero"`
 	// Doulas is everyone on her care today, by name (#3932): each Doula
 	// with an open, granted Attachment. Empty while nobody is on it and once
 	// care has ended.
 	Doulas []Doula `json:"doulas"`
 	// DoulaPick is the Doulas the Client is asked to pick from (#4289), absent
 	// when there is nothing to pick and always for a Support Person.
-	DoulaPick *doulapick.Pick `json:"doulaPick,omitempty"`
+	DoulaPick *doulapick.Pick `json:"doulaPick,omitzero"`
 	// SupportAccess is set when the caller is the Client's Support Person
 	// (ADR-0083). ClientName is then the person whose care it is, and the
 	// money, the Contract, who pays and any other care the Client has are
 	// left out of this response rather than sent and hidden.
-	SupportAccess *SupportAccess `json:"supportAccess,omitempty"`
+	SupportAccess *SupportAccess `json:"supportAccess,omitzero"`
 }
 
 // SupportAccess is the caller's own name and whether the Client shares
