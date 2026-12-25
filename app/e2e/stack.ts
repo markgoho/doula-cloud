@@ -1311,6 +1311,8 @@ export function backdateEngagementHistory(history: EngagementHistory): void {
 		 WHERE client_id = (SELECT client_id FROM engagements WHERE id = ${engagement})`,
 		`UPDATE contracts SET created_at = ${sqlInstant(history.contract.createdAt)}, sent_at = ${sqlInstant(history.contract.sentAt)}${history.contract.signedAt ? `, signed_at = ${sqlInstant(history.contract.signedAt)}` : ''}
 		 WHERE engagement_id = ${engagement} AND status = ${history.contract.signedAt ? "'signed'" : "'sent'"}`,
+		`UPDATE contract_notice_outbox o SET created_at = c.sent_at, sent_at = CASE WHEN o.sent_at IS NOT NULL THEN c.sent_at END, next_attempt_at = c.sent_at
+		 FROM contracts c WHERE c.id = o.contract_id AND c.engagement_id = ${engagement}`,
 		history.activity.length > 0 &&
 			`WITH numbered AS (
 		   SELECT id, action, row_number() OVER (PARTITION BY action ORDER BY created_at, id) AS nth
