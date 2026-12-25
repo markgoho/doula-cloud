@@ -25,7 +25,7 @@ password, no cookie and no JavaScript.
 	/>
 </svelte:head>
 
-<ReadingPage {title} updated="2026-12-10">
+<ReadingPage {title} updated="2026-12-25">
 	<PageSection heading="What {PRODUCT_NAME} is">
 		<p>
 			{PRODUCT_NAME} is practice-management software for doulas and doula agencies. A practice uses it to
@@ -54,8 +54,8 @@ password, no cookie and no JavaScript.
 	<PageSection heading="What we sell">
 		<p>
 			Practices buy <strong>Credits</strong>. One Credit covers one birth, with the visits before
-			and after it. Postpartum care sold on its own uses a Credit too, even after a birth
-			the practice took on.
+			and after it. Postpartum visits that are part of a birth don't use another
+			Credit. Postpartum care sold on its own uses one.
 		</p>
 		<p>
 			Credits do not expire. There is no subscription and no recurring charge: a practice buys Credits
