@@ -50,6 +50,7 @@ type operator struct {
 	ID          string
 	Name        string
 	Email       string
+	HasPasskey  bool
 	StepUpAt    *time.Time
 	identityUID string
 	token       string
@@ -92,10 +93,16 @@ func signIn(d Deps) apierr.Endpoint[opsapi.SessionView] {
 			writeInternal(w)
 			return
 		}
-		http.SetCookie(w, sessionCookie(token, int(absoluteLimit.Seconds())))
-		w.JSON(http.StatusOK, view)
+		answerSignedIn(w, token, view)
 	})
 }
+
+func answerSignedIn(w apierr.Reply[opsapi.SessionView], token string, view opsapi.SessionView) {
+	http.SetCookie(w, sessionCookie(token, int(absoluteLimit.Seconds())))
+	w.JSON(http.StatusOK, view)
+}
+
+const hasPasskey = `EXISTS (SELECT 1 FROM operator_passkeys p WHERE p.operator_id = o.id)`
 
 var errNotListed = errors.New("identity is not on the operators list")
 
@@ -112,29 +119,34 @@ func mintSession(ctx context.Context, db *sql.DB, identity Identity, token strin
 	var operatorID string
 	var view opsapi.SessionView
 	if err := tx.QueryRowContext(ctx,
-		`SELECT id, name, email FROM operators WHERE identity_uid = $1`, identity.UID).
-		Scan(&operatorID, &view.Name, &view.Email); errors.Is(err, sql.ErrNoRows) {
+		`SELECT o.id, o.name, o.email, `+hasPasskey+` FROM operators o WHERE o.identity_uid = $1`, identity.UID).
+		Scan(&operatorID, &view.Name, &view.Email, &view.HasPasskey); errors.Is(err, sql.ErrNoRows) {
 		return opsapi.SessionView{}, errNotListed
 	} else if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return opsapi.SessionView{}, fmt.Errorf("mint operator session: %w", err)
 	}
-	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO operator_sessions (token_hash, operator_id, idle_expires_at, expires_at, created_at)
-		 VALUES ($1, $2, $3, $4, $5)`,
-		tokenHash(token), operatorID, now.Add(idleLimit), now.Add(absoluteLimit), now); err != nil {
+	if err := startSession(ctx, tx, operatorID, token, opsapi.SignInDetails{}, now); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return opsapi.SessionView{}, fmt.Errorf("mint operator session: %w", err)
-	}
-	if _, err := recordAct(ctx, tx, operator{ID: operatorID}, nil, opsapi.SignInDetails{}, nil, now); err != nil {
-		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return opsapi.SessionView{}, fmt.Errorf("mint operator session: %w", err)
+		return opsapi.SessionView{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return opsapi.SessionView{}, fmt.Errorf("mint operator session: %w", err)
 	}
 	return view, nil
+}
+
+func startSession(ctx context.Context, tx *sql.Tx, operatorID, token string, details opsapi.SignInDetails, now time.Time) error {
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO operator_sessions (token_hash, operator_id, idle_expires_at, expires_at, created_at)
+		 VALUES ($1, $2, $3, $4, $5)`,
+		tokenHash(token), operatorID, now.Add(idleLimit), now.Add(absoluteLimit), now); err != nil {
+		// coverage:ignore reason: DB failure, not exercised by unit tests
+		return fmt.Errorf("start operator session: %w", err)
+	}
+	_, err := recordAct(ctx, tx, operator{ID: operatorID}, nil, details, nil, now)
+	return err
 }
 
 // One statement on the pool, so no request holds a second connection (#2432).
@@ -153,9 +165,9 @@ func requireSession(db *sql.DB, next http.Handler) http.Handler {
 			        SET idle_expires_at = LEAST($3, expires_at)
 			      WHERE token_hash = $1 AND idle_expires_at > $2 AND expires_at > $2
 			  RETURNING operator_id, step_up_at)
-			 SELECT o.id, o.name, o.email, o.identity_uid, renewed.step_up_at
+			 SELECT o.id, o.name, o.email, o.identity_uid, `+hasPasskey+`, renewed.step_up_at
 			   FROM renewed JOIN operators o ON o.id = renewed.operator_id`,
-			tokenHash(cookie.Value), now, now.Add(idleLimit)).Scan(&op.ID, &op.Name, &op.Email, &op.identityUID, &op.StepUpAt)
+			tokenHash(cookie.Value), now, now.Add(idleLimit)).Scan(&op.ID, &op.Name, &op.Email, &op.identityUID, &op.HasPasskey, &op.StepUpAt)
 		if errors.Is(err, sql.ErrNoRows) {
 			http.SetCookie(w, sessionCookie("", -1))
 			apierr.Write(w, http.StatusUnauthorized, apierr.CodeUnauthorized, msgSessionEnded, nil)
@@ -178,7 +190,7 @@ func signedIn(r *http.Request) operator {
 func session() apierr.Endpoint[opsapi.SessionView] {
 	return apierr.Respond(func(w apierr.Reply[opsapi.SessionView], r *http.Request) {
 		op := signedIn(r)
-		w.JSON(http.StatusOK, opsapi.SessionView{Name: op.Name, Email: op.Email})
+		w.JSON(http.StatusOK, opsapi.SessionView{Name: op.Name, Email: op.Email, HasPasskey: op.HasPasskey})
 	})
 }
 

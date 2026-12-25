@@ -187,6 +187,8 @@ describe('logDetail', () => {
 
 	it('has nothing more to say about a sign-in', () => {
 		expect(logDetail(row('sign_in', {}))).toBeUndefined();
+		expect(logDetail(row('sign_in', { passkey: 'Work laptop' }))).toBe('With the passkey Work laptop');
+		expect(logDetail(row('passkey_added', { requestKey: 'k', name: 'Work laptop' }))).toBe('Work laptop');
 	});
 });
 

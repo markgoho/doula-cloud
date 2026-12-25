@@ -4,7 +4,7 @@ import { page } from 'vitest/browser';
 import '../../../../app/src/lib/styles/app.css';
 import ServiceNavigation from './ServiceNavigation.svelte';
 
-const operator = { name: 'Mark Goho', email: 'mark@example.com' };
+const operator = { name: 'Mark Goho', email: 'mark@example.com', hasPasskey: false };
 
 const SECTIONS = [
 	['Practices', '/practices'],
@@ -23,6 +23,7 @@ const SECTIONS = [
 	['Stedi notices', '/stedi-notices'],
 	['System', '/system'],
 	['Claude connector', '/connector'],
+	['Passkeys', '/passkeys'],
 	['Operator log', '/operator-log']
 ] as const;
 

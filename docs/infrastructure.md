@@ -306,7 +306,7 @@ INSERT INTO operators (identity_uid, name, email)
 VALUES ('<localId of the login in operators-fj5ur>', '<name>', '<email>');
 ```
 
-Removing a login from the list is `DELETE FROM operator_sessions WHERE operator_id = ...` and `UPDATE operator_connector_keys SET turned_off_at = now() WHERE operator_id = ... AND turned_off_at IS NULL`, then the row's removal as `postgres`; its past `operator_acts` rows keep a reference, so a login that has acted is better disabled in Identity Platform. Disabling it there does not stop its connector key: run the two statements above as well. The founder's own row, `mark@doula.cloud`, was made at its first sign-in on 2026-11-01, before this rule.
+Removing a login from the list is `DELETE FROM operator_sessions WHERE operator_id = ...`, `DELETE FROM operator_passkeys WHERE operator_id = ...` and `UPDATE operator_connector_keys SET turned_off_at = now() WHERE operator_id = ... AND turned_off_at IS NULL`, then the row's removal as `postgres`; its past `operator_acts` rows keep a reference, so a login that has acted is better disabled in Identity Platform. Disabling it there does not stop its passkeys or its connector key: run the three statements above as well. The founder's own row, `mark@doula.cloud`, was made at its first sign-in on 2026-11-01, before this rule.
 
 ## The Cloud Run image conflict
 

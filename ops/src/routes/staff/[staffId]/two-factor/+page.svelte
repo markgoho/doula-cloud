@@ -28,7 +28,7 @@
 	}
 
 	const read = new CheckRead<SecondFactorStaff>(signedOut);
-	const act = new CheckAct<SecondFactorStaff>({ onsignedout: signedOut, stepUp: { email: () => operator.email, freshIdToken } });
+	const act = new CheckAct<SecondFactorStaff>({ onsignedout: signedOut, stepUp: { operator: () => operator, freshIdToken } });
 	const errors = $derived(read.state.status === 'failed' ? read.errors : act.errors);
 
 	onMount(() => read.load(() => readSecondFactorCheck(staffId)));
@@ -83,7 +83,7 @@
 	</stack-l>
 	<form novalidate onsubmit={reset}>
 		<stack-l>
-			<StepUpFields email={operator.email} {errors} bind:password={act.password} bind:code={act.code} />
+			<StepUpFields {act} />
 			<p>
 				Every authenticator app on this sign-in is removed, every device is signed out, and an email says so at once. A
 				reset cannot be undone.

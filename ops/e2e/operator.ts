@@ -30,7 +30,7 @@ export async function signedInOperator(
 	await page.goto('/sign-in');
 	await page.getByLabel('Email address').fill(email);
 	await page.getByLabel('Password').fill(password);
-	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await page.getByLabel('Authenticator app code').fill(STUB_TOTP_CODE);
 	await page.getByRole('button', { name: 'Confirm and sign in' }).click();
 	await expect(page.getByText(`You are signed in as ${displayName}`)).toBeVisible();

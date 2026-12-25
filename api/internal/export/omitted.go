@@ -35,6 +35,8 @@ var notExported = map[string]string{
 	"operator_acts":                     platformOwn,
 	"operator_connector_keys":           secret,
 	"operator_cost_lines":               platformOwn,
+	"operator_passkey_challenges":       secret,
+	"operator_passkeys":                 secret,
 	"operator_sessions":                 secret,
 	"operators":                         platformOwn,
 	"payout_outbox":                     sendQueue,

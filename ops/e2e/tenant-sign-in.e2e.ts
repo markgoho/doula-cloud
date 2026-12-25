@@ -107,7 +107,11 @@ test('doula-ops mints a session from an operator token that passed the emulator 
 	const response = await exchange(request, enrolled.idToken);
 
 	expect(response.status()).toBe(200);
-	expect(await response.json()).toEqual({ name: 'Spec Operator', email: expect.stringContaining('@doula-cloud.invalid') });
+	expect(await response.json()).toEqual({
+		name: 'Spec Operator',
+		email: expect.stringContaining('@doula-cloud.invalid'),
+		hasPasskey: false
+	});
 	// The cookie is Secure, which an API request context over http keeps
 	// to itself, so it is sent back by hand.
 	const cookie = (response.headers()['set-cookie'] ?? '').split(';', 1).join('');

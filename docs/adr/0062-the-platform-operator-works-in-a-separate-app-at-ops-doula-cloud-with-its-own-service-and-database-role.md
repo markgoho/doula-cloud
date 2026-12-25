@@ -201,3 +201,18 @@ The founder asked for it when the Q&A was to open ([#4585](https://github.com/ma
 - **A Flag for everyone joins the acts with two ways in**, as a Flag for one Practice did. The operator approves it in Claude, and gives no code. On its screen the act still asks for one.
 - **What this gives up.** Ops cannot see whether anyone was asked, so whoever holds the connector's key can switch any Flag for everyone, and that reaches every Practice. It can be switched back the same way, the Operator log shows it as "through Claude", and turning the key off stops it at once.
 - **A Flag for a Segment, and every other act behind a code, stay in ops.**
+
+## Amendment, 2026-12-25: a passkey signs an operator in and confirms an act
+
+Decided by the founder on 2026-12-25 and built on [#2426](https://github.com/markgoho/doula-cloud/issues/2426). The founder was tired of the authenticator app, and picked "Yes, replace both" over a passkey that replaces only the code, or only the sign-in.
+
+- **A passkey replaces the password and the code, at sign-in and at every act behind a fresh code.** One touch confirms one act: it stamps the session as a code does, and the act spends the stamp. Where this ADR says "a fresh code", read "a passkey, or the password and a fresh code".
+- **It is enough on its own.** Doula-ops asks for user verification each time and refuses an answer without it, so a passkey proves something the operator has and something the operator is or knows. NIST SP 800-63B-4 allows a synced one at AAL2 on those terms. It is phishing-resistant, which a code is not: the browser gives it only to `ops.doula.cloud`.
+- **The password and code stay, as the way back in** after a lost passkey, and as the way to add the first one. What this gives up: a lookalike site can still ask for them. The operator who no longer types them has reason to stop when a page does.
+- **An operator can hold several.** The founder changes computers often, so a passkey may sync through a password manager, and one may be added for each device that has none.
+- **The relying party is the host of the first `EXPECTED_ORIGINS`**, `ops.doula.cloud` in production. Moving ops to another host would strand every passkey.
+- **`operator_passkeys` holds a name, a public key, a use count and two dates**, none of which signs anyone in. A challenge lives in `operator_passkey_challenges` for five minutes and works once, in a table because Hosting strips every cookie but `__session`.
+- **Adding and removing are acts of their own, each confirmed first.** A removed passkey's row is deleted, and the Operator log keeps its name. A sign-in says which passkey it used, and a passkey refused at an act is recorded as a refused code is. A refused sign-in is not, as before: it names no operator.
+- **The connector is unchanged.** Its key opens no act behind a confirmation.
+
+**Rejected:** a passkey beside the password, which adds a step to what it was meant to shorten; and waiting for Identity Platform, which has none (Firebase's public preview is planned for the first half of 2027).

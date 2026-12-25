@@ -24,6 +24,7 @@ import { readLegalVersionCheck, readLegalVersions, sendLegalPublication } from '
 import { readMonthlyCredits } from './monthlyCredits.ts';
 import { readOperatorLog } from './operatorLog.ts';
 import { sendSignupAddress } from './signupAllowlist.ts';
+import { askNewPasskey, readPasskeys, sendPasskeyRemoval, signInWithPasskey, stepUpWithPasskey } from './passkeys.ts';
 import { readPractices } from './practices.ts';
 import { readSecondFactorCheck, sendSecondFactorClear } from './secondFactor.ts';
 import { endSession, exchangeToken, readSession } from './session.ts';
@@ -63,6 +64,11 @@ const calls: [string, () => Promise<unknown>][] = [
 	['readMonthlyCredits', () => readMonthlyCredits(undefined)],
 	['readOperatorLog', () => readOperatorLog(undefined)],
 	['sendSignupAddress', () => sendSignupAddress('a@example.test', false, 'key')],
+	['askNewPasskey', () => askNewPasskey()],
+	['readPasskeys', () => readPasskeys()],
+	['sendPasskeyRemoval', () => sendPasskeyRemoval('k1', 'key')],
+	['signInWithPasskey', () => signInWithPasskey()],
+	['stepUpWithPasskey', () => stepUpWithPasskey()],
 	['readPractices', () => readPractices('live', undefined)],
 	['readSecondFactorCheck', () => readSecondFactorCheck('s1')],
 	['sendSecondFactorClear', () => sendSecondFactorClear('s1', 'key')],

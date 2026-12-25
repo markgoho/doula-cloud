@@ -7,6 +7,9 @@ package opsapi
 type SessionView struct {
 	Name  string `json:"name"`
 	Email string `json:"email"`
+	// HasPasskey is whether an act asks for a passkey before it asks for the
+	// password and a code.
+	HasPasskey bool `json:"hasPasskey"`
 }
 
 // Health is the body of the health check.

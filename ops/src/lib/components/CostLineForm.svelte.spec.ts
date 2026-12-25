@@ -18,7 +18,7 @@ const entered = {
 async function setup(fetcher: typeof fetch, month: string | undefined = '2026-10') {
 	const onsignedout = vi.fn();
 	const freshIdToken = vi.fn(async () => 'fresh-token');
-	await render(CostLineForm, { month, email: 'mark@example.com', stepUp: { freshIdToken }, onsignedout, fetcher });
+	await render(CostLineForm, { month, operator: { name: 'Mark Goho', email: 'mark@example.com', hasPasskey: false }, stepUp: { freshIdToken }, onsignedout, fetcher });
 	return { onsignedout, freshIdToken };
 }
 
@@ -138,7 +138,7 @@ describe('CostLineForm', () => {
 		for (const month of [undefined, '2026-13', 'October']) {
 			const { unmount } = await render(CostLineForm, {
 				month,
-				email: 'mark@example.com',
+				operator: { name: 'Mark Goho', email: 'mark@example.com', hasPasskey: false },
 				stepUp: { freshIdToken: vi.fn() },
 				onsignedout: vi.fn(),
 				fetcher: vi.fn<typeof fetch>()

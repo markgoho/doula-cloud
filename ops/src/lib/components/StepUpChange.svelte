@@ -1,4 +1,4 @@
-<!-- One change behind a fresh code: what it does, its fields, the code, and what it did. -->
+<!-- One change the operator confirms: what it does, its fields, the passkey or code, and what it did. -->
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -44,7 +44,7 @@
 
 	const act = new CheckAct<T>({
 		onsignedout: () => goto(resolve('/sign-in')),
-		stepUp: { email: () => (page.data.operator as Operator).email, freshIdToken }
+		stepUp: { operator: () => page.data.operator as Operator, freshIdToken }
 	});
 	const errorFor = (field: string) => act.errors.find((error) => error.targetId === field)?.message;
 
@@ -71,7 +71,7 @@
 	<form novalidate onsubmit={submit}>
 		<stack-l>
 			{@render children(errorFor)}
-			<StepUpFields email={(page.data.operator as Operator).email} errors={act.errors} bind:password={act.password} bind:code={act.code} />
+			<StepUpFields {act} />
 			<Button label={submitLabel} type="submit" loading={act.isSending} />
 		</stack-l>
 	</form>

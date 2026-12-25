@@ -14,7 +14,7 @@ export type { LogPage, LogRow, LogSubject } from './bff.generated.ts';
 export const ACTION_LABELS: Record<LogRow['action'], string> = {
 	sign_in: 'Signed in',
 	sign_out: 'Signed out',
-	step_up_refused: 'Authenticator code refused',
+	step_up_refused: 'Passkey or code refused',
 	refund: 'Refund',
 	founding_grant: 'Founding grant',
 	second_factor_cleared: 'Two-step sign-in reset',
@@ -41,7 +41,9 @@ export const ACTION_LABELS: Record<LogRow['action'], string> = {
 	question_marked: 'Marked a question',
 	question_unmarked: 'Removed a mark from a question',
 	question_deleted: 'Deleted a question',
-	outbox_row_requeued: 'Queued a failed row to send again'
+	outbox_row_requeued: 'Queued a failed row to send again',
+	passkey_added: 'Added a passkey',
+	passkey_removed: 'Removed a passkey'
 };
 
 const LEGAL_DOCUMENTS: Record<LegalDocumentKey, string> = { terms: 'The Terms of Service', privacy: 'The Privacy Policy' };
@@ -51,7 +53,8 @@ const REFUSAL_REASONS: Record<StepUpRefusalReason, string> = {
 	not_verified: 'The sign-in could not be verified',
 	other_operator: "The sign-in was another operator's",
 	no_authenticator_code: 'The sign-in had no authenticator-app code',
-	stale_sign_in: 'The sign-in was more than 5 minutes old'
+	stale_sign_in: 'The sign-in was more than 5 minutes old',
+	passkey_not_verified: 'The passkey could not be verified'
 };
 
 const CONTACT_LISTS: Record<ContactList, string> = { practices: 'The Practices list', deleted: 'The Deleted Practices list' };
@@ -118,6 +121,11 @@ export function logDetail(row: LogRow): string | undefined {
 			const d = row.details;
 			return `${d.flag}, ${d.segmentName} ${d.on ? 'added' : 'removed'}`;
 		}
+		case 'sign_in': {
+			return row.details.passkey === undefined ? undefined : `With the passkey ${row.details.passkey}`;
+		}
+		case 'passkey_added':
+		case 'passkey_removed':
 		case 'segment_created': {
 			return row.details.name;
 		}
@@ -144,7 +152,6 @@ export function logDetail(row: LogRow): string | undefined {
 		}
 		case 'question_deleted':
 		case 'connector_key_turned_off':
-		case 'sign_in':
 		case 'sign_out':
 		case 'second_factor_cleared':
 		case 'feedback_read':

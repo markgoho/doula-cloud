@@ -38,6 +38,7 @@
 		{ label: 'Stedi notices', href: resolve('/stedi-notices'), icon: 'envelope-simple' },
 		{ label: 'System', href: resolve('/system'), icon: 'gear' },
 		{ label: 'Claude connector', href: resolve('/connector'), icon: 'lock' },
+		{ label: 'Passkeys', href: resolve('/passkeys'), icon: 'user-check' },
 		{ label: 'Operator log', href: resolve('/operator-log'), icon: 'clock-counter-clockwise' }
 	];
 
@@ -60,6 +61,7 @@
 		} catch {
 			return { ok: false, message: SERVICE_PROBLEM };
 		}
+		isMenuOpen = false;
 		await onsignedout();
 		return { ok: true };
 	}
