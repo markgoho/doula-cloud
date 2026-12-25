@@ -39,8 +39,9 @@ export default {
 					readers: ['on-a-team'],
 					text: 'The total at the top is everything Clients still owe your Practice. Anyone past the due date goes first, under **Overdue**, with how many days late the Invoice is.'
 				},
-				"Then come the ones that aren't due yet, and the ones that are paid. **Closed** has any you've stopped asking for.",
-				{ readers: ['run-a-team', 'on-a-team'], text: "To see only one Doula's Clients, press **Any Doula** and pick a name." }
+				"Then come the ones that aren't due yet, and the ones that are paid. **Closed** has any that were voided or written off.",
+				{ readers: ['run-a-team'], text: "To see only one Doula's Clients, press **Any Doula** and pick a name." },
+				{ readers: ['on-a-team'], text: 'To see only your own Clients, press **Any Doula** and pick **You**.' }
 			],
 			notes: [
 				{
@@ -68,6 +69,7 @@ export default {
 			words: [
 				"You do this on [A Client's care](a-clients-care), once the Client has signed the [Contract](contracts). Go to **Invoices**, and you see what's left to bill.",
 				'**Create Invoice** sends one for all of it, right away. To bill less, or pick the day it is due, press **Change** first.',
+				'For care sold by the hour, you can press **Bill hours worked** instead. Pick the days, and it adds up the hours for you.',
 				'The Client gets an email, and signs in to see the Invoice.'
 			],
 			pictures: [
@@ -82,19 +84,19 @@ export default {
 					answer: [
 						{
 							readers: ['work-alone'],
-							text: 'You choose once how Clients pay you: by card or bank through Stripe, or by hand. For Stripe, connect it in [Settings](settings#payments) first.'
+							text: 'You choose how Clients pay you: by card or bank through Stripe, or by hand. For Stripe, connect it in [Settings](settings#payments) first. You can change your answer there later.'
 						},
 						{
 							readers: ['run-a-team'],
-							text: 'You choose once how Clients pay your Practice: by card or bank through Stripe, or by hand. For Stripe, an Owner connects it in [Settings](settings#payments) first.'
+							text: 'You choose how Clients pay your Practice: by card or bank through Stripe, or by hand. For Stripe, an Owner connects it in [Settings](settings#payments) first. An Owner can change the answer there later.'
 						},
 						{
 							readers: ['on-a-team'],
-							text: 'If nobody at your Practice has sent one, you choose how Clients pay, through Stripe or by hand. It goes for every Client, so ask an Owner first.'
+							text: 'If nobody at your Practice has sent one, you choose how Clients pay, through Stripe or by hand. It goes for every Client, so ask an Owner first. Only an Owner can change it later.'
 						}
 					]
 				},
-				{ question: 'No **Create Invoice** button?', answer: 'Either the Contract is not signed, or all of it has been billed.' }
+				{ question: 'No **Create Invoice** button?', answer: "If there's nothing left to bill, you won't see one. Otherwise, the line in its place says why, such as a Contract that isn't signed." }
 			]
 		},
 		{

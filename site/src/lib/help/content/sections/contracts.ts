@@ -23,7 +23,7 @@ export default {
 		{
 			name: 'screen-on-a-team',
 			readers: ['on-a-team'],
-			alt: 'Contracts for a doula on a team. Not signed starts with Reese Bishop, waiting 41 days, $1,500.00, then Reese Calloway, waiting 24 days. The Contract for Reese Bishop is open beside the list.'
+			alt: 'Contracts for a doula on a team. The menu is set to You. Not signed has Grace Whitfield, sent today, $1,500.00. Signed has Mira Castellanos, Tessa Moreau, Millie Boyd and Imani Brooks. The Contract for Grace is open beside the list, and its button says Remind again Mar 3.'
 		},
 		{
 			name: 'screen-contractor',
@@ -51,14 +51,16 @@ export default {
 			key: 'where-each-one-is',
 			heading: 'Not signed, and signed',
 			words: [
-				"**Not signed** has the drafts still to be sent, and the ones a Client hasn't signed yet. You can see how long each has been waiting.",
+				"**Not signed** has the drafts still to be sent, and the ones a Client hasn't signed yet. Once one is sent, you see how long it's been waiting. Any that were voided are at the bottom, under **Voided**.",
 				{ readers: ['work-alone'], text: "You don't get an email when a Client signs. The Contract moves down to **Signed**, and then you can send an [Invoice](invoices#send-an-invoice)." },
 				{
 					readers: ['run-a-team', 'on-a-team'],
 					text: 'Nobody at your Practice gets an email when a Client signs. The Contract moves down to **Signed**, and then you can send an [Invoice](invoices#send-an-invoice).'
 				},
 				{ readers: ['contractor'], text: "You don't get an email when a Client signs. The Contract moves down to **Signed**." },
-				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Press a name to open it. A signed one has **Download signed PDF**, if you need a copy.' }
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Press a name to open it. A signed one has **Download signed PDF**, if you need a copy.' },
+				{ readers: ['work-alone', 'run-a-team'], text: 'To get the whole list as a spreadsheet, press **Download CSV**.' },
+				{ readers: ['on-a-team'], text: "The menu opens this screen on your own Clients. To see everyone's, press **You** and pick **Any Doula**." }
 			],
 			notes: [
 				{
@@ -85,7 +87,7 @@ export default {
 			notes: [
 				{
 					question: 'No reminder button?',
-					answer: "The line under the Contract says why. Most often the Client [can't sign in yet](a-clients-page#invite-the-client). Press **Open record** to put that right."
+					answer: "The line under the Contract says why. If the Client hasn't set up a sign-in yet, [send an invitation](a-clients-page#invite-the-client) first."
 				}
 			]
 		},
@@ -94,13 +96,13 @@ export default {
 			heading: 'Send a Contract',
 			isOnScreen: false,
 			words: [
-				{ readers: ['work-alone', 'run-a-team'], text: "You do this on [A Client's care](a-clients-care). The words are the ones you have in [Settings](settings#contract-template) that day." },
-				{ readers: ['on-a-team', 'contractor'], text: "You do this on [A Client's care](a-clients-care). The words are the ones your Practice has set in [Settings](settings#contract-template)." }
+				{ readers: ['work-alone', 'run-a-team'], text: "You do this on [A Client's care](a-clients-care). It uses the words in [Settings](settings#contract-template) on the day you make it. Changing them later doesn't change this one." },
+				{ readers: ['on-a-team', 'contractor'], text: "You do this on [A Client's care](a-clients-care). It uses the words your Practice has in [Settings](settings#contract-template) on the day you make it." }
 			],
 			steps: [
 				"Open the Client's care and find **Contract**.",
-				'Press **Make a Contract**. If this care is sold by the hour, enter the hours.',
-				'If anything is missing, press **Change the Draft Contract**, fill it in, and press **Save Contract**.',
+				'Press **Make a Contract**. If this care is sold by the hour, enter the hours and press it again.',
+				'If it asks for anything else, fill it in and press **Save Contract**.',
 				'If you see **Invite to sign in**, press it. The Client has to be able to sign in to read the Contract.',
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Press **Read the Contract text** and check it over.' },
 				{ readers: ['contractor'], text: 'Press **Read the Client’s Contract text** and check it over.' },

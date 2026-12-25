@@ -4,6 +4,9 @@ import type { ShotList } from '../../shots.js';
 const SOLO = { practice: 'solo-practice' } as const;
 const INVOICES = 'engagements/{engagement}#invoices';
 const RECORD = { role: 'button', name: 'Record payment' } as const;
+// On a phone a number is as wide as a word, so each one sits beside what it points at.
+const OWED_BESIDE = { x: 190, y: -20 };
+const RECORD_BESIDE = { x: -60 };
 const RECORD_CROP = { to: [{ role: 'heading', name: 'Record payment' }, { role: 'button', name: 'Continue' }], padding: 10 } as const;
 
 export default {
@@ -15,8 +18,8 @@ export default {
 			signIn: SOLO,
 			path: 'invoices',
 			markers: [
-				{ part: 'who-owes-what', at: { role: 'heading', name: 'Owed' } },
-				{ part: 'record-a-payment', at: RECORD }
+				{ part: 'who-owes-what', at: { role: 'heading', name: 'Owed' }, nudge: OWED_BESIDE },
+				{ part: 'record-a-payment', at: RECORD, nudge: RECORD_BESIDE }
 			]
 		},
 		{
@@ -26,8 +29,8 @@ export default {
 			path: 'invoices',
 			height: 900,
 			markers: [
-				{ part: 'who-owes-what', at: { role: 'heading', name: 'Overdue' } },
-				{ part: 'record-a-payment', at: RECORD, readers: ['run-a-team'] }
+				{ part: 'who-owes-what', at: { role: 'heading', name: 'Overdue' }, nudge: OWED_BESIDE },
+				{ part: 'record-a-payment', at: RECORD, nudge: RECORD_BESIDE, readers: ['run-a-team'] }
 			]
 		},
 		{ name: 'payment-work-alone', reader: 'work-alone', signIn: SOLO, path: 'invoices', width: 1280, steps: [{ press: RECORD }], crop: RECORD_CROP },
@@ -55,7 +58,8 @@ export default {
 			client: 'Elena Marchetti',
 			path: INVOICES,
 			steps: [{ press: { role: 'button', name: 'More acts, INV-0004' } }],
-			crop: { to: { css: 'article.invoice', nth: 0 } }
+			width: 640,
+			crop: { to: { css: 'article.invoice', nth: 0 }, padding: 6 }
 		}
 	]
 } satisfies ShotList;

@@ -4,12 +4,12 @@
 	"markers": [
 		{
 			"key": "who-owes-what",
-			"x": 18.75,
-			"y": 48.22
+			"x": 33.59,
+			"y": 46
 		},
 		{
 			"key": "record-a-payment",
-			"x": 50.31,
+			"x": 45.63,
 			"y": 27.92
 		}
 	]
