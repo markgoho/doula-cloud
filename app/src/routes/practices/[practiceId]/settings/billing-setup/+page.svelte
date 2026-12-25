@@ -122,7 +122,7 @@
 
 {#snippet agreementSection()}
 	<stack-l space="var(--space-related)">
-		<Heading level={3} variant="card" text="Agreement and consent" />
+		<Heading level={2} variant="card" text="Agreement and consent" />
 		<Text
 			text="Your first electronic eligibility check makes your Practice a HIPAA covered entity. From then on, everything DoulaCloud holds for your Practice is protected health information. The business associate agreement says how DoulaCloud handles it."
 		/>

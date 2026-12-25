@@ -294,20 +294,6 @@ function settingReads(
 	};
 }
 
-/**
-One setting's value, read again: the Settings list draws it again after the
-panel beside it saved.
-*/
-export async function loadSettingValue(
-	fetcher: Fetcher,
-	practiceId: string,
-	session: Session,
-	key: SettingKey
-): Promise<SettingValue | 'unavailable' | undefined> {
-	const load = settingReads(fetcher, practiceId, session)[key];
-	return load === undefined ? undefined : read(load);
-}
-
 export async function loadSettingsSummary(
 	fetcher: Fetcher,
 	practiceId: string,

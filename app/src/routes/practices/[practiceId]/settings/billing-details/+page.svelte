@@ -9,7 +9,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { settingHelpHref } from '#lib/helpPage.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingSaved } from '#lib/settingContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
 		loadPracticeBilling,
@@ -30,7 +30,7 @@
 	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 
-	const onSaved = onSavedInPanel();
+	const onSaved = onSettingSaved();
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	let canChange = $derived(isOwnerOrAdmin(session));

@@ -16,7 +16,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingSaved } from '#lib/settingContext.js';
 	import { loadTemplate, removeField, saveTemplate, type Field } from '#lib/planTemplate.js';
 	import { PracticeQuestion } from '#lib/practiceQuestion.svelte.js';
 	import QuestionDrawer from '../../../QuestionDrawer.svelte';
@@ -33,7 +33,7 @@
 	const planType = $derived(page.params.planType as PlanType);
 	const label = $derived(isPlanType(planType) ? planLabel(planType) : '');
 	const listHref = $derived(planTemplatesHref(practiceId, isPlanType(planType) ? planType : 'care_plan'));
-	const saved = onSavedInPanel();
+	const saved = onSettingSaved();
 
 	async function load() {
 		if (!isPlanType(planType)) {

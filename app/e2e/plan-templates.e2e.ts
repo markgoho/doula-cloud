@@ -21,7 +21,6 @@ test('Practice Owner adds a Plan Template question in its drawer and moves it to
 	// Through Settings, which is where these screens live now that the
 	// shell's six-item nav replaced the temporary header of links (#452).
 	await page.getByRole('link', { name: 'Settings' }).first().click();
-	// The list is rows of links beside a panel: the row is the way in.
 	await page.getByRole('main').getByRole('link', { name: /^Care Plan/ }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/plan-templates$`));
 
@@ -51,6 +50,7 @@ test('Practice Owner adds a Plan Template question in its drawer and moves it to
 	await expect(changes.first()).toContainText('Favorite music');
 
 	// The Birth Plan is a template of its own, read from the server.
+	await page.getByRole('link', { name: 'All Settings' }).click();
 	await page.getByRole('main').getByRole('link', { name: /^Birth Plan/ }).click();
 	await expect(page).toHaveURL(/\?plan=birth_plan$/);
 	await expect(changes.first()).not.toContainText('Favorite music');

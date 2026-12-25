@@ -73,12 +73,6 @@
 		*/
 		isEmpty?: boolean;
 		/**
-		A narrow screen with an entry chosen draws the entry's own heading as
-		the page's, under the way back, and keeps the title for assistive
-		technology only: Settings, where each entry is a page of its own.
-		*/
-		isTitleFoldedWhenChosen?: boolean;
-		/**
 		Where the list alone is. The way back from a chosen entry follows it
 		on a narrow screen.
 		*/
@@ -106,7 +100,6 @@
 		nothingChosen,
 		hasSelection,
 		isEmpty = false,
-		isTitleFoldedWhenChosen = false,
 		listHref,
 		listLabel,
 		read = LOADED_PAGE,
@@ -137,7 +130,6 @@
 		class="layers"
 		class:is-empty={isOnePanel}
 		class:has-selection={hasSelection && !isOnePanel}
-		class:folds-title={isTitleFoldedWhenChosen}
 	>
 		<div class="head">
 			{#if read.status === 'loaded'}
@@ -251,21 +243,6 @@
 
 		.back {
 			padding-block-end: var(--space-group);
-		}
-
-		/* Out of the flow and clipped to nothing: the heading stays for
-		   assistive technology at its own size, and takes no room. */
-		.folds-title.has-selection > .head {
-			position: absolute;
-			clip-path: inset(50%);
-		}
-
-		.folds-title.has-selection > .panel {
-			padding-block-start: 0;
-		}
-
-		.folds-title.has-selection .back {
-			padding-block-end: var(--space-related);
 		}
 
 		/* Unavoidable (ADR-0024): list beside panel and one layer at a time

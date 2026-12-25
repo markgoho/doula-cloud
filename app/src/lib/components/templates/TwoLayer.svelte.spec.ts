@@ -22,7 +22,6 @@ async function setup({
 	hasSelection = true,
 	isEmpty = false,
 	withNothingChosen = false,
-	isTitleFoldedWhenChosen = false,
 	read,
 	pendingIntro
 }: {
@@ -30,7 +29,6 @@ async function setup({
 	hasSelection?: boolean;
 	isEmpty?: boolean;
 	withNothingChosen?: boolean;
-	isTitleFoldedWhenChosen?: boolean;
 	read?: { status: 'loading'; label: string } | { status: 'failed'; message: string };
 	pendingIntro?: typeof intro;
 } = {}) {
@@ -44,21 +42,12 @@ async function setup({
 		nothingChosen: withNothingChosen ? nothingChosen : undefined,
 		hasSelection,
 		isEmpty,
-		isTitleFoldedWhenChosen,
 		listHref: '/invoices',
 		listLabel: 'All invoices',
 		read,
 		pendingIntro,
 		serviceName: 'DoulaCloud'
 	} });
-}
-
-
-// Whether a person can see the element: the point at its center lands on it.
-function isDrawn(element: Element): boolean {
-	const box = element.getBoundingClientRect();
-	const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-	return hit !== null && element.contains(hit);
 }
 
 describe('TwoLayer, wide', () => {
@@ -131,23 +120,6 @@ describe('TwoLayer, narrow', () => {
 		await expect.element(page.getByRole('heading', { level: 2, name: 'Invoice 1042' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Millie Boyd' })).not.toBeInTheDocument();
 		await expect.element(page.getByRole('link', { name: 'All invoices' })).toHaveAttribute('href', '/invoices');
-	});
-
-	it('folds its own heading away for an entry that heads itself, keeping it for assistive technology', async () => {
-		await setup({ viewport: NARROW, isTitleFoldedWhenChosen: true });
-
-		const title = page.getByRole('heading', { level: 1, name: 'Invoices' });
-		await expect.element(title).toBeInTheDocument();
-		expect(isDrawn(title.element())).toBe(false);
-		await expect.element(page.getByRole('link', { name: 'All invoices' })).toBeVisible();
-		await expect.element(page.getByRole('heading', { level: 2, name: 'Invoice 1042' })).toBeVisible();
-	});
-
-	it('keeps its heading drawn beside the list on a wide screen, folded or not', async () => {
-		await setup({ isTitleFoldedWhenChosen: true });
-
-		await expect.element(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
-		expect(isDrawn(page.getByRole('heading', { level: 1 }).element())).toBe(true);
 	});
 
 	it('starts its heading where the wide page does', async () => {

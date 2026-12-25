@@ -842,13 +842,13 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/credits',
 		archetype: 'C',
 		url: (s) => `/practices/${s.practiceId}/settings/credits`,
-		h1: 'Settings'
+		h1: 'Credits'
 	},
 	{
 		key: 'practices/[practiceId]/settings/export',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/export`,
-		h1: 'Settings'
+		h1: 'Download your data'
 	},
 	{
 		key: 'practices/[practiceId]/staff',
@@ -1137,7 +1137,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/payments',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/payments`,
-		h1: 'Settings'
+		h1: 'Stripe and invoices'
 	},
 	// #2046: Getting paid's payment terms, a question page of its own.
 	{
@@ -1150,14 +1150,14 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/contract-template',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/contract-template`,
-		h1: 'Settings'
+		h1: 'Contract'
 	},
 	// #4591: the same screen past its first question, with a section open.
 	{
 		key: 'practices/[practiceId]/settings/contract-template (sections)',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/contract-template`,
-		h1: 'Settings',
+		h1: 'Contract',
 		reach: async (page) => {
 			await page.getByRole('button', { name: 'Use the starting terms' }).click();
 			await page.getByRole('button', { name: /^Price/ }).click();
@@ -1173,13 +1173,13 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/rates',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/rates`,
-		h1: 'Settings'
+		h1: 'Rates'
 	},
 	{
 		key: 'practices/[practiceId]/settings/plan-templates',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/plan-templates`,
-		h1: 'Settings'
+		h1: 'Care Plan'
 	},
 	// #3617: a question opens in a drawer over its list, and the address
 	// that asked the kind first redirects to the new question. A question
@@ -1190,13 +1190,13 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/plan-templates/[planType]/kind',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/settings/plan-templates/care_plan/kind`,
-		h1: 'Settings'
+		h1: 'Care Plan'
 	},
 	{
 		key: 'practices/[practiceId]/settings/plan-templates/[planType]/[questionId]',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/settings/plan-templates/care_plan/new?kind=single_select`,
-		h1: 'Settings'
+		h1: 'Care Plan'
 	},
 	// The settings screens from here down postdate #405's A-G survey --
 	// the first two arrived with #452's Settings hub -- so they are
@@ -1205,33 +1205,33 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/website',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/website`,
-		h1: 'Settings'
+		h1: 'Website'
 	},
 	// #3174: the request link's switch and status, as the Owner who signs in.
 	{
 		key: 'practices/[practiceId]/settings/request-link',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/request-link`,
-		h1: 'Settings'
+		h1: 'Request link'
 	},
 	{
 		key: 'practices/[practiceId]/settings/client-fields',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/client-fields`,
-		h1: 'Settings'
+		h1: 'Practice questions'
 	},
 	// #3617: the Practice questions' drawer and old kind address, as above.
 	{
 		key: 'practices/[practiceId]/settings/client-fields/kind',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/settings/client-fields/kind`,
-		h1: 'Settings'
+		h1: 'Practice questions'
 	},
 	{
 		key: 'practices/[practiceId]/settings/client-fields/[questionId]',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/settings/client-fields/new?kind=multi_select`,
-		h1: 'Settings'
+		h1: 'Practice questions'
 	},
 	{
 		// #871: postdates the #405 survey the same way website/client-fields
@@ -1241,7 +1241,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/delete',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/delete`,
-		h1: 'Settings'
+		h1: 'Delete this Practice'
 	},
 	{
 		// #894: archetype F by shape, like the settings screens above
@@ -1255,7 +1255,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/mfa',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/mfa`,
-		h1: 'Settings'
+		h1: 'Two-factor authentication for all Staff'
 	},
 	{
 		// Scoped to the person, not this Practice (#437), so it sits
@@ -1329,37 +1329,37 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/blocked-addresses',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/blocked-addresses`,
-		h1: 'Settings'
+		h1: 'Blocked email addresses'
 	},
 	{
 		key: 'practices/[practiceId]/settings/name',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/name`,
-		h1: 'Settings'
+		h1: 'Practice name'
 	},
 	{
 		key: 'practices/[practiceId]/settings/on-call',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/on-call`,
-		h1: 'Settings'
+		h1: 'On-call rule'
 	},
 	{
 		key: 'practices/[practiceId]/settings/timezone',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/timezone`,
-		h1: 'Settings'
+		h1: 'Timezone'
 	},
 	{
 		key: 'practices/[practiceId]/settings/billing-details',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/billing-details`,
-		h1: 'Settings'
+		h1: 'Billing details'
 	},
 	{
 		key: 'practices/[practiceId]/settings/claim-charges',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/claim-charges`,
-		h1: 'Settings'
+		h1: 'Claim charges'
 	},
 	{
 		key: 'practices/[practiceId]/staff/[staffId]/program-enrollments',
@@ -1371,7 +1371,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/billing-setup',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/billing-setup`,
-		h1: 'Settings'
+		h1: 'Claims'
 	},
 	{
 		key: 'practices/[practiceId]/clients/[clientId]/details/email',
@@ -1491,14 +1491,14 @@ const NO_SECOND_FACTOR_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/delete (no second factor)',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/delete`,
-		h1: 'Settings',
+		h1: 'Delete this Practice',
 		reach: awaitSecondFactorNeeded
 	},
 	{
 		key: 'practices/[practiceId]/settings/mfa (no second factor)',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/mfa`,
-		h1: 'Settings',
+		h1: 'Two-factor authentication for all Staff',
 		reach: awaitSecondFactorNeeded
 	}
 ];
@@ -1967,7 +1967,7 @@ test('the sweep refuses a screen whose loading affordance is still up', async ({
 		// bare 'F' would imply a scanned route that does not exist.
 		archetype: 'F, as a guard fixture rather than an inventory row',
 		url: `/practices/${practiceId}/settings/mfa`,
-		h1: 'Settings'
+		h1: 'Two-factor authentication for all Staff'
 	};
 
 	// The h1 signal is satisfied here -- FormPage renders the title in its
@@ -2005,7 +2005,7 @@ test('the sweep refuses a screen whose Template is in its loadError branch', asy
 		// the loading guard's own fixture above.
 		archetype: 'F, as a guard fixture rather than an inventory row',
 		url: `/practices/${practiceId}/settings/mfa`,
-		h1: 'Settings'
+		h1: 'Two-factor authentication for all Staff'
 	};
 
 	// Both the h1 and loading-affordance waits are satisfied here -- FormPage
@@ -2016,18 +2016,17 @@ test('the sweep refuses a screen whose Template is in its loadError branch', asy
 	await expect(scan(page, held)).rejects.toThrow(/failed to load/);
 });
 
-// The guards on `watchReads` (#1452, #1453). `settings/timezone` is loaded,
-// title and form, while the settings list beside it goes on to read each
-// row's value: a second load with no labeled Skeleton, and a part of a
-// loaded screen that can fail alone. The Rates row's read is held in the
-// first and refused in the second.
-async function settingsBeside(page: Page, request: APIRequestContext, context: BrowserContext): Promise<Route> {
+// The guards on `watchReads` (#1452, #1453). Settings is loaded, title and
+// rows, while it goes on to read each row's value: a second load, and a
+// part of a loaded screen that can fail alone. The Rates row's read is held
+// in the first and refused in the second.
+async function settingsReading(page: Page, request: APIRequestContext, context: BrowserContext): Promise<Route> {
 	const seeded = await seedPortalClient(request, 'Riverside Doulas');
 	await enterPractice(context, page, seeded.staffHeaders, seeded.practiceId);
 	return {
-		key: 'practices/[practiceId]/settings/timezone (held with its list out)',
+		key: 'practices/[practiceId]/settings (held with a value out)',
 		archetype: 'F, as a guard fixture rather than an inventory row',
-		url: `/practices/${seeded.practiceId}/settings/timezone`,
+		url: `/practices/${seeded.practiceId}/settings`,
 		h1: 'Settings'
 	};
 }
@@ -2036,7 +2035,7 @@ test.describe('a second read behind a loaded screen', () => {
 	const RATES_READ = /\/api\/practices\/[^/]+\/rates$/;
 
 	test('the sweep refuses a screen with a read still out after its first load', async ({ page, request, context }) => {
-		const held = await settingsBeside(page, request, context);
+		const held = await settingsReading(page, request, context);
 		await page.route(RATES_READ, () => {
 			// Deliberately unanswered.
 		});
@@ -2045,15 +2044,15 @@ test.describe('a second read behind a loaded screen', () => {
 	});
 
 	test('the sweep refuses a loaded screen with a part that failed', async ({ page, request, context }) => {
-		const held = await settingsBeside(page, request, context);
+		const held = await settingsReading(page, request, context);
 		await page.route(RATES_READ, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
 
 		await expect(scan(page, held)).rejects.toThrow(/failed to load a part of itself: GET \/api\/practices\/[^/]+\/rates/);
 	});
 
 	test('the sweep refuses the Rates screen when its own rates did not load', async ({ page, request, context }) => {
-		const beside = await settingsBeside(page, request, context);
-		const held = { ...beside, key: 'practices/[practiceId]/settings/rates (held in a failed read)', url: beside.url.replace('timezone', 'rates') };
+		const overview = await settingsReading(page, request, context);
+		const held = { ...overview, key: 'practices/[practiceId]/settings/rates (held in a failed read)', url: `${overview.url}/rates`, h1: 'Rates' };
 		await page.route(RATES_READ, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
 
 		await expect(scan(page, held)).rejects.toThrow(/failed to load a part of itself: GET \/api\/practices\/[^/]+\/rates/);

@@ -21,7 +21,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingSaved } from '#lib/settingContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { practiceExportHref } from '#lib/practiceExport.js';
 	import { hasMedicaidBilling } from '#lib/medicaidBilling.js';
@@ -50,7 +50,7 @@
 	import { LOADED_PAGE, PageRead } from '#lib/pageRead.svelte.js';
 	import type { PracticeSession } from '../../+layout.js';
 
-	const onSaved = onSavedInPanel();
+	const onSaved = onSettingSaved();
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	let isOwner = $derived(checkIsOwner(session));
