@@ -205,7 +205,7 @@ describe('/+page.svelte', () => {
 
 		const ongoing = defined(portalPickerData.engagements[0]);
 		const ended = defined(portalPickerData.engagements[1]);
-		// engagementWhen (#3586): the due date she knows, or when the
+		// engagementWhen (#3586): the kind of care and the due date she knows, or when the
 		// Engagement began where the BFF sends none, is what tells two
 		// Engagements at one Practice apart -- see clientRegister.spec.ts
 		// for that case directly. The Client register's fixed labels
@@ -215,7 +215,7 @@ describe('/+page.svelte', () => {
 		const link = testPage.getByRole('link', { name: ongoing.practiceName });
 		await expect.element(link).toBeVisible();
 		expect(link.element()).toHaveAttribute('href', `/portal/engagements/${ongoing.engagementId}`);
-		await expect.element(link).toHaveAccessibleDescription('Due Mar 4, 2027, Ongoing');
+		await expect.element(link).toHaveAccessibleDescription('Birth care, due Mar 4, 2027, Ongoing');
 		await expect
 			.element(testPage.getByRole('link', { name: ended.practiceName }))
 			.toHaveAccessibleDescription('Started Mar 12, 2026, Care ended');

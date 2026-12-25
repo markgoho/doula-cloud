@@ -199,8 +199,9 @@
 			under it, which `BlockLink` joins as the link's description, so
 			the status is heard after the name and never as part of it.
 			Telling two Engagements at one Practice apart is the line's job
-			(#310, #3586): `engagementWhen` gives the due date she knows, or
-			when it began where the BFF sends none (never after a loss).
+			(#310, #3586): `engagementWhen` gives the kind of care and the due
+			date she knows, or when it began where the BFF sends neither (never
+			after a loss).
 		-->
 		<ul class="doors">
 			{#each data.engagements as engagement (engagement.engagementId)}
