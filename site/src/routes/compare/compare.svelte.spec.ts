@@ -39,81 +39,67 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 		);
 	});
 
-	it('says when DoulaCloud opens, and that the other tool can be started today', async () => {
+	it('opens on the headline and says when DoulaCloud opens', async () => {
 		await render(Page);
 		await expect.element(testPage.getByRole('heading', { level: 1, name: definition.headline })).toBeVisible();
-		await expect
-			.element(testPage.getByText('You want to start today. DoulaCloud opens in January 2027.'))
-			.toBeVisible();
-	});
-
-	it('says who should pick the other tool first, and then who should pick DoulaCloud (ADR-0088)', async () => {
-		await render(Page);
-		const headings = testPage.getByRole('heading', { level: 2 }).elements().map((heading) => heading.textContent);
-		expect(headings.slice(0, 7)).toEqual([
-			`Pick ${comparison.tool} if`,
-			'Pick DoulaCloud if',
-			'What a year costs',
-			`What ${comparison.tool} says about itself`,
-			'What DoulaCloud does',
-			"What DoulaCloud doesn't do",
-			'If you change your mind'
-		]);
-	});
-
-	it('gives each outside fact its source link and the day it was read', async () => {
-		await render(Page);
-		for (const fact of comparison.facts) {
-			const link = [...document.querySelectorAll('a')].find(
-				(anchor) => anchor.getAttribute('href') === comparison.sources[fact.source]?.url
-			);
-			expect(link, `a link for "${fact.text}"`).toBeDefined();
-		}
-		const text = document.body.textContent.replaceAll(/\s+/g, ' ');
-		expect(text).toContain('checked on December 25, 2026');
-		expect(text).toContain('I check these facts again every three months, next by March 25, 2027.');
-	});
-
-	it('links out with no utm_* value and no referrer (#4247)', async () => {
-		await render(Page);
-		const links = [...document.querySelectorAll('a')].filter(
-			({ href, hostname }) => href.startsWith('http') && hostname !== location.hostname && hostname !== 'doula.cloud'
-		);
-		expect(links.length).toBeGreaterThan(comparison.facts.length);
-		expect(
-			links.filter((link) => link.search.includes('utm_') || !link.relList.contains('noreferrer')).map((link) => link.outerHTML)
-		).toEqual([]);
-	});
-
-	it('prints the Credit price and the break-even from the Terms in force', async () => {
-		await render(Page);
-		await expect.element(testPage.getByText(`DoulaCloud is ${price} for each birth you take on.`, { exact: false })).toBeVisible();
-		for (const flat of comparison.flatPrices) {
-			const cheaper = cheaperClients(flat.yearly, dollars(price));
-			expect(document.body.textContent).toContain(`Up to ${cheaper} births a year cost less on DoulaCloud`);
-		}
-		const lowest = cheaperClients(Math.min(...comparison.flatPrices.map(({ yearly }) => yearly)), dollars(price));
-		expect(document.body.textContent).toContain(`You take on ${lowest + 1} births a year or more`);
-	});
-
-	it('leads on to the page for each reason to pick DoulaCloud', async () => {
-		await render(Page);
-		for (const [name, href] of [
-			['On call and backups', '/doula-on-call-schedule'],
-			['Getting paid', '/doula-payment-schedule'],
-			['Working with contractors', '/contractor-doulas'],
-			['How paying by the birth works', '/pay-per-birth']
-		] as const) {
-			await expect.element(testPage.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
-		}
+		await expect.element(testPage.getByText('it opens in January 2027.', { exact: false }).first()).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Join the waitlist', exact: true }))
 			.toHaveAttribute('href', '#waitlist');
 	});
 
-	it('sets what the other tool says about teams beside DoulaCloud on adding a doula', async () => {
+	it('makes its own case first, and then says when to pick the other tool (ADR-0069)', async () => {
 		await render(Page);
+		const headings = testPage.getByRole('heading', { level: 2 }).elements().map((heading) => heading.textContent);
+		const costs = 'You pay for births, not months';
+		const first = comparison.isPriceFirst ? [costs, comparison.needs.heading] : [comparison.needs.heading, costs];
+		expect(headings.slice(0, 4)).toEqual([
+			...first,
+			'Try it on your next client',
+			`When to pick ${comparison.tool} instead`
+		]);
+	});
+
+	it('links to no site but this one (ADR-0069)', async () => {
+		await render(Page);
+		const outside = [...document.querySelectorAll('a')].filter(
+			({ href, hostname }) => href.startsWith('http') && hostname !== location.hostname && hostname !== 'doula.cloud'
+		);
+		expect(outside.map((link) => link.outerHTML)).toEqual([]);
+	});
+
+	it('says where its facts are from and the day they were checked', async () => {
+		await render(Page);
+		expect(document.body.textContent.replaceAll(/\s+/g, ' ')).toContain(
+			`What this page says about ${comparison.tool} is from its own website, checked on December 25, 2026.`
+		);
+	});
+
+	it('prints the Credit price and the break-even from the Terms in force', async () => {
+		await render(Page);
+		await expect
+			.element(testPage.getByText(`DoulaCloud is ${price} for each birth you take on.`, { exact: false }))
+			.toBeVisible();
+		const breakEven = cheaperClients(comparison.yearly, dollars(price)) + 1;
+		const text = document.body.textContent.replaceAll(/\s+/g, ' ');
+		expect(text).toContain(`If you take on ${breakEven} births a year or more`);
+		expect(text).toContain(`In your first year it costs less from ${breakEven + 3}, because`);
+	});
+
+	it('says what the other tool charges, and that a second doula costs no more here', async () => {
+		await render(Page);
+		expect(comparison.charges).toContain(`$${comparison.yearly}`);
+		await expect.element(testPage.getByText(comparison.charges)).toBeVisible();
 		expect(document.body.textContent).toContain("adding another doula to your practice doesn't change what you pay");
+	});
+
+	it('leads on to the page that says more about each reason', async () => {
+		await render(Page);
+		const more = comparison.needs.points.flatMap((point) => point.more ?? []);
+		expect(more.length).toBeGreaterThan(0);
+		for (const { href, text } of [...more, { href: '/pay-per-birth', text: 'How paying by the birth works' }]) {
+			await expect.element(testPage.getByRole('link', { name: text, exact: true })).toHaveAttribute('href', href);
+		}
 	});
 
 	it('uses none of the words ADR-0088 keeps barred', async () => {

@@ -21,7 +21,7 @@ A page that explains or sells DoulaCloud passes `pitch`, and is drawn as
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
 	import { formatUpdated } from '#lib/practicePage.js';
 	import { formatPageTitle } from '#lib/product.js';
-	import { searchPageUrl, sectionOf, type SearchPage } from '#lib/searchPage.js';
+	import { searchPageUrl, type SearchPage } from '#lib/searchPage.js';
 	import { searchPages } from '#lib/searchPages.js';
 	import { searchPageStructuredData, structuredDataTag } from '#lib/structuredData.js';
 
@@ -48,8 +48,6 @@ A page that explains or sells DoulaCloud passes `pitch`, and is drawn as
 		(page.related ?? []).flatMap((path) => pages.filter((candidate) => candidate.path === path))
 	);
 
-	// A comparison page sends no referrer to a page it cites (#4247, ADR-0069).
-	const sourceLinkType = $derived(sectionOf(page.path) === 'compare' ? 'noreferrer' : undefined);
 	const structuredData = $derived(structuredDataTag(searchPageStructuredData(page, parents)));
 	const updated = $derived(formatUpdated(page.updated));
 	const description = $derived(page.description.trim());
@@ -80,7 +78,7 @@ A page that explains or sells DoulaCloud passes `pitch`, and is drawn as
 	<ul>
 		{#each sources as source (source.href)}
 			<li>
-				<a href={source.href} rel={sourceLinkType}>{source.name}</a>
+				<a href={source.href}>{source.name}</a>
 				Checked on <time datetime={source.date.datetime}>{source.date.text}</time>.
 			</li>
 		{/each}

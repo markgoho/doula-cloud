@@ -1,55 +1,29 @@
-import type { Comparison } from '../comparison.js';
+import {
+	BACKUP_SCREEN,
+	MISSING,
+	ONE_RECORD,
+	PAID_BY_THE_WEEK,
+	WHO_IS_ON_CALL,
+	type Comparison
+} from '../comparison.js';
 
-// What Dubsado's own public pages say, read on 2026-12-25 (#3085). Copy
-// and where each line came from: docs/copy/compare-dubsado.md.
+// Copy, and where each fact about Dubsado was read:
+// docs/copy/compare-dubsado.md.
 export const comparison: Comparison = {
 	tool: 'Dubsado',
-	sources: {
-		pricing: { url: 'https://www.dubsado.com/pricing', title: 'Dubsado pricing' }
+	opening: [
+		'Your backup needs a phone number, the birth plan, and what you talked about at the last visit.',
+		'Dubsado is made for creative businesses, such as web designers, florists and wedding planners. Its workflows move a client from one step to the next. DoulaCloud is made for doulas.'
+	],
+	needs: {
+		heading: 'What a birth needs',
+		intro: "Dubsado has contracts, invoices and a client portal. Its home page and pricing page don't mention being on call or having a backup.",
+		points: [BACKUP_SCREEN, WHO_IS_ON_CALL, PAID_BY_THE_WEEK, ONE_RECORD]
 	},
-	facts: [
-		{
-			text: 'The Starter plan is $335 a year and the Premier plan is $525 a year. The page lists no monthly price.',
-			source: 'pricing'
-		},
-		{
-			text: 'Both plans manage an unlimited number of clients and projects, so the price follows the plan and not the number of clients.',
-			source: 'pricing'
-		},
-		{
-			text: 'The free trial lasts 21 days, with full access to the Premier plan.',
-			source: 'pricing'
-		},
-		{
-			text: 'Scheduling and booking are on Premier and not on Starter. Both plans sync with your calendar.',
-			source: 'pricing'
-		},
-		{
-			text: 'Lead capture forms are 1 active form on Starter and unlimited on Premier.',
-			source: 'pricing'
-		},
-		{
-			text: 'Both plans include a client portal and a mobile app.',
-			source: 'pricing'
-		},
-		{
-			text: 'The page says 3 additional users are free, then lists 4 to 10 users at $25 a month, 11 to 20 at $45 and 21 to 30 at $60.',
-			source: 'pricing'
-		},
-		{
-			text: 'Both plans list "Form & email templates".',
-			source: 'pricing'
-		}
-	],
-	flatPrices: [
-		{ label: 'Dubsado Starter', yearly: 335, source: 'pricing' },
-		{ label: 'Dubsado Premier', yearly: 525, source: 'pricing' }
-	],
-	billing: 'Dubsado charges by the year, busy or not.',
-	better: [
-		'You want a client to book a time with you. Its scheduler is on the Premier plan.',
-		'You want forms a client fills in online. Starter has 1 active lead capture form, and Premier has no limit.',
-		'You want a mobile app. Both plans include one.'
-	],
-	team: "Dubsado includes 3 additional users, then charges $25 a month for 4 to 10. On DoulaCloud, adding another doula to your practice doesn't change what you pay."
+	yearly: 335,
+	charges: "Dubsado's lowest price is $335 a year, whether you take on two births or twenty.",
+	team: 'Dubsado includes 3 more users. After that, you pay extra.',
+	better:
+		'you want clients to book a time with you or fill in a form online, or you want a mobile app',
+	missing: MISSING
 };
