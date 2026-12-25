@@ -130,8 +130,8 @@
 		};
 	});
 
-	const LOAD_FAILED = 'Your Clients did not load.';
-	const LOAD_MORE_FAILED = 'More Clients did not load. Try again.';
+	const LOAD_FAILED = "Your Clients didn't load.";
+	const LOAD_MORE_FAILED = "More Clients didn't load. Try again.";
 
 	$effect(() => {
 		rememberRecordNames(

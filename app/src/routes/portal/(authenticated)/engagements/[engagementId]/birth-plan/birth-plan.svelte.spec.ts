@@ -193,7 +193,7 @@ describe('Client-portal Birth Plan names the screen in every state (#1574)', () 
 	});
 
 	it('when it cannot be read', async () => {
-		await setup({ respond: () => new Response('the plan could not be read', { status: 500 }) });
+		await setup({ respond: () => new Response("the plan couldn't be read", { status: 500 }) });
 
 		await expect.element(page.getByText(SERVICE_PROBLEM)).toBeVisible();
 		await namesTheScreen();
@@ -203,7 +203,7 @@ describe('Client-portal Birth Plan names the screen in every state (#1574)', () 
 		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
 		await setup({ respond: () => Promise.reject('nope') });
 
-		await expect.element(page.getByText('Failed to load birth plan')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load the birth plan.")).toBeVisible();
 	});
 
 	it('when none has been created yet', async () => {

@@ -214,7 +214,7 @@ describe('the groups', () => {
 		const onRetry = vi.fn(async () => {});
 		await setup({ props: { ...ownerProperties, data: undefined, hasReadFailed: true, onRetry } });
 
-		await expect.element(testPage.getByText('Your Contracts did not load.')).toBeVisible();
+		await expect.element(testPage.getByText("Your Contracts didn't load.")).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 		expect(onRetry).toHaveBeenCalledOnce();
 	});
@@ -238,7 +238,7 @@ describe('the groups', () => {
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
-		await expect.element(testPage.getByText('More Contracts did not load. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText("More Contracts didn't load. Try again.")).toBeVisible();
 	});
 });
 
@@ -341,7 +341,7 @@ describe('the Signed PDF', () => {
 
 		await pdf().click();
 
-		await expect.element(testPage.getByText('The Signed PDF did not download.')).toBeVisible();
+		await expect.element(testPage.getByText("The Signed PDF didn't download.")).toBeVisible();
 	});
 
 	it('is not offered to a contractor Doula, nor is a fee or an amount', async () => {
@@ -407,7 +407,7 @@ describe('the reminder (#2951)', () => {
 
 		await remind().click();
 
-		await expect.element(testPage.getByText('The reminder did not send.')).toBeVisible();
+		await expect.element(testPage.getByText("The reminder didn't send.")).toBeVisible();
 	});
 
 	it.each(['emailed_today', 'reminded_today'] as const)('says when to remind again on the button, with no sentence: %s', async (remindWithheld) => {
@@ -555,7 +555,7 @@ describe('the void request queue', () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse(queue));
 		await setup({ props: { ...ownerProperties, queue: undefined, hasQueueFailed: true } });
 
-		await expect.element(testPage.getByText('The void requests did not load.')).toBeVisible();
+		await expect.element(testPage.getByText("The void requests didn't load.")).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/contracts/void-requests');
@@ -582,7 +582,7 @@ describe('the void request queue', () => {
 
 		overridePage({ params: pageState.params, data: pageState.data, url: new URL(`${practiceUrl}?doula=staff-1`) });
 
-		await expect.element(testPage.getByText('The void requests did not load.')).toBeVisible();
+		await expect.element(testPage.getByText("The void requests didn't load.")).toBeVisible();
 	});
 
 	it('leaves no request of the Doula before in the panel when the next read fails (#4231)', async () => {
@@ -591,7 +591,7 @@ describe('the void request queue', () => {
 
 		await screen.rerender({ queue: undefined, hasQueueFailed: true });
 
-		await expect.element(testPage.getByText('The void requests did not load.')).toBeVisible();
+		await expect.element(testPage.getByText("The void requests didn't load.")).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Decline' })).not.toBeInTheDocument();
 	});
 
@@ -601,7 +601,7 @@ describe('the void request queue', () => {
 
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 
-		await expect.element(testPage.getByText('The void requests did not load.')).toBeVisible();
+		await expect.element(testPage.getByText("The void requests didn't load.")).toBeVisible();
 	});
 
 	it('says while it loads', async () => {
@@ -616,7 +616,7 @@ describe('the void request queue', () => {
 
 		await testPage.getByRole('button', { name: 'Load more' }).first().click();
 
-		await expect.element(testPage.getByText('More void requests did not load. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText("More void requests didn't load. Try again.")).toBeVisible();
 	});
 });
 

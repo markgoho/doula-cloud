@@ -329,7 +329,7 @@
 		if (!wasSaved) return;
 		const which = visit.scheduledAt
 			? `The Visit on ${formatPlannedVisit(visit, timeZone)}`
-			: 'The Visit that is not yet scheduled';
+			: "The Visit that isn't yet scheduled";
 		// #2436: who was emailed, never that anyone knows: an email can be
 		// sent and still not be read.
 		const emailedNames = emailed.map((id) => (id === newStaffId ? staffName(newStaffId) : visit.staffName));
@@ -505,7 +505,7 @@
 		<LabeledField
 			id={fieldIds.startedAt}
 			label="Started at"
-			hint="Leave it empty if you have not recorded it."
+			hint="Leave it empty if you haven't recorded it."
 			error={changeSubmission.errorFor(fieldIds.startedAt)}
 		>
 			{#snippet children({ id, describedBy, invalid })}

@@ -546,7 +546,7 @@ func validateAnswers(fields []Field, answers Answers) string {
 
 		switch f.Type { //nolint:exhaustive // the two text types share the default
 		case fieldTypeSectionHeader:
-			return "field " + id + " of type section_header cannot have an answer"
+			return "field " + id + " of type section_header can't have an answer"
 		case fieldTypeCheckbox:
 			if _, ok := val.(bool); !ok {
 				return "field " + id + " requires a boolean answer"

@@ -224,7 +224,7 @@ export async function loadInvitation(
 		if (invitation) return invitation;
 		cursor = invitations.nextCursor;
 	}
-	throw new Error('This invitation has been accepted or revoked, so you cannot change it.');
+	throw new Error("This invitation has been accepted or revoked, so you can't change it.");
 }
 
 /**

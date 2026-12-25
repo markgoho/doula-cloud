@@ -184,7 +184,7 @@ describe('SectionState', () => {
 				throw new TypeError('Failed to fetch');
 			}, 'Failed to save the section');
 
-			expect(section.error).toBe('We could not reach the service. Check your connection and try again.');
+			expect(section.error).toBe("We couldn't reach the service. Check your connection and try again.");
 			expect(section.value).toBe('before');
 		});
 

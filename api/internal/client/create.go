@@ -63,7 +63,7 @@ type CreateResponse struct {
 func CreateHandler() apierr.Endpoint[Record] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Record], r *http.Request, c staffauth.Call) {
 		if c.Reader.IsAmbientContractor() {
-			apierr.WriteError(w, "You contract for this Practice, so you cannot add a Client here. Work reaches you as an Offer.", http.StatusForbidden)
+			apierr.WriteError(w, "You contract for this Practice, so you can't add a Client here. Work reaches you as an Offer.", http.StatusForbidden)
 			return
 		}
 
@@ -230,7 +230,7 @@ func normalizeAndValidate(w http.ResponseWriter, rec *Record) bool {
 	}
 	rec.Phone = contact.NormalizePhone(rec.Phone)
 	if len(problems) > 0 {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The Client record has fields that cannot be saved", problems)
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The Client record has fields that can't be saved", problems)
 		return false
 	}
 	return true

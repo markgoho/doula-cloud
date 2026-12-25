@@ -22,7 +22,7 @@ const (
 	// it has no seat-naming sentence for. It names no seat, so it stays
 	// true for any list, including one a future route declares -- a
 	// wrong seat in the sentence would be worse than none.
-	msgRoleRefusedFallback = "Your role at this Practice does not let you do that."
+	msgRoleRefusedFallback = "Your role at this Practice doesn't let you do that."
 )
 
 // refusalMessage is the 403 sentence for a caller who holds none of roles.
@@ -46,4 +46,4 @@ func refusalMessage(roles []string) string {
 // row (as amended by #282) refuses a contractor Doula with -- named once
 // so NotAmbientContractor and any route that checks the Reader itself can
 // never drift onto two different wordings for the same refusal.
-const MsgContractorMoneyRefused = "You contract for this Practice, so you cannot see its money. You can see your own agreed fee on work you are attached to."
+const MsgContractorMoneyRefused = "You contract for this Practice, so you can't see its money. You can see your own agreed fee on work you're attached to."

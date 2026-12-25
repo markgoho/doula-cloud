@@ -73,12 +73,12 @@ func blockedDetails() (string, map[string]string) {
 // Owner or Admin and so is attachable under each Employment type
 // (#1625).
 const (
-	MsgTargetIsSender        = "Select another Doula. You cannot send an Offer to yourself."
-	MsgTargetAddressIsSender = "Enter the email address of another person. You cannot send an Offer to yourself."
+	MsgTargetIsSender        = "Select another Doula. You can't send an Offer to yourself."
+	MsgTargetAddressIsSender = "Enter the email address of another person. You can't send an Offer to yourself."
 )
 
 // msgOfferToSelf is the summary both refusals above share.
-const msgOfferToSelf = "an offer goes to another person -- the sender cannot be its target"
+const msgOfferToSelf = "an offer goes to another person -- the sender can't be its target"
 
 // resolveTarget turns the request's staffId-or-email into an offerTarget,
 // minting an Invitation for the email path. Exactly one of the two must
@@ -138,7 +138,7 @@ func resolveStaffTarget(ctx context.Context, tx *sql.Tx, practiceID, actorStaffI
 		return offerTarget{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 	}
 	if !isDoula {
-		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, "staff member does not hold the Doula role at this practice", nil
+		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, "staff member doesn't hold the Doula role at this practice", nil
 	}
 
 	// A suppressed address (ADR-0029) is refused here, before any row is

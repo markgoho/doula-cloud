@@ -40,7 +40,7 @@
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) =>
 			loadPendingRequests(apiFetchWithSession, page.params.practiceId!, cursor),
-		failureMessage: 'Failed to load more pending requests'
+		failureMessage: "We couldn't load more pending requests."
 	});
 	// The first page's read; the pages after it are `requests`' own.
 	const firstPage = new PageRead();
@@ -75,7 +75,7 @@
 	function loadFirstPage() {
 		return firstPage.load(async () => {
 			requests.reset(await loadPendingRequests(apiFetchWithSession, page.params.practiceId!));
-		}, 'Failed to load pending requests');
+		}, "We couldn't load the pending requests.");
 	}
 </script>
 

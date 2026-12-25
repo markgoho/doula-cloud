@@ -83,7 +83,7 @@ async function pressTurnOn() {
 }
 
 const DEVICE_BLOCKED_CAVEAT =
-	"Notifications are turned on, but this device is not receiving them. To fix this, allow notifications for this site in your browser's own settings.";
+	"Notifications are turned on, but this device isn't receiving them. To fix this, allow notifications for this site in your browser's own settings.";
 
 const { engagementId } = fixture.params;
 
@@ -194,7 +194,7 @@ describe('the Client portal Notifications settings screen', () => {
 		turnOnPushSubscription.mockResolvedValueOnce('not-installed');
 		await pressTurnOn();
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('Notifications did not turn on. Try again.');
+		await expect.element(page.getByRole('alert')).toHaveTextContent("Notifications didn't turn on. Try again.");
 		await expect.element(page.getByText(DEVICE_BLOCKED_CAVEAT)).not.toBeInTheDocument();
 
 		await toggleButton('Turn on notifications').click();

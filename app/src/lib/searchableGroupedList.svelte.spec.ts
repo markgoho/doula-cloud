@@ -222,7 +222,7 @@ describe('SearchableGroupedList', () => {
 		readPages.mockRejectedValueOnce(new Error('refused'));
 
 		await type('anne');
-		expect(list.readFailure).toBe('Your search did not run.');
+		expect(list.readFailure).toBe("Your search didn't run.");
 		expect(list.isBusy).toBe(false);
 
 		await list.tryAgain();

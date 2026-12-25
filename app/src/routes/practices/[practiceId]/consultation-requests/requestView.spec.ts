@@ -99,8 +99,8 @@ describe('the words a Consultation Request is drawn with', () => {
 	});
 
 	it('names in the dismiss warning only what the request holds', () => {
-		expect(dismissWarning(waiting)).toBe('The name, email, phone and message are deleted. This cannot be undone.');
-		expect(dismissWarning({ ...waiting, phone: undefined })).toBe('The name, email and message are deleted. This cannot be undone.');
-		expect(dismissWarning({ ...waiting, phone: undefined, message: undefined })).toBe('The name and email are deleted. This cannot be undone.');
+		expect(dismissWarning(waiting)).toBe("The name, email, phone and message are deleted. This can't be undone.");
+		expect(dismissWarning({ ...waiting, phone: undefined })).toBe("The name, email and message are deleted. This can't be undone.");
+		expect(dismissWarning({ ...waiting, phone: undefined, message: undefined })).toBe("The name and email are deleted. This can't be undone.");
 	});
 });

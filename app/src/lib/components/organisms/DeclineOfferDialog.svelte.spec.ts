@@ -72,7 +72,7 @@ describe('DeclineOfferDialog', () => {
 	])('at %ipx', (width, height) => {
 		it.each([
 			['a refused reason', 'on call '.repeat(80), 'Rooted Birth Collective of the Finger Lakes', undefined],
-			['a failed decline', 'on call '.repeat(60), undefined, 'We could not reach the service. Check your connection and try again.']
+			['a failed decline', 'on call '.repeat(60), undefined, "We couldn't reach the service. Check your connection and try again."]
 		])('fits without scrolling, with %s', async (_case, typed, practiceName, error) => {
 			await page.viewport(width, height);
 			await setup({ practiceName, error, onConfirm: vi.fn().mockRejectedValue(new Error('refused')) });

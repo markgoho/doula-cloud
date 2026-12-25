@@ -276,15 +276,15 @@ describe('RecordDetail.svelte', () => {
 	});
 
 	it('keeps the Back link above the Notice when the whole read fails (#2754)', async () => {
-		await setup({ backHref: '/clients', backLabel: 'Clients', read: { status: 'failed', message: 'We could not load this Client' } });
+		await setup({ backHref: '/clients', backLabel: 'Clients', read: { status: 'failed', message: "We couldn't load this Client." } });
 
 		await expect.element(page.getByRole('link', { name: 'Clients' })).toHaveAttribute('href', '/clients');
-		await expect.element(page.getByText('We could not load this Client')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load this Client.")).toBeVisible();
 	});
 
 	it('offers Try again on a failed read when it is given a way to read again (#2754)', async () => {
 		const onRetry = vi.fn();
-		await setup({ read: { status: 'failed', message: 'We could not load this Client' }, onRetry });
+		await setup({ read: { status: 'failed', message: "We couldn't load this Client." }, onRetry });
 
 		await page.getByRole('button', { name: 'Try again' }).click();
 
@@ -292,13 +292,13 @@ describe('RecordDetail.svelte', () => {
 	});
 
 	it('draws no Try again on a failed read that is not given one', async () => {
-		await setup({ read: { status: 'failed', message: 'We could not load this Client' } });
+		await setup({ read: { status: 'failed', message: "We couldn't load this Client." } });
 
 		expect(page.getByRole('button').all()).toHaveLength(0);
 	});
 
 	it('draws no Back link on a failed read for a record that has none', async () => {
-		await setup({ read: { status: 'failed', message: 'We could not load this Client' } });
+		await setup({ read: { status: 'failed', message: "We couldn't load this Client." } });
 
 		expect(page.getByRole('link').all()).toHaveLength(0);
 	});

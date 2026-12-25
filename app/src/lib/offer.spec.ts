@@ -265,10 +265,10 @@ describe('loadPreAccountOffer', () => {
 	});
 
 	it('throws when the code is wrong', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('that code is not right', 403));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse("that code isn't right", 403));
 
 		await expect(loadPreAccountOffer(fetcher, 'offer-1', 'token', '000000')).rejects.toThrow(
-			'that code is not right'
+			"that code isn't right"
 		);
 	});
 });

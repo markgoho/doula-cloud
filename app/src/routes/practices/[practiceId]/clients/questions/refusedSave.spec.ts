@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CONNECTION_PROBLEM, RefusalError } from '#lib/formErrors.js';
 import { refusedSave } from './refusedSave.js';
 
-const phoneFallback = 'We could not save the phone number. Try again.';
+const phoneFallback = "We couldn't save the phone number. Try again.";
 
 describe('refusedSave', () => {
 	it('keeps a sentence the BFF wrote for a person, on the field', () => {
@@ -31,7 +31,7 @@ describe('refusedSave', () => {
 	it('names the question it was saving', () => {
 		const entry = defined((refusedSave('date-of-birth')(new Error('x')) as { message: string; targetId?: string }[])[0]);
 
-		expect(entry.message).toBe('We could not save the date of birth. Try again.');
+		expect(entry.message).toBe("We couldn't save the date of birth. Try again.");
 		expect(entry.targetId).toBeUndefined();
 		expect((refusedSave('sections/2')(new Error('x')) as { message: string }[])[0]?.message).toContain('the answers');
 	});

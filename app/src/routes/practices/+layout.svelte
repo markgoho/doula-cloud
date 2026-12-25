@@ -282,12 +282,12 @@
 		</div>
 		{#if heldReadState.isOutOfDate && !isFromDevice}
 			<div class="out-of-date">
-				<Notice variant="status" message="This page may be out of date. It could not be refreshed." />
+				<Notice variant="status" message="This page may be out of date. It couldn't be refreshed." />
 			</div>
 		{/if}
 		{#if isSessionRefused}
 			<stack-l class="session-refused" space="var(--space-related)">
-				<Notice variant="error" message="We could not load this Practice's details." />
+				<Notice variant="error" message="We couldn't load this Practice's details." />
 				<div>
 					<Button label="Try again" variant="secondary" onClick={() => invalidate(PRACTICE_SESSION_DEPENDENCY)} />
 				</div>

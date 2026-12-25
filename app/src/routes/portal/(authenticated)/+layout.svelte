@@ -208,7 +208,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 >
 	{#if heldReadState.isOutOfDate}
 		<div class="out-of-date">
-			<Notice variant="status" message="This page may be out of date. It could not be refreshed." />
+			<Notice variant="status" message="This page may be out of date. It couldn't be refreshed." />
 		</div>
 	{/if}
 	{#if isClosed}

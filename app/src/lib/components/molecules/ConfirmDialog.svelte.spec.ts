@@ -15,7 +15,7 @@ async function setup({ onConfirm = vi.fn(), onCancel, error }: SetupOptions = {}
 	await render(ConfirmDialog, {
 		open: true,
 		title: 'Remove from Practice',
-		consequence: 'This cannot be undone.',
+		consequence: "This can't be undone.",
 		confirmLabel: 'Remove from Practice',
 		onConfirm,
 		onCancel,
@@ -31,7 +31,7 @@ describe('ConfirmDialog', () => {
 		await expect
 			.element(page.getByRole('heading', { name: 'Remove from Practice' }))
 			.toBeVisible();
-		await expect.element(page.getByText('This cannot be undone.')).toBeVisible();
+		await expect.element(page.getByText("This can't be undone.")).toBeVisible();
 		await expect
 			.element(page.getByRole('button', { name: 'Remove from Practice' }))
 			.toBeVisible();
@@ -46,9 +46,9 @@ describe('ConfirmDialog', () => {
 			open: true,
 			title: 'Delete your login',
 			consequence:
-				'Your login, and your membership of every Practice you work at, are deleted immediately. You cannot sign in again. Everything you did stays with those Practices, and DoulaCloud keeps its own record that this account existed.',
+				"Your login, and your membership of every Practice you work at, are deleted immediately. You can't sign in again. Everything you did stays with those Practices, and DoulaCloud keeps its own record that this account existed.",
 			confirmLabel: 'Delete your login',
-			error: 'We could not delete your login. Check your connection and try again.',
+			error: "We couldn't delete your login. Check your connection and try again.",
 			onConfirm: vi.fn()
 		});
 		await expect.element(page.getByRole('dialog')).toBeVisible();
@@ -70,7 +70,7 @@ describe('ConfirmDialog', () => {
 		await render(ConfirmDialog, {
 			open: true,
 			title: 'Remove from Practice',
-			consequence: 'This cannot be undone.',
+			consequence: "This can't be undone.",
 			confirmLabel: 'Remove from Practice',
 			error: 'Withdraw the open Offers first.',
 			errorLinks: Array.from({ length: held }, (_, index) => ({ href: `/offer-${index + 1}`, label: `Client ${index + 1}` })),
@@ -81,7 +81,7 @@ describe('ConfirmDialog', () => {
 		await expect.element(alert.getByText('Withdraw the open Offers first.')).toBeVisible();
 		expect(alert.getByRole('link').elements().map((link) => link.textContent)).toEqual(drawn);
 		expect(alert.getByText(/^And /).query()?.textContent).toBe(rest);
-		await expect.element(page.getByText('This cannot be undone.')).not.toBeInTheDocument();
+		await expect.element(page.getByText("This can't be undone.")).not.toBeInTheDocument();
 	});
 
 	it.each([
@@ -92,7 +92,7 @@ describe('ConfirmDialog', () => {
 		await render(ConfirmDialog, {
 			open: true,
 			title: 'Remove from this Practice',
-			consequence: 'This cannot be undone.',
+			consequence: "This can't be undone.",
 			confirmLabel: 'Remove from this Practice',
 			error: 'Withdraw the open Offers before you remove this Staff member.',
 			errorLinks: [
@@ -115,7 +115,7 @@ describe('ConfirmDialog', () => {
 		await render(ConfirmDialog, {
 			open: true,
 			title: 'Remove from Practice',
-			consequence: 'This cannot be undone.',
+			consequence: "This can't be undone.",
 			confirmLabel: 'Remove from Practice',
 			onConfirm: vi.fn(),
 			children: createRawSnippet(() => ({ render: () => '<input aria-label="Reason" />' }))

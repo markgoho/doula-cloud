@@ -58,7 +58,7 @@
 
 	onMount(() => {
 		if (!canVoid) return;
-		return read.load(() => loadContract(apiFetchWithSession, practiceId, engagementId), 'We could not load the Contract.');
+		return read.load(() => loadContract(apiFetchWithSession, practiceId, engagementId), "We couldn't load the Contract.");
 	});
 
 	function refusedFor({ message, conflict }: InvoicesChangedRefusal): FormError[] {

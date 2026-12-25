@@ -114,7 +114,7 @@ describe('install', () => {
 		const on = device();
 		const { shell: old } = await installed(on, 'v1');
 
-		await expect(build(on, 'v2', answers).shell.install()).rejects.toThrow(/answered 404|is not build v2|Failed to fetch/);
+		await expect(build(on, 'v2', answers).shell.install()).rejects.toThrow(/answered 404|isn't build v2|Failed to fetch/);
 
 		expect(on.shells()).toEqual(['app-shell-v1']);
 		const page = await openPage(old, '/');

@@ -140,13 +140,13 @@ describe('CantDo, for an Owner or an Admin', () => {
 	it('says why a removal was refused', async () => {
 		const { onAnswered } = await setup(
 			{ canAsk: false, requests: [theirs] },
-			{ 'DELETE s1': refusal('This care was not found at this Practice.') }
+			{ 'DELETE s1': refusal("This care wasn't found at this Practice.") }
 		);
 
 		await click('Remove Priya Raman');
 		await dialog().getByRole('button', { name: 'Remove Priya Raman' }).click();
 
-		await expect.element(page.getByText('This care was not found at this Practice.')).toBeVisible();
+		await expect.element(page.getByText("This care wasn't found at this Practice.")).toBeVisible();
 		expect(onAnswered).not.toHaveBeenCalled();
 		await dialog().getByRole('button', { name: 'Cancel' }).click();
 		await expect.element(dialog()).not.toBeInTheDocument();
@@ -171,7 +171,7 @@ describe('CantDo, when it cannot be read', () => {
 	it('says so', async () => {
 		await setup(nothing, { 'GET cant-do': refusal('') });
 
-		await expect.element(page.getByText('We could not load this.')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load this.")).toBeVisible();
 	});
 
 	// The record says "No signal" once; a second line here would move the page
@@ -181,7 +181,7 @@ describe('CantDo, when it cannot be read', () => {
 		await render(CantDo, { practiceId: 'p1', engagementId: 'no-signal', timeZone: 'America/New_York' });
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
-		await expect.element(page.getByText('We could not load this.')).not.toBeInTheDocument();
+		await expect.element(page.getByText("We couldn't load this.")).not.toBeInTheDocument();
 	});
 
 });

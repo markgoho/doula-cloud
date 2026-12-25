@@ -144,15 +144,15 @@ type PostAddedHoursRequest struct {
 
 // The refusals for adding hours and for withdrawing them.
 const (
-	msgHoursNotByTheHour = "This Contract is not sold by the hour, so you cannot add hours to it."
-	msgHoursCareEnded    = "This care has ended, so you cannot add hours to the Contract."
+	msgHoursNotByTheHour = "This Contract isn't sold by the hour, so you can't add hours to it."
+	msgHoursCareEnded    = "This care has ended, so you can't add hours to the Contract."
 	msgHoursPriceMoved   = "The price of this Contract changed while you had it open. Check the new price and add the hours again."
 	msgHoursAlreadyWait  = "Hours added to this Contract are already waiting for the Client. Withdraw them first to add others."
-	msgHoursNotWaiting   = "These hours are not waiting for the Client, so you cannot withdraw them."
+	msgHoursNotWaiting   = "These hours aren't waiting for the Client, so you can't withdraw them."
 	msgNoSuchHours       = "No such hours on this Contract"
 
-	msgHoursNotInvited     = "This Client has not been invited to the portal yet, so cannot agree to more hours. Send a portal invite first."
-	msgHoursNoPortalAccess = "This Client cannot open the portal, so cannot agree to more hours. Check the portal invite first."
+	msgHoursNotInvited     = "This Client hasn't been invited to the portal yet, so can't agree to more hours. Send a portal invite first."
+	msgHoursNoPortalAccess = "This Client can't open the portal, so can't agree to more hours. Check the portal invite first."
 )
 
 func addedHoursPortalRefusal(access *portalinvite.Access) string {

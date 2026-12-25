@@ -6,7 +6,7 @@ import { signalState } from '#lib/signalState.svelte.js';
 import ReadFailure from './ReadFailure.svelte';
 
 async function setup(onRetry = vi.fn(() => Promise.resolve())) {
-	await render(ReadFailure, { message: 'Who is on call did not load.', onRetry });
+	await render(ReadFailure, { message: "Who is on call didn't load.", onRetry });
 	return { onRetry };
 }
 
@@ -14,7 +14,7 @@ describe('ReadFailure', () => {
 	it('says what failed in the list\'s own words, with a way to try again', async () => {
 		await setup();
 
-		await expect.element(page.getByText('Who is on call did not load.')).toBeVisible();
+		await expect.element(page.getByText("Who is on call didn't load.")).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});
 
@@ -24,7 +24,7 @@ describe('ReadFailure', () => {
 			await setup();
 
 			await expect.element(page.getByText(CONNECTION_PROBLEM)).toBeVisible();
-			await expect.element(page.getByText('Who is on call did not load.')).not.toBeInTheDocument();
+			await expect.element(page.getByText("Who is on call didn't load.")).not.toBeInTheDocument();
 		} finally {
 			signalState.isLost = false;
 		}

@@ -63,12 +63,12 @@ describe('The payment schedule check screen (#3939)', () => {
 
 	it('names the Invoice a refusal is about, links back to it, and keeps what was typed', async () => {
 		await setup({
-			respond: () => jsonResponse({ code: 'INVALID_ARGUMENT', message: 'Refused.', details: { 'parts[1].dueOn': 'Due day cannot be before today' } }, 400)
+			respond: () => jsonResponse({ code: 'INVALID_ARGUMENT', message: 'Refused.', details: { 'parts[1].dueOn': "Due day can't be before today" } }, 400)
 		});
 
 		await create();
 
-		await expect.element(page.getByRole('link', { name: 'Invoice 2: Due day cannot be before today' })).toHaveAttribute('href', `${PARTS}#invoice-2-due-on`);
+		await expect.element(page.getByRole('link', { name: "Invoice 2: Due day can't be before today" })).toHaveAttribute('href', `${PARTS}#invoice-2-due-on`);
 		expect(gotoWithOutcome).not.toHaveBeenCalled();
 		expect(heldSchedule('engagement-1')).toEqual(draft);
 	});

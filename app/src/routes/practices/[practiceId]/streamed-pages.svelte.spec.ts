@@ -160,7 +160,7 @@ describe.each(screens)('$name', (screen) => {
 	it('draws the refusal practices/+error.svelte would', async () => {
 		await screen.mount(Promise.resolve({ isLoaded: false, response: new Response('', { status: 403 }) }));
 
-		await expect.element(testPage.getByRole('heading', { name: 'You cannot view this' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: "You can't view this" })).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Go to your Practice overview' }))
 			.toHaveAttribute('href', '/practices/practice-1');

@@ -180,7 +180,7 @@ type kindRow struct {
 // Must be mounted behind staffauth.Middleware.
 func ChangeKindHandler() apierr.Endpoint[KindChangeResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[KindChangeResponse], r *http.Request, c staffauth.Call) {
-		if refuseFactWrite(w, c.Reader, "a contractor Doula cannot change the kind of this care") {
+		if refuseFactWrite(w, c.Reader, "a contractor Doula can't change the kind of this care") {
 			return
 		}
 

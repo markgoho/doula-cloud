@@ -435,7 +435,7 @@
 			withdrawingId = '';
 			offerSent.say(`Offer to ${offerName(offer)} withdrawn.`);
 		} catch (error_) {
-			withdrawError = error_ instanceof Error ? error_.message : 'We could not withdraw the Offer.';
+			withdrawError = error_ instanceof Error ? error_.message : "We couldn't withdraw the Offer. Try again.";
 		}
 	}
 </script>
@@ -594,7 +594,7 @@
 		{#if doulas === undefined}
 			<!-- The section's one line of context (#2023): it says why the form
 			     below asks only for an email address. -->
-			<p>We could not load who is at this Practice. Send an Offer by email, or reload the page to choose someone here.</p>
+			<p>We couldn't load who is at this Practice. Send an Offer by email, or reload the page to choose someone here.</p>
 		{:else if firstDoula === undefined}
 			<!-- True for a Practice with no Doula, and for a reader who is its
 			     only Doula, whom the Engagement page leaves out (#1598): the words
@@ -603,7 +603,7 @@
 		{:else}
 			<RadioGroup
 				legend="Who gets the Offer?"
-				hint="If the Doula is a contractor, you will be asked for the fee."
+				hint="If the Doula is a contractor, you'll be asked for the fee."
 				isInline
 				name={targetGroupName}
 				options={[

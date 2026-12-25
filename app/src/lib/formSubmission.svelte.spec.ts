@@ -165,7 +165,7 @@ describe('orServiceProblem', () => {
 
 	it('says a request that never reached the service as a lost connection', () => {
 		expect(orServiceProblem(new TypeError('Failed to fetch'))).toEqual([
-			{ message: 'We could not reach the service. Check your connection and try again.' }
+			{ message: "We couldn't reach the service. Check your connection and try again." }
 		]);
 	});
 });
@@ -200,7 +200,7 @@ describe('orThrownMessage', () => {
 
 	it('says a request that never reached the service as a lost connection', () => {
 		expect(orThrownMessage(new TypeError('Failed to fetch'))).toEqual([
-			{ message: 'We could not reach the service. Check your connection and try again.' }
+			{ message: "We couldn't reach the service. Check your connection and try again." }
 		]);
 	});
 });

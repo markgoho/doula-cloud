@@ -321,7 +321,7 @@ func entities() []entity {
 		},
 		{
 			file:        "support_person.csv",
-			description: "Every other person a Client gave their own way into the portal for one piece of care, whether that person sees Messages, and when each joined and was removed. Their email address is the Client's to give and is not here. The name of a person given access by a Client who was erased is already gone.",
+			description: "Every other person a Client gave their own way into the portal for one piece of care, whether that person sees Messages, and when each joined and was removed. Their email address is the Client's to give and isn't here. The name of a person given access by a Client who was erased is already gone.",
 			header:      []string{"id", colEngagementID, colState, colName, "sees_messages", "invited_at", colAcceptedAt, "removed_at", "removed_by"},
 			query: `SELECT id::text, engagement_id::text, state::text, name, sees_messages::text, invited_at::text, accepted_at::text,
 			               removed_at::text, removed_by::text
@@ -390,7 +390,7 @@ func entities() []entity {
 		},
 		{
 			file:        "coverage_gap.csv",
-			description: "Every time a Doula on call could not be reached, who covered, and whether the entry was later cleared.",
+			description: "Every time a Doula on call couldn't be reached, who covered, and whether the entry was later cleared.",
 			header: []string{"id", colEngagementID, colStaffID, "covering_staff_id", "starts_at", "ends_at", colReason,
 				colCreatedByStaff, colCreatedAt, "updated_by_staff_id", colUpdatedAt, "cleared_by_staff_id", "cleared_at"},
 			query: `SELECT g.id::text, g.engagement_id::text, g.staff_id::text, g.covering_staff_id::text,
@@ -599,7 +599,7 @@ func entities() []entity {
 		},
 		{
 			file:        "payer_period.csv",
-			description: "Who pays for each Client's care over each stretch of dates, with the member ID and sex as the payer records them. An erased Client's member ID and sex are empty here. Where the law makes the Practice keep them, they are in held_claim_record.csv.",
+			description: "Who pays for each Client's care over each stretch of dates, with the member ID and sex as the payer records them. An erased Client's member ID and sex are empty here. Where the law makes the Practice keep them, they're in held_claim_record.csv.",
 			header:      []string{"id", colEngagementID, colKind, "jurisdiction", "plan", "member_id", "sex", "effective_from", "effective_to", "confirmed_by_check_id", colCreatedAt, colCreatedByStaff},
 			query: `SELECT p.id::text, p.engagement_id::text, p.kind, p.jurisdiction, p.plan,
 			               CASE WHEN live.is THEN p.member_id END, CASE WHEN live.is THEN p.sex END, p.effective_from::text, p.effective_to::text,
@@ -674,7 +674,7 @@ func entities() []entity {
 			// claim_submissions has no row-level policy, so this filter is the
 			// only thing between one Practice's sends and another's.
 			file:        "claim_submission.csv",
-			description: "Every time a Claim version was sent to the clearinghouse: who asked, when, what the clearinghouse answered, who said coverage was confirmed another way when a check could not be made, and the reason given for a late Claim, by the payer's code, with the day that delay ended, and on a Claim over two years old which cause was stated, whose date that day then is.",
+			description: "Every time a Claim version was sent to the clearinghouse: who asked, when, what the clearinghouse answered, who said coverage was confirmed another way when a check couldn't be made, and the reason given for a late Claim, by the payer's code, with the day that delay ended, and on a Claim over two years old which cause was stated, whose date that day then is.",
 			header:      []string{"id", colClaimID, colVersionID, "requested_by_staff_id", colStatus, colCreatedAt, "sent_at", "skip_reason", "skipped_at", "dead_letter_reason", "outcome", "clearinghouse_claim_id", "clearinghouse_submission_id", "problems", "answered_at", "override_by_staff_id", "override_at", "override_dates", "delay_reason", "delay_ended_on", "review_cause"},
 			query: `SELECT id::text, claim_id::text, version_id::text, requested_by::text, status::text, created_at::text, sent_at::text,
 			               skip_reason::text, skipped_at::text, dead_letter_reason::text, outcome, clearinghouse_claim_id, clearinghouse_submission_id,
@@ -727,7 +727,7 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_file.csv",
-			description: "Every file a payer returned about a Claim (an acknowledgment, a remittance or a status answer), with what DoulaCloud read from it. raw_file names the file as received, in claim-files/. A file kept for an erased Client held in held_claim_record.csv is there too. It is empty for a file that was erased (raw_erased_at says when) or that arrived with Claims from outside this Practice.",
+			description: "Every file a payer returned about a Claim (an acknowledgment, a remittance or a status answer), with what DoulaCloud read from it. raw_file names the file as received, in claim-files/. A file kept for an erased Client held in held_claim_record.csv is there too. It's empty for a file that was erased (raw_erased_at says when) or that arrived with Claims from outside this Practice.",
 			header:      []string{"id", colKind, "transaction_id", colReceivedAt, "received_by_staff_id", "contents", "raw_file", "raw_erased_at"},
 			query: `SELECT id::text, kind, transaction_id, received_at::text, received_by::text, contents::text,
 			               CASE WHEN ` + claimFileIsExported + ` THEN '` + claimFileDirectory + `' || f.id::text || '.json' ELSE '' END,
@@ -755,7 +755,7 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_payment_line.csv",
-			description: "What a payer paid on each line of a Claim in a remittance: the Claim line it matched (empty when the payer returned a line DoulaCloud did not send), the amount, the amount the payer says it allows where it says so, and the adjustment and remark codes as the payer sent them.",
+			description: "What a payer paid on each line of a Claim in a remittance: the Claim line it matched (empty when the payer returned a line DoulaCloud didn't send), the amount, the amount the payer says it allows where it says so, and the adjustment and remark codes as the payer sent them.",
 			header:      []string{"id", "payment_id", "claim_line_id", "control_number", colPaidCents, "allowed_cents", "adjustments", "remark_codes"},
 			query: `SELECT id::text, payment_id::text, line_id::text, control_number, paid_cents::text, allowed_cents::text, adjustments::text, remark_codes::text
 			          FROM claim_payment_lines WHERE practice_id = $1
@@ -800,7 +800,7 @@ func entities() []entity {
 		},
 		{
 			file:        "payer_enrollment_task.csv",
-			description: "Every task the clearinghouse gave this Practice for a payer enrollment, what it asked for, who did it, and the file of the signed copy. Answers typed into a task are not kept.",
+			description: "Every task the clearinghouse gave this Practice for a payer enrollment, what it asked for, who did it, and the file of the signed copy. Answers typed into a task aren't kept.",
 			header: []string{"id", "clearinghouse_enrollment_id", "instructions", colFields, "requested_document", "complete",
 				"first_seen_at", "completed_at", "assigned_to_staff_id", "assigned_at", "signed_copy_name", "uploaded_by_staff_id", "uploaded_at", "signed_copy_file"},
 			query: `SELECT id::text, enrollment_id, instructions, fields::text, requested_document, complete::text,
@@ -877,7 +877,7 @@ func entities() []entity {
 			// through client.ExportNotes. A plaintext diff reads
 			// back as whatever JSON its own write site shaped.
 			file:        "activity.csv",
-			description: "This Practice's whole audit history. The title is what the Activity screen calls the entry; the action is its fixed code. A diff reading {\"v\":1,\"enc\":\"...\"} is sealed under a Client's own key: it is not decrypted here, and once she is erased her key is shredded and it cannot be read anywhere.",
+			description: "This Practice's whole audit history. The title is what the Activity screen calls the entry; the action is its fixed code. A diff reading {\"v\":1,\"enc\":\"...\"} is sealed under a Client's own key: it isn't decrypted here, and once she is erased her key is shredded and it can't be read anywhere.",
 			header:      []string{"id", "subject_kind", "subject_id", "action", "title", "diff", "actor_kind", colActorStaffID, "actor_client_id", colCreatedAt, "operator", "actor_support_person_id", colWrittenOnDeviceAt},
 			finish:      func(record []string) { record[4] = activity.Title(record[3], record[5]) },
 			query: `SELECT id::text, subject_kind, subject_id::text, action, '', diff::text, actor_kind::text,

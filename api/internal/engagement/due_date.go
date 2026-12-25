@@ -82,7 +82,7 @@ type DueDateChangeResponse struct {
 // Must be mounted behind staffauth.Middleware.
 func ChangeDueDateHandler() apierr.Endpoint[DueDateChangeResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[DueDateChangeResponse], r *http.Request, c staffauth.Call) {
-		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot change the due date of this care") {
+		if refuseFactWrite(w, c.Reader, "A contractor Doula can't change the due date of this care") {
 			return
 		}
 

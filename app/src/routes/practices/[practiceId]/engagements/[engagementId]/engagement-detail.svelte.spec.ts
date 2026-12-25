@@ -1209,7 +1209,7 @@ describe('the Activity ledger section (#486, #3624)', () => {
 		await setup(fixtureDetail, jsonResponse('nope', 403));
 		await openSection('Activity');
 
-		await expect.element(testPage.getByText('We could not load the Activity.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load the Activity.")).toBeVisible();
 	});
 
 	// #2105: the newest eight, as the Overview's Recent activity shows, and
@@ -1524,7 +1524,7 @@ describe('a section fails on its own, independent of the others (#841)', () => {
 			.element(visitsLog().getByText(/^Postpartum, Anne-Marie Ochieng-Whitfield/))
 			.toBeVisible();
 		await openSection('Contract');
-		await expect.element(testPage.getByText('We could not load the Contract.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load the Contract.")).toBeVisible();
 	});
 });
 
@@ -1584,7 +1584,7 @@ describe('the sections read at once and say they are loading (#2258)', () => {
 		await render(Page, { data: { ...fixtureDetail, session: sessionFor(['owner']) } });
 		await openSection('Offers');
 
-		await expect.element(testPage.getByText('We could not load the Offers.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load the Offers.")).toBeVisible();
 		await expect.element(testPage.getByRole('status', { name: 'Loading the Offers' })).not.toBeInTheDocument();
 	});
 
@@ -1629,7 +1629,7 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 		await openSection('Contract');
 
 		await expect
-			.element(testPage.getByText(/signs in through another record, so cannot sign a Contract sent from this one/).first())
+			.element(testPage.getByText(/signs in through another record, so can't sign a Contract sent from this one/).first())
 			.toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Send Contract' }).elements()).toHaveLength(0);
 	});
@@ -1906,7 +1906,7 @@ describe('Make a Contract with no rate for the Engagement kind (#1885)', () => {
 
 		await openSection('Contract');
 		await expect
-			.element(testPage.getByText('Your Practice has no postpartum rate yet, so you cannot make a Contract.'))
+			.element(testPage.getByText("Your Practice has no postpartum rate yet, so you can't make a Contract."))
 			.toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Set the postpartum rate' }))
@@ -2349,7 +2349,7 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		await setupPlans({}, undefined, (planType) => jsonResponse(planOf(planType, { answers: {} })));
 		await openSection('Care Plan');
 
-		await expect.element(planSection('Care Plan').getByText('The Care Plan is not started yet.')).toBeVisible();
+		await expect.element(planSection('Care Plan').getByText("The Care Plan isn't started yet.")).toBeVisible();
 		await planSection('Care Plan').getByRole('button', { name: 'Start the Care Plan' }).click();
 
 		await expect.element(planSection('Care Plan').getByText('Music', { exact: true })).toBeVisible();
@@ -2391,7 +2391,7 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		await expect.element(planSection('Birth Plan').getByText('2 of 2 answered')).toBeVisible();
 		// The save's answer carries no acknowledgment: a Staff edit clears it.
 		await expect
-			.element(planSection('Birth Plan').getByText(`${fixtureDetail.clientName} has not read it yet`))
+			.element(planSection('Birth Plan').getByText(`${fixtureDetail.clientName} hasn't read it yet`))
 			.toBeVisible();
 	});
 
@@ -2797,7 +2797,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 
 		await expect
 			.element(
-				testPage.getByText("The Visit that is not yet scheduled is Kanyakumari Balasubramanian's now, not Jordan Reyes's.")
+				testPage.getByText("The Visit that isn't yet scheduled is Kanyakumari Balasubramanian's now, not Jordan Reyes's.")
 			)
 			.toBeVisible();
 	});
@@ -2817,7 +2817,7 @@ describe('what the Offers form says when the roster holds nobody (#1432)', () =>
 		await openSection('Offers');
 		await openOfferForm();
 
-		await expect.element(testPage.getByText(/^We could not load who is at this Practice/)).toBeVisible();
+		await expect.element(testPage.getByText(/^We couldn't load who is at this Practice/)).toBeVisible();
 		expect(testPage.getByText(/^There is no one at this Practice to offer it to/).elements()).toHaveLength(0);
 	});
 
@@ -2881,12 +2881,12 @@ describe('the Offers form does not list the person at the screen (#1598)', () =>
 		await openSection('Offers');
 		await openOfferForm();
 
-		await expect.element(testPage.getByText(/^We could not load who is at this Practice/)).toBeVisible();
+		await expect.element(testPage.getByText(/^We couldn't load who is at this Practice/)).toBeVisible();
 		expect(testPage.getByText(/^There is no one at this Practice to offer it to/).elements()).toHaveLength(0);
 	});
 });
 
-const outOfDate = () => testPage.getByText('The Offers may be out of date. They could not be refreshed.');
+const outOfDate = () => testPage.getByText("The Offers may be out of date. They couldn't be refreshed.");
 
 describe('an Offer written before the list fails to load', () => {
 	const open = {
@@ -2949,7 +2949,7 @@ describe('an Offer written before the list fails to load', () => {
 
 		await expect.element(testPage.getByText('Offer to Bo Ng withdrawn.')).toBeVisible();
 		await expect.element(outOfDate()).toBeVisible();
-		expect(testPage.getByText('We could not withdraw the Offer.').elements()).toHaveLength(0);
+		expect(testPage.getByText("We couldn't withdraw the Offer. Try again.").elements()).toHaveLength(0);
 	});
 });
 
@@ -3239,7 +3239,7 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 		await expect.element(testPage.getByRole('radio', { name: 'Priya Raman' })).not.toBeChecked();
 		expect(testPage.getByRole('radio', { name: /Lena Vasquez/ }).elements()).toHaveLength(0);
 		await expect
-			.element(testPage.getByText('A contractor is not listed: a contractor takes on work by accepting an Offer.'))
+			.element(testPage.getByText("A contractor isn't listed: a contractor takes on work by accepting an Offer."))
 			.toBeVisible();
 		expect(putMeOnIt().elements()).toHaveLength(0);
 	});
@@ -3619,7 +3619,7 @@ describe('the Kind section (#874)', () => {
 		apiFetchWithSession.mockClear();
 
 		await expect.element(careHalf('Birth')).toHaveAttribute('aria-disabled', 'true');
-		await expect.element(summaryCard().getByText('Birth is not offered once a birth outcome is recorded.')).toBeVisible();
+		await expect.element(summaryCard().getByText("Birth isn't offered once a birth outcome is recorded.")).toBeVisible();
 		await careHalf('Birth').click({ force: true });
 
 		expect(callsTo('/kind')).toHaveLength(0);
@@ -3854,7 +3854,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 
 		await expect.element(testPage.getByRole('status').filter({ hasText: /recorded/ })).toBeVisible();
 		await openSection('Superbills');
-		await expect.element(testPage.getByText('The Superbills may be out of date. They could not be refreshed.')).toBeVisible();
+		await expect.element(testPage.getByText("The Superbills may be out of date. They couldn't be refreshed.")).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});
 });
@@ -4003,7 +4003,7 @@ describe('the Doula fees section (#2271)', () => {
 		);
 		await openSection('Doula fees');
 
-		await expect.element(doulaFeesSection().getByText('We could not load the Doula fees.')).toBeVisible();
+		await expect.element(doulaFeesSection().getByText("We couldn't load the Doula fees.")).toBeVisible();
 	});
 });
 
@@ -4875,7 +4875,7 @@ describe('an erased Client is offered no act the BFF refuses (#3000)', () => {
 		await openSection('Care Plan');
 
 		await expect
-			.element(planSection('Care Plan').getByText('This Client was erased, so the Care Plan cannot be started.'))
+			.element(planSection('Care Plan').getByText("This Client was erased, so the Care Plan can't be started."))
 			.toBeVisible();
 		expect(testPage.getByRole('button', { name: /^Start the/ }).elements()).toHaveLength(0);
 	});
@@ -4892,14 +4892,14 @@ describe('an erased Client is offered no act the BFF refuses (#3000)', () => {
 		await setupMoney(owner, erased);
 		await openSection('Offers');
 
-		await expect.element(testPage.getByText('This Client was erased, so this care cannot be offered.')).toBeVisible();
+		await expect.element(testPage.getByText("This Client was erased, so this care can't be offered.")).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Offer to a Doula' }).elements()).toHaveLength(0);
 	});
 });
 
 const firstName = fixtureDetail.clientName.split(' ', 1)[0];
 const signsInElsewhere =
-	"Combine the two records: save this Client's details, and you will be asked whether the other record is the same person.";
+	"Combine the two records: save this Client's details, and you'll be asked whether the other record is the same person.";
 
 interface InviteState {
 	name: string;
@@ -4924,21 +4924,21 @@ const asBefore: InviteState[] = [
 		detail: { clientHasEmail: false },
 		draft: 'This Client has no email address on file. Add one before inviting this Client to sign in.',
 		empty: 'This Client has no email address on file. Add one before inviting this Client to sign in.',
-		messages: `${fixtureDetail.clientName} has no email address on file, so cannot be invited to sign in to read a message. Add an email address first.`,
+		messages: `${fixtureDetail.clientName} has no email address on file, so can't be invited to sign in to read a message. Add an email address first.`,
 		offers: { draft: false, empty: false, messages: false }
 	},
 	{
 		name: 'who signs in through another record',
 		detail: { clientPortalInviteStatus: 'refused' },
-		draft: `This Client signs in through another record, so cannot sign a Contract sent from this one. ${signsInElsewhere}`,
-		empty: `This Client signs in through another record, so cannot sign a Contract sent from this one. ${signsInElsewhere}`,
-		messages: `${fixtureDetail.clientName} signs in through another record, so cannot read a message sent from this one. ${signsInElsewhere}`,
+		draft: `This Client signs in through another record, so can't sign a Contract sent from this one. ${signsInElsewhere}`,
+		empty: `This Client signs in through another record, so can't sign a Contract sent from this one. ${signsInElsewhere}`,
+		messages: `${fixtureDetail.clientName} signs in through another record, so can't read a message sent from this one. ${signsInElsewhere}`,
 		offers: { draft: false, empty: true, messages: false }
 	}
 ];
 
 const opensOnceSignedIn = `The thread opens once ${fixtureDetail.clientName} has set up Client sign-in.`;
-const lapsed = 'The last invitation did not arrive or can no longer be accepted.';
+const lapsed = "The last invitation didn't arrive or can no longer be accepted.";
 const newInvite = {
 	draft: `Invite this Client to sign in again before sending the Contract. ${lapsed}`,
 	empty: `Invite this Client to sign in again before sending the Contract. ${lapsed}`,
@@ -4957,7 +4957,7 @@ const inviteStates: InviteState[] = [
 		detail: {},
 		draft: 'Invite this Client to sign in before sending the Contract. The Contract can only be viewed and signed once Client sign-in is set up.',
 		empty: `No Contract yet. ${firstName} has no sign-in yet.`,
-		messages: `No Messages yet. ${fixtureDetail.clientName} has not set up Client sign-in yet.`,
+		messages: `No Messages yet. ${fixtureDetail.clientName} hasn't set up Client sign-in yet.`,
 		offers: { draft: true, empty: true, messages: true }
 	},
 	{

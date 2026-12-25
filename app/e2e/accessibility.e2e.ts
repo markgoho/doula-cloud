@@ -352,7 +352,7 @@ const SIGNED_OUT_ROUTES: Route[] = [
 		archetype: 'A',
 		url: '/verify-email',
 		h1: 'Verify your email',
-		reach: (page) => expect(page.getByText('This link is not complete.')).toBeVisible()
+		reach: (page) => expect(page.getByText("This link isn't complete.")).toBeVisible()
 	},
 	{
 		key: 'portal/accept-invite',
@@ -436,7 +436,7 @@ test('Archetype A -- the two screens behind a session with no Practice', async (
 		key: 'no-practice',
 		archetype: 'A',
 		url: '/no-practice',
-		h1: 'Your account is not part of a Practice'
+		h1: "Your account isn't part of a Practice"
 	});
 
 	// `/api/staff/session` is answered here rather than left to the real

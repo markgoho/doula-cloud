@@ -183,7 +183,7 @@
 		hasSelection={false}
 		listHref="#list"
 		listLabel="All invoices"
-		read={{ status: 'failed', message: 'Failed to load invoices' }}
+		read={{ status: 'failed', message: "We couldn't load the Invoices." }}
 	/>
 {:else if shown === 'empty'}
 	<TwoLayer

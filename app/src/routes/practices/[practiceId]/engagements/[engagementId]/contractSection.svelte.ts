@@ -125,7 +125,7 @@ export class ContractSection {
 		const { practiceId, engagementId } = this.#screen.reference();
 		const isCreated = await this.#contract.mutate(
 			() => this.#refusable(() => createContract(apiFetchWithSession, practiceId, engagementId, terms)),
-			'We could not make the Contract.'
+			"We couldn't make the Contract. Try again."
 		);
 		if (!isCreated) return;
 		if (this.#editableFields.length > 0) this.openForm();
@@ -176,7 +176,7 @@ export class ContractSection {
 		}
 		const isSaved = await this.#contract.mutate(
 			() => this.#refusable(() => this.#saveOver(asked)),
-			'We could not save the Contract.'
+			"We couldn't save the Contract. Try again."
 		);
 		if (!isSaved) return;
 		this.#isFormOpen = false;
@@ -189,7 +189,7 @@ export class ContractSection {
 		const { practiceId, engagementId } = this.#screen.reference();
 		const isSent = await this.#contract.mutate(
 			() => sendContract(apiFetchWithSession, practiceId, engagementId),
-			'We could not send the Contract.'
+			"We couldn't send the Contract. Try again."
 		);
 		if (!isSent) return;
 		this.#screen.acted.say('Contract sent.');
@@ -256,7 +256,7 @@ export class ContractSection {
 				this.canReadMoney
 					? loadRates(apiFetchWithSession, practiceId)
 					: loadContractSoldAs(apiFetchWithSession, practiceId, engagementId),
-			'We could not load the rates.',
+			"We couldn't load the rates.",
 			{ hold: 'rates' }
 		);
 	};
@@ -342,7 +342,7 @@ export class ContractSection {
 			const { practiceId, engagementId } = this.#screen.reference();
 			await this.#contract.load(
 				() => loadContract(apiFetchWithSession, practiceId, engagementId),
-				'We could not load the Contract.',
+				"We couldn't load the Contract.",
 				{ hold: 'contract', canRedraw: () => !this.#isFormOpen }
 			);
 		}

@@ -419,7 +419,7 @@ func TestInvoiceHours_BilledOnAContractSinceVoidedStayBilled(t *testing.T) {
 }
 
 func TestInvoiceHours_OnlyAContractSoldByTheHourOffersThem(t *testing.T) {
-	const refusal = "This Contract is not sold by the hour, so an Invoice cannot fill in from hours worked."
+	const refusal = "This Contract isn't sold by the hour, so an Invoice can't fill in from hours worked."
 	e := newEnv(t, atInstant(hoursNow), withBillingMode(payments.BillingModeByHand))
 	none := fixture.Engagement(t, e.DB, e.Practice).ID
 	flat, _ := e.signedContract(fixture.Kind(fixture.KindPostpartum))

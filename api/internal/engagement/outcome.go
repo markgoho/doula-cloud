@@ -139,7 +139,7 @@ type birthOutcomeRow struct {
 // staffauth.Middleware.
 func RecordBirthOutcomeHandler() apierr.Endpoint[BirthOutcomeResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[BirthOutcomeResponse], r *http.Request, c staffauth.Call) {
-		if refuseFactWrite(w, c.Reader, "a contractor Doula cannot record a birth outcome on this care") {
+		if refuseFactWrite(w, c.Reader, "a contractor Doula can't record a birth outcome on this care") {
 			return
 		}
 

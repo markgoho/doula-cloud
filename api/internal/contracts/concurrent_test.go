@@ -309,7 +309,7 @@ func TestSign_AgainstAnErasure(t *testing.T) {
 		got := e.race(holdContract, e.erases(), e.firstSigns())
 
 		requireWon(t, got[0], http.StatusOK)
-		if want := "This Contract is voided, so you cannot sign it."; got[1].status != http.StatusConflict || !strings.Contains(string(got[1].body), want) {
+		if want := "This Contract is voided, so you can't sign it."; got[1].status != http.StatusConflict || !strings.Contains(string(got[1].body), want) {
 			t.Errorf("signature = %s, want 409 %q", got[1], want)
 		}
 		e.requireStatus(statusVoided)
@@ -417,7 +417,7 @@ func TestSign_AgainstAVoid(t *testing.T) {
 
 		got := e.race(holdContract, e.voids(e.SignedIn), e.firstSigns())
 
-		if want := "This Contract has been sent and is not signed yet, so you cannot void it."; got[0].status != http.StatusConflict || !strings.Contains(string(got[0].body), want) {
+		if want := "This Contract has been sent and isn't signed yet, so you can't void it."; got[0].status != http.StatusConflict || !strings.Contains(string(got[0].body), want) {
 			t.Errorf("void = %s, want 409 %q", got[0], want)
 		}
 		if got[1].status != http.StatusOK {

@@ -30,7 +30,7 @@
 	let isConfirmOpen = $state(false);
 
 	const consequence = $derived(
-		`This erases ${name}'s name, email, phone, address, date of birth and answers to your Practice's questions, and deletes the notes on ${name}'s Client page. Contracts not yet signed are voided. ${name}'s care, signed Contracts, Invoices, Visits, Visit notes and handoff notes stay in your Practice's record. Messages keep their words, even where they name ${name}. ${eligibility?.holdsClaim ? `Because a Medicaid claim was sent for ${name}'s care, ${name}'s name, date of birth, address and member ID are kept until the payer's retention period ends, and you can finish deleting them then. The words to give ${name} about this come next. ` : ''}This cannot be undone.`
+		`This erases ${name}'s name, email, phone, address, date of birth and answers to your Practice's questions, and deletes the notes on ${name}'s Client page. Contracts not yet signed are voided. ${name}'s care, signed Contracts, Invoices, Visits, Visit notes and handoff notes stay in your Practice's record. Messages keep their words, even where they name ${name}. ${eligibility?.holdsClaim ? `Because a Medicaid claim was sent for ${name}'s care, ${name}'s name, date of birth, address and member ID are kept until the payer's retention period ends, and you can finish deleting them then. The words to give ${name} about this come next. ` : ''}This can't be undone.`
 	);
 </script>
 
@@ -40,7 +40,7 @@
 {:else if !eligibility}
 	<Skeleton label="Checking whether {name}'s data can be erased" />
 {:else if eligibility.unsettledInvoices.length > 0}
-	<Text text="{name}'s data cannot be erased yet. Settle or void {eligibility.unsettledInvoices.length === 1 ? 'this Invoice' : 'these Invoices'} first." />
+	<Text text="{name}'s data can't be erased yet. Settle or void {eligibility.unsettledInvoices.length === 1 ? 'this Invoice' : 'these Invoices'} first." />
 	<ul>
 		{#each eligibility.unsettledInvoices as invoice (invoice.invoiceId)}
 			<li>
@@ -57,7 +57,7 @@
 {:else if !hasSecondFactor}
 	<SecondFactorNeeded message="You need two-factor authentication before you can erase {name}'s data." {returnTo} />
 {:else}
-	<Text text="Erasing removes {name}'s name, contact details, date of birth, answers to your Practice's questions and Client page notes. Visit and handoff notes stay. It cannot be undone." />
+	<Text text="Erasing removes {name}'s name, contact details, date of birth, answers to your Practice's questions and Client page notes. Visit and handoff notes stay. It can't be undone." />
 	{#if eligibility.holdsClaim}
 		<Text text="Because a Medicaid claim was sent, its records are kept until the payer's retention period ends, with {name}'s name, date of birth, address and member ID. You can finish deleting them then." />
 	{/if}

@@ -11,9 +11,9 @@ import (
 // it is, so each is a sentence a person can read, and the contractor's
 // names the path that is open to her.
 const (
-	msgAttachDoulaNoEngagement  = "This care was not found at this Practice."
-	msgAttachDoulaNotAtPractice = "That person is not on the Staff at this Practice."
-	msgAttachDoulaNotADoula     = " does not hold the Doula role, so cannot be added to this care."
+	msgAttachDoulaNoEngagement  = "This care wasn't found at this Practice."
+	msgAttachDoulaNotAtPractice = "That person isn't on the Staff at this Practice."
+	msgAttachDoulaNotADoula     = " doesn't hold the Doula role, so can't be added to this care."
 	msgAttachDoulaContractor    = " contracts for this Practice, so takes on work by accepting an Offer. Send an Offer instead."
 )
 

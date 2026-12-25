@@ -162,14 +162,14 @@ describe('The on-call days screen (#4242)', () => {
 	it('stays with the reason when the save is refused', async () => {
 		await setup({
 			respond: (path) =>
-				path.endsWith('/on-call-days') ? Response.json({ code: 'not_found', message: 'This doula is not on this birth.' }, { status: 404 }) : answering(onCall)(path)
+				path.endsWith('/on-call-days') ? Response.json({ code: 'not_found', message: "This doula isn't on this birth." }, { status: 404 }) : answering(onCall)(path)
 		});
 
 		await chip('Bo Ng', 'Oct 10').click();
 		await press('Remove');
 		await press('Save days');
 
-		await expect.element(page.getByText('This doula is not on this birth.')).toBeVisible();
+		await expect.element(page.getByText("This doula isn't on this birth.")).toBeVisible();
 		await expect.element(chip('Bo Ng', 'Oct 12')).toBeVisible();
 		expect(gotoWithOutcome).not.toHaveBeenCalled();
 	});

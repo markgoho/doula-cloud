@@ -112,7 +112,7 @@ describe('OfferInbox.svelte', () => {
 	it('sends the reason, and keeps it for another try when the answer fails', async () => {
 		const onDecide = vi
 			.fn()
-			.mockRejectedValueOnce(new Error('We could not reach the service.'))
+			.mockRejectedValueOnce(new Error("We couldn't reach the service. Try again."))
 			.mockResolvedValue({ offerId: 'offer-1', state: 'declined' });
 		await setup([openOffer], onDecide);
 		const decline = page.getByRole('button', { name: 'Decline', exact: true });
@@ -121,7 +121,7 @@ describe('OfferInbox.svelte', () => {
 		await decline.click();
 		await reason.fill('I am away that week');
 		await page.getByRole('button', { name: 'Decline offer' }).click();
-		await expect.element(page.getByText('We could not reach the service.')).toBeVisible();
+		await expect.element(page.getByText("We couldn't reach the service. Try again.")).toBeVisible();
 
 		await decline.click();
 		await expect.element(reason).toHaveValue('I am away that week');
@@ -235,7 +235,7 @@ describe('OfferInbox.svelte', () => {
 
 		await page.getByRole('button', { name: 'Accept' }).click();
 
-		await expect.element(page.getByText('Failed to answer this offer')).toBeVisible();
+		await expect.element(page.getByText("We couldn't answer this offer. Try again.")).toBeVisible();
 	});
 });
 

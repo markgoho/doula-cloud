@@ -47,8 +47,8 @@ describe('requestClientsExport', () => {
 	it.each([
 		[429, { 'Retry-After': '1200' }, 'You have downloaded Clients too many times this hour. Try again in 20 minutes.'],
 		[429, {}, 'You have downloaded Clients too many times this hour. Try again later.'],
-		[403, {}, 'Your role cannot download Clients.'],
-		[500, {}, 'Your Clients did not download. Nothing you saved is lost.']
+		[403, {}, "Your role can't download Clients."],
+		[500, {}, "Your Clients didn't download. Nothing you saved is lost."]
 	])('says a %i in words a person reads', async (status, headers, refusal) => {
 		const fetcher = vi.fn(async () => new Response('no', { status, headers }));
 		await expect(requestClientsExport(fetcher, 'practice-1', scope)).resolves.toEqual({ refusal });
@@ -57,7 +57,7 @@ describe('requestClientsExport', () => {
 	it('does not blame the role for a locked Practice', async () => {
 		const fetcher = vi.fn(async () => Response.json({ code: 'PRACTICE_PENDING_DELETION', message: 'This Practice is being deleted' }, { status: 403 }));
 		await expect(requestClientsExport(fetcher, 'practice-1', scope)).resolves.toEqual({
-			refusal: 'Your Clients did not download. Nothing you saved is lost.'
+			refusal: "Your Clients didn't download. Nothing you saved is lost."
 		});
 	});
 });

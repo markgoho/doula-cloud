@@ -91,7 +91,7 @@
 	let { isLoading = false, isFailed = false, isSectionList = false, isRecordPage = false, isShaped = false, pickedSection }: Properties = $props();
 
 	const read = $derived.by((): PageReadState | undefined => {
-		if (isFailed) return { status: 'failed', message: 'We could not load this Client\'s record.' };
+		if (isFailed) return { status: 'failed', message: "We couldn't load this Client's record." };
 		if (isLoading) return { status: 'loading', label: 'Loading the Client' };
 		return undefined;
 	});

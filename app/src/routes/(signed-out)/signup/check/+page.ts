@@ -12,7 +12,7 @@ export interface SignupData {
 	coming: ComingVersion[];
 }
 
-const unread = 'the coming versions of the Terms could not be read';
+const unread = "the coming versions of the Terms couldn't be read";
 
 /**
  * #1824 (ADR-0053): a Practice that signs up during a notice period

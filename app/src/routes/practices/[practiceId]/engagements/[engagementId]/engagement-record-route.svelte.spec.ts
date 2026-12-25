@@ -38,7 +38,7 @@ describe('a record whose reads are refused (#2755)', () => {
 		await renderWith({ hasDoulaFees: true }, () => {});
 		await openSection('Doula fees');
 
-		await expect.element(testPage.getByText('We could not load the Doula fees.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load the Doula fees.")).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 		expect(testPage.getByText('No Doula here has an agreed fee.').elements()).toHaveLength(0);
 	});

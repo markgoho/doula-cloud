@@ -46,11 +46,11 @@
 	const copyByKind: Record<ErrorKind, { title: string; body: string }> = {
 		notFound: {
 			title: 'Page not found',
-			body: 'Check the web address is correct, or the page may have been removed. Trying again will not change that.'
+			body: "Check the web address is correct, or the page may have been removed. Trying again won't change that."
 		},
 		refused: {
-			title: 'You cannot view this',
-			body: 'Your role does not have permission to see this. Trying again will not change that.'
+			title: "You can't view this",
+			body: "Your role doesn't have permission to see this. Trying again won't change that."
 		},
 		practiceLocked: {
 			title: 'This Practice is locked',
@@ -66,11 +66,11 @@
 		},
 		unavailable: {
 			title: 'DoulaCloud is unavailable',
-			body: 'This is planned, and does not mean anything went wrong. Try again shortly.'
+			body: "This is planned, and doesn't mean anything went wrong. Try again shortly."
 		},
 		// The read never reached the service (ADR-0059): no "You are offline".
 		unreachable: {
-			title: 'We could not reach the service',
+			title: "We couldn't reach the service",
 			body: 'Check your connection and try again.'
 		},
 		problem: {

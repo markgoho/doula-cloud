@@ -188,7 +188,7 @@ describe('remindContract', () => {
 describe('reminderDeliveryWords', () => {
 	it('says what became of the mail, and nothing once it was sent', () => {
 		expect(reminderDeliveryWords('queued')).toBe('on its way');
-		expect(reminderDeliveryWords('not_delivered')).toBe('did not arrive');
+		expect(reminderDeliveryWords('not_delivered')).toBe("didn't arrive");
 		expect(reminderDeliveryWords('sent')).toBe('');
 	});
 });

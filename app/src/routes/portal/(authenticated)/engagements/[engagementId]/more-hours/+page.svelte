@@ -25,7 +25,7 @@
 	const messages = $derived(resolve('/portal/(authenticated)/engagements/[engagementId]/messages', { engagementId }));
 
 	onMount(() =>
-		contractRead.load(() => loadClientContract(apiFetchWithSession, page.params.engagementId!), 'We could not load these hours.')
+		contractRead.load(() => loadClientContract(apiFetchWithSession, page.params.engagementId!), "We couldn't load these hours.")
 	);
 
 	async function agree(fullLegalName: string, isAttestation: boolean) {

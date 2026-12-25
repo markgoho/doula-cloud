@@ -681,7 +681,7 @@ describe('the Engagement Request screen', () => {
 				requestStatus: 400,
 				requestOutcome: {
 					code: 'INVALID_ARGUMENT',
-					message: 'the named staff member cannot be the Doula on this request: contractor',
+					message: "the named staff member can't be the Doula on this request: contractor",
 					details: { doulaStaffId: 'Select an employee Doula, or select No Doula.' }
 				}
 			});

@@ -31,7 +31,7 @@ var (
 
 const (
 	msgEmailNotVerified  = "Verify your email address to add care."
-	msgEmailUnchecked    = "We could not check your email address. Try again."
+	msgEmailUnchecked    = "We couldn't check your email address. Try again."
 	msgCreditDisputeOpen = "Adding care is paused while a Credit purchase is disputed. Write to hello@doula.cloud." //nolint:gosec // G101 reads "Credit" as a credential; this is a sentence on screen
 )
 

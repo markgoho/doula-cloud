@@ -12,10 +12,10 @@ async function setup(read: Properties['read']) {
 
 describe('PageReadPending.svelte', () => {
 	it('titles a failed read and says why it failed', async () => {
-		await setup({ status: 'failed', message: 'Your Clients did not load.' });
+		await setup({ status: 'failed', message: "Your Clients didn't load." });
 
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Clients' })).toBeVisible();
-		await expect.element(page.getByRole('alert')).toHaveTextContent('Your Clients did not load.');
+		await expect.element(page.getByRole('alert')).toHaveTextContent("Your Clients didn't load.");
 	});
 
 	it('titles a loading read and names what is loading', async () => {

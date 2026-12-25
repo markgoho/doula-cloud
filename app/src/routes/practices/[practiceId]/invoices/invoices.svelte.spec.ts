@@ -323,7 +323,7 @@ describe('more of a group', () => {
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
-		await expect.element(testPage.getByText('More Invoices did not load. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText("More Invoices didn't load. Try again.")).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: /Odalys Reyes/ })).toBeVisible();
 	});
 });
@@ -334,7 +334,7 @@ describe('a read that failed', () => {
 		const onRetry = vi.fn(async () => {});
 		await render(Page, { data: undefined, hasReadFailed: true, onRetry });
 
-		await expect.element(testPage.getByText('Your Invoices did not load.')).toBeVisible();
+		await expect.element(testPage.getByText("Your Invoices didn't load.")).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 		expect(onRetry).toHaveBeenCalledOnce();
 	});

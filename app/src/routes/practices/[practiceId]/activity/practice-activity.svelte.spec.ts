@@ -112,7 +112,7 @@ describe("The Practice's whole activity (#2006, #3624)", () => {
 		});
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
-		await expect.element(testPage.getByText('We could not load more activity.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load more activity.")).toBeVisible();
 
 		isRefused = false;
 		await testPage.getByRole('button', { name: 'Try again' }).click();

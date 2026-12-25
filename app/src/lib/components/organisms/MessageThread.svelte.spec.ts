@@ -238,9 +238,9 @@ describe('MessageThread.svelte thread', () => {
 	});
 
 	it('renders the error as a Notice when set', async () => {
-		await setup({ error: 'Failed to load messages' });
+		await setup({ error: "We couldn't load the messages." });
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('Failed to load messages');
+		await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't load the messages.");
 	});
 
 	it('renders an attachment download button and calls onDownloadAttachment with the messageId and filename', async () => {

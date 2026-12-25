@@ -18,7 +18,7 @@ export type LineState = { words: string; label?: string; tone?: 'warning' | 'err
 
 export type ReadStatus = 'loading' | 'failed' | 'ready';
 
-export const FAILED_WORDS = 'Could not be read';
+export const FAILED_WORDS = "Couldn't be read";
 
 export const SECTION_ICONS: Record<SectionHeading, IconName> = {
 	'On call': 'phone-call',
@@ -39,7 +39,7 @@ export const SECTION_ICONS: Record<SectionHeading, IconName> = {
 	'Kind of care': 'hand-heart'
 };
 
-const failed = (): LineState => ({ words: FAILED_WORDS, label: 'could not be read', tone: 'error' });
+const failed = (): LineState => ({ words: FAILED_WORDS, label: "couldn't be read", tone: 'error' });
 const pending = (): LineState => ({ pending: true });
 
 function unready(read: ReadStatus): LineState | undefined {

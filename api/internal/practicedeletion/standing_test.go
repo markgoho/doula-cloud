@@ -50,11 +50,11 @@ func TestTransition_CheckSpeaksToThePerson(t *testing.T) {
 		t.Fatalf("Check(pending) = (%v, %q), want (true, \"\")", ok, refusal)
 	}
 	lifecycletest.RequireRefusals(t, []lifecycletest.Refusal[practicedeletion.Transition, practicedeletion.Standing]{
-		{Transition: practicedeletion.TransitionRestore, Current: practicedeletion.StandingActive, Want: "This Practice is not set to be deleted, so you cannot restore it."},
-		{Transition: practicedeletion.TransitionRequest, Current: practicedeletion.StandingPendingDeletion, Want: "This Practice is set to be deleted, so you cannot delete it."},
-		{Transition: practicedeletion.TransitionRequest, Current: practicedeletion.StandingFinalizeOverdue, Want: "This Practice is set to be deleted, so you cannot delete it."},
-		{Transition: practicedeletion.TransitionRestore, Current: practicedeletion.StandingDeleted, Want: "This Practice has been deleted, so you cannot restore it."},
-		{Transition: practicedeletion.TransitionFinalize, Current: practicedeletion.Standing("archived"), Want: "This Practice is archived, so you cannot finalize its deletion."},
+		{Transition: practicedeletion.TransitionRestore, Current: practicedeletion.StandingActive, Want: "This Practice isn't set to be deleted, so you can't restore it."},
+		{Transition: practicedeletion.TransitionRequest, Current: practicedeletion.StandingPendingDeletion, Want: "This Practice is set to be deleted, so you can't delete it."},
+		{Transition: practicedeletion.TransitionRequest, Current: practicedeletion.StandingFinalizeOverdue, Want: "This Practice is set to be deleted, so you can't delete it."},
+		{Transition: practicedeletion.TransitionRestore, Current: practicedeletion.StandingDeleted, Want: "This Practice has been deleted, so you can't restore it."},
+		{Transition: practicedeletion.TransitionFinalize, Current: practicedeletion.Standing("archived"), Want: "This Practice is archived, so you can't finalize its deletion."},
 	})
 }
 
@@ -175,7 +175,7 @@ func TestRestoreHandler_RefusesWithTheStandingNamed(t *testing.T) {
 	resp := e.call(http.MethodDelete, false)
 	defer resp.Body.Close()
 	reqtest.RequireStatus(t, resp, http.StatusConflict)
-	if got := apierrtest.Decode(t, resp).Message; got != "This Practice is not set to be deleted, so you cannot restore it." {
+	if got := apierrtest.Decode(t, resp).Message; got != "This Practice isn't set to be deleted, so you can't restore it." {
 		t.Fatalf("message = %q", got)
 	}
 }

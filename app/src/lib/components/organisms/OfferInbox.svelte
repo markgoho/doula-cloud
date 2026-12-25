@@ -104,7 +104,7 @@
 			declining = '';
 			droppingOutId = '';
 		} catch (error_) {
-			decideError = error_ instanceof Error ? error_.message : 'Failed to answer this offer';
+			decideError = error_ instanceof Error ? error_.message : "We couldn't answer this offer. Try again.";
 		} finally {
 			decidingId = '';
 		}
@@ -177,7 +177,7 @@
 					>
 				{:else if offer.state === 'available' && droppingOutId === offer.offerId}
 					<InPlaceConfirm
-						heading="Say you are no longer available?"
+						heading="Say you're no longer available?"
 						confirmLabel="No longer available"
 						onConfirm={() => handleDecide(offer.offerId, 'decline')}
 						onCancel={() => {
