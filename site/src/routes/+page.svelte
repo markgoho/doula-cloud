@@ -14,7 +14,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	import PriceBill from '#lib/components/PriceBill.svelte';
 	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
-	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
+	import { formatPageTitle, PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
 	import { homeStructuredData, structuredDataTag } from '#lib/structuredData.js';
 	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
 
@@ -44,7 +44,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 </script>
 
 <svelte:head>
-	<title>{PRODUCT_NAME}: software for running a doula practice</title>
+	<title>{formatPageTitle('Software for running a doula practice')}</title>
 	<link rel="canonical" href="{SITE_ORIGIN}/" />
 	<meta
 		name="description"

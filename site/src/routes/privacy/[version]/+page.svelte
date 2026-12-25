@@ -8,7 +8,7 @@ in sitemap.xml: /privacy is the page a crawler lists.
 	import LegalPage from '#lib/components/LegalPage.svelte';
 	import { PRIVACY, versionPath } from '#lib/legal.js';
 	import { formatUpdated } from '#lib/practicePage.js';
-	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
+	import { formatPageTitle, PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
@@ -17,7 +17,7 @@ in sitemap.xml: /privacy is the page a crawler lists.
 </script>
 
 <svelte:head>
-	<title>{PRIVACY.name}, the version of {date.text} | {PRODUCT_NAME}</title>
+	<title>{formatPageTitle(`${PRIVACY.name}, the version of ${date.text}`)}</title>
 	<meta
 		name="description"
 		content="The version of the {PRODUCT_NAME} {PRIVACY.name} that takes effect on {date.text}."

@@ -148,7 +148,7 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 
 	it('is found and shared: a title, a description, a canonical and the social card (#368, #3066)', async () => {
 		await setup();
-		expect(document.title).toBe('DoulaCloud: software for running a doula practice');
+		expect(document.title).toBe('Software for running a doula practice — DoulaCloud');
 		expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
 			`DoulaCloud is software for running a doula practice. ${price} for each birth you take on. If you don't take on anyone in a month, you won't be charged.`
 		);

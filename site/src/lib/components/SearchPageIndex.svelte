@@ -11,7 +11,7 @@ and linked.
 -->
 <script lang="ts">
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
-	import { PRODUCT_NAME } from '#lib/product.js';
+	import { formatPageTitle } from '#lib/product.js';
 	import PageCards from '#lib/components/PageCards.svelte';
 	import {
 		pagesIn,
@@ -44,7 +44,7 @@ and linked.
 </script>
 
 <svelte:head>
-	<title>{`${title} | ${PRODUCT_NAME}`}</title>
+	<title>{formatPageTitle(title)}</title>
 	<link rel="canonical" href={searchPageUrl(path)} />
 	<meta name="robots" content={pages.length === 0 ? 'noindex, nofollow' : 'index, follow'} />
 	{#if pages.length > 0}

@@ -32,7 +32,7 @@ Written to the founder's voice profile (drawn from his own email): short sentenc
 
 **`<title>` and `h1`:** How much New York Medicaid pays a doula
 
-(The `<title>` also carries "| DoulaCloud", written by the frame.)
+(The `<title>` also carries "— DoulaCloud", written by the frame.)
 
 **Meta description:** Add up what New York Medicaid's fee-for-service schedule pays a doula for perinatal visits and a birth, in New York City and the rest of the state. You can use it without signing up.
 

@@ -66,7 +66,7 @@ No pop-up, no bar that follows the reader down the page, and no chat window (ADR
 
 | Where | Words |
 |---|---|
-| `<title>` | Software for running a doula practice \| DoulaCloud |
+| `<title>` | Software for running a doula practice — DoulaCloud |
 | Meta description | DoulaCloud is software for running a doula practice. $20 for each birth you take on. If you don't take on anyone in a month, you won't be charged. |
 | `og:title` | I built software for running a doula practice. You pay for each birth, not each month. |
 | `og:description` | $20 for each birth you take on. Your first three are free. I'll only ask for a credit card when you buy your first Credit. |

@@ -43,7 +43,7 @@ import {
 	rowMarkup,
 	SETTLE_TURNS,
 	sweep
-} from './continuum.js';
+} from '#lib/continuum.js';
 import { toDemos, type PageModule } from './drag-surface/dragSurface.js';
 import { defined } from '#testing/defined.js';
 

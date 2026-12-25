@@ -14,7 +14,7 @@ import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
-import { findInlineSpill, TOLERANCE } from '../../../routes/style-guide/continuum.js';
+import { findInlineSpill, TOLERANCE } from '#lib/continuum.js';
 import ControlsInRow from './harness/ControlsInRow.svelte';
 
 async function setup(kind: 'link' | 'button', label: string, variant?: 'nav' | 'primary') {

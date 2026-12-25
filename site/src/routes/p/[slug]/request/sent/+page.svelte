@@ -10,7 +10,7 @@ Unlisted: noindex, and left out of sitemap.xml. Copy: docs/copy/request-page.md.
 -->
 <script lang="ts">
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
-	import { PRODUCT_NAME } from '#lib/product.js';
+	import { formatPageTitle, PRODUCT_NAME } from '#lib/product.js';
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
@@ -19,7 +19,7 @@ Unlisted: noindex, and left out of sitemap.xml. Copy: docs/copy/request-page.md.
 </script>
 
 <svelte:head>
-	<title>{title} | {PRODUCT_NAME}</title>
+	<title>{formatPageTitle(title, { serviceName: link.name })}</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 

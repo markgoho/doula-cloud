@@ -13,7 +13,7 @@ site footer on every page links here.
 <script lang="ts">
 	import LegalPage from '#lib/components/LegalPage.svelte';
 	import { PRIVACY, versionInForce } from '#lib/legal.js';
-	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
+	import { formatPageTitle, PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
 
 	// The moment of the build: the site ships no JavaScript and has no
 	// clock of its own (versionInForce says why that is enough).
@@ -21,7 +21,7 @@ site footer on every page links here.
 </script>
 
 <svelte:head>
-	<title>{PRIVACY.name} | {PRODUCT_NAME}</title>
+	<title>{formatPageTitle(PRIVACY.name)}</title>
 	<meta
 		name="description"
 		content="What {PRODUCT_NAME} holds about a practice's owners, its staff, its clients and a visitor to this site, who else receives it, how long it is kept, and how to have it erased."

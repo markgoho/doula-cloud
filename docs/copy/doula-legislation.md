@@ -49,7 +49,7 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 
 | Where | Words |
 |---|---|
-| `<title>` | Bills about doulas in Congress and the states \| DoulaCloud |
+| `<title>` | Bills about doulas in Congress and the states — DoulaCloud |
 | `h1` | Bills about doulas in Congress and the states |
 | Meta description | The bills in Congress and every state legislature that mention doulas, where each one stands, and a link to the legislature's own page. Checked every week. |
 | Opening | The bills in Congress and the state legislatures that mention doulas, and where each one stands. The list is checked every week, most recently on {date}. |

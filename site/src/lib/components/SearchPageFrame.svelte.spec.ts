@@ -22,7 +22,7 @@ const body = snippet('The body.');
 describe('SearchPageFrame (#3082)', () => {
 	it('is indexable, with a canonical to its own URL, a title and a description', async () => {
 		await render(SearchPageFrame, { page: fixture, children: body });
-		expect(document.title).toBe('Fee fixture | DoulaCloud');
+		expect(document.title).toBe('Fee fixture — DoulaCloud');
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			'https://doula.cloud/tools/fee-fixture'

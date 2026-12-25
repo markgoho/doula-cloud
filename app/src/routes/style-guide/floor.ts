@@ -23,7 +23,7 @@ import {
 	findInlineSpill,
 	openDisclosures,
 	type BoxSpill
-} from './continuum.js';
+} from '#lib/continuum.js';
 import { styleLines } from '#lib/styles/styleLines.js';
 
 // No `layout:ignore`-style marker applies here, so this sentinel -- which

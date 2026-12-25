@@ -17,7 +17,7 @@ describe('/how-many-doulas (#3093)', () => {
 
 	it('is indexable, with its own canonical', async () => {
 		await render(Page);
-		expect(document.title).toBe(`${definition.title} | DoulaCloud`);
+		expect(document.title).toBe(`${definition.title} — DoulaCloud`);
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			'https://doula.cloud/how-many-doulas'

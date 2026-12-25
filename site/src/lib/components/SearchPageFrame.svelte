@@ -20,7 +20,7 @@ A page that explains or sells DoulaCloud passes `pitch`, and is drawn as
 	import PageCards from '#lib/components/PageCards.svelte';
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
 	import { formatUpdated } from '#lib/practicePage.js';
-	import { PRODUCT_NAME } from '#lib/product.js';
+	import { formatPageTitle } from '#lib/product.js';
 	import { searchPageUrl, sectionOf, type SearchPage } from '#lib/searchPage.js';
 	import { searchPages } from '#lib/searchPages.js';
 	import { searchPageStructuredData, structuredDataTag } from '#lib/structuredData.js';
@@ -63,7 +63,7 @@ A page that explains or sells DoulaCloud passes `pitch`, and is drawn as
 </script>
 
 <svelte:head>
-	<title>{`${page.title} | ${PRODUCT_NAME}`}</title>
+	<title>{formatPageTitle(page.title)}</title>
 	<meta name="description" content={description} />
 	<meta name="robots" content={isIndexed ? 'index, follow' : 'noindex, follow'} />
 	<link rel="canonical" href={searchPageUrl(page.path)} />

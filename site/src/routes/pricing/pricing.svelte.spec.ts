@@ -97,7 +97,7 @@ describe('/pricing (#284)', () => {
 	it('is found and shared with the meta description the copy document gives', async () => {
 		await setup();
 		const description = `${price} for each birth you take on. Your first three are free. There's no monthly fee.`;
-		expect(document.title).toBe('What DoulaCloud costs');
+		expect(document.title).toBe('What DoulaCloud costs — DoulaCloud');
 		expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(description);
 		expect(document.head.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(
 			'What DoulaCloud costs'

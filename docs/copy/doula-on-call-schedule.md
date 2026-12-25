@@ -43,7 +43,7 @@
 
 | Where | Words |
 |---|---|
-| `<title>` | Scheduling on-call and backup coverage for births \| DoulaCloud |
+| `<title>` | Scheduling on-call and backup coverage for births — DoulaCloud |
 | Meta description | How to set who is on call and who is the backup for each birth in DoulaCloud, and what you still do yourself. DoulaCloud opens in January 2027. |
 | Last updated line | Printed by the frame from the page's date |
 
