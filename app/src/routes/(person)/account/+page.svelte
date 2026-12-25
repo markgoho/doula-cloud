@@ -674,7 +674,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		works at as a doula (#3468) that has Medicaid billing on (#4608). Each is a link to that Practice's page,
 		where she records hers.
 	-->
-	<Text text="Your enrollment with each program or plan, and the New York Certification Statement, are kept for each Practice you work at." />
+	<Text text="Your enrollment with each program or plan, and any Certification Statement it asks for, are kept for each Practice you work at." />
 	<ul class="prose-list">
 		{#each doulaPractices as practice (practice.practiceId)}
 			<li>

@@ -248,6 +248,36 @@ func TestEveryPayerAClaimCanGoToHasOnlyLimitsTheCheckCounts(t *testing.T) {
 	}
 }
 
+// sendable is a payer with everything a Claim needs, its first service the
+// visits, so only its limits can stop one.
+func sendable(p payerrates.Payer) payerrates.Payer {
+	p.Clearinghouse = &payerrates.Clearinghouse{Claims: "x"}
+	p.Diagnoses, p.BilledFirst = &payerrates.Diagnoses{Pregnancy: "Z32.2", Postpartum: "Z32.3"}, &payerrates.Sourced{}
+	p.Services = slices.Clone(p.Services)
+	p.Services[0].ID = "perinatal"
+	p.Services = append(p.Services, payerrates.Service{ID: "birth", Codes: []string{"T2"}, Unit: births})
+	return p
+}
+
+func TestAPayerThatHasNotSaidWhatAClaimNeedsIsNotBillable(t *testing.T) {
+	for name, without := range map[string]func(*payerrates.Payer){
+		"a clearinghouse id":         func(p *payerrates.Payer) { p.Clearinghouse = nil },
+		"its diagnosis codes":        func(p *payerrates.Payer) { p.Diagnoses = nil },
+		"whether it is billed first": func(p *payerrates.Payer) { p.BilledFirst = nil },
+		"a code for the birth":       func(p *payerrates.Payer) { p.Services[1].Codes = nil },
+		"a service for the visits":   func(p *payerrates.Payer) { p.Services = p.Services[1:] },
+	} {
+		payer := sendable(payerrates.Payer{ID: "a", Services: []payerrates.Service{{Codes: []string{"T1"}, Unit: "visit"}}})
+		file := payerrates.File{Payers: []payerrates.Payer{payer}}
+		if !file.Billable(payer) {
+			t.Fatal("a payer with everything a Claim needs is not billable")
+		}
+		if without(&payer); file.Billable(payer) {
+			t.Errorf("a payer without %s is billable", name)
+		}
+	}
+}
+
 func TestAPayerWithALimitTheCheckDoesNotCountIsNotBillable(t *testing.T) {
 	for name, c := range map[string]struct {
 		limits, pools, unit string
@@ -272,8 +302,7 @@ func TestAPayerWithALimitTheCheckDoesNotCountIsNotBillable(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		payer := file.Payers[0]
-		payer.Clearinghouse = &payerrates.Clearinghouse{Claims: "x"}
+		payer := sendable(file.Payers[0])
 		if got := file.Billable(payer); got != c.want {
 			t.Errorf("%s: billable = %t, want %t", name, got, c.want)
 		}
@@ -282,15 +311,18 @@ func TestAPayerWithALimitTheCheckDoesNotCountIsNotBillable(t *testing.T) {
 
 func TestAPlanIsNotBillableWhereItsProgramHasAPool(t *testing.T) {
 	program := payerrates.Payer{ID: "program", Pools: []payerrates.Pool{{Max: 7}}}
-	plan := payerrates.Payer{ID: "plan", Program: "program", Clearinghouse: &payerrates.Clearinghouse{Claims: "x"}}
+	plan := sendable(payerrates.Payer{ID: "plan", Program: "program", Services: []payerrates.Service{{Codes: []string{"T1"}}}})
+	if !(payerrates.File{Payers: []payerrates.Payer{plan}}).Billable(plan) {
+		t.Error("the plan alone is not billable")
+	}
 	if (payerrates.File{Payers: []payerrates.Payer{program, plan}}).Billable(plan) {
 		t.Error("a plan whose program shares a cap is billable")
 	}
 }
 
 func TestAPayerWithAKindOfLimitNobodyTaughtTheCheckIsNotBillable(t *testing.T) {
-	unknown := payerrates.Service{Unit: births, Limits: []payerrates.Limit{{Kind: "maximum-miles", Per: payerrates.PerPregnancy}}}
-	payer := payerrates.Payer{ID: "a", Clearinghouse: &payerrates.Clearinghouse{Claims: "x"}, Services: []payerrates.Service{unknown}}
+	unknown := payerrates.Service{Codes: []string{"T1"}, Unit: births, Limits: []payerrates.Limit{{Kind: "maximum-miles", Per: payerrates.PerPregnancy}}}
+	payer := sendable(payerrates.Payer{ID: "a", Services: []payerrates.Service{unknown}})
 	if (payerrates.File{Payers: []payerrates.Payer{payer}}).Billable(payer) {
 		t.Error("a payer with a kind of limit the check does not know is billable")
 	}

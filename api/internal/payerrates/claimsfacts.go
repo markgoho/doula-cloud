@@ -80,10 +80,20 @@ type Filing struct {
 	FinalMonths     int `json:"finalMonths,omitempty"`
 	CorrectionDays  int `json:"correctionDays,omitempty"`
 	CorrectionTries int `json:"correctionTries,omitempty"`
+	// TriesCount is what uses one of the CorrectionTries.
+	TriesCount TriesCount `json:"triesCount,omitempty"`
 	// PayerAccepts is nil where the file does not state the payer's own number.
 	PayerAccepts *PayerAccepts `json:"payerAccepts,omitempty"`
 	Source       string        `json:"source"`
 }
+
+// TriesCount is what a payer counts against the number of corrections.
+type TriesCount string
+
+// CountEveryResend counts each time a decided claim goes again, as an original
+// or as a replacement. It is the only way claim.correctionsSpent counts, so a
+// payer that counts otherwise needs that written first.
+const CountEveryResend TriesCount = "every-resend"
 
 // PayerAccepts is how many corrections of a claim the payer takes today, where
 // that is more than the CorrectionTries DoulaCloud keeps to (#4617).
@@ -152,7 +162,46 @@ type ClaimDays struct {
 type TelehealthConsent struct {
 	Places []string `json:"places"`
 	Tell   []string `json:"tell"`
-	Source string   `json:"source"`
+	// By is the last day consent counts from, and Minors who consents for a
+	// Client under 18.
+	By     NeededBy     `json:"by"`
+	Minors MinorConsent `json:"minors"`
+	Source string       `json:"source"`
+}
+
+// NeededBy is the day a payer wants a paper or a consent by.
+type NeededBy string
+
+// ByFirstVisit is the first Visit the rule is about. It is the only day the
+// claim check compares with.
+const ByFirstVisit NeededBy = "first-visit"
+
+// MinorConsent is who gives consent for a Client under 18.
+type MinorConsent string
+
+// MinorAlone asks for nobody's consent but the Client's, the only rule the
+// Client's record and the claim check are written for.
+const MinorAlone MinorConsent = "alone"
+
+// Diagnoses are the diagnosis codes a payer takes: Pregnancy before and at the
+// birth, Postpartum after it.
+type Diagnoses struct {
+	Pregnancy  string `json:"pregnancy"`
+	Postpartum string `json:"postpartum"`
+	Source     string `json:"source"`
+}
+
+// For is the code for care after the birth, or before and at it.
+func (d Diagnoses) For(isPostpartum bool) string {
+	if isPostpartum {
+		return d.Postpartum
+	}
+	return d.Pregnancy
+}
+
+// Codes is each code once.
+func (d Diagnoses) Codes() []string {
+	return slices.Compact([]string{d.Pregnancy, d.Postpartum})
 }
 
 // StandingOrder records that a statewide order satisfies the practitioner
@@ -168,8 +217,12 @@ type StandingOrder struct {
 // written recommendation supports care no standing order covers, and what is
 // on it.
 type WrittenRecommendation struct {
-	Holds  []string `json:"holds"`
-	Source string   `json:"source"`
+	Holds []string `json:"holds"`
+	// SignedBy is the last day a signature counts from, and DaysAfter how long
+	// after the pregnancy the recommendation still covers care.
+	SignedBy  NeededBy `json:"signedBy"`
+	DaysAfter int      `json:"daysAfter"`
+	Source    string   `json:"source"`
 }
 
 // BillingProvider is a payer's rules for the billing provider on a Claim.
@@ -187,6 +240,12 @@ type BillingProvider struct {
 // provider signs before it takes that provider's transactions. A Managed Care
 // plan does not take it from its program: a plan's Claim goes to the plan.
 type CertificationStatement struct {
+	// Name is what the payer calls it, and Asks what it asks for, in the words
+	// a Doula reads above its dates.
+	Name string `json:"name"`
+	Asks string `json:"asks"`
+	// Years is how long one lasts, always CertificationYears.
+	Years  int    `json:"years"`
 	Source string `json:"source"`
 	// Group is set where a group that bills signs one of its own, and it must
 	// be current as well as the doula's.
@@ -197,6 +256,11 @@ type CertificationStatement struct {
 	// provider's statement.
 	Eligibility *Sourced `json:"eligibility,omitempty"`
 }
+
+// CertificationYears is how long every Certification Statement lasts. The
+// view certification_statements_due counts one year too, so a payer whose
+// statement lasts longer needs both changed.
+const CertificationYears = 1
 
 // Sourced is a rule that is on because a source says so.
 type Sourced struct {
@@ -282,10 +346,21 @@ func (f File) ProgramOf(p Payer) Payer {
 	return p
 }
 
+// ClaimServices are the ids of the services a Visit is claimed as.
+var ClaimServices = []string{"perinatal", "birth"}
+
 // Billable is whether DoulaCloud can send the payer a Claim: the file names
-// its clearinghouse id, and the claim check counts every limit it has.
+// its clearinghouse id, a code for each service and its diagnosis codes, says
+// the payer is billed first, and the claim check counts every limit it has.
 func (f File) Billable(p Payer) bool {
-	return p.Clearinghouse != nil && len(p.Pools) == 0 && len(f.ProgramOf(p).Pools) == 0 && !slices.ContainsFunc(p.Services, uncounted)
+	return p.Clearinghouse != nil && p.Diagnoses != nil && p.BilledFirst != nil && p.namesClaimServices() && len(p.Pools) == 0 && len(f.ProgramOf(p).Pools) == 0 && !slices.ContainsFunc(p.Services, uncounted)
+}
+
+func (p Payer) namesClaimServices() bool {
+	return !slices.ContainsFunc(ClaimServices, func(id string) bool {
+		service, _ := p.Service(id)
+		return len(service.Codes) == 0
+	})
 }
 
 // uncounted is whether a service has a limit claim.checkLimits does not
@@ -312,6 +387,7 @@ var (
 	fiveDigits   = regexp.MustCompile(`^\d{5}`)
 	placeCode    = regexp.MustCompile(`^\d{2}$`)
 	modifierCode = regexp.MustCompile(`^[A-Z0-9]{2}$`)
+	icd10Code    = regexp.MustCompile(`^[A-Z]\d[0-9A-Z](\.[0-9A-Z]{1,4})?$`)
 )
 
 // ZIP5 is the five-digit ZIP code at the start of a postal code, or empty when
@@ -531,6 +607,13 @@ func (p Payer) validateClaimsFacts() error {
 			f.TimelyDays+f.FinalMonths+f.CorrectionDays+f.CorrectionTries == 0 || !listed(f.Source) {
 			return fail("filing", "needs a window it states and a source the payer lists")
 		}
+		var counts TriesCount
+		if f.CorrectionTries > 0 {
+			counts = CountEveryResend
+		}
+		if f.TriesCount != counts {
+			return fail("filing", "needs every-resend beside a number of corrections, and nothing beside none")
+		}
 		if a := f.PayerAccepts; a != nil && (f.CorrectionTries == 0 || a.Corrections <= f.CorrectionTries || !listed(a.Source)) {
 			return fail("filing", "needs a number of corrections above its own limit and a source the payer lists")
 		}
@@ -566,9 +649,18 @@ func (p Payer) validateClaimsFacts() error {
 		return fail("standingOrders", "need the writtenRecommendation they stand in for")
 	}
 	if w := p.WrittenRecommendation; w != nil {
-		if len(p.StandingOrders) == 0 || len(w.Holds) == 0 || !listed(w.Source) {
-			return fail("writtenRecommendation", "needs a standing order, what is on it and a source the payer lists")
+		if len(p.StandingOrders) == 0 || len(w.Holds) == 0 || w.SignedBy != ByFirstVisit || w.DaysAfter <= 0 || !listed(w.Source) {
+			return fail("writtenRecommendation", "needs a standing order, what is on it, first-visit, the days it lasts after the pregnancy and a source the payer lists")
 		}
+	}
+	if a := p.BirthAttestation; a != nil && !listed(a.Source) {
+		return fail("birthAttestation", "needs a source the payer lists")
+	}
+	if b := p.BilledFirst; b != nil && !listed(b.Source) {
+		return fail("billedFirst", "needs a source the payer lists")
+	}
+	if d := p.Diagnoses; d != nil && (!icd10Code.MatchString(d.Pregnancy) || !icd10Code.MatchString(d.Postpartum) || !listed(d.Source)) {
+		return fail("diagnoses", "needs an ICD-10-CM code for the pregnancy, one for after it and a source the payer lists")
 	}
 	if b := p.BillingProvider; b != nil {
 		if (!b.GroupAffiliation && !b.IndividualOwnServicesOnly) || !listed(b.Source) {
@@ -576,6 +668,9 @@ func (p Payer) validateClaimsFacts() error {
 		}
 	}
 	if s := p.CertificationStatement; s != nil {
+		if s.Name == "" || s.Asks == "" || s.Years != CertificationYears {
+			return fail("certificationStatement", "needs its name, what the payer asks for and one year, the only length DoulaCloud counts")
+		}
 		for _, rule := range []*Sourced{{Source: s.Source}, s.Group, s.ServiceDate, s.Eligibility} {
 			if rule != nil && !listed(rule.Source) {
 				return fail("certificationStatement", "needs a source the payer lists for each rule")
@@ -602,8 +697,8 @@ func (p Payer) validateClaimsFacts() error {
 	}
 	if t := p.TelehealthConsent; t != nil {
 		unknown := func(place string) bool { return !places[place] }
-		if p.Kind != KindMedicaid || len(t.Places) == 0 || slices.ContainsFunc(t.Places, unknown) || len(t.Tell) == 0 || !listed(t.Source) {
-			return fail("telehealthConsent", "needs a Medicaid payer, places it lists, what the Client is told and a source the payer lists")
+		if p.Kind != KindMedicaid || len(t.Places) == 0 || slices.ContainsFunc(t.Places, unknown) || len(t.Tell) == 0 || t.By != ByFirstVisit || t.Minors != MinorAlone || !listed(t.Source) {
+			return fail("telehealthConsent", "needs a Medicaid payer, places it lists, what the Client is told, first-visit, alone for minors and a source the payer lists")
 		}
 	}
 	for _, limit := range p.Unmodeled {
@@ -625,8 +720,9 @@ func (f File) validateProgram(p Payer) error {
 	if !ok || program.Kind != KindMedicaid || program.Jurisdiction != p.Jurisdiction {
 		return fmt.Errorf("payer rates: %s follows %q, which is not a Medicaid payer of %s", p.ID, p.Program, p.Jurisdiction)
 	}
-	if p.RegionRule != nil || p.StandingOrders != nil || p.WrittenRecommendation != nil || p.NotCovered != nil || p.Unmodeled != nil || p.BillingProvider != nil {
-		return fmt.Errorf("payer rates: %s states a region rule, standing order, written recommendation rule, billing provider rule, not-covered list or unmodeled limit, which it takes from %s", p.ID, program.ID)
+	if p.RegionRule != nil || p.StandingOrders != nil || p.WrittenRecommendation != nil || p.NotCovered != nil || p.Unmodeled != nil || p.BillingProvider != nil ||
+		p.BirthAttestation != nil || p.Diagnoses != nil || p.BilledFirst != nil {
+		return fmt.Errorf("payer rates: %s states a region rule, standing order, written recommendation rule, billing provider rule, birth attestation, diagnosis codes, first-payer rule, not-covered list or unmodeled limit, which it takes from %s", p.ID, program.ID)
 	}
 	if p.Status != StatusRateNotPublished {
 		return fmt.Errorf("payer rates: %s is a Managed Care plan and its status is %q, not %s", p.ID, p.Status, StatusRateNotPublished)
@@ -641,8 +737,9 @@ func (f File) validateProgram(p Payer) error {
 }
 
 // inherit gives each Managed Care plan the program's region rule, standing
-// order, written recommendation rule, billing provider rules, not-covered list and unmodeled limits, so a plan answers every
-// lookup the program does, and the program's places of service where the plan
+// order, written recommendation rule, billing provider rules, birth
+// attestation, diagnosis codes, first-payer rule, not-covered list and
+// unmodeled limits, so a plan answers every lookup the program does, and the program's places of service where the plan
 // states none of its own. Filing, LateClaims, LateReview, AfterDenial and
 // WithdrawToChangeDoula are not inherited: a plan's own deadlines and its rules
 // for a denied claim and a wrong doula are not published.
@@ -654,11 +751,28 @@ func (f File) inherit() {
 		program, _ := f.Payer(p.Program)
 		p.RegionRule, p.StandingOrders, p.NotCovered, p.Unmodeled = program.RegionRule, program.StandingOrders, program.NotCovered, program.Unmodeled
 		p.WrittenRecommendation, p.BillingProvider = program.WrittenRecommendation, program.BillingProvider
+		p.BirthAttestation, p.Diagnoses, p.BilledFirst = program.BirthAttestation, program.Diagnoses, program.BilledFirst
 		if p.PlacesOfService == nil {
 			p.PlacesOfService = program.PlacesOfService
 		}
 		f.Payers[index] = p
 	}
+}
+
+// validateOneStatement holds the file to one payer that asks for a
+// Certification Statement: the dates a Practice records do not say which payer
+// they are for.
+func (f File) validateOneStatement() error {
+	var asking []string
+	for _, p := range f.Payers {
+		if p.CertificationStatement != nil {
+			asking = append(asking, p.ID)
+		}
+	}
+	if len(asking) > 1 {
+		return fmt.Errorf("payer rates: %s each ask for a Certification Statement, and a recorded one does not say which payer it is for", strings.Join(asking, " and "))
+	}
+	return nil
 }
 
 func (f File) validateAdjustments() error {

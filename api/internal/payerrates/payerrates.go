@@ -119,6 +119,15 @@ type Payer struct {
 	WrittenRecommendation *WrittenRecommendation `json:"writtenRecommendation,omitempty"`
 	// BillingProvider is what the payer asks of whoever bills for a doula.
 	BillingProvider *BillingProvider `json:"billingProvider,omitempty"`
+	// BirthAttestation is set on a payer that pays for a birth only when a
+	// licensed practitioner attended it. The Doula attests to that on the line.
+	BirthAttestation *Sourced `json:"birthAttestation,omitempty"`
+	// Diagnoses are the diagnosis codes the payer takes on a doula's Claim.
+	Diagnoses *Diagnoses `json:"diagnoses,omitempty"`
+	// BilledFirst is set on a payer that takes a doula's Claim as the first
+	// payer, whatever other coverage the Client has. It is the only way a Claim
+	// is written, so a payer without it gets none.
+	BilledFirst *Sourced `json:"billedFirst,omitempty"`
 	// CertificationStatement is set on a payer that takes a transaction only
 	// while the provider's Certification Statement is current.
 	CertificationStatement *CertificationStatement `json:"certificationStatement,omitempty"`
@@ -229,6 +238,9 @@ func (f File) validate() error {
 		if err := f.validateProgram(payer); err != nil {
 			return err
 		}
+	}
+	if err := f.validateOneStatement(); err != nil {
+		return err
 	}
 	return f.validateAdjustments()
 }

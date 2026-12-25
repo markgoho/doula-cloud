@@ -68,7 +68,6 @@ SELECT w.payer_claim_number FROM claim_versions w
 // paper.
 func (l *Late) addPaper(ctx context.Context, tx *sql.Tx, rules payerrates.LateClaims, in statusInput) error {
 	if !slices.ContainsFunc(l.Reasons, func(r LateReason) bool { return r.OnPaper }) {
-		// coverage:ignore reason: only New York states delay reasons, and some of them always go on paper
 		return nil
 	}
 	p := rules.Paper
