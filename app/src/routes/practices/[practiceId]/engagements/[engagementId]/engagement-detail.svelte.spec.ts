@@ -2047,7 +2047,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 				)
 			)
 			.toBeVisible();
-		await expect.element(contractRegion().getByRole('button', { name: /^Invite to sign in$/ })).toBeVisible();
+		await expect.element(contractRegion().getByRole('button', { name: /^Send a new invite$/ })).toBeVisible();
 	});
 
 	it('offers neither line nor invite to a Client who has a portal account', async () => {
@@ -5065,7 +5065,7 @@ async function expectBlocked(section: ReturnType<typeof contractRegion>) {
 const blockedLink = (section: ReturnType<typeof contractRegion>) => section.getByRole('link', { name: 'Blocked email addresses' });
 
 const inviteIn = (section: ReturnType<typeof contractRegion>) =>
-	section.getByRole('button', { name: 'Invite to sign in' });
+	section.getByRole('button', { name: /^(Invite to sign in|Send a new invite)$/ });
 
 describe('what can be done about a Client\'s sign-in, in each section (#4117)', () => {
 	beforeEach(() => {

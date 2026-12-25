@@ -93,12 +93,23 @@ export function clearPageOverride(): void {
  */
 type RealPage = typeof realPage;
 
+/*
+ * A page opened at a hash from a preloaded link loses that hash from
+ * `page.url` at the first `invalidate`: SvelteKit (3.0 to 3.7) keeps the
+ * preload's own URL, which has none. The address still holds it (#4628).
+ */
+function withItsHash(url: RealPage['url']): RealPage['url'] {
+	const { hash, pathname, search } = location;
+	if (hash === '' || url.hash !== '' || url.pathname !== pathname || url.search !== search) return url;
+	return Object.assign(new URL(url.href), { hash });
+}
+
 export const page = {
 	get params(): RealPage['params'] {
 		return (override?.params ?? realPage.params);
 	},
 	get url(): RealPage['url'] {
-		return (override?.url ?? realPage.url);
+		return (override?.url ?? withItsHash(realPage.url));
 	},
 	get data(): RealPage['data'] {
 		return (override?.data ?? realPage.data);

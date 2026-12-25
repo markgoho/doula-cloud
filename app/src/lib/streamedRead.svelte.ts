@@ -94,12 +94,15 @@ export class Streamed<Value> {
 	constructor(read: () => Promise<StreamedRead<Value>>, { hold: name, holdSearch }: HoldOptions = {}) {
 		const held = name === undefined ? undefined : heldRead<Value>(holdKey(name, holdSearch));
 		if (held !== undefined) this.value = held.value;
+		let last: { read: Promise<StreamedRead<Value>>; writes: number } | undefined;
 		$effect(() => {
 			const pending = read();
+			// An invalidation of something else hands over the same read again, which is as old as it was (#4628).
+			if (last?.read !== pending) last = { read: pending, writes: writesSoFar() };
+			const { writes } = last;
 			let isCurrent = true;
 			this.isPending = true;
 			const key = name === undefined ? undefined : holdKey(name, holdSearch);
-			const writes = writesSoFar();
 			const endRefresh = held !== undefined && untrack(() => this.value) === held.value ? beginRefresh() : undefined;
 			void this.#settle(pending, () => isCurrent, { key, writes, endRefresh });
 			return () => {

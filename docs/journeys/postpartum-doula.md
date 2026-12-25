@@ -5,7 +5,7 @@
 - **Entry point**: cold signup at `/signup`
 - **Done looks like**: the family's last night is behind her, and the hours they bought, the hours she worked and the money she was paid agree.
 
-**This map has never been walked.** It was drawn from the code on 2026-12-24 ([#4624](https://github.com/markgoho/doula-cloud/issues/4624)), so every step is a claim about the product that a walk has still to check, and [#4628](https://github.com/markgoho/doula-cloud/issues/4628) holds the first one.
+This map was drawn from the code on 2026-12-24 ([#4624](https://github.com/markgoho/doula-cloud/issues/4624)) and first walked on 2026-12-25 ([#4628](https://github.com/markgoho/doula-cloud/issues/4628)). She got from the signup page to the last night, and the hours read the same to her and to the Client each time.
 
 ## Moment of truth
 
@@ -154,7 +154,7 @@ Every word in the middle column is a hypothesis.
 
 ## Gaps found
 
-Each was found by reading the code, not by a walk.
+GA-G1 to GA-G4 were found by reading the code. The rest were found on the first walk ([the test plan's Run log](../test-plans/postpartum-doula.md#run-log)).
 
 | ID | Stage | Layer | Gap | Issue |
 | --- | --- | --- | --- | --- |
@@ -162,6 +162,14 @@ Each was found by reading the code, not by a walk.
 | GA-G2 | 5 | Experience | **Closed.** A new Practice's Care Plan has a **Once Baby Is Home** group (`defaultCarePlanFields`, `api/internal/staffauth/signup.go`). Before: it asked nothing about how the baby is fed, who wakes, where anybody sleeps, or older children, and postpartum work is offered no Birth Plan to hold it. | [#4626](https://github.com/markgoho/doula-cloud/issues/4626) |
 | GA-G3 | 6 | Interaction | **Closed.** Both places now ask in hours and minutes. Before: how long a Visit lasted was typed in minutes in **Change the Visit** (`VisitsPane.svelte`) and in hours in the Hours section (`MissingLength.svelte`). Typing 10 for a ten-hour night saved ten minutes, and the hours left and the Invoice followed. | [#4627](https://github.com/markgoho/doula-cloud/issues/4627) |
 | GA-G4 | 4 | Interaction | **Closed.** Every Visit on postpartum work is now postpartum (ADR-0015). Before: a Visit's type was derived from the day the pregnancy ended and never from the kind of work, so on postpartum work with no such day recorded every night read "Prenatal" (`DeriveType`, `api/internal/visit/type.go`). | [#4629](https://github.com/markgoho/doula-cloud/issues/4629) |
+| GA-G5 | 8 | Interaction | **End care** says nothing of what is still open: a night booked for tomorrow, 64 unused hours, an Invoice not paid. `**Confirmation**: yes (Peak-End Rule)`, measured no. First walk, 2026-12-25. | [#4756](https://github.com/markgoho/doula-cloud/issues/4756) |
+| GA-G6 | 4 | Interaction | Nothing tells the Client when a Visit is moved. Adding six nights sends one email, and moving one sends none. First walk, 2026-12-25. | [#4757](https://github.com/markgoho/doula-cloud/issues/4757) |
+| GA-G7 | 8 | Interaction | **Create Invoice** sends the Invoice at once and does not say so. First walk, 2026-12-25. | [#4758](https://github.com/markgoho/doula-cloud/issues/4758) |
+| GA-G8 | 3 | Interaction | On hourly care, **Change the Draft Contract** asks for the hours and rates given one press before, and for two names already known. `**Decisions**: 7 (Hick's Law, Miller's Law)`, measured 10. First walk, 2026-12-25. | [#4759](https://github.com/markgoho/doula-cloud/issues/4759) |
+| GA-G9 | 5 | Interaction | The record's first phone screen holds ten things to choose from, and stages 3, 4, 6 and 8 cross it too. `**Decisions**: 7 (Hick's Law, Miller's Law)`, measured 10. First walk, 2026-12-25. | [#4760](https://github.com/markgoho/doula-cloud/issues/4760) |
+| GA-G10 | 8 | Interaction | **Bill hours worked** puts two dates and a button ahead of the nights it has already added up. `**Decisions**: 5 (Hick's Law, Miller's Law)`, measured 8, and 7 once the Practice has said how it bills. First walk, 2026-12-25. | [#4761](https://github.com/markgoho/doula-cloud/issues/4761) |
+| GA-G11 | 5 | Interaction | **Handoff** waits for its own read before anything on the screen changes. `**Time**: 400 ms, 100 ms (Doherty Threshold)`, measured 847 ms with nothing shown for 624 ms, under `Slow 4G`. First walk, 2026-12-25. | [#4762](https://github.com/markgoho/doula-cloud/issues/4762) |
+| GA-G12 | 6 | Interaction | Saving a night's notes or its length waits on the service. `**Time**: 400 ms, 100 ms (Doherty Threshold)`, measured 1,336 ms and acknowledged within 5 ms, under `Slow 4G`. First walk, 2026-12-25. | [#4763](https://github.com/markgoho/doula-cloud/issues/4763) |
 
 Also hit here, filed elsewhere: **MO-G6** (a Contract cannot be signed until the Client can sign in), and [#1933](https://github.com/markgoho/doula-cloud/issues/1933) (a note written with no signal).
 

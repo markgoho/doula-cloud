@@ -4,7 +4,7 @@
 - **Persona**: [postpartum-doula.md](../personas/postpartum-doula.md)
 - **A pass means**: one family's hours were sold, worked, added to and billed, and the hours left read the same to Gwen and to the Client at every step.
 
-**Never walked.** Every expected result below was read out of the code on 2026-12-24 ([#4624](https://github.com/markgoho/doula-cloud/issues/4624)). [#4628](https://github.com/markgoho/doula-cloud/issues/4628) holds the first walk.
+Every expected result below was read out of the code on 2026-12-24 ([#4624](https://github.com/markgoho/doula-cloud/issues/4624)), and walked for the first time on 2026-12-25 ([#4628](https://github.com/markgoho/doula-cloud/issues/4628), [the Run log](#run-log)).
 
 ## Preconditions
 
@@ -127,12 +127,78 @@
 | `manual` | 55 (31 of them [budget steps](README.md#budget-steps), and one the [Offline step](README.md#the-offline-step)) |
 | `missing-feature` | 0 |
 
-GA-G1 and GA-G2 are closed. Steps 2.2 and 5.1 say what replaced them.
+GA-G1 and GA-G2 are closed. Steps 2.2 and 5.1 say what replaced them. The first walk confirmed every mark.
 
 ## Run log
+
+### 2026-12-25 — the first walk ([#4628](https://github.com/markgoho/doula-cloud/issues/4628))
+
+**Stack**: `SEED_DEMO=0 bun run --cwd app dev:full` in a cloud container (the app at `http://localhost:5173`, the mail catcher at `http://127.0.0.1:19080`), on trunk at `32623a7`. The changed steps were walked again the same day on trunk at `379ed3d` with this log's own fixes on it.
+
+**Accounts**: Gwen Abara signed up cold as `gwen.abara@sim.doula.cloud`, in Maryland, on Eastern time, and added Imani Brooks (`imani.brooks@sim.doula.cloud`). The second pass used a Practice made by `seed:scenario`, with a Client of the same name.
+
+**How it was walked**: a blind agent, given only Gwen's persona and a goal for each stage, walked all eight stages as Gwen and as the Client: 139 acts, 137 of them with a picture and a timing. The laptop was 1280x900, the phone and the Client 390x844. **Departures from [`persona-walk.md`](../agents/persona-walk.md)**: Claude in Chrome cannot reach an app inside a cloud container, so the agent pressed through a small Playwright tool that gave back only what the page shows, and it was a general agent with the walker's brief and not `persona-walker` itself. The orchestrating agent wrote this log instead of `walk-evaluator`. The first four presses of **Save** at acts 92 to 95 failed because of the tool. The second pass was by script, not blind. Neither pass had Stripe, so 8.2 was walked with an Invoice paid by hand.
+
+**The verdict**: her journey is completable end to end, and it passes its own test. The Client read the same hours as Gwen each time they were compared: 40 left, then 64, then 64 unused after care ended. The bill came out right by itself, five nights and 40 hours for $2,200.00.
+
+**The numbered steps**
+
+| Step | Outcome |
+| --- | --- |
+| 1.1, 2.1, 3.1, 3.1-a, 3.3, 3.4 | pass. 3.1 needs a verified email address first ([#4319](https://github.com/markgoho/doula-cloud/issues/4319)), and she had not been told so |
+| 2.2 | pass on the second pass: **Postpartum care** already picked, the postpartum sections offered, five numbers asked. The first pass ran before [#4625](https://github.com/markgoho/doula-cloud/issues/4625) was on its trunk, met a birth doula's agreement, and rewrote three sections by hand |
+| 3.2 | pass. A second invitation was offered under the same words as the first; it now reads **Send a new invite** |
+| 4.1 to 4.4 | pass. The Client gets one email for the six nights and none when a night is moved: **GA-G6** ([#4757](https://github.com/markgoho/doula-cloud/issues/4757)) |
+| 5.1 | failed, fixed: starting the Care Plan put her back on the record's front page. Later the same evening a saved Care Plan read "The Care Plan isn't started yet" |
+| 5.2 | not found on the first pass, where she reached the door code in four presses through **Care**. By script: two presses from Overview. It read "No Doula" on postpartum care, and now names her |
+| 6.1 | failed, fixed: **Change** opened on the notes with the length out of sight, and saving without a length said only "Visit saved". It now opens at the length, and says "No length recorded." when there is none |
+| 6.1-a, 6.2, 6.3 | pass |
+| 7.1, 7.2 | pass. The drawer now also shows the hours there would be with the new ones |
+| 7.3 | failed, fixed: right after agreeing, the Client's page asked her to agree again |
+| 8.1 | pass |
+| 8.2 | pass by hand. **Create Invoice** sends at once and does not say so: **GA-G7** ([#4758](https://github.com/markgoho/doula-cloud/issues/4758)) |
+| 8.3 | pass. **End care** says nothing of what is still open: **GA-G5** ([#4756](https://github.com/markgoho/doula-cloud/issues/4756)) |
+
+**The budget steps**. Decisions are counted by [the README's rules](../journeys/README.md#the-budget-line), as what is in view at once, on the second pass's code. **Back**, the shell's own navigation and the record's section menu are not counted. The 320px steps are `automated` and were not measured again.
+
+| Step | Budget | Measured | Met |
+| --- | --- | --- | --- |
+| 1.B-screens | 5 | 5: About you, the Practice's name, Where do you work?, Check your answers, Overview | yes |
+| 1.B-decisions | 6 | 6 on Check your answers | yes |
+| 1.B-cold | yes | yes | yes |
+| 2.B-screens | 3 | 3: Settings, Rates, Contract | yes |
+| 2.B-decisions | 7 | 7 on Settings, each headed group one. Rates 6, the Contract's two questions 4, its numbers 6 | yes |
+| 2.B-confirmation | yes | yes: "Terms saved. New Contracts will use them." and **Next, add your first Client** | yes |
+| 2.B-cold | yes | yes, no help needed | yes |
+| 3.B-screens | 5 | 3: Add a Client, Add care, the Engagement. Verifying her address in the middle took her through four more | yes |
+| 3.B-decisions | 7 | **10** on **Change the Draft Contract**: two hours, two rates, two names, two dates, **Save Contract**, **Cancel** | **no**, GA-G8 ([#4759](https://github.com/markgoho/doula-cloud/issues/4759)) |
+| 3.B-memory | yes | yes: the rates are filled in from Rates | yes |
+| 3.B-confirmation | yes | yes: "Contract sent." and "Waiting for Imani" | yes |
+| 4.B-screens | 2 | 2: the Engagement, Add several Visits | yes |
+| 4.B-decisions | 6 | 6 on Add several Visits. The record she comes from holds more, GA-G9 | yes on the stage's own screens |
+| 4.B-memory | yes | yes | yes |
+| 4.B-confirmation | yes | yes: "6 Visits added." and the nights under it | yes |
+| 5.B-screens | 2 | 2: the Engagement, Handoff | yes |
+| 5.B-decisions | 7 | **10** on the record's first phone screen: **Message**, **Handoff**, **Client record**, Care, Billing, the attachment, the message, **Send**, the Activity filter, the Activity list | **no**, GA-G9 ([#4760](https://github.com/markgoho/doula-cloud/issues/4760)) |
+| 5.B-time | 400 ms, 100 ms | Opening the family from Overview 144 ms, first change at 92 ms. The Care Plan 60 ms. **Handoff** **847 ms**, first change at **624 ms** | **no**, GA-G11 ([#4762](https://github.com/markgoho/doula-cloud/issues/4762)) |
+| 6.B-screens | 1 | 1, the Engagement | yes |
+| 6.B-decisions | 7 | 7 on **Change the Visit**: when it started, how long, the type, the place, the notes, **Save changes**, **Cancel**. Visits 5. The record's first screen is GA-G9 | yes on the stage's own screens |
+| 6.B-memory | yes | yes: each night waiting for a length is named with its day and times | yes |
+| 6.B-time | 400 ms, 100 ms | **Change** 32 ms. **Save changes** **1,336 ms**, and a length saved in Hours **1,333 ms**, each busy within 5 ms | **no**, GA-G12 ([#4763](https://github.com/markgoho/doula-cloud/issues/4763)) |
+| 6.B-confirmation | yes | yes, since the fix to 6.1 | yes |
+| 6.B-cold | yes | yes, no help needed. On the first pass one night was saved with no length and she did not notice until she read Hours | yes |
+| 7.B-screens | 1 | 1, the Engagement | yes |
+| 7.B-decisions | 4 | 4 in the drawer: two hours, **Send to Imani**, **Cancel** | yes |
+| 7.B-confirmation | yes | yes: "Waiting for Imani" to her, "Agreed" to the Client | yes |
+| 8.B-screens | 1 | 1, the Engagement | yes |
+| 8.B-decisions | 5 | **8** on **Bill hours worked**: From, To, **Show hours**, how the Practice bills (asked once), the amount, when it is due, **Create Invoice**, **Cancel**. **End care** 4 | **no**, GA-G10 ([#4761](https://github.com/markgoho/doula-cloud/issues/4761)) |
+| 8.B-memory | yes | yes: the nights and the hours are added up for her | yes |
+| 8.B-confirmation | yes | It says what happened ("Care is now Completed.") and not what is left to do, with a night still booked and an Invoice not paid | **no**, GA-G5 ([#4756](https://github.com/markgoho/doula-cloud/issues/4756)) |
+
+**Timing**: at 390x844 in headless Chromium, with the values DevTools gives `Slow 4G` and no CPU throttling, on the development server, with each page's code loaded before the press.
+
+**Seen on the way and already decided**: the emails name no Practice and no Client (ADR-0009). The Client's Invoice lists no hours (8.2). The Client's History says notes on a Visit were updated and never shows them (ADR-0006). "When did the pregnancy end?" is the settled wording ([#943](https://github.com/markgoho/doula-cloud/issues/943)).
 
 ### 2026-12-25 — Offline step added and walked ([#1937](https://github.com/markgoho/doula-cloud/issues/1937))
 
 6.O-offline is the plan's one step with no signal ([The Offline step](README.md#the-offline-step)). Walked by script in Chromium on the local stack, with a Practice made for it and the browser's own offline switch: **6.O-offline passed**. At 390x844. The app opened on the Clients list, and the Client and the Visit were there. A Message, and the length and notes of the Visit, read "3 not sent yet", **Hours** said the connection was lost, and with the signal back the service held each once. No other step was walked.
-
-No whole run yet.

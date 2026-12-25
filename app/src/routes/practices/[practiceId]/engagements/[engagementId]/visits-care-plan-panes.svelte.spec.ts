@@ -55,6 +55,7 @@ async function renderVisits(
 		older?: Visit[];
 		doulas?: VisitAssignee[];
 		isCareEnded?: boolean;
+		missingLengths?: VisitsPaneProperties['missingLengths'];
 	} = {}
 ) {
 	await testPage.viewport(1280, 900);
@@ -77,6 +78,7 @@ async function renderVisits(
 		rosterError: '',
 		isClientErased: false,
 		isCareEnded: options.isCareEnded ?? false,
+		missingLengths: options.missingLengths ?? [],
 		erasedBecause: () => '',
 		loadFailure: failure
 	});
@@ -246,6 +248,18 @@ describe('Visits: the acts in the entry', () => {
 });
 
 describe('Visits: what a save says (20a)', () => {
+	it('starts at the length where the hours wait on it, and says so when it is saved without one', async () => {
+		await renderVisits({ upcoming: [], items: [earlier], missingLengths: [{ visitId: 'earlier', staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield', at: '2026-11-02T15:00:00Z' }] });
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
+
+		await testPage.getByRole('button', { name: 'Change' }).click();
+		await expect.element(testPage.getByLabelText('Hours', { exact: true })).toHaveFocus();
+		await testPage.getByLabelText('Notes', { exact: true }).fill('Slept from two.');
+		await testPage.getByRole('button', { name: 'Save changes' }).click();
+
+		await expect.element(testPage.getByText('Visit saved: Mon Nov 2, 10:00am. No length recorded.')).toHaveFocus();
+	});
+
 	it('says the day and time of a Visit saved with a new note', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({}));
 		await renderVisits({ upcoming: [coming], items: [] });

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from '#lib/testResponse.js';
-import { forgetHeldReads, heldRead, hold, holdScope, writesSoFar } from '#lib/heldReads.svelte.js';
+import { forgetHeldReads, heldRead, hold, holdScope, noteWrite, writesSoFar } from '#lib/heldReads.svelte.js';
 import { isEngagementReadNew } from '#lib/portalEngagementRead.js';
 import { loadEvent } from '#testing/loadEvent.js';
 import { load } from './+layout.js';
@@ -53,6 +53,15 @@ describe('portal engagements/[engagementId]/+layout.ts load (#2587)', () => {
 		await callLoad(vi.fn<typeof fetch>(async () => jsonResponse(body, 200)));
 
 		expect(isEngagementReadNew()).toBe(true);
+		expect(isEngagementReadNew()).toBe(false);
+	});
+
+	// A Client who came in by the mail's link and agreed was still asked to (#4628).
+	it('is old once the Client has written something since', async () => {
+		isEngagementReadNew();
+		await callLoad(vi.fn<typeof fetch>(async () => jsonResponse(body, 200)));
+		noteWrite('/api/portal/engagements/engagement-1/contract/added-hours/sign');
+
 		expect(isEngagementReadNew()).toBe(false);
 	});
 

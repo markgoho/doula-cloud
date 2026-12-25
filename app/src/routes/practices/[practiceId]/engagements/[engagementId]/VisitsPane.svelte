@@ -58,6 +58,7 @@
 		rosterError,
 		isClientErased,
 		isCareEnded,
+		missingLengths,
 		erasedBecause,
 		loadFailure
 	}: Properties = $props();
@@ -199,6 +200,16 @@
 		field.setSelectionRange(field.value.length, field.value.length);
 	}
 
+	const isMissingLength = (visit: Visit) => missingLengths.some((missing) => missing.visitId === visit.visitId);
+
+	// The length comes first where the hours wait on it: it sits above Notes,
+	// off a phone's screen once Notes has focus.
+	function startWriting(visit: Visit, notes: HTMLElement) {
+		const hoursId = changeFieldIds(visit).durationMinutes;
+		if (isMissingLength(visit)) document.querySelector<HTMLElement>(`#${CSS.escape(hoursId)}`)?.focus();
+		else focusNotesAtEnd(notes);
+	}
+
 	// #2747: a Schedule row links here with `#visit-<id>`; its entry takes
 	// focus, once, when the Visits arrive.
 	const landOnVisitId = $derived(/^#visit-(.+)$/.exec(page.url.hash)?.[1]);
@@ -288,6 +299,7 @@
 			place: changePlace,
 			notes: changeNotes
 		};
+		const isLengthMissing = isMissingLength(visit);
 		let wasSaved = false;
 		changeForbidden = '';
 		let hasWritten = false;
@@ -304,7 +316,8 @@
 			});
 		});
 		if (wasSaved && hasWritten) {
-			const saved = visit.scheduledAt ? `Visit saved: ${formatPlannedVisit(visit, timeZone)}.` : 'Visit saved. Not yet scheduled.';
+			const when = visit.scheduledAt ? `Visit saved: ${formatPlannedVisit(visit, timeZone)}.` : 'Visit saved. Not yet scheduled.';
+			const saved = isLengthMissing && duration.minutes === undefined ? `${when} No length recorded.` : when;
 			visitsActed.say(isKept ? KEPT_NOT_SENT : saved);
 		}
 	}
@@ -552,7 +565,7 @@
 		/>
 		<!-- #251: any Staff member who may read this Visit may also write its
 		     notes, so this question is asked of every reader. -->
-		<div {@attach focusNotesAtEnd}>
+		<div {@attach (wrapper: HTMLElement) => untrack(() => startWriting(visit, wrapper))}>
 			<LabeledField id={fieldIds.notes} label="Notes" error={changeSubmission.errorFor(fieldIds.notes)}>
 				{#snippet children({ id, describedBy, invalid })}
 					<Textarea

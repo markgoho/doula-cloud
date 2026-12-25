@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ADDED_HOURS_FIELD_IDS, addedPriceCents, askedHours, moreHoursWords } from './addedHours.js';
+import { ADDED_HOURS_FIELD_IDS, addedPriceCents, askedHours, leftWithThese, moreHoursWords } from './addedHours.js';
 import type { Contract } from './contract.js';
 import type { HoursBalance } from './hours.js';
 
@@ -41,6 +41,21 @@ describe('addedPriceCents', () => {
 		expect(addedPriceCents({ minutes: 60, overnightMinutes: 120 }, at(4500, 5500), [bought('daytime', 60)])).toBe(4500 + 11_000);
 		expect(addedPriceCents({ overnightMinutes: 120 }, at(4500, 5500), [bought('daytime', 60)])).toBe(11_000);
 		expect(addedPriceCents({ minutes: 60 }, { ...at(4500), postpartumHours: undefined }, [])).toBe(0);
+	});
+});
+
+describe('leftWithThese', () => {
+	const overnight: HoursBalance = { kind: 'overnight', boughtMinutes: 4800, usedMinutes: 2400, leftMinutes: 2400, overMinutes: 0 };
+	const over: HoursBalance = { kind: 'daytime', boughtMinutes: 60, usedMinutes: 300, leftMinutes: 0, overMinutes: 240 };
+
+	it('adds what is asked for to what is left, of the kinds asked for', () => {
+		expect(leftWithThese({ overnightMinutes: 1440 }, [over, overnight])).toBe('Overnight: 64 hours left');
+		expect(leftWithThese({}, [over, overnight])).toBe('');
+	});
+
+	it('takes the hours already over from what is asked for', () => {
+		expect(leftWithThese({ minutes: 360 }, [over])).toBe('Daytime: 2 hours left');
+		expect(leftWithThese({ minutes: 60 }, [over])).toBe('Daytime: 3 hours over');
 	});
 });
 

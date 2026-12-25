@@ -70,7 +70,7 @@
 	const callAddress = $derived(phone ? callHref(phone) : undefined);
 	const callNumber = $derived(phone ? formatPhoneNumber(phone) : '');
 
-	const on = $derived(onCallRead.value && whoIsOn(onCallRead.value, visitsRead.value?.next, readerId, onCallClockOf(data.session), now));
+	const on = $derived(onCallRead.value && whoIsOn(onCallRead.value, data.doulas, visitsRead.value?.next, readerId, onCallClockOf(data.session), now));
 	const waiting = $derived(messagesRead.value && newMessages(messagesRead.value));
 	const hasAnswers = (instance: Instance | undefined) => instance !== undefined && answeredFields(instance).length > 0;
 	const lastVisit = $derived(visitsRead.value?.last);
