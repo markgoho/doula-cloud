@@ -96,8 +96,10 @@ to put a name down.
 			can't book a visit or fill in an intake form.
 		</p>
 		<p>
-			You can't import clients from a spreadsheet or another tool, so start with your next client. {PRODUCT_NAME} runs
-			in the browser on your phone or your computer. There's no app in an app store.
+			You can't import clients from a spreadsheet or another tool, so start with your next client. Adding a client you're already working with uses a Credit, so you may want to keep those clients where they are now.
+		</p>
+		<p>
+			{PRODUCT_NAME} runs in the browser on your phone or your computer. There's no app in an app store.
 		</p>
 		<AskLine line="ask-needs" />
 	</EntrySection>

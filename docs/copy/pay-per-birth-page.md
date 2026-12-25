@@ -80,7 +80,9 @@ As far as I know, DoulaCloud is the only doula software that charges by the birt
 
 DoulaCloud doesn't send texts, remind a client about a late invoice, or sync with your calendar. A client can't book a visit or fill in an intake form.
 
-You can't import clients from a spreadsheet or another tool, so start with your next client. DoulaCloud runs in the browser on your phone or your computer. There's no app in an app store.
+You can't import clients from a spreadsheet or another tool, so start with your next client. Adding a client you're already working with uses a Credit, so you may want to keep those clients where they are now.
+
+DoulaCloud runs in the browser on your phone or your computer. There's no app in an app store.
 
 ## If you change your mind
 

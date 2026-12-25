@@ -24,8 +24,7 @@ The price is printed from the Terms in force (#1841), never typed.
 			Thursday, so you'll bring it up then.
 		</p>
 		<p class="lead">
-			In {PRODUCT_NAME}, you set every payment once, when the contract is signed. Your client gets one email
-			about all of them.
+			It's easier to talk about money once, on the day you both sign. That day, you set every payment in {PRODUCT_NAME}, and when each one is due. Your client gets one email about all of them.
 		</p>
 		<p>{PRODUCT_NAME} is software for running a doula practice, and it opens in January 2027.</p>
 		<a class="start" href="#waitlist">Join the waitlist</a>
@@ -33,8 +32,10 @@ The price is printed from the Terms in force (#1841), never typed.
 
 	<EntrySection heading="Ask once, at the start">
 		<p>
-			Money is hardest to bring up a few weeks before the birth, with someone whose living room you've been
-			sitting in. It's easier on the day you both sign.
+			Money is hardest to bring up a few weeks before the birth, with someone whose living room you've been sitting in. 
+		</p>
+		<p>
+			Many doulas ask for a retainer when the contract is signed, and the rest between 34 and 38 weeks.
 		</p>
 		<p>
 			Say your fee is $1,200. You could set $400 due now and $800 due at 36 weeks. {PRODUCT_NAME} uses the due
@@ -43,6 +44,13 @@ The price is printed from the Terms in force (#1841), never typed.
 		<p>
 			You can set 2 to 12 payments for a birth, each due on a date or in a week of pregnancy, from 20 weeks to
 			42. Each one is its own invoice, next to the contract and the birth plan.
+		</p>
+	</EntrySection>
+
+	<EntrySection heading="When a payment is late">
+		<p>When you sign in, the first screen lists late invoices and how many days late each one is.</p>
+		<p>
+			{PRODUCT_NAME} doesn't send your client a reminder, before the due day or after it. You'd still write that text yourself. Your client will already have the amount and the day it was due.
 		</p>
 	</EntrySection>
 
@@ -67,14 +75,6 @@ The price is printed from the Terms in force (#1841), never typed.
 		<p>
 			If a client pays you another way, by check, cash or a transfer straight to you, you record it and the
 			invoice is marked paid.
-		</p>
-	</EntrySection>
-
-	<EntrySection heading="When a payment is late">
-		<p>When you sign in, the first screen lists late invoices and how many days late each one is.</p>
-		<p>
-			{PRODUCT_NAME} doesn't send your client a reminder, before the due day or after it. You'd still write that
-			text yourself. Setting the days at the start should mean fewer of them.
 		</p>
 	</EntrySection>
 

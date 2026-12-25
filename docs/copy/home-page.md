@@ -16,6 +16,7 @@ This document is the copy for the day DoulaCloud opens. Until then the live page
 | **Take my first three births free** on `/`, and **Start** on `/pricing` | **Join the waitlist**, going to the one waitlist form on `/` (the form's own heading) |
 | Beta: "DoulaCloud is in Beta. I'm still changing it, so if something breaks, email me." | "DoulaCloud opens in January 2027 as a beta. Things will change as I hear from doulas, so if something doesn't work the way you'd expect, email me." (the support page's sentence) |
 | Who built DoulaCloud: "DoulaCloud opened in January 2027." | Cut. The first screen and Beta say when it opens |
+| What DoulaCloud doesn't have: "I'm turning Medicaid billing on for one practice at a time." | "After DoulaCloud opens, I'll turn it on for one practice at a time." |
 | Set up your practice, on `/`: the heading | No heading. The paragraph and the button stay |
 | Set up your practice, on `/pricing`: the heading | Join the waitlist |
 | `/support`: "DoulaCloud opened in January 2027." | "DoulaCloud opens in January 2027 as a beta." |
@@ -80,7 +81,7 @@ The teaser's card ("Doula. Scheduler. Bookkeeper. Contract writer.") comes down 
 
 The contract, the birth plan, your visit notes, the messages and the invoices. $20 for each birth you take on. Your first three are free.
 
-DoulaCloud is software for running a doula practice, on your phone or your computer.
+DoulaCloud is software for running a birth or postpartum doula practice, on your phone or your computer.
 
 **[Take my first three births free]**
 
@@ -109,10 +110,10 @@ In DoulaCloud, you open the birth on your phone and it's all there. Put your bac
 
 - [I hate asking clients for money](doula-payment-schedule.md)
 - [I need to know who covers me](doula-on-call-schedule.md)
+- [I sell postpartum care by the hour](postpartum-doula-hours.md)
 - [I'm tired of monthly fees](pay-per-birth-page.md)
 - [I bill Medicaid](doula-medicaid-billing.md)
 - [I send births to contractors](contractor-doulas-page.md)
-- [I sell postpartum care by the hour](postpartum-doula-hours.md)
 - [I run everything on a spreadsheet](compare-spreadsheets.md)
 
 ## What DoulaCloud does
@@ -141,6 +142,8 @@ In DoulaCloud, you open the birth on your phone and it's all there. Put your bac
 
 A Credit is $20. One Credit covers one birth, with the visits before and after it.
 
+Postpartum care you sell on its own is one Credit too, however many weeks or hours it runs. Your three free Credits work for that as well.
+
 You use a Credit the day you add a birth for a client who's hired you, even if the birth is months away. If you don't take on anyone in a month, you won't be charged. Adding another doula to your practice doesn't change what you pay.
 
 Sales tax is added where it applies.
@@ -156,6 +159,8 @@ Credits don't expire.
 ## What DoulaCloud doesn't have
 
 DoulaCloud doesn't send texts, remind a client about a late invoice, or sync with your calendar. A client can't book a visit or fill in an intake form, and you can't import clients from another tool. There's no app in an app store.
+
+Medicaid billing is for New York first, and it isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time. [How to bill New York Medicaid from DoulaCloud](doula-medicaid-billing.md)
 
 ## Beta
 
@@ -204,7 +209,7 @@ Or write to me at hello@doula.cloud.
 | "Handing over a birth" | The handoff page | `app/src/routes/practices/[practiceId]/engagements/[engagementId]/handoff/` |
 | "Postpartum care by the hour" | Hours bought, used and left, on both sides | [ADR-0084](../adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md) |
 | "A month when you don't take on anyone" | "No new birth" would be untrue of a month that starts postpartum care on its own, which is another Credit. "Anyone" covers both | [#4022](https://github.com/markgoho/doula-cloud/issues/4022) |
-| "DoulaCloud is software for running a doula practice, on your phone or your computer." | Says plainly what this is, now that the headline doesn't | `copy-review.md`, R13 |
+| "DoulaCloud is software for running a birth or postpartum doula practice, on your phone or your computer." | Says plainly what this is, now that the headline doesn't, and tells a postpartum doula the page is for postpartum care too | `copy-review.md`, R13 |
 | The button, and "Or write to me" | The one ask, and the smaller step | ADR-0044 |
 | What DoulaCloud does | The work that comes with each family, as what the product does on trunk. Each line is a label and one sentence. No line says how the work feels | `message.md`, the script, part 2, and the check against trunk; Voice rule 5 |
 | "the money goes to your Stripe account" | Every card payment is charged on the Practice's own Stripe account, and DoulaCloud takes no part of it | The Terms, "Your practice is the merchant"; [ADR-0007](../adr/0007-connect-account-state-is-two-capabilities-and-a-requirements-list.md) |

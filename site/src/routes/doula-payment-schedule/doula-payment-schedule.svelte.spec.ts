@@ -26,9 +26,9 @@ describe('/doula-payment-schedule (ADR-0088)', () => {
 		await render(Page);
 		for (const name of [
 			'Ask once, at the start',
+			'When a payment is late',
 			'What your client gets',
 			'Where the money goes',
-			'When a payment is late',
 			"What it doesn't do",
 			'What it costs',
 			'Join the waitlist'

@@ -94,6 +94,24 @@ The price is printed from the Terms in force (#1841), never typed.
 		<p>For a plan, {PRODUCT_NAME} can't show what it should pay or the last day.</p>
 	</EntrySection>
 
+	<EntrySection heading="Which Medicaid plans you can bill">
+		<p>Once Medicaid billing is on for your practice, you can send claims to New York Medicaid and to these 12 plans:</p>
+		<ul class="prose-list">
+			<li>CDPHP</li>
+			<li>EmblemHealth</li>
+			<li>Excellus BlueCross BlueShield</li>
+			<li>Fidelis Care</li>
+			<li>Healthfirst</li>
+			<li>HealthPlus (Anthem)</li>
+			<li>Highmark</li>
+			<li>Independent Health</li>
+			<li>MetroPlus</li>
+			<li>Molina</li>
+			<li>MVP Health Care</li>
+			<li>UnitedHealthcare Community Plan</li>
+		</ul>
+	</EntrySection>
+
 	<EntrySection heading="What you need before your first claim">
 		<p>
 			Each doula <a
@@ -103,6 +121,7 @@ The price is printed from the Terms in force (#1841), never typed.
 			state will take claims sent online.
 		</p>
 		<p>To bill a Medicaid plan, you also need a contract with that plan.</p>
+		<p>If you send claims online, you usually have to follow HIPAA, the federal health privacy law. If you do, you also need a business associate agreement (BAA) with {PRODUCT_NAME}, which covers your clients' health information. It's in the Terms of Service dated January 1, 2027, and an owner of your practice agrees to it before the first claim is sent.</p>
 		<p>
 			If you work with other doulas, your practice can enroll as a group and bill for each enrolled doula in
 			it. In {PRODUCT_NAME}, one screen shows where each doula stands with New York Medicaid and each plan.
@@ -131,7 +150,7 @@ The price is printed from the Terms in force (#1841), never typed.
 			billing is on for your practice, you get that with it. You don't pay extra for a claim, a coverage check,
 			or sending a denied claim again.
 		</p>
-		<p>Your first three births are free. There's no monthly fee, and sales tax is added where it applies.</p>
+		<p>Your first three births are free, and you can save them until Medicaid billing is on for you. There's no monthly fee, and sales tax is added where it applies.</p>
 		<p><a href="/pricing">Pricing</a></p>
 	</EntrySection>
 

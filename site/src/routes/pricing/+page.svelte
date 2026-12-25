@@ -67,9 +67,12 @@
 	</EntrySection>
 
 	<EntrySection heading="When it's another {price}">
-		<p>A past client's next baby is another Credit.</p>
+		<p>A past client's next baby is another Credit. If you're partway through with a client when you join, adding that birth uses a Credit too.</p>
 		<p>
-			So is postpartum care you sell on its own. If you took on the birth too, keep the postpartum visits on that birth and there's nothing more to pay.
+			Postpartum care you sell on its own is another Credit, however many weeks or hours it runs. You use the Credit the day you add that care for a client who's hired you. If you add more hours after that, it doesn't use another.
+		</p>
+		<p>
+			If you took on the birth too, keep the postpartum visits on that birth and there's nothing more to pay.
 		</p>
 		<AskLine line="ask-counts" />
 	</EntrySection>
@@ -84,6 +87,9 @@
 	<EntrySection heading="What a year costs">
 		<p>
 			Six births is {creditPriceForCopy(terms, 6)}. Twelve is {creditPriceForCopy(terms, 12)}. In your first year, take {creditPriceForCopy(terms, 3)} off, because three are free.
+		</p>
+		<p>
+			An agency with 40 births a year pays {creditPriceForCopy(terms, 40)}, whether it has two doulas or fourteen.
 		</p>
 		<p>
 			You buy Credits when you need them, one at a time or a few at once. I won't charge your card unless you buy

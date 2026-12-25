@@ -55,7 +55,7 @@ The price is printed from the Terms in force (#1841), never typed.
 
 	<EntrySection heading="When the hours run low">
 		<p>
-			Your client can see the number too, so asking about more hours doesn't come out of nowhere. You add the hours, and your
+			Your client can see how long each night was and how many hours are left, so asking about more hours doesn't come out of nowhere. You add the hours, and your
 			client signs for them online. The price doesn't change until then.
 		</p>
 	</EntrySection>
@@ -70,6 +70,9 @@ The price is printed from the Terms in force (#1841), never typed.
 			{PRODUCT_NAME} doesn't take a cut. Stripe charges you
 			<a href="https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral">its fee</a> on each payment.
 		</p>
+		<p>
+			If your client pays by check, cash or a transfer straight to you, you record it and the invoice is marked paid.
+		</p>
 	</EntrySection>
 
 	<EntrySection heading="Your house notes">
@@ -80,7 +83,7 @@ The price is printed from the Terms in force (#1841), never typed.
 	</EntrySection>
 
 	<EntrySection heading="What it doesn't do">
-		<p>The hours left only change when you record a night. The calendar doesn't count them for you.</p>
+		<p>The hours left only change when you record a night. The calendar doesn't count them for you. If the baby comes late, you move the nights yourself, one at a time.</p>
 		<p>
 			{PRODUCT_NAME} doesn't refund hours nobody used. You and your client settle that. It doesn't send texts or
 			remind a client about a late invoice, and it doesn't track who's on call for postpartum care.

@@ -27,6 +27,10 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 | The contractor accepts or declines. Accepting puts the contractor on the birth. A decline is final for that Offer and the Practice may ask again | `app/src/routes/practices/[practiceId]/offers/+page.svelte` (the intro line); `OfferInbox.svelte` (the decline dialog: "You can't undo this. ... can send you a new offer later.") |
 | An Offer can go to several doulas at once, the first yes takes it, and the others show as "Taken by someone else" | `GLOSSARY.md`, **Offer** ("take the first yes; the rest are superseded"); `offer.ts`, `offerStateLabels` |
 | Nothing is mailed when the contractor answers or an Offer lapses. The Practice reads the answer on the birth | `GLOSSARY.md`, **Offer** ("An answer or a lapse mails nobody") |
+| The practice can let the family pick. A yes then means the doula is available, staff choose who the client sees, the client picks one, and an owner or admin books one, that doula or another | `GLOSSARY.md`, **Offer** (#4289); `OfferSection.svelte`; `api/internal/offer/decide.go` |
+| An offer reaches the contractor by email | `GLOSSARY.md`, **Offer** (#2267) |
+| Two doulas can be on one birth, each by an offer with its own fee. A yes marks every other open offer on that birth as superseded, so the second offer goes after the first yes. An owner or admin then sets each doula's days, or has them alternate nights or weeks | `api/internal/offer/decide.go`, `TransitionSupersede`; `api/internal/offer/create.go`, which refuses only a completed birth or a doula with an open offer; `engagements/[engagementId]/on-call-days/+page.svelte` |
+| Postpartum care sold on its own is one Credit | `GLOSSARY.md`, **Credit** |
 | A contractor reads and writes only the births accepted. Other births refuse the contractor | ADR-0008, "Current rule", "Reach" and the read table, "Engagements, Visits, Messages" |
 | A contractor never reads the Credit balance | ADR-0008, the read table |
 | A contractor reads only the agreed fee, never what the Practice charges the Client. On the birth, each Invoice shows its dates and status and no amount | ADR-0008, "Money" and the #2094 amendment; `GLOSSARY.md`, **Offer** ("She reads her own fee and never what the Practice charges the Client") |
@@ -89,11 +93,21 @@ Maybe you agreed on the fee in a text, and now it's three months later and you'r
 
 In DoulaCloud, you send an offer. The contractor sees the due date, the general area, the fee, and any terms you write, like how many prenatal visits you expect. It gives your client's first initial, and no name.
 
-The contractor has seven days to answer. After that the offer closes, and you can send another.
+The contractor gets an email about it and has seven days to answer. After that the offer closes, and you can send another.
 
 You can offer the same birth to more than one doula. Whoever says yes first takes it.
 
+Or let your client pick. Each doula who says yes is available, but not booked. You choose which of them to show your client, and you book the one your client picks.
+
 If you haven't settled on a fee, the [contractor doula pay calculator](/tools/contractor-doula-pay) shows what you'd pay and what your agency keeps.
+
+## When two doulas share a birth
+
+Two doulas can be on the same birth, each with a fee. Send one offer, wait for the yes, and then send the other. If you send both at once, the first yes closes the other one.
+
+Then you set the days each doula is on call. One could have the days through March 10, and the other from March 11. Or the two doulas can take turns, every other night or every other week.
+
+DoulaCloud charges you the same for that birth as for a birth with one doula.
 
 ## What a contractor can see
 
@@ -117,11 +131,13 @@ Each doula opens an email and sets up a sign-in. DoulaCloud runs in the browser 
 
 ## What it costs
 
-A Credit is $20, and one Credit covers one birth. Your first three births are free, and after that five births is $100.
+A Credit is $20, and one Credit covers one birth. Postpartum care you sell on its own is one Credit too. Your first three are free, births or postpartum, and after that five births is $100.
 
-You buy Credits when you need them, and there's no monthly fee. The price is the same with two doulas or fourteen. Sales tax is added where it applies.
+You buy Credits when you need them, and there's no monthly fee.   The price is the same with two doulas or fourteen. Sales tax is added where it applies.
 
 I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it.
+
+If you leave, you can download everything and delete your agency from DoulaCloud yourself. 
 
 ## If you have births under way now
 
@@ -152,6 +168,7 @@ Put your name down and I'll write to you when it opens. Joining the waitlist doe
 | The headline and the Saturday night | The owner's worry is which doula is covering, tonight. The promise is what the On call screen shows, and no more |
 | When a birth has nobody on call | What to press, and two limits said at once: a contractor's free days and who is already at a birth are not known |
 | Put the fee in writing before the yes | A fee agreed in a text is the common way it goes missing |
+| When two doulas share a birth | An owner who splits births looks for this first. The order to send the offers in is said, because sending both at once loses one |
 | What a contractor can see | The owner's worry about the client's price and the rest of the agency's clients |
 | Paying a contractor | The limit first, then the record |
 | If you have births under way now | The largest cost and effort for an agency, said before signup and not found after |

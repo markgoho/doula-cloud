@@ -59,11 +59,24 @@ The price is printed from the Terms in force (#1841), never typed.
 			terms you write, like how many prenatal visits you expect. It gives your client's first initial, and no
 			name.
 		</p>
-		<p>The contractor has seven days to answer. After that the offer closes, and you can send another.</p>
+		<p>The contractor gets an email about it and has seven days to answer. After that the offer closes, and you can send another.</p>
 		<p>You can offer the same birth to more than one doula. Whoever says yes first takes it.</p>
+		<p>Or let your client pick. Each doula who says yes is available, but not booked. You choose which of them to show your client, and you book the one your client picks.</p>
 		<p>
 			If you haven't settled on a fee, the <a href="/tools/contractor-doula-pay">contractor doula pay
 			calculator</a> shows what you'd pay and what your agency keeps.
+		</p>
+	</EntrySection>
+
+	<EntrySection heading="When two doulas share a birth">
+		<p>
+			Two doulas can be on the same birth, each with a fee. Send one offer, wait for the yes, and then send the other. If you send both at once, the first yes closes the other one.
+		</p>
+		<p>
+			Then you set the days each doula is on call. One could have the days through March 10, and the other from March 11. Or the two doulas can take turns, every other night or every other week.
+		</p>
+		<p>
+			{PRODUCT_NAME} charges you the same for that birth as for a birth with one doula.
 		</p>
 	</EntrySection>
 
@@ -102,16 +115,15 @@ The price is printed from the Terms in force (#1841), never typed.
 
 	<EntrySection heading="What it costs">
 		<p>
-			A Credit is {price}, and one Credit covers one birth. Your first three births are free, and after that five
-			births is {fiveBirths}.
+			A Credit is {price}, and one Credit covers one birth. Postpartum care you sell on its own is one Credit too. Your first three are free, births or postpartum, and after that five births is {fiveBirths}.
 		</p>
 		<p>
-			You buy Credits when you need them, and there's no monthly fee. The price is the same with two doulas or
-			fourteen. Sales tax is added where it applies.
+			You buy Credits when you need them, and there's no monthly fee. The price is the same with two doulas or fourteen. Sales tax is added where it applies.
 		</p>
 		<p>
 			I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it.
 		</p>
+		<p>If you leave, you can download everything and delete your agency from {PRODUCT_NAME} yourself. </p>
 	</EntrySection>
 
 	<EntrySection heading="If you have births under way now">
