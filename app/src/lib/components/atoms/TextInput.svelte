@@ -70,6 +70,7 @@
 </script>
 
 <script lang="ts">
+	import { on } from 'svelte/events';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import Icon from './Icon.svelte';
 	import type { Properties } from './TextInput.types.js';
@@ -130,8 +131,7 @@
 	function hideOnSubmit(input: HTMLInputElement) {
 		const { form } = input;
 		if (!isPassword || !form) return;
-		form.addEventListener('submit', hidePassword);
-		return () => form.removeEventListener('submit', hidePassword);
+		return on(form, 'submit', hidePassword);
 	}
 </script>
 
