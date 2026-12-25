@@ -21,7 +21,7 @@ func (e *env) hold() client.Hold {
 
 func (e *env) eraseHeldOpenEnded() {
 	e.T.Helper()
-	if held := e.eraseClient().Held; held == nil || held.Until != nil || !held.AwaitingPayment {
+	if held := e.eraseClient().Held; held == nil || held.Until != nil || !held.AwaitingPayment || held.OpenReason != client.OpenMailingUnrecorded {
 		e.T.Fatalf("held = %+v, want a hold with no end", held)
 	}
 }
@@ -35,6 +35,9 @@ func TestErasure_HoldsAClaimWhoseAnswerWaitsUntilItsMailingIsRecorded(t *testing
 	e.eraseHeldOpenEnded()
 
 	hold := e.hold()
+	if hold.OpenReason != client.OpenMailingUnrecorded {
+		t.Fatalf("open reason = %q, want the mailing", hold.OpenReason)
+	}
 	if f := hold.Fields; f == nil || *f.FamilyName != heldFamily || *f.DateOfBirth != heldBirth || *f.AddressPostalCode != heldZIP ||
 		!slices.Equal(hold.MemberIDs, []string{heldMember}) || len(hold.PayerSpellings) != 1 || *hold.PayerSpellings[0].FamilyName != payersName.LastName {
 		t.Fatalf("hold = %+v, want what a sent Claim holds", hold)
@@ -53,7 +56,7 @@ func TestErasure_HoldsAClaimWhoseAnswerWaitsUntilItsMailingIsRecorded(t *testing
 	if entry := e.wantClearEntry("claim_mailed", v.ClaimID, e.Staff.ID); !strings.Contains(entry, `"answerFileIds": ["`) {
 		t.Fatalf("mailing entry = %s, want it to name the answer it let through", entry)
 	}
-	if hold = e.hold(); hold.Until == nil || *hold.Until != "2033-06-09" || !slices.Equal(hold.MemberIDs, []string{heldMember}) {
+	if hold = e.hold(); hold.Until == nil || *hold.Until != "2033-06-09" || hold.OpenReason != "" || !slices.Equal(hold.MemberIDs, []string{heldMember}) {
 		t.Fatalf("hold = %+v, want six years from the day it was mailed", hold)
 	}
 }

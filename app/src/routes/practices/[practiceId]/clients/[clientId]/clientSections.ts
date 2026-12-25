@@ -1,6 +1,7 @@
 import { dayParts } from '#lib/dayParts.js';
 import { defined } from '#lib/defined.js';
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
+import type { RecordFact } from '#lib/components/molecules/RecordFacts.types.js';
 import type { ActivityLogList } from '#lib/components/molecules/ActivityLog.types.js';
 import type {
 	ClientDetail,
@@ -21,7 +22,7 @@ import {
 } from '#lib/dates.js';
 import { birthOutcomeLabel, engagementStatusText } from '#lib/engagementDetail.js';
 import { kindLabel } from '#lib/engagementRequest.js';
-import { formatAmount, overdueWords } from '#lib/invoice.js';
+import { formatAmount, lateMoneyWords } from '#lib/invoice.js';
 import { personWords } from '#lib/onCall.js';
 import { firstName } from '#lib/personName.js';
 import { partsIn } from '#lib/zonedTime.js';
@@ -109,11 +110,24 @@ function contractFact(piece: RecordEngagement, zone: string): CareFact {
 export function owedWords(piece: RecordEngagement, zone: string): { value: string; tone?: 'overdue' } | undefined {
 	if (piece.owedCents === undefined) return undefined;
 	if (piece.owedCents === 0) return { value: 'Nothing owed' };
-	if ((piece.overdueCents ?? 0) > 0 && piece.oldestOverdueDays !== undefined && piece.oldestOverdueDays > 0) {
-		return { value: `${formatAmount(piece.owedCents)}, ${overdueWords(piece.oldestOverdueDays)}`, tone: 'overdue' };
-	}
+	const late = lateMoneyWords(piece, formatAmount);
+	if (late) return { value: late, tone: 'overdue' };
 	const due = piece.owedDueAt ? `, due ${formatInstantThisYear(piece.owedDueAt, zone)}` : ' owed';
 	return { value: `${formatAmount(piece.owedCents)}${due}` };
+}
+
+/**
+What a Client owes across every piece of care, where the pieces alone do not say it (#4600): all that is late, once more than one piece is, and all that is owed, once some of it is late and some is not.
+*/
+export function owedInAll(detail: Pick<ClientDetail, 'owed' | 'engagements'>): RecordFact[] {
+	const { owed, engagements } = detail;
+	const late = owed && lateMoneyWords(owed, formatAmount);
+	if (!late) return [];
+	const latePieces = engagements.filter((piece) => (piece.overdueCents ?? 0) > 0);
+	return [
+		...(latePieces.length > 1 ? [{ label: 'Late in all', value: late, tone: 'overdue' as const }] : []),
+		...(owed.cents > owed.overdueCents ? [{ label: 'Owed in all', value: formatAmount(owed.cents) }] : [])
+	];
 }
 
 function visitWords(piece: RecordEngagement, zone: string, now: Date): string {

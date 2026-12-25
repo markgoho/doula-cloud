@@ -25,12 +25,18 @@
 
 	let isConfirmOpen = $state(false);
 
+	const OPEN_REASONS: Record<NonNullable<ErasureHold['openReason']>, string> = {
+		mailing_unrecorded: 'Claim mailing not recorded',
+		payer_undecided: 'Payer not finished with the Claim',
+		no_period: 'No period set by the payer'
+	};
+
 	const facts: RecordFact[] = $derived([
 		{ label: 'Kept', value: 'Name, date of birth, address, member ID' },
 		{ label: 'Why', value: 'Medicaid claim' },
 		hold.until
 			? { label: 'Kept until', value: formatCalendarDay(hold.until), datetime: hold.until }
-			: { label: 'Kept until', value: 'No date yet', more: 'Claim not paid' },
+			: { label: 'Kept until', value: 'No date yet', more: hold.openReason && OPEN_REASONS[hold.openReason] },
 		...(hold.toldAt ? [{ label: 'Client told', value: formatInstant(hold.toldAt, zone), more: hold.toldBy }] : [])
 	]);
 	const reach: RecordFact[] = $derived(

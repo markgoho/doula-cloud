@@ -8,8 +8,6 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/invoicestatus"
-	"doula-cloud/api/internal/overdue"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -89,10 +87,11 @@ type RecordEngagement struct {
 	OwedDueAt         *time.Time `json:"owedDueAt,omitempty"`
 }
 
-// OwedTotal is what a Client owes across every Engagement: one figure, and
-// how many days the oldest overdue part of it is late.
+// OwedTotal is what a Client owes across every Engagement: one figure, the
+// overdue part of it, and how many days the oldest of that part is late.
 type OwedTotal struct {
 	Cents             int64 `json:"cents"`
+	OverdueCents      int64 `json:"overdueCents"`
 	OldestOverdueDays int   `json:"oldestOverdueDays"`
 }
 
@@ -217,7 +216,7 @@ func shapeOwed(ctx context.Context, tx *sql.Tx, practiceID, clientID string, lis
 		byEngagement[list[i].EngagementID] = &list[i]
 	}
 
-	total := &OwedTotal{}
+	var total owedTally
 	for rows.Next() {
 		var engagementID string
 		var cents int64
@@ -226,9 +225,7 @@ func shapeOwed(ctx context.Context, tx *sql.Tx, practiceID, clientID string, lis
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("client: scan owed invoice: %w", err)
 		}
-		late := overdue.Days(string(invoicestatus.Open), false, dueAt, now, zone)
-		total.Cents += cents
-		total.OldestOverdueDays = max(total.OldestOverdueDays, late)
+		late := total.add(cents, dueAt, now, zone)
 
 		e := byEngagement[engagementID]
 		// coverage:ignore reason: owedRowsQuery reads this Client's own Engagements and list holds every one of them for a reader this function serves, so no Invoice names an Engagement that is not in list; the guard keeps a future narrowing from panicking
@@ -253,7 +250,7 @@ func shapeOwed(ctx context.Context, tx *sql.Tx, practiceID, clientID string, lis
 		// coverage:ignore reason: row iteration failure, not exercised by unit tests
 		return nil, fmt.Errorf("client: iterate owed invoices: %w", err)
 	}
-	return total, nil
+	return &OwedTotal{Cents: total.cents, OverdueCents: total.overdueCents, OldestOverdueDays: total.oldestDays}, nil
 }
 
 func nullStringPtr(s sql.NullString) *string {

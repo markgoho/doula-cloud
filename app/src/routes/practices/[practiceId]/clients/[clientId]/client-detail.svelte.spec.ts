@@ -364,7 +364,7 @@ describe('the sections', () => {
 	it('marks the money red where an Invoice is overdue, and a Contract not sent orange', async () => {
 		await setup();
 
-		await expect.element(card('Birth').getByText('$750.00, 12 days overdue')).toBeVisible();
+		await expect.element(card('Birth').getByText('$400.00, 12 days overdue')).toBeVisible();
 		await expect.element(card('Birth').getByText('Contract not sent')).toBeVisible();
 	});
 });

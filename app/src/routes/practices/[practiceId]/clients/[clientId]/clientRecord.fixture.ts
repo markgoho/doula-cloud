@@ -86,7 +86,7 @@ export const detail: ClientDetail = {
 			newMessages: 0
 		}
 	],
-	owed: { cents: 75_000, oldestOverdueDays: 12 },
+	owed: { cents: 75_000, overdueCents: 40_000, oldestOverdueDays: 12 },
 	requests: {
 		waiting: [
 			{

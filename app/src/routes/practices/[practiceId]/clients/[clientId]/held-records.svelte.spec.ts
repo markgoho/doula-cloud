@@ -36,10 +36,15 @@ describe('Held records', () => {
 		await expect.element(testPage.getByRole('button', { name: /Finish deleting/ })).not.toBeInTheDocument();
 	});
 
-	it('gives no date while the claim is unpaid', async () => {
-		await setup({ hold: { held: true, awaitingPayment: true, canFinish: false } });
+	it.each([
+		['mailing_unrecorded', 'Claim mailing not recorded'],
+		['payer_undecided', 'Payer not finished with the Claim'],
+		['no_period', 'No period set by the payer']
+	] as const)('gives no date, and says why, when the reason is %s (#4610)', async (openReason, words) => {
+		await setup({ hold: { held: true, awaitingPayment: true, openReason, canFinish: false } });
 
-		await expect.element(testPage.getByText('Claim not paid')).toBeVisible();
+		await expect.element(testPage.getByRole('definition').filter({ hasText: 'No date yet' })).toHaveTextContent(words);
+		await expect.element(testPage.getByText(/not paid/)).not.toBeInTheDocument();
 	});
 
 	it('finishes after the dialog once the period has ended', async () => {

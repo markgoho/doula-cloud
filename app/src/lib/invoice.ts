@@ -771,12 +771,13 @@ export function invoiceRefundFacts({ refunds = [] }: Pick<Invoice, 'refunds'>, t
 
 /** Which Badge variant each status wears (#2059), kept beside the labels
  * so a status and its color are decided in one place. Owed (the stored
- * 'open') is neutral (#2891); Written off (the stored 'uncollectible') is
- * the error; Void is neutral, and so is an unknown status. */
-const invoiceStatusVariants: Record<string, 'success' | 'error' | 'neutral'> = {
+ * 'open') is neutral (#2891); Written off (the stored 'uncollectible') and
+ * Void are settled, so they are neutral too (#4601), and so is an unknown
+ * status. */
+const invoiceStatusVariants: Record<string, 'success' | 'neutral'> = {
 	open: 'neutral',
 	paid: 'success',
-	uncollectible: 'error'
+	uncollectible: 'neutral'
 };
 
 export function invoiceStatusVariant(status: string): 'accent' | 'warning' | 'success' | 'error' | 'neutral' {
@@ -866,6 +867,13 @@ How late money is, in the words every Staff screen uses: "12 days overdue" (DESI
 */
 export function overdueWords(days: number): string {
 	return `${days} ${days === 1 ? 'day' : 'days'} overdue`;
+}
+
+/**
+The late part of what is owed and how late the oldest of it is, "$1,250, 34 days overdue", or undefined where nothing is late. The Clients card and the Client record both say it from here, so money not yet due never reads as late on either (#4600).
+*/
+export function lateMoneyWords({ overdueCents = 0, oldestOverdueDays = 0 }: { overdueCents?: number; oldestOverdueDays?: number }, format: (cents: number) => string): string | undefined {
+	return overdueCents > 0 && oldestOverdueDays > 0 ? `${format(overdueCents)}, ${overdueWords(oldestOverdueDays)}` : undefined;
 }
 
 /**

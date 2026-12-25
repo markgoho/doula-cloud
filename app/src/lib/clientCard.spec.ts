@@ -42,13 +42,18 @@ describe('owedLine', () => {
 	});
 
 	it.each(['gap', 'no-doula', 'reply', 'request', 'overdue', 'unsigned', undefined] as const)('says late money is late when %s comes first (#4523)', (attention) => {
-		expect(owedLine(client({ attention, owedCents: 50_000, oldestOverdueDays: 12 }))).toEqual({ label: '$500, 12 days overdue', isLate: true });
+		expect(owedLine(client({ attention, owedCents: 50_000, overdueCents: 50_000, oldestOverdueDays: 12 }))).toEqual({ label: '$500, 12 days overdue', isLate: true });
 	});
 
-	it('says everything the Client owes and the oldest days, not one Invoice (#4523)', () => {
+	it('says the late amount alone beside the days, never money not yet due (#4600)', () => {
+		expect(owedLine(client({ owedCents: 145_000, overdueCents: 125_000, oldestOverdueDays: 34 }))).toEqual({ label: '$1,250, 34 days overdue', isLate: true });
+	});
+
+	it('says all that is late and the oldest days, not one Invoice (#4523)', () => {
 		const late = client({
 			attention: 'overdue',
 			owedCents: 150_050,
+			overdueCents: 150_050,
 			oldestOverdueDays: 62,
 			openEngagements: [
 				{ ...engagement, engagementId: 'a', invoiceAmountCents: 50_000, daysOverdue: 3 },
@@ -57,7 +62,7 @@ describe('owedLine', () => {
 		});
 
 		expect(owedLine(late)).toEqual({ label: '$1,500.50, 62 days overdue', isLate: true });
-		expect(owedLine(client({ owedCents: 100_000, oldestOverdueDays: 1 }))).toEqual({ label: '$1,000, 1 day overdue', isLate: true });
+		expect(owedLine(client({ owedCents: 100_000, overdueCents: 100_000, oldestOverdueDays: 1 }))).toEqual({ label: '$1,000, 1 day overdue', isLate: true });
 	});
 });
 
