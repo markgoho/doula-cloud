@@ -49,11 +49,12 @@ export default defineConfig({
 		screenshot: 'only-on-failure'
 	},
 	webServer: {
-		command: 'bun run build && bun run preview',
+		// Not production mode: this build has no push key, which `src/env.ts` allows only outside it.
+		command: 'bun run build --mode e2e && bun run preview',
 		port: PREVIEW_SERVER_PORT,
-		// VITE_* vars are inlined at build time, so the emulator host has to
+		// The variables in `src/env.ts` are inlined at build time, so the emulator host has to
 		// be set before `bun run build` runs, not just at request time.
-		env: { VITE_FIREBASE_AUTH_EMULATOR_HOST: `${E2E_EMULATOR_HOST}:${E2E_EMULATOR_PORT}` }
+		env: { FIREBASE_AUTH_EMULATOR_HOST: `${E2E_EMULATOR_HOST}:${E2E_EMULATOR_PORT}` }
 	},
 	testMatch: '**/*.e2e.{ts,js}',
 	// #1833: a spec that moves the stack's clock runs alone, after every

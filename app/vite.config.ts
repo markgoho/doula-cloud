@@ -83,6 +83,8 @@ export default defineConfig({
 	},
 	test: {
 		expect: { requireAssertions: true },
+		alias: { '$app/env/public': new URL('src/testing/publicVariables.ts', import.meta.url).pathname },
+		env: { FLOOR_CANONICAL: process.env.FLOOR_CANONICAL ?? '' },
 		coverage: {
 			provider: 'custom',
 			customProviderModule: './vitest.coverage.ts',

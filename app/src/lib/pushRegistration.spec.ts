@@ -15,8 +15,8 @@ function stubPush(permission: NotificationPermission) {
 }
 
 describe('vapidPublicKey', () => {
-	it('defaults to empty string when unset', () => {
-		expect(vapidPublicKey()).toBe('');
+	it('is the key the build was given', () => {
+		expect(vapidPublicKey()).toBe('aGVsbG8');
 	});
 });
 

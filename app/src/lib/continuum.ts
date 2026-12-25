@@ -14,6 +14,7 @@
  * only ever execute in a browser.
  */
 
+import { FLOOR_CANONICAL } from '$app/env/public';
 import type { Component } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 
@@ -38,14 +39,13 @@ export const TOLERANCE = 1;
  * ~592px on macOS. So "the smallest space this still fits in" is not one
  * number across both, and only sufficiency (never LESS room than a floor
  * promises) is a property both environments can assert. `.github/
- * workflows/ci.yml`'s `app-unit` job sets `VITE_FLOOR_CANONICAL` explicitly,
+ * workflows/ci.yml`'s `app-unit` job sets `FLOOR_CANONICAL` explicitly,
  * which is what this reads -- never `navigator.userAgent`, which is
  * guesswork about what a rasterizer does rather than a fact about which
  * one is running.
  */
 export function isCanonicalEnvironment(): boolean {
-	const environment = import.meta.env as Record<string, string | undefined>;
-	return environment.VITE_FLOOR_CANONICAL === 'true';
+	return FLOOR_CANONICAL === 'true';
 }
 
 /*
