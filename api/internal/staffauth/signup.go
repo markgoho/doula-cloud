@@ -203,6 +203,7 @@ func createPractice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, enq task
 	adapter := sessionmint.Staff(verified)
 	adapter.ReplaceSameTier = replacesSession
 	sessionmint.Issue(w, r, tx, enq, adapter, step, nil)
+	tasknudge.Fire(enq, tasknudge.StaffTokenMail)(r.Context())
 }
 
 // signup returns the new Practice, or the refusal sessionmint writes in

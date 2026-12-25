@@ -110,6 +110,9 @@ func TestDelay(t *testing.T) {
 		tasknudge.EngagementOffer,
 		tasknudge.EngagementRequest,
 		tasknudge.MFARecoveryCode,
+		tasknudge.StaffTokenMail,
+		tasknudge.PortalMagicLink,
+		tasknudge.PortalAddressChange,
 	} {
 		if got := tasknudge.Delay(outboxType); got != 0 {
 			t.Fatalf("Delay(%s) = %v, want no wait", outboxType, got)

@@ -19,9 +19,13 @@ import (
 )
 
 func newMagicLinkRequestServer(db *testdb.DB) *httptest.Server {
+	return newNudgingServer(db, &tasknudge.FakeEnqueuer{})
+}
+
+func newNudgingServer(db *testdb.DB, enq tasknudge.Enqueuer) *httptest.Server {
 	mux := http.NewServeMux()
 	g := staffauth.NewGatedRouter(mux, db.App)
-	clientauth.Mount(g, idempotency.NewRouter(g, db.App), db.App, &tasknudge.FakeEnqueuer{})
+	clientauth.Mount(g, idempotency.NewRouter(g, db.App), db.App, enq)
 	return httptest.NewServer(mux)
 }
 

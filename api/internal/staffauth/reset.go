@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/authtoken"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/tasknudge"
 )
 
 // minPasswordLength mirrors Identity Platform's own minimum -- rejecting
@@ -34,7 +35,7 @@ type RequestResetRequest struct {
 // applied by the route table, keyed on this request's own email field
 // (ratelimit.JSONFieldRule) since there is no Bearer token or session to
 // key on this early.
-func RequestResetHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpoint[apierr.NoBody] {
+func RequestResetHandler(accounts authn.AccountManager, db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
 	return apierr.Bind[apierr.NoBody](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req RequestResetRequest
 		if !apierr.DecodeJSON(w, r, &req) {
@@ -49,8 +50,11 @@ func RequestResetHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpo
 		uid, err := accounts.GetAccountByEmail(r.Context(), address)
 		if errors.Is(err, authn.ErrAccountNotFound) {
 			// Identical response to the address-exists branch below --
-			// nothing here may tell a caller whether an account exists.
+			// nothing here may tell a caller whether an account exists. The
+			// nudge has nothing to send; it is here so its time is spent on
+			// both branches.
 			w.WriteHeader(http.StatusAccepted)
+			tasknudge.Fire(enq, tasknudge.StaffTokenMail)(r.Context())
 			return
 		}
 		if err != nil {
@@ -65,7 +69,7 @@ func RequestResetHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpo
 		}
 		defer dbtx.Rollback(tx)
 
-		queueLinkAndAccept(w, r, tx, uid, authtoken.PurposeStaffPasswordReset, authmail.ResetLinkLifetime, authmail.KindPasswordReset)
+		queueLinkAndAccept(w, r, tx, enq, uid, authtoken.PurposeStaffPasswordReset, authmail.ResetLinkLifetime, authmail.KindPasswordReset)
 	}))
 }
 
