@@ -207,7 +207,7 @@ func parseRequestBody(w http.ResponseWriter, body RequestBody) (kind string, due
 	due := strings.TrimSpace(body.DueDate)
 	if due == "" {
 		if kind == kindBirth {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "a birth needs a dueDate",
+			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "A birth needs a dueDate",
 				map[string]string{fieldDueDate: MsgDueDateNeeded})
 			return "", sql.NullString{}, false
 		}
