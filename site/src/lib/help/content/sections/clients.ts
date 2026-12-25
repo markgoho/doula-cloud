@@ -42,7 +42,7 @@ export default {
 				{ readers: ['work-alone'], text: "**Current** is everyone in care now. People you've added with no care started are under **No care yet**, and once care has ended they're under **Past**." },
 				{ readers: ['run-a-team', 'on-a-team'], text: '**Current** is everyone in care now, and anyone whose care is waiting for a yes. People with no care started are under **No care yet**.' },
 				{ readers: ['run-a-team'], text: "Once a Client's care has ended, look under **Past**." },
-				{ readers: ['on-a-team'], text: "Once a Client's care has ended, look under **Past**. Pick **Any Doula** first, even for a Client you were on." },
+				{ readers: ['on-a-team'], text: "Once a Client's care has ended, look under **Past**. With **You** picked, it has the ones you were on." },
 				{ readers: ['contractor'], text: "**Current** is every Client you're on now." },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'To see only the Clients with something waiting, press **Needs you**. It could be a message with no answer, an unsigned Contract or an overdue Invoice.' },
 				{ readers: ['contractor'], text: 'To see only the ones with something waiting, press **Needs you**. It could be a message with no answer or an unsigned Contract.' },
