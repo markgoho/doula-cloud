@@ -36,7 +36,6 @@
 	import PageReadPending from '#lib/components/molecules/PageReadPending.svelte';
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import { LOADED_PAGE, type PageReadState, type PageTitling } from '#lib/pageRead.svelte.js';
-	import { isInPanel } from '#lib/panelContext.js';
 
 	interface Properties extends PageTitling {
 		/**
@@ -54,7 +53,7 @@
 		actions?: Snippet;
 		content: Snippet;
 		/**
-		 * A Settings panel's one help block (`SettingHelp`, #4345), last in the
+		 * A Settings page's one help block (`SettingHelp`, #4345), last in the
 		 * page.
 		 */
 		help?: Snippet;
@@ -75,14 +74,12 @@
 	}
 
 	let { title, serviceName, errorSummary, intro, actions, content, help, outcome, read = LOADED_PAGE }: Properties = $props();
-
-	const isInsidePanel = isInPanel();
 </script>
 
 <PageTitle page={title} {serviceName} isError={Boolean(errorSummary)} isPending={read.status === 'loading'} />
 
-<container-l class:in-panel={isInsidePanel}>
-	<center-l max="none" gutters={isInsidePanel ? '0' : 'var(--page-gutter)'}>
+<container-l>
+	<center-l max="none" gutters="var(--page-gutter)">
 		{#if read.status === 'failed'}
 			<!-- data-load-error: see FormPage.svelte's own comment on this
 			     attribute (#1258) -- the same fact, the same reason. -->
@@ -127,10 +124,6 @@
 	@layer components {
 		container-l {
 			padding-block: var(--page-top, var(--space-8)) var(--space-8);
-		}
-
-		container-l.in-panel {
-			padding-block: 0;
 		}
 
 		/* The one place this Template caps a line length: the body itself is

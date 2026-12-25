@@ -20,7 +20,7 @@
 	import { formatInstant } from '#lib/dates.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { LOADED_PAGE, PageRead } from '#lib/pageRead.svelte.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingSaved } from '#lib/settingContext.js';
 	import { loadTemplate } from '#lib/planTemplate.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -50,7 +50,7 @@
 	const listHref = $derived(resolve('/practices/[practiceId]/settings/assistants', { practiceId }));
 
 	const reviewRead = new PageRead<Review | undefined>();
-	const onSaved = onSavedInPanel();
+	const onSaved = onSettingSaved();
 	let actError = $state('');
 	let isSaving = $state(false);
 	let isDiscardOpen = $state(false);

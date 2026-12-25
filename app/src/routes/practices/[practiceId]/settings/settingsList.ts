@@ -1,13 +1,11 @@
 /**
  * The Settings list (#3617): every setting a person may see, in short
  * groups, each with the address it opens at. A setting keeps its own
- * address, so a link, Back and a reload land on it; `settingAt` is the
- * inverse, which setting an address is.
+ * address, so a link, Back and a reload land on it.
  */
 import { resolve } from '$app/paths';
 import { billingSetupName } from '#lib/medicaidBilling.js';
 import { shownSettings, type SettingKey } from '#lib/settingsSummary.js';
-import { planTypeFromQuery } from './plan-templates/planTemplatePages.js';
 
 export type RowKey = SettingKey | 'activity';
 
@@ -79,7 +77,8 @@ export function settingGroups(practiceId: string, session: Session): SettingGrou
 			rows: [
 				{ key: 'credits', label: 'Credits', href: at('credits') },
 				{ key: 'activity', label: 'Activity', href: resolve('/practices/[practiceId]/activity', { practiceId }) },
-				{ key: 'export', label: 'Download your data', href: at('export') }
+				{ key: 'export', label: 'Download your data', href: at('export') },
+				{ key: 'delete', label: 'Delete this Practice', href: at('delete') }
 			]
 		}
 	];
@@ -88,33 +87,6 @@ export function settingGroups(practiceId: string, session: Session): SettingGrou
 		.map((group) => ({ ...group, rows: group.rows.filter((row) => shown.has(row.key)) }))
 		.filter((group) => group.rows.length > 0);
 }
-
-export function deleteRow(practiceId: string): SettingRow {
-	return { key: 'delete', label: 'Delete this Practice', href: settingsAddress(practiceId, 'delete') };
-}
-
-const SEGMENTS: Readonly<Record<string, SettingKey>> = {
-	name: 'name',
-	website: 'website',
-	'request-link': 'requestLink',
-	timezone: 'timezone',
-	'client-fields': 'clientFields',
-	'contract-template': 'contractTemplate',
-	'on-call': 'onCall',
-	'urgent-calls': 'urgentCalls',
-	payments: 'gettingPaid',
-	rates: 'rates',
-	'billing-details': 'billingDetails',
-	'claim-charges': 'claimCharges',
-	'billing-setup': 'billingSetup',
-	credits: 'credits',
-	mfa: 'mfa',
-	'blocked-addresses': 'blockedAddresses',
-	assistants: 'assistants',
-	suggestions: 'assistants',
-	export: 'export',
-	delete: 'delete'
-};
 
 /**
  * What is after `/settings/` in an address, a segment each.
@@ -129,19 +101,4 @@ export function settingPath(pathname: string): string[] {
  */
 export function isQuestionPath(steps: readonly string[]): boolean {
 	return (steps[0] === 'client-fields' && steps.length === 2) || (steps[0] === 'plan-templates' && steps.length === 3);
-}
-
-/**
- * The setting an address is: a plan template by the plan the address names,
- * and a step inside a setting (a question, the payment terms) by the
- * setting it belongs to.
- */
-export function settingAt(url: { readonly pathname: string; readonly searchParams: Pick<URLSearchParams, 'get'> }): SettingKey | undefined {
-	const path: (string | undefined)[] = settingPath(url.pathname);
-	const [segment, planType] = path;
-	if (segment === 'plan-templates') {
-		const plan = planType ?? planTypeFromQuery(url);
-		return plan === 'birth_plan' ? 'birthPlan' : 'carePlan';
-	}
-	return segment === undefined ? undefined : SEGMENTS[segment];
 }

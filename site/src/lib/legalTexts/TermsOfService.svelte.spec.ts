@@ -2,7 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import TermsOfService20261003 from './TermsOfService20261003.svelte';
-import TermsOfService20270101 from './TermsOfService20270101.svelte';
+import TermsOfService20261226 from './TermsOfService20261226.svelte';
 
 /*
  * The sentences of one version of the Terms that do legal work, by their
@@ -22,9 +22,9 @@ describe('the Terms of 2026-10-03 (#1556)', () => {
 	});
 });
 
-describe('the Terms of 2027-01-01 (#3409)', () => {
+describe('the Terms of 2026-12-26 (#3409)', () => {
 	it('make a practice covered from its first electronic eligibility check or claim, through DoulaCloud or not, in any electronic format', async () => {
-		const { container } = await render(TermsOfService20270101, { effective: '2027-01-01' });
+		const { container } = await render(TermsOfService20261226, { effective: '2026-12-26' });
 		const text = normalized(container.textContent);
 		expect(text).toContain(
 			'A practice becomes a covered entity under HIPAA the first time it sends a transaction electronically, such as an eligibility check'
@@ -38,7 +38,7 @@ describe('the Terms of 2027-01-01 (#3409)', () => {
 	});
 
 	it('say a disputed purchase loses its unspent Credits and pauses new engagements only (#4320)', async () => {
-		const { container } = await render(TermsOfService20270101, { effective: '2027-01-01' });
+		const { container } = await render(TermsOfService20261226, { effective: '2026-12-26' });
 		const text = normalized(container.textContent);
 		expect(text).toContain("we remove that purchase's unspent Credits, and you cannot start a new engagement until the dispute closes");
 		expect(text).toContain('Engagements you have already started carry on.');
@@ -46,7 +46,7 @@ describe('the Terms of 2027-01-01 (#3409)', () => {
 	});
 
 	it('bar Stripe Invoicing, Billing and Tax, and a Dashboard invoice, for a covered practice', async () => {
-		await render(TermsOfService20270101, { effective: '2027-01-01' });
+		await render(TermsOfService20261226, { effective: '2026-12-26' });
 		await expect
 			.element(testPage.getByRole('heading', { level: 2, name: 'The Stripe services a covered practice does not use' }))
 			.toBeVisible();
@@ -89,7 +89,7 @@ describe('the Terms of 2027-01-01 (#3409)', () => {
 		],
 		['breach report contents', 'with the name of each person affected']
 	])('hold the business associate term on %s', async (_term, words) => {
-		const { container } = await render(TermsOfService20270101, { effective: '2027-01-01' });
+		const { container } = await render(TermsOfService20261226, { effective: '2026-12-26' });
 		expect(normalized(container.textContent)).toContain(words);
 	});
 });

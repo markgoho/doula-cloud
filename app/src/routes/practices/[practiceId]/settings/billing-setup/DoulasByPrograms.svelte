@@ -67,7 +67,7 @@
 
 <stack-l space="var(--space-group)">
 	<stack-l space="var(--space-related)">
-		<Heading level={3} variant="card" text="Doulas and programs" />
+		<Heading level={2} variant="card" text="Doulas and programs" />
 		{#if section.error}
 			<Notice variant="error" message={section.error} />
 		{:else if grid}
@@ -97,7 +97,7 @@
 	</stack-l>
 	{#if grid?.groupCertification && grid.certificationAsked}
 		<stack-l space="var(--space-related)">
-			<Heading level={3} variant="card" text="Your group's {grid.certificationAsked.name}" />
+			<Heading level={2} variant="card" text="Your group's {grid.certificationAsked.name}" />
 			<ErrorSummary errors={groupSubmission.errors} />
 			<CertificationStatements
 				id="group-certification-signed-on"

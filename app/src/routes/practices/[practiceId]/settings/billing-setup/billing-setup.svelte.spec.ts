@@ -80,7 +80,7 @@ describe('Claims', () => {
 		const [sentPath, init] = sent('POST');
 		expect(sentPath).toBe(`${path}/agreement`);
 		expect(init.method).toBe('POST');
-		expect(sentJson(init)).toEqual({ baaVersion: '2027-01-01', consentVersion: '2026-12-15' });
+		expect(sentJson(init)).toEqual({ baaVersion: '2026-12-26', consentVersion: '2026-12-15' });
 		await expect.element(testPage.getByText(/Accepted by Anne-Marie/)).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Withdraw consent' })).toBeVisible();
 	});

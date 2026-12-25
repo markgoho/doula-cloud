@@ -60,9 +60,9 @@ const moduleFiles = [
 const goFiles = globFiles('api/**/*.go', { cwd: repoRoot }).filter((file) => !file.endsWith('_test.go'));
 
 // A version of the policy keeps the words it was dated with, so only the
-// ones from January 1, 2027 are held to the rule.
+// ones from December 26, 2026 are held to the rule.
 const siteFiles = globFiles('site/src/**/*.{svelte,ts}', { cwd: repoRoot })
-	.filter((file) => !/\.(?:test|spec)\.ts$/.test(file) && !/legalTexts\/\w+2026\d{4}\.svelte$/.test(file))
+	.filter((file) => !/\.(?:test|spec)\.ts$/.test(file) && !/legalTexts\/\w+2026(?!1226)\d{4}\.svelte$/.test(file))
 	.map((file) => `../${file}`);
 
 interface Offense {
@@ -186,7 +186,7 @@ describe('what a person signs in to is an account, never a login (#2148)', () =>
 	});
 
 	it('finds no "login" anywhere a person reads', () => {
-		expect(siteFiles.some((file) => file.endsWith('PrivacyPolicy20270101.svelte'))).toBe(true);
+		expect(siteFiles.some((file) => file.endsWith('PrivacyPolicy20261226.svelte'))).toBe(true);
 		expect(offensesIn(
 				[...appAndServer, ...siteFiles].filter((file) => !file.endsWith('.fixture.ts')),
 				hasLoginNoun

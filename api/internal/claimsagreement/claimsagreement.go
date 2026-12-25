@@ -33,7 +33,7 @@ import (
 // those Terms, not a document of its own, so the version is the date that
 // version of the Terms takes effect (legal.Terms, #3409). A later version
 // satisfies the gate: its text holds every earlier one.
-const BAAVersion = "2027-01-01"
+const BAAVersion = "2026-12-26"
 
 // ConsentVersion is the version of the clearinghouse signing consent
 // printed on Billing setup. The Terms do not carry this consent, so it has

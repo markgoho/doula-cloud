@@ -7,7 +7,6 @@
 	 */
 	import { orReload } from '#lib/readWords.js';
 	import Heading from '#lib/components/atoms/Heading.svelte';
-	import { isInPanel } from '#lib/panelContext.js';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import PageHeader from './PageHeader.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
@@ -15,14 +14,12 @@
 	import type { Properties } from './PageReadPending.types.js';
 
 	let { title, read, skeleton, inHeaderRow = false }: Properties = $props();
-
-	const isInsidePanel = isInPanel();
 </script>
 
 {#if inHeaderRow}
 	<PageHeader {title} />
 {:else}
-	<Heading level={isInsidePanel ? 2 : 1} variant={isInsidePanel ? 'section' : 'page'} text={title} />
+	<Heading level={1} variant="page" text={title} />
 {/if}
 {#if read.status === 'failed'}
 	<Notice variant="error" message={orReload(read.message)} />

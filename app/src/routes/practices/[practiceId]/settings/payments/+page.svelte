@@ -24,7 +24,7 @@
 	import { orReload } from '#lib/readWords.js';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingSaved } from '#lib/settingContext.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { isOwner, isOwnerOrAdmin } from '#lib/roles.js';
@@ -71,7 +71,7 @@
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { LOADED_PAGE, PageRead, type PageReadState } from '#lib/pageRead.svelte.js';
 
-	const onSaved = onSavedInPanel();
+	const onSaved = onSettingSaved();
 
 	/* The website read is here only to decide whether the Connect button
 	   may be offered, so it is asked for with the Connect status and a

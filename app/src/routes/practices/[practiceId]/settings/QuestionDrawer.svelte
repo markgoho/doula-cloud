@@ -12,7 +12,7 @@
 	 */
 	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { leaveHeldInPanel } from '#lib/panelContext.js';
+	import { settingLeaveHeld } from '#lib/settingContext.js';
 	import type { Listed, PracticeQuestion } from '#lib/practiceQuestion.svelte.js';
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -41,7 +41,7 @@
 
 	let { question, listHref, readOnly, note }: Properties = $props();
 
-	const isLeaveHeld = leaveHeldInPanel();
+	const isLeaveHeld = settingLeaveHeld();
 	let isOpen = $state(true);
 	let isHeld = $state(false);
 

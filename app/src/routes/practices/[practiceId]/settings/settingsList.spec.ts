@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { practiceSession } from '../../../routeFixture.js';
-import { deleteRow, settingAt, settingGroups, settingPath } from './settingsList.js';
-
-const at = (path: string) => new URL(`https://example.test/practices/p/settings${path}`);
+import { isQuestionPath, settingGroups, settingPath } from './settingsList.js';
 
 function labels(roles: Parameters<typeof practiceSession>[0]) {
 	return settingGroups('p', practiceSession(roles).session).flatMap((group) => group.rows.map((row) => row.label));
@@ -24,6 +22,7 @@ describe('settingGroups', () => {
 		expect(names).toContain('Care Plan');
 		expect(names).toContain('Birth Plan');
 		expect(names).toContain('Activity');
+		expect(names.at(-1)).toBe('Delete this Practice');
 	});
 
 	it('gives an Admin Activity and not the Owner-only settings', () => {
@@ -73,12 +72,6 @@ describe('settingGroups, by whether AI assistants are on (#4636)', () => {
 	});
 });
 
-describe('deleteRow', () => {
-	it('is the delete setting’s own address', () => {
-		expect(deleteRow('p')).toEqual({ key: 'delete', label: 'Delete this Practice', href: '/practices/p/settings/delete' });
-	});
-});
-
 describe('settingPath', () => {
 	it('is the segments after settings', () => {
 		expect(settingPath('/practices/p/settings/client-fields/kind')).toEqual(['client-fields', 'kind']);
@@ -87,24 +80,13 @@ describe('settingPath', () => {
 	});
 });
 
-describe('settingAt', () => {
-	it('is no setting at the root', () => {
-		expect(settingAt(at(''))).toBeUndefined();
-	});
-
-	it('is the setting a segment names, and none for a segment it does not know', () => {
-		expect(settingAt(at('/payments/payment-terms'))).toBe('gettingPaid');
-		expect(settingAt(at('/credits'))).toBe('credits');
-		expect(settingAt(at('/claim-charges'))).toBe('claimCharges');
-		expect(settingAt(at('/urgent-calls'))).toBe('urgentCalls');
-		expect(settingAt(at('/suggestions/care_plan'))).toBe('assistants');
-		expect(settingAt(at('/nothing'))).toBeUndefined();
-	});
-
-	it('is the Care Plan or the Birth Plan by the plan the address names', () => {
-		expect(settingAt(at('/plan-templates'))).toBe('carePlan');
-		expect(settingAt(at('/plan-templates?plan=birth_plan'))).toBe('birthPlan');
-		expect(settingAt(at('/plan-templates/birth_plan/kind'))).toBe('birthPlan');
-		expect(settingAt(at('/plan-templates/care_plan/abc'))).toBe('carePlan');
+describe('isQuestionPath', () => {
+	it.each([
+		[['client-fields', 'question-1'], true],
+		[['plan-templates', 'care_plan', 'question-1'], true],
+		[['payments', 'payment-terms'], false],
+		[['client-fields'], false]
+	])('says %j is a question over its list: %s', (steps, isQuestion) => {
+		expect(isQuestionPath(steps)).toBe(isQuestion);
 	});
 });

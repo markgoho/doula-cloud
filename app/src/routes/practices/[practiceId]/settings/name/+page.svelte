@@ -15,7 +15,7 @@
 	 */
 	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { page } from '#lib/appState.svelte.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingSaved } from '#lib/settingContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { invalidateAll } from '$app/navigation';
 	import { savePracticeName } from '#lib/practiceName.js';
@@ -33,7 +33,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 
-	const onSaved = onSavedInPanel();
+	const onSaved = onSettingSaved();
 
 	const nameId = 'practice-name';
 

@@ -4,7 +4,6 @@ import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import FormPage from './FormPage.svelte';
-import InPanel from '#testing/InPanel.svelte';
 // The loading Skeleton reserves space with `var(--text-body-size)`, which
 // only exists once the tokens are loaded -- the real app loads them in the
 // root layout. See practice-landing.svelte.spec.ts's identical import.
@@ -234,22 +233,4 @@ describe('FormPage.svelte', () => {
 		expect(container.querySelectorAll('fieldset')).toHaveLength(0);
 	});
 
-});
-
-describe('FormPage.svelte in a settings panel (#3617)', () => {
-	it.each([
-		['loaded', undefined],
-		['loading', { status: 'loading', label: 'Loading the rates' }],
-		['failed', { status: 'failed', message: 'Rates did not load.' }]
-	] as const)('titles a %s page as a level 2 heading', async (_state, read) => {
-		await render(InPanel, {
-			props: {
-				component: FormPage,
-				props: { title: 'Rates', fieldsets: [{ legend: 'Rates', content: textSnippet('Birth rate') }], read }
-			}
-		});
-
-		await expect.element(page.getByRole('heading', { level: 2, name: 'Rates' })).toBeVisible();
-		expect(page.getByRole('heading', { level: 1 }).query()).toBeNull();
-	});
 });

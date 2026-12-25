@@ -6,6 +6,7 @@ import { zoneLabel } from '#lib/timezones.js';
 import { asDoula, fixture, ownerWithoutSecondFactor, pageUrl, respond } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { practiceSession, toApiResponder, toPageState } from '../../../routeFixture.js';
+import NameSetting from './name/TestNameSetting.svelte';
 import Page from './TestSettings.svelte';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 // jscpd:ignore-start -- the module mocks every route spec installs
@@ -35,7 +36,7 @@ async function setup(
 ) {
 	Object.assign(pageState, toPageState({ ...fixture, ...variant }));
 	apiFetchWithSession.mockImplementation(answer);
-	await render(Page, {});
+	await render(variant.url?.endsWith('/name') ? NameSetting : Page, {});
 }
 
 function rowFor(name: string) {
@@ -48,7 +49,7 @@ beforeEach(() => {
 	navigation.goto.mockReset();
 });
 
-describe('the Settings list', () => {
+describe('the Settings overview', () => {
 	it('shows an Owner every group, each setting with its value, and deletion last', async () => {
 		await setup();
 
@@ -82,12 +83,6 @@ describe('the Settings list', () => {
 		await expect
 			.element(rowFor('Delete this Practice'))
 			.toHaveAttribute('href', '/practices/practice-1/settings/delete');
-	});
-
-	it('marks the first setting as the one shown', async () => {
-		await setup();
-
-		await expect.element(rowFor('Practice name')).toHaveAttribute('aria-current', 'true');
 	});
 
 	it('shows a Doula the templates to read and Activity, and nothing she may not change', async () => {
@@ -169,6 +164,23 @@ function leave(to: string) {
 	return navigationEvent;
 }
 
+describe('a setting', () => {
+	it('is a page of its own, headed by its name, with one link up to every setting', async () => {
+		await setup({ url: 'https://example.test/practices/practice-1/settings/name' });
+
+		await expect.element(testPage.getByRole('heading', { name: 'Practice name', level: 1 })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'All Settings' })).toHaveAttribute('href', '/practices/practice-1/settings');
+		expect(testPage.getByRole('link', { name: 'Rates' }).elements()).toHaveLength(0);
+	});
+
+	it('has no link up from the overview itself', async () => {
+		await setup();
+
+		await expect.element(testPage.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+		expect(testPage.getByRole('link', { name: 'All Settings' }).elements()).toHaveLength(0);
+	});
+});
+
 describe('leaving a setting with something typed', () => {
 	it('lets a move through when nothing was typed', async () => {
 		await setup();
@@ -229,7 +241,7 @@ describe('leaving a setting with something typed', () => {
 	it('still asks after a press that is not on a button', async () => {
 		await setup({ url: 'https://example.test/practices/practice-1/settings/name' });
 		await testPage.getByLabelText('Practice name', { exact: true }).fill('Rooted Birth Circle');
-		await userEvent.click(testPage.getByRole('heading', { name: 'Practice name', level: 2 }));
+		await userEvent.click(testPage.getByRole('heading', { name: 'Practice name', level: 1 }));
 
 		const event = leave('https://example.test/practices/practice-1/settings/rates');
 

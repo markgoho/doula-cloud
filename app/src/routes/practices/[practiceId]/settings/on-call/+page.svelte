@@ -16,7 +16,7 @@
 	import { invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingSaved } from '#lib/settingContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 
 	import {
@@ -49,7 +49,7 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { FormSubmission, type FormError } from '#lib/formSubmission.svelte.js';
 
-	const onSaved = onSavedInPanel();
+	const onSaved = onSettingSaved();
 
 	const startRuleId = 'on-call-start-rule';
 	const startWeekId = 'on-call-start-week';

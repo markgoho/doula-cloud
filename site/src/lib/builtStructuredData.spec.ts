@@ -18,7 +18,7 @@ describe('structuredDataProblems (#4336)', () => {
 		]);
 	});
 
-	it.each(['terms.html', 'terms/2027-01-01.html', 'support.html', 'p/river-birth/request.html'])(
+	it.each(['terms.html', 'terms/2026-12-26.html', 'support.html', 'p/river-birth/request.html'])(
 		'asks for none on %s',
 		(file) => {
 			expect(structuredDataProblems(file, canonical)).toEqual([]);

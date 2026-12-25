@@ -2,7 +2,7 @@
 	import type { DemoVariant } from '../drag-surface/dragSurface.js';
 
 	interface Properties {
-		shown?: 'chosen' | 'nothingChosen' | 'loading' | 'loadError' | 'titleFolded' | 'empty';
+		shown?: 'chosen' | 'nothingChosen' | 'loading' | 'loadError' | 'empty';
 	}
 
 	/*
@@ -14,8 +14,7 @@
 		{ name: 'Two-layer page, nothing chosen', props: { shown: 'nothingChosen' } },
 		{ name: 'Two-layer page, loading', props: { shown: 'loading' } },
 		{ name: 'Two-layer page, with a load error', props: { shown: 'loadError' } },
-		{ name: 'Two-layer page, an empty list', props: { shown: 'empty' } },
-		{ name: 'Two-layer page, its title folded once an entry is chosen', props: { shown: 'titleFolded' } }
+		{ name: 'Two-layer page, an empty list', props: { shown: 'empty' } }
 	];
 </script>
 
@@ -192,17 +191,6 @@
 		{detail}
 		isEmpty
 		hasSelection={false}
-		listHref="#list"
-		listLabel="All invoices"
-	/>
-{:else if shown === 'titleFolded'}
-	<TwoLayer
-		title="Invoices"
-		{actions}
-		{list}
-		{detail}
-		hasSelection
-		isTitleFoldedWhenChosen
 		listHref="#list"
 		listLabel="All invoices"
 	/>

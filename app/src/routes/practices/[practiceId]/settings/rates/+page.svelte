@@ -16,7 +16,7 @@
 	 */
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingSaved } from '#lib/settingContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
 		loadRates,
@@ -46,7 +46,7 @@
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 
-	const onSaved = onSavedInPanel();
+	const onSaved = onSettingSaved();
 	const isKeptFromReader = $derived(isAmbientContractor((page.data as { session: PracticeSession }).session));
 
 	type Box = 'birth' | 'included' | 'postpartum' | 'hourly' | 'overnight';
