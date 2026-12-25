@@ -565,7 +565,7 @@ async function seedPriyaBook(
 	await send(request, 'POST /api/portal/engagements/{engagementId}/visit-request', { engagementId: tessa.engagementId }, tessaPortal, {
 		days: [dayAfter(today, 2), dayAfter(today, 3), dayAfter(today, 5)],
 		timesOfDay: ['morning', 'evening'],
-		note: 'Any of these works. I have the car on Tuesday, so earlier in the day is easier.'
+		note: 'Any of these works. I have the car in the mornings, so earlier in the day is easier.'
 	});
 
 	const imaniPortal = await portalSessionFor(request, roster, imani);
@@ -575,7 +575,7 @@ async function seedPriyaBook(
 	await send(request, 'POST /api/portal/engagements/{engagementId}/visit-request', { engagementId: imani.engagementId }, imaniPortal, {
 		days: Array.from({ length: 14 }, (_, index) => dayAfter(today, index)),
 		timesOfDay: ['morning', 'afternoon', 'evening'],
-		note: 'We would love a visit this week or next. '.repeat(11).trim()
+		note: 'We would love a visit this week or next. The baby is three weeks old, and the nights are going better since you showed us the side-lying hold. My mother is staying with us, so mornings are easiest while she can take the baby. I have a list of questions about pumping before I go back to work, and one about the car seat. Please text when you are on the way, because the doorbell wakes everyone. If none of that suits you, any day at all will do. Thank you for everything so far.'
 	});
 	backdateInvoice(await raiseInvoice(request, roster, imani, { amountCents: IMANI_BILLED_CENTS }), 12);
 	backdateContracts([{ engagementId: imani.engagementId, days: 44, signedAfter: 1 }]);
@@ -1192,6 +1192,7 @@ async function seedContractBook(
 		waiting.push({ engagementId: engagement.engagementId, days: 60 });
 	}
 	backdateContracts(waiting);
+	backdateContractNotices(waiting);
 	backdateVoidRequests(asked);
 }
 
