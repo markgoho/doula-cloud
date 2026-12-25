@@ -356,6 +356,7 @@ export type ApierrCode =
 	| 'OFFER_CODE_EXHAUSTED'
 	| 'SIGNUP_NOT_OPEN'
 	| 'TERMS_AGREEMENT_REQUIRED'
+	| 'EXPORT_REQUIRED'
 	| 'CARD_PAYMENTS_NOT_SET_UP'
 	| 'ATTACHMENT_ENDED'
 	| 'PORTAL_ACCESS_ALREADY_HERE'
@@ -3358,6 +3359,7 @@ export interface PracticedeletionStatusResponse {
 	deletionRequestedAt?: string;
 	finalizeAt?: string;
 	hasUnsettledInvoices: boolean;
+	needsExport: boolean;
 }
 
 export interface PracticenameResponse {

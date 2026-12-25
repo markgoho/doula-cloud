@@ -19,6 +19,13 @@ async function seedEnrolledOwner(request: APIRequestContext, practiceName: strin
 	return { email, practiceId, headers };
 }
 
+// The page asks for the download before it opens the dialog (#1462). The link
+// is the BFF's own address, so the test fetches it as the browser would.
+async function downloadEverything(request: APIRequestContext, practiceId: string, headers: Record<string, string>) {
+	const archive = await request.get(bffUrl('GET /api/practices/{practiceId}/export', { practiceId }), { headers });
+	expect(archive.ok()).toBe(true);
+}
+
 test('an Owner clicks through the real confirm dialog, then revisits and restores', async ({
 	page,
 	context,
@@ -34,6 +41,12 @@ test('an Owner clicks through the real confirm dialog, then revisits and restore
 	// The golden path itself: the button, the dialog naming the Practice
 	// (AC #7), and the confirm -- not a bare API POST standing in for it.
 	await page.goto(`/practices/${practiceId}/settings/delete`);
+	await page.getByRole('button', { name: 'Delete this Practice' }).click();
+	await expect(page.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+
+	await downloadEverything(request, practiceId, headers);
+	await page.getByLabel('What are you moving to? (optional)').fill('A spreadsheet');
 	await page.getByRole('button', { name: 'Delete this Practice' }).click();
 
 	const dialog = page.getByRole('dialog');
@@ -69,6 +82,7 @@ test('a non-Owner Staff member is redirected to the same screen, with no action 
 	const { practiceId, headers: ownerHeaders } = await seedEnrolledOwner(request, 'Hilltop Doulas');
 	const doula = await seedContractorDoula(request, practiceId, ownerHeaders);
 
+	await downloadEverything(request, practiceId, ownerHeaders);
 	const initiate = await request.post(bffUrl('POST /api/practices/{practiceId}/deletion', { practiceId }), {
 		headers: { ...ownerHeaders, 'X-Confirmed': 'true' }
 	});

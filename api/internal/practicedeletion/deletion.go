@@ -31,11 +31,14 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/export"
 	"doula-cloud/api/internal/invoicestatus"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -69,8 +72,14 @@ const (
 // requestedScope is the diff practice_deletion_requested's row carries:
 // when the window closes, named plainly so a reader of the Practice's
 // own Activity never has to compute it from created_at plus a constant.
+//
+// ExportActivityID is the practice_data_exported row that let the Deletion
+// start (#1462). MovingToGiven says an answer was given to what the Practice
+// is moving to, never what it was (#1401).
 type requestedScope struct {
-	FinalizeAt time.Time `json:"finalizeAt"`
+	FinalizeAt       time.Time `json:"finalizeAt"`
+	ExportActivityID string    `json:"exportActivityId"`
+	MovingToGiven    bool      `json:"movingToGiven"`
 }
 
 // finalizedScope is the diff practice_deletion_finalized's row carries --
@@ -106,7 +115,25 @@ type StatusResponse struct {
 	DeletionRequestedAt  *time.Time `json:"deletionRequestedAt,omitempty"`
 	FinalizeAt           *time.Time `json:"finalizeAt,omitempty"`
 	HasUnsettledInvoices bool       `json:"hasUnsettledInvoices"`
+	// NeedsExport is true while starting a Deletion would be refused for want
+	// of an archive that holds everything there is now.
+	NeedsExport bool `json:"needsExport"`
 }
+
+// InitiateRequest is what starting a Deletion may carry: the one optional
+// question the screen asks (#1401). No body is the same as no answer.
+type InitiateRequest struct {
+	MovingTo string `json:"movingTo"`
+}
+
+// MaxMovingTo is the longest answer kept, in characters.
+const MaxMovingTo = 500
+
+// MsgMovingToTooLong and MsgExportFirst are read by the Owner.
+var MsgMovingToTooLong = fmt.Sprintf("What you're moving to must be %d characters or fewer", MaxMovingTo)
+
+// MsgExportFirst is the refusal for want of a current archive.
+const MsgExportFirst = "Download this Practice's data, then delete it. A download only counts until something here changes."
 
 // InitiateResponse is what starting the 30-day window returns.
 type InitiateResponse struct {
@@ -184,7 +211,14 @@ func StatusHandler() apierr.Endpoint[StatusResponse] {
 			return
 		}
 
-		out := StatusResponse{HasUnsettledInvoices: blocked, Pending: state.standing == StandingPendingDeletion}
+		archive, err := export.ReadLatest(r.Context(), tx, practiceID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
+		out := StatusResponse{HasUnsettledInvoices: blocked, NeedsExport: !archive.IsCurrent, Pending: state.standing == StandingPendingDeletion}
 		if state.requestedAt.Valid {
 			t := state.requestedAt.Time
 			out.DeletionRequestedAt = &t
@@ -205,6 +239,10 @@ func StatusHandler() apierr.Endpoint[StatusResponse] {
 // unsettled Invoice -- the same three-way refusal shape EraseHandler
 // gives one Client, widened to a whole Practice.
 //
+// Then it asks for a current archive (#1462). Invoices come first because
+// settling or voiding one changes what the archive holds, so an Owner told to
+// download first would have to do it twice.
+//
 // staffauth.RequireConfirmed backstops #691's ConfirmDialog the same way
 // EndSessionsHandler's own X-Confirmed check does: the frontend never
 // sends this request until its confirm button is pressed, and the
@@ -220,6 +258,16 @@ func StatusHandler() apierr.Endpoint[StatusResponse] {
 func InitiateHandler() apierr.Endpoint[InitiateResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[InitiateResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID, staffID := c.Tx, c.PracticeID, c.StaffID
+
+		var req InitiateRequest
+		if !apierr.DecodeJSONOptional(w, r, &req) {
+			return
+		}
+		movingTo := strings.TrimSpace(req.MovingTo)
+		if utf8.RuneCountInString(movingTo) > MaxMovingTo {
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "movingTo", MsgMovingToTooLong)
+			return
+		}
 
 		// coverage:ignore reason: unreachable through the real mount -- staffauth.Middleware refuses a deleted Practice to everyone and a pending one to every route but GET/DELETE, so a second initiate is refused only by racing a first one onto this row's FOR UPDATE lock; TestTransition_CheckSpeaksToThePerson proves the refusal it writes
 		if !standingAllows(w, r, tx, practiceID, TransitionRequest, apierr.CodeConflict) {
@@ -238,13 +286,24 @@ func InitiateHandler() apierr.Endpoint[InitiateResponse] {
 			return
 		}
 
+		archive, err := export.ReadLatest(r.Context(), tx, practiceID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		if !archive.IsCurrent {
+			apierr.Write(w, http.StatusConflict, apierr.CodeExportRequired, MsgExportFirst, nil)
+			return
+		}
+
 		now := clock.Now(r.Context()).UTC()
 		finalizeAt, reminderAt := Schedule(now)
 
 		ok, err := moved(tx.ExecContext(r.Context(),
-			`UPDATE practices SET deletion_requested_at = $1, deletion_requested_by = $2, deletion_finalize_at = $3
-			 WHERE id = $4 AND standing = $5`,
-			now, staffID, finalizeAt, practiceID, TransitionRequest.Requires,
+			`UPDATE practices SET deletion_requested_at = $1, deletion_requested_by = $2, deletion_finalize_at = $3, deletion_moving_to = NULLIF($4, '')
+			 WHERE id = $5 AND standing = $6`,
+			now, staffID, finalizeAt, movingTo, practiceID, TransitionRequest.Requires,
 		))
 		// coverage:ignore reason: a DB failure, or a row that left TransitionRequest.Requires under this transaction's own FOR UPDATE lock, which nothing else can write through
 		if err != nil || !ok {
@@ -262,9 +321,9 @@ func InitiateHandler() apierr.Endpoint[InitiateResponse] {
 			return
 		}
 
-		diff, err := json.Marshal(requestedScope{FinalizeAt: finalizeAt})
+		diff, err := json.Marshal(requestedScope{FinalizeAt: finalizeAt, ExportActivityID: archive.ActivityID, MovingToGiven: movingTo != ""})
 		if err != nil {
-			// coverage:ignore reason: a struct of one time always marshals cleanly, not exercised by unit tests
+			// coverage:ignore reason: a struct of a time, a string and a bool always marshals cleanly, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
@@ -303,7 +362,7 @@ func RestoreHandler() apierr.Endpoint[apierr.NoBody] {
 		}
 
 		ok, err := moved(tx.ExecContext(r.Context(),
-			`UPDATE practices SET deletion_requested_at = NULL, deletion_requested_by = NULL, deletion_requested_by_operator_act_id = NULL, deletion_finalize_at = NULL
+			`UPDATE practices SET deletion_requested_at = NULL, deletion_requested_by = NULL, deletion_requested_by_operator_act_id = NULL, deletion_finalize_at = NULL, deletion_moving_to = NULL
 			 WHERE id = $1 AND standing = $2`,
 			practiceID, TransitionRestore.Requires,
 		))

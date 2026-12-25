@@ -143,6 +143,11 @@ const (
 	// one screen where she agrees, rather than reading it as a role
 	// refusal or a stale Membership.
 	CodeTermsAgreementRequired Code = "TERMS_AGREEMENT_REQUIRED"
+	// CodeExportRequired is #1462's refusal to start a Practice Deletion with
+	// no archive that holds everything there is now (ADR-0031). Its own code,
+	// so the app links to the download, where the unsettled-Invoice refusal
+	// beside it links to Invoices.
+	CodeExportRequired Code = "EXPORT_REQUIRED"
 	// CodeCardPaymentsNotSetUp is the portal pay-secret refusal for a
 	// Practice whose Stripe account is not connected or cannot take a
 	// card yet (#2039). Its own code, not CodeFailedPrecondition, which
