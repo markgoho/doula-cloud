@@ -123,14 +123,15 @@ async function didSaveTab(): Promise<boolean> {
 /**
 Opens what this tab held before a reload, once. `hold` makes the live session the
 device's holder, and is asked for only where the copy is here and does not open:
-the person signed in again and nothing has synced since.
+the person signed in again and nothing has synced since. Without it, as on a page
+of no Practice, such a copy waits for the next page that has one.
 */
-export function openTypedForms(hold: () => Promise<void>): Promise<void> {
+export function openTypedForms(hold?: () => Promise<void>): Promise<void> {
 	state.opening ??= open(hold);
 	return state.opening;
 }
 
-async function open(hold: () => Promise<void>): Promise<void> {
+async function open(hold?: () => Promise<void>): Promise<void> {
 	const { touched } = state;
 	const tab = tabNamed();
 	if (tab !== undefined && deviceSecret() !== undefined) {
@@ -139,6 +140,10 @@ async function open(hold: () => Promise<void>): Promise<void> {
 		if (copy === undefined) {
 			const here = await unsentIds(id);
 			if (here.length > 0) {
+				if (hold === undefined) {
+					state.opening = undefined;
+					return;
+				}
 				await hold();
 				copy = await readUnsent<TabCopy>(id);
 			}

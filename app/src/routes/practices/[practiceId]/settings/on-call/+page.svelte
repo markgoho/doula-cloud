@@ -11,6 +11,7 @@
 	 * birth without its own start at once, and the preview names which of
 	 * today's births it would move.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount, type Snippet } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -283,14 +284,16 @@
 	{/if}
 {/snippet}
 
-<FormPage
-	title="On-call rule"
-	intro={canChangeRule ? intro : undefined}
-	fieldsets={[{ content: canChangeRule ? fields : readerFields }]}
-	{actions}
-	read={canChangeRule ? ruleRead.frame('Loading the on-call rule') : undefined}
-	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
-/>
+<div {@attach keepsTyped(() => 'on-call-rule')}>
+	<FormPage
+		title="On-call rule"
+		intro={canChangeRule ? intro : undefined}
+		fieldsets={[{ content: canChangeRule ? fields : readerFields }]}
+		{actions}
+		read={canChangeRule ? ruleRead.frame('Loading the on-call rule') : undefined}
+		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
+	/>
+</div>
 
 <style>
 	@layer components {

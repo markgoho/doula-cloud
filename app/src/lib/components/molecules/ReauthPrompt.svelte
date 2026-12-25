@@ -227,6 +227,7 @@
 	{/if}
 {/snippet}
 
+<!-- typed-work:ignore: a password or a code, which are never kept. -->
 <!-- `novalidate` lives on StackedForm: the page refuses the submit, not the browser (#467). -->
 <StackedForm onSubmit={handleSubmit}>
 	{@render fields()}

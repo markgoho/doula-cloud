@@ -67,7 +67,7 @@
 			{#if submission.errors.length > 0}
 				<ErrorSummary errors={submission.errors} />
 			{/if}
-			<StackedForm onSubmit={dismiss}>
+			<StackedForm onSubmit={dismiss} keeps="dismiss-request:{request.requestId}">
 				<RadioGroup
 					legend="Why are you dismissing this request?"
 					name={reasonName}

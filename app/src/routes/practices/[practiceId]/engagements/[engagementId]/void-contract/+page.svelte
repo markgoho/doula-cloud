@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -129,7 +130,7 @@
 	<FormPage title={TITLE} backHref={contractHref} backLabel={data.clientName} fieldsets={[{ content: notSigned }]} />
 {:else}
 	<!-- stacked-form:ignore: this form wraps a Template, which stacks its own fieldsets and actions; the <form> puts the submit button inside the form that owns the fields. -->
-	<form onsubmit={submit} novalidate>
+	<form onsubmit={submit} novalidate {@attach keepsTyped(() => `void-contract:${engagementId}`)}>
 		<FormPage
 			title={TITLE}
 			backHref={contractHref}

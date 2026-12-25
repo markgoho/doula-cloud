@@ -20,6 +20,7 @@
 	 * answered #440's question, and PostConnectHandler refuses to mint an
 	 * Account Link in that state whatever this screen does.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
@@ -567,7 +568,7 @@
 			{/if}
 		{/snippet}
 		{#snippet detail()}
-			<stack-l space="var(--space-field)">
+			<stack-l space="var(--space-field)" {@attach keepsTyped(() => 'billing-mode')}>
 				<RadioGroup
 					legend="How does this Practice bill Clients?"
 					options={billingModeOptions}

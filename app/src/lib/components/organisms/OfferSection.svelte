@@ -587,7 +587,7 @@
 {/snippet}
 
 {#snippet offerForm()}
-	<StackedForm onSubmit={handleCreate} onCancel={cancelForm}>
+	<StackedForm onSubmit={handleCreate} onCancel={cancelForm} keeps="offer">
 		{#if offerSubmission.errors.length > 0}
 			<ErrorSummary errors={offerSubmission.errors} />
 		{/if}

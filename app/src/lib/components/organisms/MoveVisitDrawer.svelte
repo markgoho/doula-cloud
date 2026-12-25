@@ -108,7 +108,7 @@
 	{#if open && visit}
 		<stack-l space="var(--space-5)">
 			<ErrorSummary errors={submission.errors} />
-			<StackedForm onSubmit={save} onCancel={cancel}>
+			<StackedForm onSubmit={save} onCancel={cancel} keeps="move-visit:{visit.visitId}">
 				<VisitWhenFields
 					dayId={ids.day}
 					timeId={ids.time}

@@ -13,6 +13,7 @@
 	 * An Owner or Admin can move the task to another person at the Practice
 	 * when someone else's signature is the one the form needs.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
@@ -230,7 +231,7 @@
 {/snippet}
 
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks each fieldset's content itself, so the `<form>` here owns the submit and arranges nothing. -->
-<form onsubmit={send} novalidate>
+<form onsubmit={send} novalidate {@attach keepsTyped(() => `enrollment-task:${taskId}`)}>
 	<FormPage
 		{title}
 		{backHref}

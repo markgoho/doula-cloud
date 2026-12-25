@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { PRACTICE_SESSION_DEPENDENCY } from '#lib/practiceSession.js';
@@ -146,10 +147,12 @@
 	{/if}
 {/snippet}
 
-<FormPage
-	title="Timezone"
-	fieldsets={[{ content: canChangeTimezone ? fields : readOnlyFields }]}
-	{actions}
-	read={zoneRead.frame('Loading the timezone')}
-	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
-/>
+<div {@attach keepsTyped(() => 'timezone')}>
+	<FormPage
+		title="Timezone"
+		fieldsets={[{ content: canChangeTimezone ? fields : readOnlyFields }]}
+		{actions}
+		read={zoneRead.frame('Loading the timezone')}
+		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
+	/>
+</div>

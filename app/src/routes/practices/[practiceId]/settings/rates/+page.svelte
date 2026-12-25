@@ -189,7 +189,7 @@
 	{#if wayBack}
 		<BackLink href={wayBack.href} label={wayBack.label} />
 	{/if}
-	<StackedForm onSubmit={save}>
+	<StackedForm onSubmit={save} keeps="rates">
 		{@render box('birth', 'Birth rate')}
 		{@render box('included', 'Postpartum hours included with a birth (optional)', 'hours')}
 		<CheckboxGroup

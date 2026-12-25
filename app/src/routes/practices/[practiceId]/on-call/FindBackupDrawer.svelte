@@ -87,7 +87,7 @@
 </script>
 
 <Drawer bind:open heading="Find a backup" description={spanWords(start, end)} initialFocus="first-field">
-	<StackedForm onSubmit={submit}>
+	<StackedForm onSubmit={submit} keeps={open ? 'find-backup' : undefined}>
 		<LabeledField label="Email address" error={emailError}>
 			{#snippet children({ id, describedBy, invalid })}
 				<TextInput {id} {describedBy} {invalid} type="email" autocomplete="off" value={email} onInput={(value) => (email = value)} />

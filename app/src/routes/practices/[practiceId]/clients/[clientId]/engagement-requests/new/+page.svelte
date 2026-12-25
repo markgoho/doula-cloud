@@ -495,6 +495,7 @@
 		onRetry={loadRecord}
 	/>
 {:else}
+	<!-- typed-work:ignore: the page keeps its own answers in `typedForms.ts`, with its way back from settings. -->
 	<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks each fieldset's content itself, so the `<form>` here owns the submit and arranges nothing; a `StackedForm` would put a second, empty stack around one child. -->
 	<form onsubmit={handleSubmit} novalidate>
 		<FormPage

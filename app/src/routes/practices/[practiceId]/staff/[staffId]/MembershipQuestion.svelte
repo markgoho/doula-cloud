@@ -12,6 +12,7 @@
 	 * a notice saying who can, not a 403 after they answer. Drawing, never a
 	 * gate.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount, type Snippet } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import type { StaffSummary } from '#lib/staff.js';
@@ -110,7 +111,7 @@
 
 {#if member && !isRefused}
 	<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` stacks its own regions, so the `<form>` here exists to put the submit inside the form that owns the inputs, not to arrange anything. -->
-	<form onsubmit={handleSubmit} novalidate>
+	<form onsubmit={handleSubmit} novalidate {@attach keepsTyped(() => 'membership')}>
 		<QuestionPage
 			journey={`Changing ${member.name}'s ${subject}`}
 			steps={[]}

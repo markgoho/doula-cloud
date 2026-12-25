@@ -16,6 +16,10 @@ export interface Properties {
 	 * printed with nothing to say.
 	 */
 	roleAndPractice?: string;
+	/**
+	Which form this is, for `keepsTyped`; left out where nothing typed is kept on the device.
+	*/
+	keeps?: string;
 	submitLabel?: string;
 	/**
 	 * Posts the send. Throws (a `RefusalError`, matching

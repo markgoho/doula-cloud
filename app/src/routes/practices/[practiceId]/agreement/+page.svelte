@@ -94,6 +94,7 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 </script>
 
 {#snippet content()}
+	<!-- typed-work:ignore: one checkbox that agrees to the terms, given again each time the page is read. -->
 	<StackedForm onSubmit={agree}>
 		{#if failure}
 			<Notice variant="error" message={failure} />

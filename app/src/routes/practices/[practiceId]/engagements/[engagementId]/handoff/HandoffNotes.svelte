@@ -126,7 +126,7 @@
 	</div>
 
 	{#if isFormOpen}
-		<StackedForm onSubmit={add}>
+		<StackedForm onSubmit={add} keeps="handoff-note:{reference.engagementId}">
 			<LabeledField id={FIELD} label="Add a note" hint="Staff read these, not the Client." error={addError}>
 				{#snippet children({ id, describedBy, invalid })}
 					<Textarea {id} value={draft} onInput={(value) => (draft = value)} {describedBy} {invalid} />

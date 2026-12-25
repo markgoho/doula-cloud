@@ -533,6 +533,7 @@
 {/snippet}
 
 {#snippet typed()}
+	<!-- typed-work:ignore: a filter, kept in the address. -->
 	<!-- stacked-form:ignore: the one GET narrowing form: From, To and Apply side by side, not a stack of questions -->
 	<form class="typed" method="get" action={basePath} onsubmit={applyTyped} novalidate>
 		<!-- eslint-disable svelte/no-restricted-html-elements -- a hidden input carries the rest of the narrowing through a form that has no JavaScript, which no atom draws -->

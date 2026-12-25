@@ -11,6 +11,7 @@
 	 * group only where the Practice bills as one, #3869), then the
 	 * Certification Statement dates where a program asks for them.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
@@ -240,7 +241,7 @@
 {/snippet}
 
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks each fieldset's content itself, so the `<form>` here owns the submit and arranges nothing. -->
-<form onsubmit={save} novalidate>
+<form onsubmit={save} novalidate {@attach keepsTyped(() => `program-enrollment:${staffId}`)}>
 	<FormPage
 		title="Program enrollments"
 		{backHref}

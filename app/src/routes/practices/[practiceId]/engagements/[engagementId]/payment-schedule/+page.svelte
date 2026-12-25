@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsAnswers } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -116,6 +117,10 @@
 				})
 			};
 		}, 'We could not load what is left to bill.');
+	});
+
+	keepsAnswers('payment-schedule', () => (reader.isOwnerOrAdmin ? { parts, chosenMode, count } : undefined), (kept) => {
+		({ parts, chosenMode, count } = kept);
 	});
 
 	$effect(() => {
@@ -260,6 +265,7 @@
 {:else if read.value?.block}
 	<FormPage title={TITLE} backHref={invoicesHref} backLabel={data.clientName} fieldsets={[{ content: blocked }]} />
 {:else}
+	<!-- typed-work:ignore: `keepsAnswers` keeps the parts, which a person adds and removes. -->
 	<!-- stacked-form:ignore: this form wraps a Template, which stacks its own fieldsets and actions; the <form> puts the submit button inside the form that owns the fields. -->
 	<form onsubmit={review} novalidate>
 		<FormPage

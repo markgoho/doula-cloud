@@ -119,6 +119,7 @@
 {#if refusal}
 	<FormPage title="Connect {name}" backHref={settingsHref} backLabel="AI assistants" fieldsets={[{ content: refused }]} />
 {:else}
+	<!-- typed-work:ignore: nothing is typed in it. -->
 	<!-- stacked-form:ignore: this form wraps a Template, which arranges its own regions; it exists to put the submit button in a form. -->
 	<form onsubmit={connect} novalidate>
 		<FormPage
