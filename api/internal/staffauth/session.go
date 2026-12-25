@@ -59,7 +59,7 @@ type SessionResponse struct {
 	Email string `json:"email"`
 	// EmailChangedAt is when that address last changed (#1650), left out
 	// while it never has.
-	EmailChangedAt *time.Time `json:"emailChangedAt,omitempty"`
+	EmailChangedAt *time.Time `json:"emailChangedAt,omitzero"`
 	// WorkState is the US state she works from, and WorkStateReportedAt
 	// is when she last asserted it -- the pair the roster prints as "New
 	// York -- self-reported 28 Aug 2026", shown to her here so she can
