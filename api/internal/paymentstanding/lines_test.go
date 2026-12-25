@@ -66,9 +66,7 @@ func TestOnInvoice_ReadsItsOwnStandingRowsAndOnEngagementReadsEveryInvoices(t *t
 func TestOnInvoice_LeavesOutARefundThatFailed(t *testing.T) {
 	db := testdb.New(t)
 	invoiceID, paymentID := paidInvoice(t, db, testdb.SeedPractice(t, db, "Failed Practice"))
-	refundID := testdb.Scalar[string](t, db.Admin,
-		`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id, stripe_payment_reference) VALUES ($1, -4000, now(), 'refund', $2, 're_failed') RETURNING id`, invoiceID, paymentID)
-	point(t, db, invoiceID, refundID, paymentstanding.KindRefundFailed, 4000)
+	point(t, db, invoiceID, cardRefund(t, db, invoiceID, paymentID, "re_failed"), paymentstanding.KindRefundFailed, 4000)
 	tx := begin(t, db)
 
 	rows, err := paymentstanding.OnInvoice(t.Context(), tx, invoiceID)
