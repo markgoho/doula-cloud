@@ -290,7 +290,7 @@ func UpdateMembershipHandler() apierr.Endpoint[UpdateMembershipResponse] {
 
 		updated := UpdateMembershipResponse{StaffID: targetStaffID, Roles: next.roles, EmploymentType: next.employmentType}
 		apierr.WriteJSON(w, http.StatusOK, updated)
-	}, PathID("staff", "staffId"))).Also(reflect.TypeFor[OpenOfferResponse]())
+	}, PathID("Staff member", "staffId"))).Also(reflect.TypeFor[OpenOfferResponse]())
 }
 
 // lockMembership reads staffID's Membership under the roster lock and holds
@@ -424,7 +424,7 @@ func RemoveMembershipHandler() apierr.Endpoint[apierr.NoBody] {
 		}
 
 		w.WriteHeader(http.StatusNoContent)
-	}, PathID("staff", "staffId"), Confirmed())).Also(reflect.TypeFor[OpenOfferResponse]())
+	}, PathID("Staff member", "staffId"), Confirmed())).Also(reflect.TypeFor[OpenOfferResponse]())
 }
 
 // isSoleOwnerAnywhere reports whether staffID currently holds the

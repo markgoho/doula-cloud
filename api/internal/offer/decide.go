@@ -96,7 +96,7 @@ func sayYes(t Transition, run func(ctx context.Context, tx *sql.Tx, practiceID, 
 			}
 			return run(ctx, tx, practiceID, engagementID, offerID, staffID)
 		})
-	}, staffauth.PathID("offer", "offerId"))
+	}, staffauth.PathID("Offer", "offerId"))
 }
 
 // MsgFamilyPicks and MsgFirstYes refuse the yes that belongs to the other
@@ -167,7 +167,7 @@ func DeclineHandler() apierr.Endpoint[DecisionResponse] {
 		decide(w, r, c, func(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, staffID string) (DecisionResponse, int, apierr.Code, string) {
 			return decline(ctx, tx, practiceID, engagementID, offerID, staffID, reason)
 		})
-	}, staffauth.PathID("offer", "offerId"))
+	}, staffauth.PathID("Offer", "offerId"))
 }
 
 // parseDeclineReason trims reason and refuses one over the limit.

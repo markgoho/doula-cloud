@@ -56,7 +56,7 @@ func WithdrawHandler() apierr.Endpoint[DecisionResponse] {
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, DecisionResponse{OfferID: offerID, State: StateWithdrawn})
-	}, staffauth.PathID("offer", "offerId"))
+	}, staffauth.PathID("Offer", "offerId"))
 }
 
 // withdrawnOnDeparture is what an Offer withdrawn by a departure says beside

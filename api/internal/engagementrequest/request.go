@@ -127,7 +127,7 @@ func RequestHandler(db *sql.DB, accounts authn.AccountManager, enq tasknudge.Enq
 			resp.Warning = liveEngagementWarning
 		}
 		w.JSON(http.StatusCreated, resp)
-	}, staffauth.PathID("client", "clientId"))
+	}, staffauth.PathID("Client", "clientId"))
 }
 
 // collapse finishes the pending row RequestHandler just inserted with an

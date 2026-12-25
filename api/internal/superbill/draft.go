@@ -550,7 +550,7 @@ func GetHandler() apierr.Endpoint[DraftView] {
 			return
 		}
 		w.JSON(http.StatusOK, view)
-	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("superbill", "superbillId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("Superbill", "superbillId"))
 }
 
 const (
@@ -626,7 +626,7 @@ func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
-	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("superbill", "superbillId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("Superbill", "superbillId"))
 }
 
 // PutLinesHandler replaces a draft's lines with the ones sent, and its choices
@@ -684,7 +684,7 @@ func PutLinesHandler() apierr.Endpoint[DraftView] {
 			return
 		}
 		writeView(ctx, w, tx, superbillID)
-	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("superbill", "superbillId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("Superbill", "superbillId"))
 }
 
 // writeView answers 200 with the Superbill as Staff read it.

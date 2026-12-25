@@ -141,5 +141,5 @@ func ScheduleHandler() apierr.Endpoint[ScheduleResponse] {
 			ScheduledAt:    plan.Start,
 			ScheduledEndAt: plan.End,
 		})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[OverlapResponse](), reflect.TypeFor[ChangedResponse]())
+	}, staffauth.PathID("Visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[OverlapResponse](), reflect.TypeFor[ChangedResponse]())
 }

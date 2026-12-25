@@ -114,5 +114,5 @@ func NotesHandler() apierr.Endpoint[NotesResponse] {
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, NotesResponse{VisitID: visitID, Notes: *req.Notes})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
+	}, staffauth.PathID("Visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
 }

@@ -559,22 +559,22 @@ func TestMiddleware_MFAGate_BillingPractice(t *testing.T) {
 func TestParseUUID(t *testing.T) {
 	t.Run("valid uuid", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		if !staffauth.ParseUUID(rec, "practice", "00000000-0000-0000-0000-000000000000") {
+		if !staffauth.ParseUUID(rec, "Practice", "00000000-0000-0000-0000-000000000000") {
 			t.Fatalf("expected true for valid uuid")
 		}
 	})
 
 	t.Run("invalid uuid", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		if staffauth.ParseUUID(rec, "practice", "not-a-uuid") {
+		if staffauth.ParseUUID(rec, "Practice", "not-a-uuid") {
 			t.Fatalf("expected false for invalid uuid")
 		}
 		if rec.Code != http.StatusBadRequest {
 			t.Fatalf("status = %d, want %d", rec.Code, http.StatusBadRequest)
 		}
 		out := apierrtest.Decode(t, rec.Result())
-		if out.Message != "invalid practice id" {
-			t.Fatalf("message = %q, want %q", out.Message, "invalid practice id")
+		if out.Message != "This Practice can't be found" {
+			t.Fatalf("message = %q, want %q", out.Message, "This Practice can't be found")
 		}
 	})
 }

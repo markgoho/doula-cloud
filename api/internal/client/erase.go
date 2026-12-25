@@ -204,7 +204,7 @@ func EraseHandler() apierr.Endpoint[ErasureResponse] {
 		}
 
 		w.JSON(http.StatusOK, out)
-	}, staffauth.PathID("client", "clientId"))
+	}, staffauth.PathID("Client", "clientId"))
 }
 
 // lookupErasedAt reads clientID's erased_at, scoped to practiceID, and
@@ -286,7 +286,7 @@ func EraseEligibilityHandler() apierr.Endpoint[EraseEligibility] {
 		}
 
 		w.JSON(http.StatusOK, out)
-	}, staffauth.PathID("client", "clientId"))
+	}, staffauth.PathID("Client", "clientId"))
 }
 
 // Erase is the act itself, in the order the pieces depend on each other:

@@ -121,7 +121,7 @@ func ListMembershipHistoryHandler() apierr.Endpoint[MembershipHistory] {
 			NextCursor: page.NextCursor,
 			HasMore:    page.HasMore,
 		})
-	}, PathID("staff", "staffId"))
+	}, PathID("Staff member", "staffId"))
 }
 
 // membershipProjection is this package's own half of a subject-scoped

@@ -257,7 +257,7 @@ func PostRefundPaymentHandler(clients stripemode.Pair[Client]) apierr.Endpoint[P
 			view.Note = &note.String
 		}
 		w.JSON(http.StatusCreated, view)
-	}, staffauth.PathID("invoice", "invoiceId"), staffauth.PathID("payment", "paymentId"))
+	}, staffauth.PathID("Invoice", "invoiceId"), staffauth.PathID("payment", "paymentId"))
 }
 
 // issueCardRefund asks Stripe to return amountCents of a card Payment's

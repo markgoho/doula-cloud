@@ -316,7 +316,7 @@ func PostManualPaymentHandler(clients stripemode.Pair[Client]) apierr.Endpoint[P
 			view.Note = &note.String
 		}
 		w.JSON(http.StatusCreated, view)
-	}, staffauth.PathID("invoice", "invoiceId"))
+	}, staffauth.PathID("Invoice", "invoiceId"))
 }
 
 // recordEngagementActivity records action on engagementID in the acting
@@ -373,7 +373,7 @@ func transitionByHandInvoice(clients stripemode.Pair[Client], t InvoiceTransitio
 			return
 		}
 		w.JSON(http.StatusOK, InvoiceTransitionView{Status: string(t.To)})
-	}, staffauth.PathID("invoice", "invoiceId"))
+	}, staffauth.PathID("Invoice", "invoiceId"))
 }
 
 // endInvoice is the one way an Invoice is voided or written off: its own
@@ -536,5 +536,5 @@ func PostReversePaymentHandler() apierr.Endpoint[PaymentView] {
 			CreatedAt:       createdAt,
 		}
 		w.JSON(http.StatusCreated, view)
-	}, staffauth.PathID("invoice", "invoiceId"), staffauth.PathID("payment", "paymentId"))
+	}, staffauth.PathID("Invoice", "invoiceId"), staffauth.PathID("payment", "paymentId"))
 }

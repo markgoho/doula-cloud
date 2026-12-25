@@ -367,7 +367,7 @@ func parseScheduleFilter(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 	}
 
 	if raw := req.StaffID; raw != "" {
-		if !staffauth.ParseUUID(w, "staff", raw) {
+		if !staffauth.ParseUUID(w, "Staff member", raw) {
 			return scheduleFilter{}, false
 		}
 		filter.staffID = raw

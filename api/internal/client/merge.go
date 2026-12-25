@@ -84,7 +84,7 @@ func MergeHandler() apierr.Endpoint[MergeResponse] {
 		}
 		req.ID = c.ClientID
 		otherClientID := req.OtherClientID
-		if !staffauth.ParseUUID(w, "otherClient", otherClientID) {
+		if !staffauth.ParseUUID(w, "Client", otherClientID) {
 			return
 		}
 		plan, ok := planMergeWith(w, r, c, otherClientID, req.Record, sourceOnFile)

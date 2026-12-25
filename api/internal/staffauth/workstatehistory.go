@@ -107,7 +107,7 @@ func ListWorkStateHistoryHandler() apierr.Endpoint[WorkStateHistory] {
 		}
 
 		w.JSON(http.StatusOK, resp)
-	}, PathID("staff", "staffId"))
+	}, PathID("Staff member", "staffId"))
 }
 
 // requireMembershipCreatedAt is membershipCreatedAt for a handler: a staff

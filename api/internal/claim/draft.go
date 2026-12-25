@@ -146,7 +146,7 @@ func PostHandler() apierr.Endpoint[View] {
 			return
 		}
 		for _, id := range ids {
-			if !staffauth.ParseUUID(w, "visit", id) {
+			if !staffauth.ParseUUID(w, "Visit", id) {
 				return
 			}
 		}

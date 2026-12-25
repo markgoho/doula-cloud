@@ -111,7 +111,7 @@ type MergePreview struct {
 func MergePreviewHandler() apierr.Endpoint[MergePreview] {
 	return staffauth.HandlerOf(func(w apierr.Reply[MergePreview], r *http.Request, c staffauth.Call) {
 		otherID := r.URL.Query().Get("other")
-		if !staffauth.ParseUUID(w, "other", otherID) {
+		if !staffauth.ParseUUID(w, "Client", otherID) {
 			return
 		}
 		sourceOnFile, ok := requireMergeSource(w, r, c)

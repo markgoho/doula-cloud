@@ -127,7 +127,7 @@ func LinkHandler() apierr.Endpoint[LinkResponse] {
 		if !apierr.DecodeJSON(w, r, &body) {
 			return
 		}
-		if !staffauth.ParseUUID(w, "client", body.ClientID) {
+		if !staffauth.ParseUUID(w, "Client", body.ClientID) {
 			return
 		}
 

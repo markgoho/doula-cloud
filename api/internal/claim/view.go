@@ -328,7 +328,7 @@ func GetHandler() apierr.Endpoint[View] {
 			return
 		}
 		writeView(w, r, c)
-	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("claim", "claimId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("Claim", "claimId"))
 }
 
 // ListHandler lists an Engagement's Claims, newest first.
@@ -441,7 +441,7 @@ func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
-	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("claim", "claimId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("Claim", "claimId"))
 }
 
 func asksAttestation(payer payerrates.Payer, service ServiceID) bool {
@@ -507,5 +507,5 @@ func AttestHandler() apierr.Endpoint[View] {
 			return
 		}
 		writeView(w, r, c)
-	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("claim", "claimId"), staffauth.PathID("line", "lineId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("Claim", "claimId"), staffauth.PathID("line", "lineId"))
 }

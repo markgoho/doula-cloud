@@ -77,7 +77,7 @@ func EndSessionsHandler(enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
 		tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.SessionNotice))
 
 		w.WriteHeader(http.StatusNoContent)
-	}, PathID("staff", "staffId"), Confirmed()))
+	}, PathID("Staff member", "staffId"), Confirmed()))
 }
 
 // memberToActOn resolves the identity of staffID at the caller's Practice

@@ -155,7 +155,7 @@ func Enter(db *sql.DB, credential func(w http.ResponseWriter, r *http.Request) (
 			}()
 
 			practiceID := entry.PracticeID
-			if !ParseUUID(w, "practice", practiceID) {
+			if !ParseUUID(w, "Practice", practiceID) {
 				return
 			}
 

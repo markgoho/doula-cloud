@@ -185,7 +185,7 @@ func recordPreAccountDecline(ctx context.Context, tx *sql.Tx, offerID string) er
 func withTokenTx(w http.ResponseWriter, r *http.Request, db *sql.DB, token, code string,
 	fn func(context.Context, *sql.Tx, PreAccountOffer) (any, int, string)) {
 	offerID := r.PathValue("offerId")
-	if !staffauth.ParseUUID(w, "offer", offerID) {
+	if !staffauth.ParseUUID(w, "Offer", offerID) {
 		return
 	}
 	if token == "" || code == "" {

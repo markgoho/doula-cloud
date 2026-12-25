@@ -66,7 +66,7 @@ func SetTypeHandler() apierr.Endpoint[SetTypeResponse] {
 			}
 		}
 		w.JSON(http.StatusOK, SetTypeResponse{VisitID: visitID, Type: req.Type})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
+	}, staffauth.PathID("Visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
 }
 
 func recordType(w http.ResponseWriter, r *http.Request, c staffauth.Call, visitID string, to, before Type) bool {

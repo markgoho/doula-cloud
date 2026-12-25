@@ -423,7 +423,7 @@ func HoldHandler() apierr.Endpoint[Hold] {
 		if _, ok := lookupErasedAt(w, r, c.Tx, c.ID("clientId"), c.PracticeID, false); ok {
 			writeHold(w, r, c)
 		}
-	}, staffauth.PathID("client", "clientId"))
+	}, staffauth.PathID("Client", "clientId"))
 }
 
 // FinishErasureHandler is the Owner finishing an Erasure that held fields:
@@ -455,7 +455,7 @@ func FinishErasureHandler() apierr.Endpoint[Hold] {
 			return
 		}
 		writeHold(w, r, c)
-	}, staffauth.PathID("client", "clientId"))
+	}, staffauth.PathID("Client", "clientId"))
 }
 
 func writeHold(w apierr.Reply[Hold], r *http.Request, c staffauth.Call) {
@@ -531,7 +531,7 @@ func ToldHandler() apierr.Endpoint[Hold] {
 			return
 		}
 		writeHold(w, r, c)
-	}, staffauth.PathID("client", "clientId"))
+	}, staffauth.PathID("Client", "clientId"))
 }
 
 // finishedScope is the diff an erasure_finished entry carries: a count, never

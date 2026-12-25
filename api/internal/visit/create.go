@@ -89,14 +89,14 @@ func CreateHandler(enq tasknudge.Enqueuer) apierr.Endpoint[CreateResponse] {
 		if !apierr.DecodeJSONOptional(w, r, &req) {
 			return
 		}
-		if req.StaffID != nil && !staffauth.ParseUUID(w, "staff", *req.StaffID) {
+		if req.StaffID != nil && !staffauth.ParseUUID(w, "Staff member", *req.StaffID) {
 			return
 		}
 		plan, ok := parsePlan(w, r, c, req.ScheduledAt, req.ScheduledEndAt)
 		if !ok {
 			return
 		}
-		if req.VisitRequestID != nil && !staffauth.ParseUUID(w, "visit request", *req.VisitRequestID) {
+		if req.VisitRequestID != nil && !staffauth.ParseUUID(w, "Visit request", *req.VisitRequestID) {
 			return
 		}
 		staffID, grants, ok := resolveAssignee(w, r, c, engagementID, req.StaffID)
