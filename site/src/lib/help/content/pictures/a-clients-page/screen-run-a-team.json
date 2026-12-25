@@ -1,0 +1,36 @@
+{
+	"width": 1280,
+	"height": 1696,
+	"markers": [
+		{
+			"key": "details",
+			"x": 45.61,
+			"y": 3.94
+		},
+		{
+			"key": "care",
+			"x": 18.75,
+			"y": 13.19
+		},
+		{
+			"key": "start-new-work",
+			"x": 42.29,
+			"y": 13
+		},
+		{
+			"key": "notes",
+			"x": 18.75,
+			"y": 34.09
+		},
+		{
+			"key": "practice-questions",
+			"x": 60.58,
+			"y": 34.09
+		},
+		{
+			"key": "latest",
+			"x": 18.75,
+			"y": 82.7
+		}
+	]
+}
