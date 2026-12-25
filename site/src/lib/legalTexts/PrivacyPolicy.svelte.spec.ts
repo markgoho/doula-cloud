@@ -56,12 +56,13 @@ describe('what each version says Pirsch counts', () => {
 	it.each([
 		['2026-12-25', PrivacyPolicy20261225],
 		['2027-01-01', PrivacyPolicy20270101]
-	])('%s: every page, less a Practice\'s own two', async (effective, Text) => {
+	])('%s: every page, a Practice\'s own two included', async (effective, Text) => {
 		await render(Text, { effective });
 
 		await expect.element(testPage.getByText('counts how many people visit each page', { exact: false })).toBeVisible();
 		await expect
-			.element(testPage.getByText("A practice's own page and its request page are not counted.", { exact: false }))
+			.element(testPage.getByText("That includes a practice's own page and its request page.", { exact: false }))
 			.toBeVisible();
+		await expect.element(testPage.getByText('It never receives what you type.', { exact: false })).toBeVisible();
 	});
 });

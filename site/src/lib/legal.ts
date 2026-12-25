@@ -90,7 +90,7 @@ export const PRIVACY: LegalDocument = {
 			effective: '2026-12-25',
 			material: false,
 			change:
-				"Says Pirsch counts visits to every page of doula.cloud except a practice's own page and its request page, where it counted only the home page before."
+				"Says Pirsch counts visits to every page of doula.cloud, a practice's own page and its request page included, where it counted only the home page before."
 		},
 		{
 			effective: '2027-01-01',

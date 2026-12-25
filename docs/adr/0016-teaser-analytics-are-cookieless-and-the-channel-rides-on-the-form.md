@@ -74,6 +74,6 @@ Founder, 2026-12-25: "the script should be loaded in the head and should be on e
 
 The tag went on the home page on 2026-10-22, when that was the whole site, and "this page only" was then read as a rule. ADR-0046 had already decided that the January site counts visitors, and nothing built it, so no other page was counted until now. The tag is in the shared layout's `<svelte:head>`, so a new page gets it without asking. That includes Help and `/ask`.
 
-**A Practice's own pages, under `/p/`, leave it out.** A person there is asking a doula for care, on a page we hold for the Practice. Pirsch signs a DPA and not a BAA (ADR-0046), and the visit is the Practice's to count, not ours.
+**A Practice's own page and its request page, under `/p/`, are counted too.** Leaving them out was put to the founder, because a person there is asking a doula for care and Pirsch signs a DPA and not a BAA (ADR-0046). The founder, 2026-12-25: "we ABSOLUTLEY need to have tracking for those things as well". Pirsch receives the page's address and title, which name the Practice, and never what a person types in the form.
 
 The vendor, the cookieless posture, the basis and the no-banner finding are unchanged. `/privacy` says it in the version of 2026-12-25.

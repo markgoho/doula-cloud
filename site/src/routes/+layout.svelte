@@ -15,13 +15,9 @@
 	const isPracticePage = $derived(page.url.pathname.startsWith('/p/'));
 </script>
 
-<!-- Pirsch's tag, verbatim from #392, on every page of ours (ADR-0016). A
-     Practice's own pages leave it out: a person there is asking for care,
-     and Pirsch signs no BAA (ADR-0046). -->
+<!-- Pirsch's tag, verbatim from #392, on every page (ADR-0016). -->
 <svelte:head>
-	{#if !isPracticePage}
-		<script defer src="https://api.pirsch.io/pa.js" id="pianjs" data-code="MbvnhdqLauluFOdAKiUtNuHisLThCYam"></script>
-	{/if}
+	<script defer src="https://api.pirsch.io/pa.js" id="pianjs" data-code="MbvnhdqLauluFOdAKiUtNuHisLThCYam"></script>
 </svelte:head>
 
 <SiteHeader hasSections={!isPracticePage} />
