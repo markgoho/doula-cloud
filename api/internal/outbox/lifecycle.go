@@ -12,10 +12,11 @@ import "errors"
 // StatusComplained.
 type Status string
 
-// The states. A row is born pending and leaves it exactly once, by
+// The states. A row is born pending and leaves it by
 // TransitionSend, TransitionSkip or TransitionDeadLetter; TransitionRetry
-// keeps it pending with a later due time. Only a sent portal invite moves
-// again, when Mailgun reports what became of it.
+// keeps it pending with a later due time. Two kinds of row move again: a
+// sent portal invite, when Mailgun reports what became of it, and a row
+// that failed after its retries, when an operator queues it once more.
 const (
 	// StatusPending is waiting to be acted on, due at next_attempt_at.
 	StatusPending Status = "pending"
@@ -26,8 +27,8 @@ const (
 	// why and skipped_at when. Until 00169 such a row was marked sent,
 	// and nothing but welcome_credits_outbox could tell the two apart.
 	StatusSkipped Status = "skipped"
-	// StatusDeadLettered will never be acted on; dead_letter_reason says
-	// why (ADR-0062).
+	// StatusDeadLettered is acted on no more unless an operator queues it
+	// again; dead_letter_reason says why it failed (ADR-0062).
 	StatusDeadLettered Status = "dead_lettered"
 	// StatusBounced was sent, and the address then rejected it (#340).
 	StatusBounced Status = "bounced"
@@ -72,7 +73,7 @@ const (
 
 // Transition is one named move of an outbox row: the one state it must
 // be in beforehand and the one it leaves the row in. Every UPDATE of an
-// outbox table's status column goes through Worker.apply with one of
+// outbox table's status column but TransitionRequeue's goes through Worker.apply with one of
 // these, which writes the move's own columns, adds "AND status = From"
 // to the WHERE clause, and refuses a statement that moved no row
 // (ErrNotInState). lifecycle_test.go's guardrail fails the build on a
@@ -105,11 +106,18 @@ var (
 	// TransitionComplain: Mailgun reported a sent row marked as spam.
 	// portal_invite_outbox only.
 	TransitionComplain = Transition{Name: "complain", From: StatusSent, To: StatusComplained}
+	// TransitionRequeue: an operator queued a row that failed after its
+	// retries, with every attempt ahead of it again (#4197). doula-ops holds
+	// no grant on an outbox, so the ops_requeue_outbox_row function makes
+	// this move, and it refuses own_data, a table whose token is cleared on
+	// the way out of pending, and claim_submissions.
+	TransitionRequeue = Transition{Name: "requeue", From: StatusDeadLettered, To: StatusPending}
 )
 
 // Transitions is every declared move, walked by lifecycle_test.go.
 var Transitions = []Transition{
 	TransitionSend, TransitionSkip, TransitionRetry, TransitionDeadLetter, TransitionBounce, TransitionComplain,
+	TransitionRequeue,
 }
 
 // LeavesPending reports whether t is a row's one exit from pending. On

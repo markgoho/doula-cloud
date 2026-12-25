@@ -6,7 +6,7 @@ import (
 )
 
 type linkInput struct {
-	Page       string `json:"page" jsonschema:"one of: flag, flag_for_everyone, flag_for_practice, flag_for_segment, segments, segment, add_segment, practices, refund, founding_grant, for_testing, delete_test_practice, cost_line, two_factor_reset, signup_gate, signup_allowlist, legal_versions, stedi_notices, feedback, connector_key"`
+	Page       string `json:"page" jsonschema:"one of: flag, flag_for_everyone, flag_for_practice, flag_for_segment, segments, segment, add_segment, practices, refund, founding_grant, for_testing, delete_test_practice, cost_line, two_factor_reset, signup_gate, signup_allowlist, legal_versions, stedi_notices, outbox_failures, feedback, connector_key"`
 	PracticeID string `json:"practiceId,omitempty" jsonschema:"needed for refund, founding_grant, for_testing and delete_test_practice"`
 	Flag       string `json:"flag,omitempty" jsonschema:"needed for flag, flag_for_everyone, flag_for_practice and flag_for_segment"`
 	SegmentID  string `json:"segmentId,omitempty" jsonschema:"needed for segment"`
@@ -37,6 +37,7 @@ var opsPages = map[string]string{
 	"signup_allowlist":     "/signup-allowlist",
 	"legal_versions":       "/legal-versions",
 	"stedi_notices":        "/stedi-notices",
+	"outbox_failures":      "/system/outbox-failures",
 	"feedback":             "/feedback",
 	"connector_key":        "/connector",
 }

@@ -69,6 +69,7 @@ Decided on [Which actions can the ops app take? (#2416)](https://github.com/mark
 | Pilot gate open | session + fresh TOTP | the gate opens for everyone, permanently ([ADR-0043](0043-a-date-is-a-trigger-only-when-someone-set-it.md)) |
 | Legal publish | session + fresh TOTP | document, version, material or not, how many Owners are emailed, effective date |
 
+- **Send a failed outbox row again** (added 2026-12-24, [#4197](https://github.com/markgoho/doula-cloud/issues/4197)). This was one of the rejected acts, because ADR-0010 marked such a row failed for good. The founder allowed it: SQL by hand "can never, ever be the case" as the only way back from a failure. It takes a session and no fresh code, for a row that ran out of retries and no other. Two kinds say why they can't be sent: mail whose token was erased when it failed, and Claims, which the Practice sends again and for which Stedi keeps an Idempotency-Key only 24 hours. The page shows the outbox, the attempts and the time, never a Practice, a recipient or the error, whose words could hold either. The log keeps the row's id, its attempts and when it failed.
 - **Every act is confirmed on a check-your-answers page** ([ADR-0021](0021-govuk-is-the-reference-for-service-patterns.md)) that states its exact effect.
 - **A fresh TOTP code** is asked for on that page for the four acts that move money, change a person's sign-in, or cannot be undone for everyone. A session cookie alone cannot take them.
 - **The actor comes from the session**, never from the request body. Today's `grantedBy`, `addedBy`, `operator` and `publishedBy` body fields go away.
@@ -76,7 +77,7 @@ Decided on [Which actions can the ops app take? (#2416)](https://github.com/mark
 - **No act reads or changes a Client record.**
 - `doula-ops-runtime@` becomes the most privileged identity in the project. It reads the Stripe platform secret and holds Identity Platform admin on the Staff pool. That fits it being the operator's service.
 
-**Rejected acts:** resending an invitation (a Practice's own act); replaying a refused webhook (Stripe's Dashboard resends, and replay would mean storing payloads); starting or canceling a Practice's Deletion (the Owner's act, [ADR-0031](0031-practice-deletion-is-a-thirty-day-window-then-the-erasure-cascade.md)); retrying dead-lettered outbox rows ([ADR-0010](0010-notification-email-delivery-is-an-outbox-not-in-request.md) marks them failed for good); and support access to a Practice, which would be a new way into Client records and is out of scope ([#2435](https://github.com/markgoho/doula-cloud/issues/2435)). Ops gains more acts as a real need for each one shows up, each by its own decision.
+**Rejected acts:** resending an invitation (a Practice's own act); replaying a refused webhook (Stripe's Dashboard resends, and replay would mean storing payloads); starting or canceling a Practice's Deletion (the Owner's act, [ADR-0031](0031-practice-deletion-is-a-thirty-day-window-then-the-erasure-cascade.md)); and support access to a Practice, which would be a new way into Client records and is out of scope ([#2435](https://github.com/markgoho/doula-cloud/issues/2435)). Ops gains more acts as a real need for each one shows up, each by its own decision.
 
 ## What ops alerts on
 
@@ -90,7 +91,7 @@ Every alert goes to the founder's phone and keeps the waking-hours window of [#1
 | Livemode refusal on a Stripe webhook route | any 1 | the check |
 | A consent notice owed to Stedi and not recorded as sent (added 2026-12-25, [#3906](https://github.com/markgoho/doula-cloud/issues/3906)) | 1 or more, for a Practice that is not for testing | the check |
 | An outbox row due and not claimed | due more than 30 minutes ago | the check |
-| An outbox row dead-lettered after its retries ran out | any new one | the check |
+| An outbox row dead-lettered after its retries ran out | any new one, until it is sent again from ops or 12 hours pass | the check |
 | `doula-api` 5xx | 5 or more in 15 minutes | Cloud Monitoring |
 | The outbox drain not answering `200` (added 2026-12-23, [#4396](https://github.com/markgoho/doula-cloud/issues/4396)) | none for about 20 minutes, which is three runs | Cloud Monitoring |
 | The check's heartbeat missing | 1 hour | Cloud Monitoring |
