@@ -20,14 +20,15 @@ const (
 // and to nobody else, a contractor who is also an Admin included.
 func TestPracticeInvoices_TheClientsContactIsForAnOwnerOrAdmin(t *testing.T) {
 	for name, c := range map[string]struct {
-		who  []fixture.StaffOption
-		sent bool
+		who    []fixture.StaffOption
+		status int
+		sent   bool
 	}{
-		"owner":            {[]fixture.StaffOption{fixture.Owner()}, true},
-		"admin":            {[]fixture.StaffOption{fixture.Admin()}, true},
-		"contracted admin": {[]fixture.StaffOption{fixture.Admin(), fixture.Contractor()}, true},
-		"employed":         {[]fixture.StaffOption{fixture.Doula()}, false},
-		"contracted":       {[]fixture.StaffOption{fixture.Doula(), fixture.Contractor()}, false},
+		"owner":            {[]fixture.StaffOption{fixture.Owner()}, http.StatusOK, true},
+		"admin":            {[]fixture.StaffOption{fixture.Admin()}, http.StatusOK, true},
+		"contracted admin": {[]fixture.StaffOption{fixture.Admin(), fixture.Contractor()}, http.StatusOK, true},
+		"employed":         {[]fixture.StaffOption{fixture.Doula()}, http.StatusOK, false},
+		"contracted":       {[]fixture.StaffOption{fixture.Doula(), fixture.Contractor()}, http.StatusForbidden, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := newEnv(t, signedInAs(c.who...))
@@ -35,8 +36,8 @@ func TestPracticeInvoices_TheClientsContactIsForAnOwnerOrAdmin(t *testing.T) {
 			e.Exec(`UPDATE clients SET phone = $2, email = $3 WHERE id = (SELECT client_id FROM engagements WHERE id = $1)`, engagementID, owingPhone, owingEmail)
 
 			for what, raw := range map[string][]byte{
-				"by address": reqtest.ExpectBody(t, http.MethodGet, e.PracticeURL("/invoices"), http.StatusOK, e.SignedIn),
-				"by body":    reqtest.ExpectBody(t, http.MethodPost, e.PracticeURL("/invoices/list"), http.StatusOK, e.SignedIn, reqtest.JSON(payments.PracticeInvoicesListRequest{})),
+				"by address": reqtest.ExpectBody(t, http.MethodGet, e.PracticeURL("/invoices"), c.status, e.SignedIn),
+				"by body":    reqtest.ExpectBody(t, http.MethodPost, e.PracticeURL("/invoices/list"), c.status, e.SignedIn, reqtest.JSON(payments.PracticeInvoicesListRequest{})),
 			} {
 				body := string(raw)
 				if hasPhone, hasEmail := strings.Contains(body, owingPhone), strings.Contains(body, owingEmail); hasPhone != c.sent || hasEmail != c.sent {
