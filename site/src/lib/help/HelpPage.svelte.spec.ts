@@ -52,6 +52,7 @@ describe('a section in one reader’s version', () => {
 		const box = marker.element().getBoundingClientRect();
 		expect((box.x + box.width / 2 - screen.x) / screen.width).toBeCloseTo(0.2, 2);
 		expect((box.y + box.height / 2 - screen.y) / screen.height).toBeCloseTo(0.5, 2);
+		expect([box.width, box.height]).toEqual([44, 44]);
 		await expect.element(marker).toHaveAttribute('href', '#a-card');
 		expect(document.querySelector('#a-card')?.textContent).toContain('Each card is a Client.');
 	});

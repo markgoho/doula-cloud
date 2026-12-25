@@ -4,6 +4,7 @@ import type { PictureFacts, ReaderKey } from '../../../site/src/lib/help/section
 import { READER_SIGN_INS, type Marker, type Shot, type ShotList, type SignIn, type Step, type Target } from '../../../site/src/lib/help/shots';
 import { PREVIEW_SERVER_ORIGIN } from '../../e2e/ports';
 import { stubTotpFactor } from '../../e2e/totpStub';
+import { NAMES_CLIENT_AFTER_A_LOSS } from '../../src/copy/neverPublic';
 import { defined } from '../../src/testing/defined';
 import { forbiddenLines } from './forbidden';
 import { SHOOT_AT, type Session, type Stack } from './seed';
@@ -230,6 +231,16 @@ function wordsOn(page: Page): Promise<string> {
 	});
 }
 
+// The one check that is of the picture and not the whole screen: a long list holds this Client further down.
+async function clientAfterALossIn(page: Page, frame: Box): Promise<string[]> {
+	const named = await page.getByText(NAMES_CLIENT_AFTER_A_LOSS).filter({ visible: true }).all();
+	const boxes = await Promise.all(named.map((each) => each.boundingBox()));
+	const isShown = boxes.some(
+		(box) => box !== null && box.x < frame.x + frame.width && box.x + box.width > frame.x && box.y < frame.y + frame.height && box.y + box.height > frame.y
+	);
+	return isShown ? ['a Client after a loss, whom no picture shows'] : [];
+}
+
 async function addressOf(stack: Stack, session: Session | undefined, { path, client, invitedBy }: Shot): Promise<string> {
 	let filled = invitedBy === undefined ? path : path.replaceAll('{invitation}', () => stack.inviteTokenOf(invitedBy));
 	if (client !== undefined) {
@@ -275,7 +286,7 @@ export async function takePicture(browser: Browser, stack: Stack, picture: Pictu
 		return {
 			webp: await new Bun.Image(png).webp({ lossless: true }).bytes(),
 			facts: { width: frame.width, height: frame.height, markers },
-			forbidden: forbiddenLines(await wordsOn(page))
+			forbidden: [...forbiddenLines(await wordsOn(page)), ...(await clientAfterALossIn(page, frame))]
 		};
 	} finally {
 		await context.close();

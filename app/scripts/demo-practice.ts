@@ -37,6 +37,7 @@ import { backdateClientNotes, backdateClients, backdateClientsToTheirCare, backd
 import { signInEnrolled } from '../e2e/mfa';
 import { acceptStaffInvite } from '../e2e/staffSignup';
 import type { ClientDetail } from '../src/lib/clientDetail';
+import { CLIENT_AFTER_A_LOSS } from '../src/copy/neverPublic';
 import { defined } from '../src/testing/defined';
 import { nth, TYPICAL_PRACTICE_NAME, TYPICAL_STAFF, type TypicalStaff } from '../src/routes/typicalAgency';
 import { seedStaffPictures } from './demoPictures';
@@ -113,7 +114,7 @@ const PRIYA_CLIENTS: readonly NamedClient[] = [
 // pregnancy ended at about 30 weeks, ten weeks before she was due; her
 // Engagement stays active, the state a Client is in when she next signs in.
 // The World's own loss is Nadia Haddad's, at Maya's Practice, not Rooted.
-const AFTER_A_LOSS: NamedClient = { givenName: 'Mira', familyName: 'Castellanos', kind: 'birth', dueInDays: 64 };
+const AFTER_A_LOSS: NamedClient = { ...CLIENT_AFTER_A_LOSS, kind: 'birth', dueInDays: 64 };
 const PREGNANCY_ENDED_DAYS_AGO = 6;
 
 const RATE_CENTS = { birth: 150_000, postpartum: 95_000 } as const;

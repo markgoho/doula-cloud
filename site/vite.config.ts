@@ -3,8 +3,7 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-
-const BUILD_FOLDER = process.env['HELP_TEST_BUILD'] === 'true' ? '.svelte-kit/help-test-build' : 'build';
+import { BUILD_FOLDER } from './buildFolder.ts';
 
 export default defineConfig({
 	plugins: [
@@ -29,9 +28,6 @@ export default defineConfig({
 			// /p/[slug] with nothing to prerender, which strict mode refuses.
 			// handleUnseenRoutes below still refuses every other route that
 			// goes unbuilt.
-			//
-			// `bun run build:help` builds into a folder of its own, for
-			// looking at Help's pages while build/ stays as it was.
 			adapter: adapter({ strict: false, pages: BUILD_FOLDER }),
 
 			// eslint-disable-next-line @typescript-eslint/no-deprecated -- SvelteKit's subpath-imports replacement for `$ui` is a repo-wide move across app/, site/ and ops/, not a lint fix

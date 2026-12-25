@@ -1,3 +1,4 @@
+import { NAMES_CLIENT_AFTER_A_LOSS, neverPublicIn } from '../../../../app/src/copy/neverPublic.js';
 import {
 	hasDoubleHyphen,
 	lowercasePhrases,
@@ -6,7 +7,6 @@ import {
 	hasLogIn,
 	STAFF_AS_ACTOR_FORM
 } from '../../../../app/src/copy/rules.js';
-import { forbiddenNames } from './names.js';
 import { gradeOf, sentencesOf, wordsOf } from './reading.js';
 import type { HelpSection, Line, StruckLine, Words } from './section.js';
 import { hasInMenu, partsFor, picturesFor, type HelpSource } from './source.js';
@@ -45,7 +45,8 @@ export function lineProblems(text: string, struckLines: readonly StruckLine[]): 
 		...(US.exec(ours) ?? []).map((word) => `says "${word}". Say what DoulaCloud does, or "you".`),
 		...(ME.test(ours) ? ['says "I". Only the line with hello@doula.cloud may.'] : []),
 		...(hasDoubleHyphen(plain) || DASH.test(plain) ? ['adds a thought with a dash. Make it two sentences.'] : []),
-		...forbiddenNames(plain).map((name) => `says "${name}", which no page or picture may show.`),
+		...neverPublicIn(plain).map(({ what, found }) => `says "${found}", ${what}, which no page or picture may show.`),
+		...(NAMES_CLIENT_AFTER_A_LOSS.test(plain) ? ['names the Client after a loss, who is in no picture.'] : []),
 		...struckLines
 			.filter((struck) => ` ${normal(plain)} `.includes(` ${normal(plainText(struck.text))} `))
 			.map((struck) => `is back word for word, and was struck on ${struck.on}: ${struck.why}`)

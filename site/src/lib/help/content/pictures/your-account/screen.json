@@ -1,46 +1,51 @@
 {
 	"width": 1280,
-	"height": 1798,
+	"height": 1903,
 	"markers": [
 		{
 			"key": "picture-and-name",
 			"x": 15.9,
-			"y": 8.8
+			"y": 8.32
 		},
 		{
 			"key": "where-you-work",
 			"x": 15.58,
-			"y": 22.84
+			"y": 21.58
 		},
 		{
 			"key": "npi-and-certification",
 			"x": 15.58,
-			"y": 29.57
+			"y": 27.94
+		},
+		{
+			"key": "phone-number",
+			"x": 15.58,
+			"y": 39.81
 		},
 		{
 			"key": "email-address",
 			"x": 15.58,
-			"y": 41.58
+			"y": 45.34
 		},
 		{
 			"key": "two-factor",
 			"x": 15.58,
-			"y": 47.98
+			"y": 50.86
 		},
 		{
 			"key": "notifications",
 			"x": 15.58,
-			"y": 54.5
+			"y": 57.01
 		},
 		{
 			"key": "recovery-codes",
 			"x": 15.63,
-			"y": 62.69
+			"y": 64.75
 		},
 		{
 			"key": "delete-your-login",
 			"x": 15.63,
-			"y": 78.77
+			"y": 79.95
 		}
 	]
 }

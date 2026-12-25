@@ -50,7 +50,7 @@ DoulaCloud opens in January 2027 as a beta. Things will change as I hear from do
 
 ## Using DoulaCloud on your phone
 
-DoulaCloud has no App Store or Play Store app. You add it to your phone's Home Screen: [see the steps](/help/your-account#phone).
+You won't find DoulaCloud in the App Store or Play Store. You add it to your phone's Home Screen. [See the steps](/help/your-account#phone).
 
 ## What we sell
 

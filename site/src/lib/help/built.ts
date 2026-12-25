@@ -18,14 +18,25 @@ export function helpFiles(): string[] {
 // The tag that counts visits (ADR-0016), as the site's shared head has it.
 const PIRSCH = /<script\b[^>]*\bsrc="https:\/\/api\.pirsch\.io\//g;
 
+const PICTURE = /<img\b[^>]*\bsrc="\/([^"]+)"/g;
+
 /**
- * What a build has wrong about Help: a page missing, or one whose visits
- * would be counted never or twice.
+ * What a build has wrong about Help: a page missing, one whose visits would
+ * be counted never or twice, or one that shows a picture the build hasn't got.
  */
 export function builtHelpProblems(files: readonly string[], read: (file: string) => string): string[] {
 	return helpFiles().flatMap((file) => {
 		if (!files.includes(file)) return [`${file} is missing`];
-		const tags = read(file).match(PIRSCH)?.length ?? 0;
-		return tags === 1 ? [] : [`${file} has Pirsch's tag ${tags} times, and needs it once`];
+		const page = read(file);
+		const tags = page.match(PIRSCH)?.length ?? 0;
+		const missing = page
+			.matchAll(PICTURE)
+			.map((match) => String(match[1]))
+			.filter((picture) => !files.includes(picture))
+			.toArray();
+		return [
+			...(tags === 1 ? [] : [`${file} has Pirsch's tag ${tags} times, and needs it once`]),
+			...missing.map((picture) => `${file} shows ${picture}, which is missing`)
+		];
 	});
 }

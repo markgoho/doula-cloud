@@ -30,9 +30,10 @@ describe('a line of Help', () => {
 		['Each person has one – a role.', 'adds a thought with a dash. Make it two sentences.'],
 		['Each person has one - a role.', 'adds a thought with a dash. Make it two sentences.'],
 		['Each person has one -- a role.', 'adds a thought with a dash. Make it two sentences.'],
-		['Write to Rooted Birth.', 'says "Rooted Birth", which no page or picture may show.'],
-		['Write to doula@example.com.', 'says "example.com", which no page or picture may show.'],
-		['Add a test Client.', 'says "test Client", which no page or picture may show.'],
+		['Write to Rooted Birth.', 'says "Rooted", the repo\'s own Practice name, which no page or picture may show.'],
+		['Signed has Mira Castellanos.', 'names the Client after a loss, who is in no picture.'],
+		['Write to doula@example.com.', 'says "example.com", a test address, which no page or picture may show.'],
+		['Add a test Client.', 'says "test Client", test wording, which no page or picture may show.'],
 		["Now it's that easy. Go on.", 'is back word for word, and was struck on 2027-01-04: Praise.']
 	])('%s', (line, problem) => {
 		expect(saying(line)).toEqual(problem === undefined ? [] : [`staff, run-a-team, ${problem} In: "${line}"`]);

@@ -1,16 +1,16 @@
 {
-	"width": 1280,
-	"height": 893,
+	"width": 1270,
+	"height": 408,
 	"markers": [
 		{
 			"key": "where-each-one-is",
-			"x": 38.28,
-			"y": 28.33
+			"x": 38.58,
+			"y": 62
 		},
 		{
 			"key": "send-a-reminder",
-			"x": 56.95,
-			"y": 43.01
+			"x": 57.4,
+			"y": 86.79
 		}
 	]
 }

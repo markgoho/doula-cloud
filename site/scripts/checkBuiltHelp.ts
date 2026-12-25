@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { BUILD_FOLDER } from '../buildFolder.ts';
 import { builtHelpProblems, helpFiles } from '../src/lib/help/built.js';
 
-const buildRoot = new URL(process.env['HELP_TEST_BUILD'] === 'true' ? '../.svelte-kit/help-test-build/' : '../build/', import.meta.url);
+const buildRoot = new URL(`../${BUILD_FOLDER}/`, import.meta.url);
 const files = readdirSync(buildRoot, { recursive: true, encoding: 'utf8' });
 const problems = builtHelpProblems(files, (file) => readFileSync(new URL(file, buildRoot), 'utf8'));
 

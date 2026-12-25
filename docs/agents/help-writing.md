@@ -80,7 +80,7 @@ For a page that is live, when the app has changed since it was last true.
 - **What is allowed** is decided by the BFF. Find the route in the package's `mount.go` under `api/internal/`, and read its gate (`AnyStaff`, `OwnerAndAdmin`) and then the handler, because many gates are inside it. A button can be on a screen for someone the BFF refuses. On call shows a contractor **Add due date**, and only an Owner, an Admin or an employee can save one, so that reader's page says who to ask.
 - **What happens after a press**, such as who gets an email, is in the handler and its outbox, not on the screen. Read it before you write it.
 - **Follow every button to its end** with `steps` in a throwaway shot. Nothing is saved while pictures are taken, so read the code for what comes after the last press.
-- A state the seed doesn't have (nobody on call tonight, say) can still be described in words, if the code is clear. Work behind a Flag stays out.
+- A state the seed doesn't have (nobody on call tonight, say) can still be described in words, if the code is clear. Work behind a Flag stays out. One exception shows in the pictures: everyone has a **Medicaid billing**, Off row in Settings with that Flag off. No part of Help names it, and the app's link from that screen opens the top of Settings.
 - The code is the truth about now. The old drafts on the tickets, and the prototype, are out of date.
 
 ## Choosing the parts

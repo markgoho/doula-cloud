@@ -20,8 +20,8 @@ export default {
 			height: 900,
 			markers: [{ part: 'to-decide', at: { role: 'heading', name: '3 to decide' }, nudge: PAST_HEADING }, NOT_SIGNED]
 		},
-		// The menu opens an employed doula's Contracts on that doula's own Clients.
-		{ name: 'screen', eachReader: ['on-a-team'], path: 'contracts?mine=true', markers: [NOT_SIGNED, { ...REMINDER, at: { role: 'button', name: 'Remind again Mar 3' } }] },
+		// The menu opens an employed doula's Contracts on that doula's own Clients. It stops above the signed ones, where a Client after a loss is.
+		{ name: 'screen', eachReader: ['on-a-team'], path: 'contracts?mine=true', width: 1280, crop: { to: { css: 'body' }, padding: 0, height: 408 }, markers: [NOT_SIGNED, { ...REMINDER, at: { role: 'button', name: 'Remind again Mar 3' }, nudge: { x: 85, y: 75 } }] },
 		{ name: 'screen', eachReader: ['contractor'], path: 'contracts', markers: [NOT_SIGNED, REMINDER] },
 		{
 			name: 'to-decide',

@@ -3,10 +3,11 @@
 //
 // CHROMIUM_PATH names the browser to use, where it isn't Playwright's own.
 import { chromium } from 'playwright';
+import { HELP_TEST_BUILD_FOLDER } from '../buildFolder.ts';
 import { READERS, SHARED_PAGES } from '../src/lib/help/content/pages.js';
 
 const WIDTHS = [320, 1280];
-const BUILT = Bun.fileURLToPath(new URL('../.svelte-kit/help-test-build', import.meta.url));
+const BUILT = Bun.fileURLToPath(new URL(`../${HELP_TEST_BUILD_FOLDER}`, import.meta.url));
 
 const [outputArgument, page] = process.argv.slice(2);
 if (outputArgument === undefined || page === undefined) throw new Error('usage: bun run --cwd site help:look <output directory> <page>');

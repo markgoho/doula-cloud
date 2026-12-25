@@ -46,8 +46,8 @@ password, no cookie and no JavaScript.
 
 	<PageSection heading="Using {PRODUCT_NAME} on your phone">
 		<p>
-			{PRODUCT_NAME} has no App Store or Play Store app. You add it to your phone's Home Screen: <a
-				href="/help/your-account#phone">see the steps</a>.
+			You won't find {PRODUCT_NAME} in the App Store or Play Store. You add it to your phone's Home
+			Screen. <a href="/help/your-account#phone">See the steps</a>.
 		</p>
 	</PageSection>
 

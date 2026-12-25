@@ -50,8 +50,8 @@ describe('/support', () => {
 		await expect
 			.element(testPage.getByRole('heading', { level: 2, name: 'Using DoulaCloud on your phone' }))
 			.toBeVisible();
-		await expect.element(testPage.getByText('no App Store or Play Store app', { exact: false })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'see the steps' })).toHaveAttribute('href', '/help/your-account#phone');
+		await expect.element(testPage.getByText('in the App Store or Play Store', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'See the steps' })).toHaveAttribute('href', '/help/your-account#phone');
 	});
 
 	it('gives a contact that reaches a person', async () => {

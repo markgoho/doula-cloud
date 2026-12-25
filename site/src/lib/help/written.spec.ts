@@ -61,4 +61,11 @@ describe('builtHelpProblems', () => {
 			"help/signing-in.html has Pirsch's tag 2 times, and needs it once"
 		]);
 	});
+
+	it('refuses a page whose picture was not built', () => {
+		const page = `${tag}<img alt="" src="/help/pictures/on-call/whole.webp" width="2">`;
+		const pages = { ...every, 'help/contractor/on-call.html': page };
+		expect(built(pages)).toEqual(['help/contractor/on-call.html shows help/pictures/on-call/whole.webp, which is missing']);
+		expect(built({ ...pages, 'help/pictures/on-call/whole.webp': '' })).toEqual([]);
+	});
 });

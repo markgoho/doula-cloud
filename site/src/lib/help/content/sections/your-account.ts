@@ -16,6 +16,7 @@ export default {
 			words: [
 				'To get to this screen, press your name at the foot of the menu, then **Account**. On a phone, press **More**, then **Account**.',
 				'Everyone at your Practice sees your picture and name. A Client you work with sees your name, and your picture too once a Visit with you is booked.',
+				"To correct your name, press **Change** beside it. It changes at every Practice you're part of.",
 				'For the picture, choose a JPG or a PNG. DoulaCloud cuts it to a square.'
 			]
 		},
@@ -39,6 +40,11 @@ export default {
 						'DoulaCloud looks it up in the public NPI Registry, and it has to be active there. If the name there differs from yours, check the number. If it is yours, press **Go on with this NPI**.'
 				}
 			]
+		},
+		{
+			key: 'phone-number',
+			heading: 'Phone number',
+			words: "You don't have to give one. If you do, Owners, Admins and the other Doulas on a birth with you can see it and call you."
 		},
 		{
 			key: 'email-address',

@@ -22,7 +22,7 @@ export default {
 		{
 			name: 'screen-on-a-team',
 			readers: ['on-a-team'],
-			alt: 'Contracts for a doula on a team. The menu is set to You. Not signed has Grace Whitfield, sent today, $1,500.00. Signed has Mira Castellanos, Tessa Moreau, Millie Boyd and Imani Brooks. The Contract for Grace is open beside the list, and its button says Remind again Mar 3.'
+			alt: 'Contracts for a doula on a team. The menu is set to You. Not signed has Grace Whitfield, sent today, $1,500.00. The Contract for Grace is open beside the list, and its button says Remind again Mar 3.'
 		},
 		{
 			name: 'screen-contractor',
