@@ -315,6 +315,8 @@
 			line-height: var(--text-heading-lg-leading);
 			letter-spacing: var(--text-heading-lg-tracking);
 			color: var(--color-on-surface);
+			/* A question can hold a name with nowhere to break, as `Heading` can. */
+			overflow-wrap: anywhere;
 		}
 
 		/* Spelled out rather than `font: inherit`, per #417: the shorthand

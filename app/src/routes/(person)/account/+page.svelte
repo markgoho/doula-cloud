@@ -433,7 +433,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 </script>
 
 {#snippet pictureLead()}
-	<Avatar size="xl" personId={staffId} pictureOf={staffId} />
+	<Avatar size="xl" pictureOf={staffId} />
 {/snippet}
 
 {#snippet pictureActs()}

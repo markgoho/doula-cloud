@@ -5,7 +5,7 @@
 	 * as a line, the week as a card.
 	 */
 	import type { Snippet } from 'svelte';
-	import { hueOfPerson } from '#lib/personHue.js';
+	import { hueFill, hueOfPerson, hueText } from '#lib/personHue.js';
 
 	interface Properties {
 		personId: string;
@@ -27,10 +27,12 @@
 	}
 
 	let { personId, label, visitId, landing, needsDoula = false, onClick, children }: Properties = $props();
+
+	const hue = $derived(needsDoula ? undefined : hueOfPerson(personId));
 </script>
 
 <!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a Visit in a day of the calendar is set in the hue of a person; Button has no per-person color or day-sized shape (#3510) -->
-<button type="button" class="chip {needsDoula ? 'needs' : hueOfPerson(personId)}" data-visit={visitId} data-landing={landing} aria-label={label} onclick={onClick}>
+<button type="button" class="chip" class:needs={needsDoula} style:--chip-bg={hue && hueFill(hue)} style:--chip-fg={hue && hueText(hue)} data-visit={visitId} data-landing={landing} aria-label={label} onclick={onClick}>
 	{@render children()}
 </button>
 
@@ -57,31 +59,6 @@
 		.needs {
 			--chip-bg: var(--color-warning-container);
 			--chip-fg: var(--color-warning);
-		}
-
-		.teal {
-			--chip-bg: var(--color-person-teal);
-			--chip-fg: var(--color-on-person-teal);
-		}
-
-		.blue {
-			--chip-bg: var(--color-person-blue);
-			--chip-fg: var(--color-on-person-blue);
-		}
-
-		.green {
-			--chip-bg: var(--color-person-green);
-			--chip-fg: var(--color-on-person-green);
-		}
-
-		.violet {
-			--chip-bg: var(--color-person-violet);
-			--chip-fg: var(--color-on-person-violet);
-		}
-
-		.olive {
-			--chip-bg: var(--color-person-olive);
-			--chip-fg: var(--color-on-person-olive);
 		}
 	}
 </style>

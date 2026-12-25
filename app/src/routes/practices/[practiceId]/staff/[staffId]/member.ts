@@ -1,5 +1,5 @@
 /**
- * What a Staff member's page and its two question pages share (#2041):
+ * What a Staff member's page and its question pages share (#2041):
  * where each one is, and how the one person they are about is read.
  *
  * No endpoint answers for one Membership, and none is needed. The roster
@@ -20,24 +20,17 @@ export function memberHref(practiceId: string, staffId: string): string {
 }
 
 /**
- * The one Member a page is about. Throws with a sentence a reader can act
- * on when the roster no longer holds her -- a removal in another tab, or
- * an address typed by hand -- and with the roster's own refusal otherwise.
- */
-export async function loadMember(fetcher: Fetcher, practiceId: string, staffId: string): Promise<StaffSummary> {
-	const { member } = await loadMemberInRoster(fetcher, practiceId, staffId);
-	return member;
-}
-
-/**
- * The same read, with whether the person is the only Owner on the roster,
- * which the BFF refuses to remove.
+ * The one Member a page is about, with the roster itself and whether the
+ * person is the only Owner on it, which the BFF refuses to remove. Throws
+ * with a sentence a reader can act on when the roster no longer holds her --
+ * a removal in another tab, or an address typed by hand -- and with the
+ * roster's own refusal otherwise.
  */
 export async function loadMemberInRoster(
 	fetcher: Fetcher,
 	practiceId: string,
 	staffId: string
-): Promise<{ member: StaffSummary; isOnlyOwner: boolean }> {
+): Promise<{ member: StaffSummary; members: readonly StaffSummary[]; isOnlyOwner: boolean }> {
 	const roster = await loadStaff(fetcher, practiceId);
 	const member = roster.members.find((entry) => entry.staffId === staffId);
 	if (!member) {
@@ -46,5 +39,5 @@ export async function loadMemberInRoster(
 	const isOnlyOwner =
 		member.roles.includes('owner') &&
 		roster.members.every((entry) => entry.staffId === staffId || !entry.roles.includes('owner'));
-	return { member, isOnlyOwner };
+	return { member, members: roster.members, isOnlyOwner };
 }

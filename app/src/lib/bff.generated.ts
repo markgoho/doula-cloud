@@ -46,6 +46,7 @@ export type ActivityAction =
 	| 'claim_visits_removed'
 	| 'claim_voided'
 	| 'clients_exported'
+	| 'color_changed'
 	| 'consultation_request_added'
 	| 'consultation_request_dismissed'
 	| 'consultation_request_expired'
@@ -2032,10 +2033,27 @@ export interface DevicecopyResponse {
 	engagements: DevicecopyEngagement[];
 }
 
+export type DoulacolorColor =
+	| 'teal'
+	| 'blue'
+	| 'green'
+	| 'violet'
+	| 'olive'
+	| 'plum'
+	| 'sand'
+	| 'bold-teal'
+	| 'bold-blue'
+	| 'bold-green'
+	| 'bold-violet'
+	| 'bold-olive'
+	| 'brown'
+	| 'slate';
+
 export interface DoulapickChoice {
 	id: string;
 	name: string;
 	picture?: string;
+	color?: DoulacolorColor;
 	isPicked: boolean;
 	isAvailable: boolean;
 }
@@ -2379,6 +2397,7 @@ export interface Message {
 	attachmentFilename?: string;
 	createdAt: string;
 	senderPicture?: string;
+	senderColor?: DoulacolorColor;
 	supportPersonId?: string;
 }
 
@@ -3256,6 +3275,7 @@ export interface PortalDetail {
 export interface PortalDoula {
 	name: string;
 	picture?: string;
+	color?: DoulacolorColor;
 }
 
 export interface PortalHoursResponse {
@@ -3276,6 +3296,7 @@ export interface PortalVisit {
 	scheduledEndAt?: string;
 	doulaName: string;
 	doulaPicture?: string;
+	doulaColor?: DoulacolorColor;
 	hasHappened: boolean;
 }
 
@@ -3286,6 +3307,7 @@ export interface PortalVisitHours {
 	kind: CarehoursKind;
 	doulaName: string;
 	doulaPicture?: string;
+	doulaColor?: DoulacolorColor;
 }
 
 export interface PortalVisitsResponse {
@@ -3484,6 +3506,16 @@ export interface StaffauthAcceptInviteResponse {
 	employmentType: string;
 }
 
+export interface StaffauthColorReference {
+	staffId: string;
+	color: DoulacolorColor;
+}
+
+export interface StaffauthColorResponse {
+	staffId: string;
+	color?: DoulacolorColor;
+}
+
 export interface StaffauthComingVersion {
 	document: StaffauthDocumentName;
 	name: string;
@@ -3582,6 +3614,8 @@ export interface StaffauthMembershipChange {
 	roles?: string[];
 	previousEmploymentType?: string;
 	employmentType?: string;
+	previousColor?: DoulacolorColor;
+	color?: DoulacolorColor;
 	createdAt: string;
 }
 
@@ -3654,6 +3688,7 @@ export interface StaffauthPracticeSessionResponse {
 	timezone: string;
 	onCallChangesAt: string;
 	pictures?: StaffauthPictureReference[];
+	colors?: StaffauthColorReference[];
 	flags?: FlagKey[];
 }
 
@@ -3697,6 +3732,7 @@ export interface StaffauthStaffSummary {
 	workState: string;
 	workStateReportedAt: string;
 	hasNpi: boolean;
+	color?: DoulacolorColor;
 }
 
 export interface StaffauthUpdateInvitationResponse {
@@ -4667,6 +4703,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/rates/{kind}': PracticerateRate;
 	'PUT /api/practices/{practiceId}/request-link': RequestlinkResponse;
 	'PUT /api/practices/{practiceId}/staff/{staffId}/certification-statement': ProgramenrollmentRecord;
+	'PUT /api/practices/{practiceId}/staff/{staffId}/color': StaffauthColorResponse;
 	'PUT /api/practices/{practiceId}/staff/{staffId}/program-enrollments/{payerId}': ProgramenrollmentRecord;
 	'PUT /api/practices/{practiceId}/timezone': PracticetimezoneResponse;
 	'PUT /api/practices/{practiceId}/urgent-calls': UrgentcallResponse;

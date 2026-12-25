@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { hueOfPerson } from '#lib/personHue.js';
+	import { hueFill, hueOfPerson, hueText } from '#lib/personHue.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -121,7 +121,7 @@
 		}));
 	});
 	const patternOf = (segment: BarSegment, shown: string) => (shown === '' ? keys.find((key) => key.id === stretchKeyId(segment))?.pattern : undefined);
-	const hueOf = (hueId: string | undefined) => (hueId === undefined ? '' : hueOfPerson(hueId));
+	const hueOf = (hueId: string | undefined) => (hueId === undefined ? undefined : hueOfPerson(hueId));
 	const labels = $derived(axisLabels(from, to, today, scale, { lane: laneWidth, label: measure.rem * AXIS_LABEL_IN_REM }));
 	const fills = $derived(onFill ? drawn.filter(({ segment, isPressed }) => isHole(segment) && !isPressed) : []);
 	const hasNoLink = $derived(changeDaysHref !== undefined && drawn.some(({ segment }) => !isHole(segment)) && drawn.every(({ isLink }) => !isLink));
@@ -157,8 +157,11 @@
 	<div class="row" class:pin-only={isPinOnly}>
 	<ol class="bed" bind:clientWidth={laneWidth}>
 		{#each drawn as { segment, span, said, verb, isPressed, isLink, hasPencil, shown } (segment.start)}
+			{@const hue = hueOf(segment.hueId)}
 			<li
-				class={['segment', hueOf(segment.hueId), patternOf(segment, shown)]}
+				class={['segment', patternOf(segment, shown)]}
+				style:--segment-bg={hue && hueFill(hue)}
+				style:--segment-fg={hue && hueText(hue)}
 				class:hole={isHole(segment)}
 				class:narrow={shown === ''}
 				style:--left="{span.left}%"
@@ -211,8 +214,9 @@
 	{#if keys.length + gapKeys.length > 0}
 		<ul class="keys" aria-hidden="true">
 			{#each keys as key (key.id)}
+				{@const hue = hueOf(key.hueId)}
 				<li>
-					<span class={['swatch', hueOf(key.hueId), key.pattern]}></span>
+					<span class={['swatch', key.pattern]} style:--segment-bg={hue && hueFill(hue)} style:--segment-fg={hue && hueText(hue)}></span>
 					<span class="who">{key.name} <span class="days">{@render spans(key.days)}</span></span>
 				</li>
 			{/each}
@@ -339,31 +343,6 @@
 
 		.segment:has(.change:focus-visible) {
 			z-index: 2;
-		}
-
-		.teal {
-			--segment-bg: var(--color-person-teal);
-			--segment-fg: var(--color-on-person-teal);
-		}
-
-		.blue {
-			--segment-bg: var(--color-person-blue);
-			--segment-fg: var(--color-on-person-blue);
-		}
-
-		.green {
-			--segment-bg: var(--color-person-green);
-			--segment-fg: var(--color-on-person-green);
-		}
-
-		.violet {
-			--segment-bg: var(--color-person-violet);
-			--segment-fg: var(--color-on-person-violet);
-		}
-
-		.olive {
-			--segment-bg: var(--color-person-olive);
-			--segment-fg: var(--color-on-person-olive);
 		}
 
 		.striped {

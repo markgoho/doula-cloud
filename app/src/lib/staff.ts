@@ -7,6 +7,7 @@
  */
 
 import type { Fetcher } from './fetcher.js';
+import type { PersonHue } from './personHue.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { formatCalendarDayThisYear } from './dates.js';
 import { isRoleRefusal } from './errorPage.js';
@@ -36,6 +37,7 @@ export type Roster = StaffauthRoster;
 
 const ROSTER = 'GET /api/practices/{practiceId}/staff' as const;
 const CHANGE_MEMBERSHIP = 'PATCH /api/practices/{practiceId}/staff/{staffId}/membership' as const;
+const CHANGE_COLOR = 'PUT /api/practices/{practiceId}/staff/{staffId}/color' as const;
 const REMOVE_MEMBER = 'DELETE /api/practices/{practiceId}/staff/{staffId}/membership' as const;
 const CHANGE_INVITATION = 'PATCH /api/practices/{practiceId}/staff/invitations/{invitationId}/membership' as const;
 const REVOKE_INVITATION = 'POST /api/practices/{practiceId}/staff/invitations/{invitationId}/revoke' as const;
@@ -172,6 +174,21 @@ export async function updateMembership(
 	if (!response.ok) {
 		throw await membershipRefusal(CHANGE_MEMBERSHIP, response);
 	}
+}
+
+/**
+ * Saves the color a Doula is drawn in at this Practice (#4589). No color puts
+ * it back to automatic. Throws with the refusal on a non-2xx response.
+ */
+export async function updateColor(fetcher: Fetcher, practiceId: string, staffId: string, color: PersonHue | undefined): Promise<void> {
+	const response = await fetcher(
+		...routeRequest(
+			CHANGE_COLOR,
+			{ practiceId, staffId },
+			{ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ color: color ?? '' }) }
+		)
+	);
+	if (!response.ok) throw await refusalError(response);
 }
 
 /** Ends a Membership: her reach over this Practice stops, her Staff

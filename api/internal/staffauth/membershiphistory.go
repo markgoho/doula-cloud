@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/doulacolor"
 	"doula-cloud/api/internal/pagecursor"
 )
 
@@ -49,6 +50,10 @@ type MembershipChange struct {
 	Roles                  []string `json:"roles,omitempty"`
 	PreviousEmploymentType string   `json:"previousEmploymentType,omitempty"`
 	EmploymentType         string   `json:"employmentType,omitempty"`
+
+	// On a color_changed event an empty side is the automatic color.
+	PreviousColor doulacolor.Color `json:"previousColor,omitempty"`
+	Color         doulacolor.Color `json:"color,omitempty"`
 
 	CreatedAt time.Time `json:"createdAt"`
 }
@@ -213,4 +218,6 @@ func applyMembershipDiff(c *MembershipChange, diff []byte) {
 	}
 	c.PreviousEmploymentType = d.EmploymentType.From
 	c.EmploymentType = d.EmploymentType.To
+	c.PreviousColor = doulacolor.Color(d.Color.From)
+	c.Color = doulacolor.Color(d.Color.To)
 }

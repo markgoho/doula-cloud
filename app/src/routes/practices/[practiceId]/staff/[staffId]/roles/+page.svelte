@@ -3,8 +3,10 @@
 	 * A Staff member's roles, as one question (#2041). The Change on the
 	 * Roles row of the Staff member's page opens it.
 	 */
+	import { apiFetchWithSession } from '#lib/api.js';
 	import CheckboxGroup, { checkboxFieldId } from '#lib/components/molecules/CheckboxGroup.svelte';
-	import { ROLE_DESCRIPTIONS, rolesInWords, rolesToGive, type EmploymentType } from '#lib/roles.js';
+	import { ROLE_DESCRIPTIONS, rolesInWords, rolesToGive } from '#lib/roles.js';
+	import { updateMembership } from '#lib/staff.js';
 	import type { FormError } from '#lib/formSubmission.svelte.js';
 	import MembershipQuestion from '../MembershipQuestion.svelte';
 	import { staffRoute } from '../staffRoute.svelte.js';
@@ -18,7 +20,6 @@
 	const rolesFieldId = $derived(checkboxFieldId(rolesName, options[0]!.value));
 
 	let roles = $state<string[]>([]);
-	let employmentType = $state<EmploymentType>('employee');
 
 	// A Membership always holds at least one role (membership.go refuses
 	// an empty set), so the page says so before it asks the server.
@@ -30,14 +31,13 @@
 <MembershipQuestion
 	subject="roles"
 	question={(name) => `Which roles does ${name} have?`}
-	start={(member) => {
-		roles = [...member.roles];
-		employmentType = member.employmentType;
-	}}
+	start={(member) => (roles = [...member.roles])}
 	{validate}
 	fieldIds={{ roles: rolesFieldId }}
-	next={() => ({ roles, employmentType })}
-	outcome={(member, saved) => `${member.name}'s roles are now ${rolesInWords(saved.roles)}.`}
+	save={async (member, practiceId) => {
+		await updateMembership(apiFetchWithSession, practiceId, member.staffId, roles, member.employmentType);
+		return `${member.name}'s roles are now ${rolesInWords(roles)}.`;
+	}}
 >
 	{#snippet controls(submission)}
 		<CheckboxGroup

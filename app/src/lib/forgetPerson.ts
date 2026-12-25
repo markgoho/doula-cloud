@@ -3,6 +3,7 @@ import { forgetWaiting } from './deviceReads.js';
 import { forgetRoster } from './doulaRoster.js';
 import { forgetHeldReads } from './heldReads.svelte.js';
 import { forgetIntakeHandoff } from './intakeHandoff.js';
+import { forgetColors } from './personHue.js';
 import { forgetPictures } from './personPictures.svelte.js';
 import { forgetSessionRead } from './practiceSession.js';
 import { forgetRecordNames } from './recordNames.svelte.js';
@@ -19,6 +20,7 @@ export function forgetPerson(): void {
 	forgetSessionRead();
 	forgetRecordNames();
 	forgetPictures();
+	forgetColors();
 	forgetHeldReads();
 	forgetWaiting();
 	forgetSignal();

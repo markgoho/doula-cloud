@@ -2,6 +2,7 @@ import '#lib/styles/app.css';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { forgetPictures, rememberPictureAddress } from '#lib/personPictures.svelte.js';
+import { forgetColors, rememberPracticeColors } from '#lib/personHue.js';
 import Avatar from './Avatar.svelte';
 
 // The circle has no role and no name, by design: it is aria-hidden decoration, so the style is the only thing to read (case 2 of the querySelector exceptions).
@@ -32,6 +33,17 @@ describe('Avatar', () => {
 		const distinct = new Set(colors.map(({ container }) => backgroundOf(container)));
 		expect(distinct.size).toBe(5);
 		expect(distinct.has(backgroundOf(neutral.container))).toBe(false);
+	});
+
+	it('takes the color picked for the person, as soon as it is known', async () => {
+		const automatic = await render(Avatar, { personId: 'priya' });
+		const before = backgroundOf(automatic.container);
+
+		rememberPracticeColors([{ staffId: 'priya', color: 'slate' }]);
+
+		await expect.poll(() => backgroundOf(automatic.container)).not.toBe(before);
+		forgetColors();
+		await expect.poll(() => backgroundOf(automatic.container)).toBe(before);
 	});
 
 	it.each([

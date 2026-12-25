@@ -337,6 +337,11 @@ const (
 	ActionPictureAdded   MembershipAction = "picture_added"
 	ActionPictureChanged MembershipAction = "picture_changed"
 	ActionPictureRemoved MembershipAction = "picture_removed"
+
+	// ActionColorChanged records an Owner or an Admin picking a Doula's color
+	// or putting it back to automatic (#4589). Diff carries it before and
+	// after, empty for automatic.
+	ActionColorChanged MembershipAction = "color_changed"
 )
 
 // MembershipActions returns every action a write site records against
@@ -358,6 +363,7 @@ func MembershipActions() []MembershipAction {
 		ActionPictureAdded,
 		ActionPictureChanged,
 		ActionPictureRemoved,
+		ActionColorChanged,
 	}
 	slices.Sort(out)
 	return out

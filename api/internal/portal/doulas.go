@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+
+	"doula-cloud/api/internal/doulacolor"
 )
 
 // Doula is one person on the Client's care: a name, and the version of a
@@ -15,6 +17,8 @@ type Doula struct {
 	// Picture is read the way Visit.DoulaPicture is, at
 	// /api/portal/engagements/{engagementId}/doula-pictures/{version}.
 	Picture string `json:"picture,omitempty"`
+	// Color is the one the Practice picked, empty for automatic (#4589).
+	Color doulacolor.Color `json:"color,omitempty"`
 }
 
 type attachedDoula struct {
@@ -50,7 +54,7 @@ func attachedDoulas(ctx context.Context, tx *sql.Tx, engagementID string) ([]att
 
 func scanAttachedDoulas(ctx context.Context, tx *sql.Tx, engagementID string) ([]attachedDoula, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT s.id::text, s.name, coalesce(s.picture_version::text, '')
+		`SELECT s.id::text, s.name, coalesce(s.picture_version::text, ''), doula_color_on_engagement(s.id, ea.engagement_id)
 		   FROM engagement_attachments ea
 		   JOIN staff s ON s.id = ea.staff_id
 		  WHERE ea.engagement_id = $1 AND ea.state = 'granted' AND s.deleted_at IS NULL
@@ -64,7 +68,7 @@ func scanAttachedDoulas(ctx context.Context, tx *sql.Tx, engagementID string) ([
 	doulas := []attachedDoula{}
 	for rows.Next() {
 		var d attachedDoula
-		if err := rows.Scan(&d.staffID, &d.Name, &d.Picture); err != nil {
+		if err := rows.Scan(&d.staffID, &d.Name, &d.Picture, &d.Color); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("portal: scan doula: %w", err)
 		}

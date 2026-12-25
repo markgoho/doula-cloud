@@ -10,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/doulacolor"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/staffinvitation"
 )
@@ -56,6 +57,8 @@ type StaffSummary struct {
 	WorkStateReportedAt time.Time `json:"workStateReportedAt"`
 	// HasNPI says whether an NPI is on file, never the number itself.
 	HasNPI bool `json:"hasNpi"`
+	// Color is the color picked for this person here, empty for automatic.
+	Color doulacolor.Color `json:"color,omitempty"`
 }
 
 // InvitationSummary is one pending Invitation: an address that has been
@@ -150,7 +153,7 @@ func ListStaffHandler() apierr.Endpoint[Roster] {
 func listMembers(ctx context.Context, tx *sql.Tx, practiceID string) ([]StaffSummary, error) {
 	rows, err := tx.QueryContext(ctx,
 		`SELECT s.id, s.name, s.email, array_to_string(pm.roles, ','), pm.employment_type::text,
-		        s.work_state, s.work_state_reported_at, COALESCE(s.npi, '') <> ''
+		        s.work_state, s.work_state_reported_at, COALESCE(s.npi, '') <> '', COALESCE(pm.color::text, '')
 		 FROM staff s
 		 JOIN practice_memberships pm ON pm.staff_id = s.id
 		 WHERE pm.practice_id = $1
@@ -168,7 +171,7 @@ func listMembers(ctx context.Context, tx *sql.Tx, practiceID string) ([]StaffSum
 	for rows.Next() {
 		var s StaffSummary
 		var roles string
-		if err := rows.Scan(&s.StaffID, &s.Name, &s.Email, &roles, &s.EmploymentType, &s.WorkState, &s.WorkStateReportedAt, &s.HasNPI); err != nil {
+		if err := rows.Scan(&s.StaffID, &s.Name, &s.Email, &roles, &s.EmploymentType, &s.WorkState, &s.WorkStateReportedAt, &s.HasNPI, &s.Color); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("staffauth: scan member: %w", err)
 		}

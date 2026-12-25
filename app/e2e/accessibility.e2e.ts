@@ -803,6 +803,12 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		h1: 'Is Alex Owner an employee or a contractor?'
 	},
 	{
+		key: 'practices/[practiceId]/staff/[staffId]/color',
+		archetype: 'E',
+		url: (s) => `/practices/${s.practiceId}/staff/${s.staffId}/color`,
+		h1: 'Choose a color for Alex Owner'
+	},
+	{
 		key: 'practices/[practiceId]/staff/invitations/[invitationId]',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/staff/invitations/${s.invitationId}`,

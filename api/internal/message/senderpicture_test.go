@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/doulacolor"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/message"
 	"doula-cloud/api/internal/reqtest"
@@ -33,6 +34,22 @@ func TestClientListHandler_CarriesASendersPictureWhereHerVisitsAllowIt(t *testin
 	e.pictureAndVisit(time.Now().Add(-48 * time.Hour))
 	if got := e.portalThread("").Items[0].SenderPicture; got != senderPictureVersion {
 		t.Fatalf("senderPicture = %q, want the version for a Doula whose Visit has happened", got)
+	}
+}
+
+// #4589: a Client's read says the color the Practice picked for the sender; a
+// Staff read has it from the session.
+func TestListHandler_OnlyAClientsReadCarriesTheSendersColor(t *testing.T) {
+	e := newEnv(t, withPortalClient("Nadia Client"))
+	seedMessage(t, e.DB, e.Engagement.ID, "staff", e.Staff.ID, "See you Thursday.")
+	e.Exec(`UPDATE practice_memberships SET color = 'plum' WHERE staff_id = $1`, e.Staff.ID)
+
+	if got := e.portalThread("").Items[0].SenderColor; got != doulacolor.Plum {
+		t.Fatalf("senderColor = %q, want plum", got)
+	}
+	staffRead := reqtest.Expect[message.ListResponse](t, http.MethodGet, e.staffMessagesURL(), http.StatusOK, e.SignedIn)
+	if got := staffRead.Items[0].SenderColor; got != "" {
+		t.Fatalf("senderColor on a Staff read = %q, want none", got)
 	}
 }
 

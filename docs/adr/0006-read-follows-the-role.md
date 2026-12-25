@@ -91,7 +91,8 @@ Decided by the founder on 2026-12-23 and built on [#4250](https://github.com/mar
 - invite a person as a Doula or an Admin, and change or withdraw that Invitation;
 - change a Staff member's roles between Doula and Admin, and change their employment type;
 - remove a Staff member, and end every session they hold;
-- send a recovery code for a Staff member who has lost their second factor, and read whether they have one ([ADR-0026](0026-two-populations-two-sign-in-methods-and-one-token-table.md)).
+- send a recovery code for a Staff member who has lost their second factor, and read whether they have one ([ADR-0026](0026-two-populations-two-sign-in-methods-and-one-token-table.md));
+- pick the color a Doula is drawn in ([#4589](https://github.com/markgoho/doula-cloud/issues/4589)), an Owner's included: it changes what nobody may do.
 
 **Only an Owner may:**
 

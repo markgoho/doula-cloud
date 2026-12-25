@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/doulacolor"
 	"doula-cloud/api/internal/pagecursor"
 )
 
@@ -75,6 +76,9 @@ type Visit struct {
 	// /api/portal/engagements/{engagementId}/doula-pictures/{version}, and the
 	// same id in the address is what lets a device keep it for good.
 	DoulaPicture string `json:"doulaPicture,omitempty"`
+	// DoulaColor is the one the Practice picked for that Doula, empty for
+	// automatic or when DoulaName is empty (#4589).
+	DoulaColor doulacolor.Color `json:"doulaColor,omitempty"`
 	// HasHappened is true once the Visit's planned end has passed, or its
 	// start where it has none (#3935). It is decided in SQL against the database's own clock, so the
 	// browser never has to compare a parsed instant with its own -- the
@@ -156,7 +160,9 @@ func listPortalVisits(ctx context.Context, tx *sql.Tx, engagementID string, afte
 		             THEN '' ELSE coalesce(s.name, $2) END,
 		        COALESCE(v.scheduled_end_at, v.scheduled_at) <= $3,
 		        CASE WHEN v.scheduled_at > $3 AND client_portal_holder_left_engagement(v.engagement_id, v.staff_id)
-		             THEN '' ELSE coalesce(s.picture_version::text, '') END
+		             THEN '' ELSE coalesce(s.picture_version::text, '') END,
+		        CASE WHEN v.scheduled_at > $3 AND client_portal_holder_left_engagement(v.engagement_id, v.staff_id)
+		             THEN '' ELSE doula_color_on_engagement(v.staff_id, v.engagement_id) END
 		 FROM visits v
 		 LEFT JOIN staff s ON s.id = v.staff_id
 		 WHERE v.engagement_id = $1 AND v.scheduled_at IS NOT NULL`
@@ -179,7 +185,7 @@ func listPortalVisits(ctx context.Context, tx *sql.Tx, engagementID string, afte
 	list := []Visit{}
 	for rows.Next() {
 		var v Visit
-		if err := rows.Scan(&v.VisitID, &v.ScheduledAt, &v.ScheduledEndAt, &v.DoulaName, &v.HasHappened, &v.DoulaPicture); err != nil {
+		if err := rows.Scan(&v.VisitID, &v.ScheduledAt, &v.ScheduledEndAt, &v.DoulaName, &v.HasHappened, &v.DoulaPicture, &v.DoulaColor); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("portal: scan visit row: %w", err)
 		}
