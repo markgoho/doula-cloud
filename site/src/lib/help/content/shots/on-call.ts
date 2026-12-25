@@ -19,9 +19,9 @@ export default {
 			markers: [
 				{ part: 'tonight', at: { role: 'heading', name: 'Tonight' } },
 				{ part: 'births', at: { role: 'heading', name: 'Births' }, readers: ['work-alone', 'contractor'] },
-				{ part: 'births', at: { role: 'link', name: 'Births' }, readers: ['run-a-team', 'on-a-team'] },
+				{ part: 'births', at: { role: 'link', name: 'Births' }, readers: ['run-a-team', 'on-a-team'], nudge: { x: -40 } },
 				{ part: 'choose-the-days', at: { role: 'combobox', name: 'Days' } },
-				{ part: 'find-a-backup', at: FIND_A_BACKUP.press, readers: ['work-alone'] },
+				{ part: 'find-a-backup', at: FIND_A_BACKUP.press, readers: ['work-alone'], nudge: { x: 34, y: -76 } },
 				{ part: 'fill-a-gap', at: FILL_A_GAP.press, readers: ['run-a-team'] },
 				{ part: 'add-time-away', at: ADD_TIME_AWAY.press },
 				{ part: 'on-call-rule', at: { role: 'link', name: 'On-call rule' }, readers: ['work-alone', 'run-a-team'] }
