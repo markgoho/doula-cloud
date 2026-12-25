@@ -6,7 +6,7 @@ const INVOICES = 'engagements/{engagement}#invoices';
 const RECORD = { role: 'button', name: 'Record payment' } as const;
 // On a phone a number is as wide as a word, so each one sits beside what it points at.
 const OWED_BESIDE = { x: 190, y: -20 };
-const RECORD_BESIDE = { x: -60 };
+const RECORD_BESIDE = { x: -48 };
 const RECORD_CROP = { to: [{ role: 'heading', name: 'Record payment' }, { role: 'button', name: 'Continue' }], padding: 10 } as const;
 
 export default {
@@ -30,7 +30,8 @@ export default {
 			height: 900,
 			markers: [
 				{ part: 'who-owes-what', at: { role: 'heading', name: 'Overdue' }, nudge: OWED_BESIDE },
-				{ part: 'record-a-payment', at: RECORD, nudge: RECORD_BESIDE, readers: ['run-a-team'] }
+				// Low enough to be clear of the search box beside it.
+				{ part: 'record-a-payment', at: RECORD, nudge: { x: -45, y: 40 }, readers: ['run-a-team'] }
 			]
 		},
 		{ name: 'payment-work-alone', reader: 'work-alone', signIn: SOLO, path: 'invoices', width: 1280, steps: [{ press: RECORD }], crop: RECORD_CROP },

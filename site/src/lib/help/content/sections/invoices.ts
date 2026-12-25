@@ -39,6 +39,7 @@ export default {
 					text: 'The total at the top is everything Clients still owe your Practice. Anyone past the due date goes first, under **Overdue**, with how many days late the Invoice is.'
 				},
 				"Then come the ones that aren't due yet, and the ones that are paid. **Closed** has any that were voided or written off.",
+				{ readers: ['work-alone', 'run-a-team'], text: 'To get the whole list as a spreadsheet, press **Download CSV**.' },
 				{ readers: ['run-a-team'], text: "To see only one Doula's Clients, press **Any Doula** and pick a name." },
 				{ readers: ['on-a-team'], text: 'To see only your own Clients, press **Any Doula** and pick **You**.' }
 			],
@@ -54,11 +55,21 @@ export default {
 			key: 'record-a-payment',
 			readers: ['work-alone', 'run-a-team'],
 			heading: 'Record payment',
-			words: 'A card or bank payment through Stripe marks the Invoice paid without you. For cash, a check or anything else, record it here.',
+			words: [
+				{ readers: ['work-alone'], text: 'A card or bank payment through Stripe marks the Invoice paid without you, and you get an email.' },
+				{ readers: ['run-a-team'], text: 'A card or bank payment through Stripe marks the Invoice paid without you. Every Owner and Admin gets an email.' },
+				'For cash, a check or anything else, record it here.'
+			],
 			steps: ['Press the Invoice in the list.', 'Press **Record payment**.', 'Enter the day you got the money and how it was paid.', 'Press **Continue**, check it, and press **Confirm and record**.'],
 			pictures: [
 				{ name: 'payment-work-alone', readers: ['work-alone'], alt: 'Record payment for Elena Marchetti, $900.00. It asks for the date received, the method and a note.' },
 				{ name: 'payment-run-a-team', readers: ['run-a-team'], alt: 'Record payment for Alma Sutherland, $250.00. It asks for the date received, the method and a note.' }
+			],
+			notes: [
+				{
+					question: 'Does it say **Payment on its way**?',
+					answer: "A bank payment is going through, which can take days. Until it's done, you can't record another payment, or void or write off the Invoice."
+				}
 			]
 		},
 		{
@@ -83,15 +94,15 @@ export default {
 					answer: [
 						{
 							readers: ['work-alone'],
-							text: 'You choose how Clients pay you: by card or bank through Stripe, or by hand. For Stripe, connect it in [Settings](settings#payments) first. You can change your answer there later.'
+							text: 'Before it goes out, you choose how Clients pay you: by card or bank through Stripe, or by hand. For Stripe, connect it in [Settings](settings#payments) first. You can change your answer there later.'
 						},
 						{
 							readers: ['run-a-team'],
-							text: 'You choose how Clients pay your Practice: by card or bank through Stripe, or by hand. For Stripe, an Owner connects it in [Settings](settings#payments) first. An Owner can change the answer there later.'
+							text: 'Before it goes out, you choose how Clients pay your Practice: by card or bank through Stripe, or by hand. For Stripe, an Owner connects it in [Settings](settings#payments) first. An Owner can change the answer there later.'
 						},
 						{
 							readers: ['on-a-team'],
-							text: 'If nobody at your Practice has sent one, you choose how Clients pay, through Stripe or by hand. It goes for every Client, so ask an Owner first. Only an Owner can change it later.'
+							text: 'If nobody at your Practice has sent one, you first choose how Clients pay, through Stripe or by hand. That goes for every Client, so ask an Owner first. Only an Owner can change it later.'
 						}
 					]
 				},
@@ -105,7 +116,7 @@ export default {
 			isOnScreen: false,
 			words: [
 				'If a Client is paying in parts, you can make all the Invoices at once. Each has its own due day. Press **Set up a payment schedule**, near **Create Invoice**.',
-				'Say how many, and **Fill in equal amounts** does the math. The Client gets one email for the whole set, not one for each.'
+				'Say how many, and **Fill in equal amounts** does the math. Then press **Review the schedule**, check it, and create the Invoices. The Client gets one email for the whole set, not one for each.'
 			],
 			pictures: [
 				{

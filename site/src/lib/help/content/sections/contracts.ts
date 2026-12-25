@@ -59,6 +59,7 @@ export default {
 				{ readers: ['contractor'], text: "You don't get an email when a Client signs. The Contract moves down to **Signed**." },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Press a name to open it. A signed one has **Download signed PDF**, if you need a copy.' },
 				{ readers: ['work-alone', 'run-a-team'], text: 'To get the whole list as a spreadsheet, press **Download CSV**.' },
+				{ readers: ['run-a-team'], text: "To see only one Doula's Clients, press **Any Doula** and pick a name." },
 				{ readers: ['on-a-team'], text: "The menu opens this screen on your own Clients. To see everyone's, press **You** and pick **Any Doula**." }
 			],
 			notes: [
@@ -100,10 +101,11 @@ export default {
 			],
 			steps: [
 				"Open the Client's care and find **Contract**.",
-				'Press **Make a Contract**. If this care is sold by the hour, enter the hours and press it again.',
+				'Press **Make a Contract**. If it asks how this care is sold, or for the hours, answer and press it again.',
 				'If it asks for anything else, fill it in and press **Save Contract**.',
 				'If you see **Invite to sign in**, press it. The Client has to be able to sign in to read the Contract.',
-				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Press **Read the Contract text** and check it over.' },
+				{ readers: ['work-alone', 'run-a-team'], text: 'Press **Read the Contract text** and check it over. To fix something, such as the price, press **Change the Draft Contract**.' },
+				{ readers: ['on-a-team'], text: 'Press **Read the Contract text** and check it over.' },
 				{ readers: ['contractor'], text: 'Press **Read the Client’s Contract text** and check it over.' },
 				'Press **Send Contract**.'
 			],
@@ -166,6 +168,18 @@ export default {
 					name: 'ask',
 					readers: ['on-a-team', 'contractor'],
 					alt: 'Ask to void this Contract. It says what voiding does, and has a box for the reason, up to 120 characters. The button is Send request.'
+				}
+			],
+			notes: [
+				{
+					question: 'Does the Client only need more hours?',
+					answer: [
+						{
+							readers: ['work-alone', 'run-a-team'],
+							text: "If the care is sold by the hour, keep the Contract. On the Client's care, go to **Hours** and press **Add hours**. The Client gets an email, and has to agree."
+						},
+						{ readers: ['on-a-team', 'contractor'], text: 'If the care is sold by the hour, keep the Contract. Ask an Owner or an Admin to add the hours.' }
+					]
 				}
 			]
 		}

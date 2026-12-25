@@ -51,7 +51,7 @@ export default {
 					text: 'When one of your Clients signs in and asks for a Visit, you get an email. The days asked for wait here, at the top of the screen.'
 				},
 				'Press **Add a Visit** on the card, then pick one of those days or another one. The Client gets an email with a link to it, and the card goes away.',
-				"If none of the days work, press **Reply** and suggest others. The card stays until there's a Visit, unless you check **Close the request**."
+				'If none of the days work, press **Reply** and suggest others. The card stays until you add a Visit from it, unless you check **Close the request**.'
 			],
 			pictures: [
 				{
@@ -69,7 +69,7 @@ export default {
 				{ readers: ['run-a-team'], text: "These are today's Visits, with the time and the Doula who's going. On a day with none, you see **Next** instead, with the first one coming up." },
 				{ readers: ['on-a-team'], text: 'These are your Visits for today. On a day with none, you see **Next** instead, with the first one coming up.' },
 				{ readers: ['contractor'], text: "These are today's Visits, with the time and the Doula who's going. On a day with none, you see **Next** instead, with the first one coming up." },
-				"It's there in **Month** and **Week**, as long as today is in the month or week you're looking at. **List** doesn't have it."
+				"It's there in **Month** and **Week**, as long as today is in the month or week you're looking at. **List** doesn't have it. On a phone, only **Week** does."
 			]
 		},
 		{
@@ -77,14 +77,15 @@ export default {
 			heading: 'The calendar',
 			words: [
 				'The arrows move you along, and **Today** brings you back. **Week** gives each day more room, and **List** has one Visit under another.',
-				{ readers: ['run-a-team'], text: 'Each Doula has a color. To see just one person, press **Any Doula** and pick a name. With more than ten Visits, you can also look for one with **Find a Visit by Client**.' },
+				{ readers: ['run-a-team'], text: 'Each Doula has a color. To see just one person, press **Any Doula** and pick a name.' },
 				{ readers: ['on-a-team'], text: "The menu opens this screen on your own Visits. To see everyone's, press **You** and pick **Any Doula**. Each Doula has a color." },
 				{ readers: ['contractor'], text: 'Each Doula has a color, so you can tell your Visits from the ones another Doula is making.' },
 				{
 					readers: ['run-a-team'],
-					text: "An orange Visit was given to a Doula who's no longer on that [Client's care](a-clients-care#doulas). To find them all, check **Needs a Doula**."
+					text: "An orange Visit was given to a Doula who's no longer on that [Client's care](a-clients-care#doulas). To see only those, check **Needs a Doula**. It looks at the month or week you have open."
 				},
 				{ readers: ['on-a-team', 'contractor'], text: "An orange Visit was given to a Doula who's no longer on that Client's care. An Owner or an Admin can give it to someone else." },
+				'With more than ten Visits, you can also look for one with **Find a Visit by Client**.',
 				'On a phone you start with the list. **Month** has a dot for each Visit, or a number if there are more than three. Press a day to see who it is.'
 			],
 			pictures: [
@@ -175,7 +176,7 @@ export default {
 				}
 			],
 			notes: [
-				{ question: 'Does the Client get an email?', answer: 'Only when it answers a request, or you add several at once with **Add several Visits**. For any other Visit, send a Message.' },
+				{ question: 'Does the Client get an email?', answer: "Only when it answers a request, or you add several at once with **Add several Visits**. A Client who hasn't set up a sign-in gets none. For any other Visit, send a Message." },
 				{ readers: ['run-a-team'], question: 'Does a contractor say **no accepted Offer**?', answer: 'That contractor has to accept an Offer for that Client first. See [Offers](offers#send-an-offer).' },
 				{ readers: ['on-a-team', 'contractor'], question: 'Is the Visit for another Doula?', answer: 'Ask an Owner or an Admin. Only they can add one for someone else.' }
 			]
