@@ -2,13 +2,11 @@ package main
 
 import (
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
-	"doula-cloud/api/internal/testdb"
 )
 
 const portalEngagementPrefix = "/api/portal/engagements/{engagementId}"
@@ -49,12 +47,7 @@ var notOnAnEngagement = map[string]string{
 // and one the Client removed. A route added tomorrow fails here until it
 // refuses them or is written into a list above.
 func TestSupportPerson_EveryPortalRouteRefusesUnlessOpened(t *testing.T) {
-	db := testdb.New(t)
-	deps := testDeps()
-	deps.DB = db.App
-	mux, registry, _ := routes(deps)
-	srv := httptest.NewServer(mux)
-	t.Cleanup(srv.Close)
+	db, registry, srv := serveEveryRoute(t)
 
 	practice := fixture.Practice(t, db)
 	full := fixture.Engagement(t, db, practice, fixture.NewClient(fixture.WithPortalLogin()))

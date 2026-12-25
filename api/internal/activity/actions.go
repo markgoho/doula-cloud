@@ -137,6 +137,16 @@ const (
 	// empty diff, the Staff actor and the instant are the record.
 	ActionRequestLinkTurnedOn  PracticeAction = "request_link_turned_on"
 	ActionRequestLinkTurnedOff PracticeAction = "request_link_turned_off"
+	// The next six are about an AI assistant (#4636, ADR-0086). Connected and
+	// disconnected carry DiffKeyAssistant, and disconnected also carries
+	// DiffKeyConnectedStaffID, whose connection it was. Suggested and
+	// suggestion discarded carry DiffKeyAssistant and target.
+	ActionAssistantConnected           PracticeAction = "assistant_connected"
+	ActionAssistantDisconnected        PracticeAction = "assistant_disconnected"
+	ActionAssistantsTurnedOff          PracticeAction = "assistants_turned_off"
+	ActionAssistantsTurnedOn           PracticeAction = "assistants_turned_on"
+	ActionAssistantSuggested           PracticeAction = "assistant_suggested"
+	ActionAssistantSuggestionDiscarded PracticeAction = "assistant_suggestion_discarded"
 	// ActionBAAAccepted is an Owner accepting the Practice's business
 	// associate agreement and consenting, in the same act, to the
 	// clearinghouse signing enrollment forms for it (#3465) -- diff
@@ -1039,6 +1049,14 @@ const (
 	// engagementrequest, because the write and the Engagement ledger's
 	// read both name it.
 	DiffKeyAttachedStaffID = "attachedStaffId"
+
+	// DiffKeyAssistant is the AI assistant an entry is about, or the one a
+	// change to the Contract terms or a plan's questions came through.
+	DiffKeyAssistant = "assistant"
+	// DiffKeyTarget is the wording a suggestion was for.
+	DiffKeyTarget = "target"
+	// DiffKeyConnectedStaffID is the person whose assistant was disconnected.
+	DiffKeyConnectedStaffID = "connectedStaffId"
 )
 
 // BirthPlanActions returns every action that names a Birth Plan, sorted

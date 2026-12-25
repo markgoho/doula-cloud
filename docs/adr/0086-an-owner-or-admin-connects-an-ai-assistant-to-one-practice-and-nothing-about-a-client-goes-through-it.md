@@ -20,6 +20,8 @@ The founder asked on 2026-12-24 for a connector for DoulaCloud itself: "many dou
 - **A date of any kind on a total.** "Visits this week" is a count.
 - **Any act.** Sending to a Client, moving money, buying Credits, starting an Engagement, deleting, and changing who has access stay in the app. The assistant can give the address of the page.
 
+One thing is left to see. Totals read at two times show what changed between them, such as one more unpaid Invoice and the larger amount. No answer says whose it is.
+
 What the assistant is given is a written list of tools in `api/internal/assistant`, and a test holds the list. Adding one is a change to this decision, and needs a line here.
 
 The Contract terms and the questions are given in the Practice's own words. If a person has typed a Client's name into them, the name goes with them. The screen that connects an assistant says that the wording is shared.

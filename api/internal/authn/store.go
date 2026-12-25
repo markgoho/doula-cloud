@@ -82,11 +82,16 @@ func EndSession(ctx context.Context, q Querier, token string) error {
 // EndAllSessions deletes every session row identityUID holds -- every
 // device that person is signed in from, not just one token. This is the
 // administrative "end their sessions everywhere" action (#154); ordinary
-// sign-out is EndSession, by token, above.
+// sign-out is EndSession, by token, above. The assistants that person
+// connected end with them, at every Practice (ADR-0086).
 func EndAllSessions(ctx context.Context, q Querier, identityUID string) error {
 	if _, err := q.ExecContext(ctx, `DELETE FROM sessions WHERE identity_uid = $1`, identityUID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("authn: delete all sessions: %w", err)
+	}
+	if _, err := q.ExecContext(ctx, `SELECT end_assistant_connections($1)`, identityUID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("authn: end assistant connections: %w", err)
 	}
 	return nil
 }

@@ -19,6 +19,7 @@ type Key string
 const (
 	KeyExample         Key = "example"
 	KeyMedicaidBilling Key = "medicaid-billing"
+	KeyAssistants      Key = "assistants"
 )
 
 // Flag is work that can be turned on or off without a deploy. Its fields are
@@ -47,7 +48,11 @@ var Example = Flag{key: KeyExample, description: "Turns nothing on. For checking
 // founder decides when it goes (docs/flags.md).
 var MedicaidBilling = Flag{key: KeyMedicaidBilling, description: "Medicaid billing: the claims agreement, Payer enrollments, eligibility checks and Claims.", issue: 335}
 
-var registered = []Flag{Example, MedicaidBilling}
+// Assistants gates connecting an AI assistant, and everything a connected one
+// asks (ADR-0086).
+var Assistants = Flag{key: KeyAssistants, description: "AI assistants: an Owner or Admin connects Claude or ChatGPT to their Practice.", issue: 4636}
+
+var registered = []Flag{Example, MedicaidBilling, Assistants}
 
 // Registered is every Flag, in the order ops lists them.
 func Registered() []Flag { return slices.Clone(registered) }

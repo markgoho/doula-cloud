@@ -19,6 +19,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/suggestion"
 	"doula-cloud/api/internal/templatefield"
 )
 
@@ -31,6 +32,9 @@ const (
 	CarePlan  Type = "care_plan"
 	BirthPlan Type = "birth_plan"
 )
+
+// IsType reports whether v names a kind of plan.
+func IsType(v string) bool { return validPlanTypes[v] }
 
 // validPlanTypes lets the :planType path segment be validated before it
 // ever reaches Postgres.
@@ -71,10 +75,19 @@ type TemplateResponse struct {
 	Fields   []Field `json:"fields"`
 }
 
+// TemplateRequest is what the PUT takes.
+type TemplateRequest struct {
+	PlanType Type    `json:"planType"`
+	Fields   []Field `json:"fields"`
+	// SuggestionID is the assistant's suggestion this save is made from
+	// (ADR-0086), left out when a person changed the questions.
+	SuggestionID string `json:"suggestionId,omitempty"`
+}
+
 // planTypeGate refuses a :planType that is not a known plan_type enum
 // member with a 400, so a handler behind it reads Call.ID("planType").
 func planTypeGate() staffauth.Option {
-	return staffauth.PathValue("planType", func(v string) bool { return validPlanTypes[v] },
+	return staffauth.PathValue("planType", IsType,
 		func(v string) string { return "unknown plan type: " + v })
 }
 
@@ -101,7 +114,7 @@ func PutTemplateHandler() apierr.Endpoint[TemplateResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[TemplateResponse], r *http.Request, c staffauth.Call) {
 		planType := c.ID("planType")
 
-		var req TemplateResponse
+		var req TemplateRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
@@ -112,7 +125,12 @@ func PutTemplateHandler() apierr.Endpoint[TemplateResponse] {
 			return
 		}
 
-		if err := saveTemplateFields(r.Context(), c.Tx, c.PracticeID, c.StaffID, planType, fields); err != nil {
+		assistant, ok := suggestion.Take(w, r, c.Tx, c.PracticeID, req.SuggestionID, suggestion.Target(planType))
+		if !ok {
+			return
+		}
+
+		if err := saveTemplateFields(r.Context(), c.Tx, c.PracticeID, c.StaffID, assistant, planType, fields); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -129,7 +147,7 @@ func PutTemplateHandler() apierr.Endpoint[TemplateResponse] {
 // to leave, the same shape clientfieldtemplate.saveFields writes. Each of
 // #2193's question pages saves the whole list with one question changed,
 // so one row is one question's change. A no-op PUT writes none.
-func saveTemplateFields(ctx context.Context, tx *sql.Tx, practiceID, staffID, planType string, fields []Field) error {
+func saveTemplateFields(ctx context.Context, tx *sql.Tx, practiceID, staffID, assistant, planType string, fields []Field) error {
 	previous, _, err := fetchFields(ctx, tx, practiceID, planType)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -158,7 +176,21 @@ func saveTemplateFields(ctx context.Context, tx *sql.Tx, practiceID, staffID, pl
 	if previous == nil {
 		previous = []Field{}
 	}
-	return templatefield.RecordChange(ctx, tx, practiceID, staffID, activity.SubjectPlanTemplate, string(questionsChanged[planType]), templateID, previous, fieldsJSON) //nolint:wrapcheck // RecordChange names its own failures
+	return templatefield.RecordChange(ctx, tx, practiceID, staffID, assistant, activity.SubjectPlanTemplate, string(questionsChanged[planType]), templateID, previous, fieldsJSON) //nolint:wrapcheck // RecordChange names its own failures
+}
+
+// Questions is the Practice's planType questions as they stand, none when it
+// has no template.
+func Questions(ctx context.Context, tx *sql.Tx, practiceID string, planType Type) ([]Field, error) {
+	fields, _, err := fetchFields(ctx, tx, practiceID, string(planType))
+	return fields, err
+}
+
+// CheckQuestions says what stops fields from being a plan's questions, or ""
+// when nothing does.
+func CheckQuestions(fields []Field) string {
+	_, refusal := normalizeFields(fields)
+	return refusal
 }
 
 // normalizeFields validates fields against the ADR-0001 palette and

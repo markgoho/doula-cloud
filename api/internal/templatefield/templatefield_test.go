@@ -92,16 +92,26 @@ func TestRecordChange_WritesOneRowOnlyWhenTheListChanged(t *testing.T) {
 	type field struct {
 		ID string `json:"id"`
 	}
-	if err := templatefield.RecordChange(t.Context(), tx, practiceID, staffID, "plan_template", "care_plan_questions_changed", templateID, []field{{ID: "a"}}, []byte(`[{"id":"a"}]`)); err != nil {
+	if err := templatefield.RecordChange(t.Context(), tx, practiceID, staffID, "", "plan_template", "care_plan_questions_changed", templateID, []field{{ID: "a"}}, []byte(`[{"id":"a"}]`)); err != nil {
 		t.Fatalf("unchanged: %v", err)
 	}
 	if got := count(); got != 0 {
 		t.Fatalf("unchanged list wrote %d rows, want 0", got)
 	}
-	if err := templatefield.RecordChange(t.Context(), tx, practiceID, staffID, "plan_template", "care_plan_questions_changed", templateID, []field{{ID: "a"}}, []byte(`[{"id":"a"},{"id":"b"}]`)); err != nil {
+	if err := templatefield.RecordChange(t.Context(), tx, practiceID, staffID, "", "plan_template", "care_plan_questions_changed", templateID, []field{{ID: "a"}}, []byte(`[{"id":"a"},{"id":"b"}]`)); err != nil {
 		t.Fatalf("changed: %v", err)
 	}
 	if got := count(); got != 1 {
 		t.Fatalf("changed list wrote %d rows, want 1", got)
+	}
+	if err := templatefield.RecordChange(t.Context(), tx, practiceID, staffID, "claude", "plan_template", "care_plan_questions_changed", templateID, []field{{ID: "b"}}, []byte(`[]`)); err != nil {
+		t.Fatalf("changed through an assistant: %v", err)
+	}
+	var through int
+	if err := tx.QueryRowContext(t.Context(), `SELECT count(*) FROM activity WHERE subject_id = $1 AND diff->>'assistant' = 'claude'`, templateID).Scan(&through); err != nil {
+		t.Fatal(err)
+	}
+	if through != 1 {
+		t.Fatalf("%d rows name the assistant, want 1", through)
 	}
 }

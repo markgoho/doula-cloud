@@ -588,3 +588,15 @@ func TestRoutes_StripeWebhooksSucceedWithNoOrigin(t *testing.T) {
 		t.Fatalf("webhook arrivals = %v, want %v", routesRecorded, want)
 	}
 }
+
+// serveEveryRoute serves the whole route table over a database of its own.
+func serveEveryRoute(t *testing.T) (*testdb.DB, []staffauth.GatedRoute, *httptest.Server) {
+	t.Helper()
+	db := testdb.New(t)
+	deps := testDeps()
+	deps.DB = db.App
+	mux, registry, _ := routes(deps)
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return db, registry, srv
+}

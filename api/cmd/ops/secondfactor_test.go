@@ -125,6 +125,7 @@ func TestSecondFactorClear_ClearsTheFactorAndRecordsWhoDidIt(t *testing.T) {
 	cookie := s.steppedUpCookie()
 	steppedUp := s.now
 	s.now = s.now.Add(time.Minute)
+	testdb.Exec(t, s.db, `INSERT INTO assistant_connections (practice_id, staff_id, assistant, second_factor, connected_at) VALUES ($1, $2, 'claude', true, now())`, s.practiceA, s.staffID)
 
 	w := s.clear(cookie, "clear-key-1", noFields)
 
@@ -157,6 +158,9 @@ func TestSecondFactorClear_ClearsTheFactorAndRecordsWhoDidIt(t *testing.T) {
 
 	if n := s.count(`SELECT count(*) FROM sessions WHERE identity_uid = $1`, clearStaffUID); n != 0 {
 		t.Errorf("the Staff member's sessions = %d, want every one ended", n)
+	}
+	if n := s.count(`SELECT count(*) FROM assistant_connections`); n != 0 {
+		t.Errorf("connected assistants = %d, want them ended with the sessions", n)
 	}
 	if n := s.count(`SELECT count(*) FROM session_notice_outbox
 		WHERE identity_uid = $1 AND kind IN ('session_revoked', 'mfa_recovery_cleared')`, clearStaffUID); n != 2 {

@@ -250,3 +250,25 @@ func TestPutTemplateHandler_AuditsAFirstSaveAgainstAnEmptyList(t *testing.T) {
 		t.Fatalf("audit = %+v, want one row from an empty list to one field", audit)
 	}
 }
+
+func TestPutTemplateHandler_RefusesASuggestionThatIsGone(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	reqtest.ExpectStatus(t, http.MethodPut, e.templateURL(carePlanType), http.StatusConflict, e.SignedIn,
+		reqtest.JSON(plans.TemplateRequest{PlanType: carePlanType, Fields: []plans.Field{}, SuggestionID: "0199f5a0-0000-7000-8000-000000000000"}))
+}
+
+func TestQuestions_AreTheOnesInUseAndCheckedAsASaveIs(t *testing.T) {
+	e := newEnv(t)
+	e.seedTemplate(carePlanType, f1Fields)
+	got, err := plans.Questions(t.Context(), e.DB.BeginAs(t, testdb.Practice(e.Practice.ID)), e.Practice.ID, plans.CarePlan)
+	if err != nil || len(got) != 1 || got[0].ID != "f1" {
+		t.Fatalf("questions = %+v, %v", got, err)
+	}
+	if refusal := plans.CheckQuestions(got); refusal != "" {
+		t.Errorf("refused as %q", refusal)
+	}
+	got[0].Type = "essay"
+	if plans.CheckQuestions(got) == "" {
+		t.Error("an unknown type is not refused")
+	}
+}

@@ -33,7 +33,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store o
 	// it -- PutTemplateHandler itself no longer checks the caller's role
 	// at all.
 	ir.ExemptGated("PUT /api/practices/{practiceId}/contract-template",
-		"upsert (ON CONFLICT ... DO UPDATE); replaces the template wholesale, so re-sending the same body is a no-op",
+		"upsert (ON CONFLICT ... DO UPDATE); replaces the template wholesale, so re-sending the same body is a no-op, or a 409 when it takes a suggestion the first send took",
 		false, staffauth.OwnerOnly, PutTemplateHandler())
 	// The Practice-wide Contracts list (#2749): every Contract the reader can open, by
 	// view. AnyStaff, with the contractor's attachment narrowing, and the

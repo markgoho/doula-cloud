@@ -280,3 +280,27 @@ func TestPutTemplateHandler_RecordsOneEntryPerRealChange(t *testing.T) {
 		t.Fatalf("activity = %v, want only %q", entries, want)
 	}
 }
+
+func TestPutTemplateHandler_SavingASuggestionNamesItsAssistantAndHappensOnce(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	id := testdb.Scalar[string](t, e.DB.Admin,
+		`INSERT INTO assistant_suggestions (practice_id, staff_id, assistant, target, wording, suggested_at)
+		 VALUES ($1, $2, 'claude', 'contract_terms', '"Suggested."', now()) RETURNING id`, e.Practice.ID, e.Staff.ID)
+	save := reqtest.JSON(contracts.TemplateRequest{Prose: "Suggested.", SuggestionID: id})
+	reqtest.ExpectStatus(t, http.MethodPut, e.PracticeURL("/contract-template"), http.StatusOK, e.SignedIn, save)
+	reqtest.ExpectStatus(t, http.MethodPut, e.PracticeURL("/contract-template"), http.StatusConflict, e.SignedIn, save)
+	through := testdb.Column[string](t, e.DB.Admin,
+		`SELECT diff->>'assistant' FROM activity WHERE practice_id = $1 AND action = 'practice_contract_terms_changed'`, e.Practice.ID)
+	if len(through) != 1 || through[0] != "claude" {
+		t.Fatalf("changes came through %v, want one, through claude", through)
+	}
+}
+
+func TestTerms_AreTheOnesInUse(t *testing.T) {
+	e := newEnv(t)
+	seedContractTemplate(t, e.DB, e.Practice.ID, "Our terms.")
+	got, err := contracts.Terms(t.Context(), e.DB.BeginAs(t, testdb.Practice(e.Practice.ID)), e.Practice.ID)
+	if err != nil || got.Prose != "Our terms." || got.IsStarting {
+		t.Fatalf("terms = %+v, %v", got, err)
+	}
+}

@@ -116,12 +116,37 @@ func RequireConfirmed(w http.ResponseWriter, r *http.Request) (ok bool) {
 // low-privilege app_runtime role -- the role the RLS policies in
 // 00002_practice_staff_tenancy.sql apply to.
 func Middleware(db *sql.DB) func(http.Handler) http.Handler {
+	return Enter(db, func(w http.ResponseWriter, r *http.Request) (Entry, bool) {
+		tx, uid, secondFactor, ok := authn.Begin(w, r, db, authn.TierStaff)
+		return Entry{Tx: tx, IdentityUID: uid, SecondFactor: secondFactor, PracticeID: r.PathValue("practiceId"), InPerson: true}, ok
+	})
+}
+
+// Entry is who asks to enter which Practice, on the transaction the
+// request will run in.
+type Entry struct {
+	Tx           *sql.Tx
+	IdentityUID  string
+	SecondFactor bool
+	PracticeID   string
+	// InPerson says the person is here, which is what the activity stamp
+	// records. A request an assistant makes for them is not (ADR-0086).
+	InPerson bool
+}
+
+// Enter is every gate between a credential and a Practice. credential reads
+// the caller's own, writes the refusal when there is none, and otherwise
+// hands over an open transaction. Middleware reads the session cookie, and
+// the assistant package a connected assistant's token (ADR-0086), so neither
+// can pass a gate the other is held to.
+func Enter(db *sql.DB, credential func(w http.ResponseWriter, r *http.Request) (Entry, bool)) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			tx, uid, secondFactor, ok := authn.Begin(w, r, db, authn.TierStaff)
+			entry, ok := credential(w, r)
 			if !ok {
 				return
 			}
+			tx, uid, secondFactor := entry.Tx, entry.IdentityUID, entry.SecondFactor
 			committed := false
 			defer func() {
 				if !committed {
@@ -129,7 +154,7 @@ func Middleware(db *sql.DB) func(http.Handler) http.Handler {
 				}
 			}()
 
-			practiceID := r.PathValue("practiceId")
+			practiceID := entry.PracticeID
 			if !ParseUUID(w, "practice", practiceID) {
 				return
 			}
@@ -289,7 +314,7 @@ func Middleware(db *sql.DB) func(http.Handler) http.Handler {
 			//
 			// It runs once the request's transaction has ended, so a
 			// request never holds two pool connections at once (#2432).
-			stamp := needsActivityStamp(self, practiceID)
+			stamp := entry.InPerson && needsActivityStamp(self, practiceID)
 
 			ctx := context.WithValue(r.Context(), staffIDKey, staffID)
 			ctx = context.WithValue(ctx, practiceIDKey, practiceID)

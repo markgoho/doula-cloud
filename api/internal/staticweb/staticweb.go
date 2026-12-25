@@ -106,8 +106,12 @@ func MountDir(apiHandler http.Handler, dir string) http.Handler {
 	})
 }
 
+// signInDocuments is where an AI assistant reads how to sign a person in
+// (ADR-0086). RFC 8414 and RFC 9728 fix the address, outside /api.
+const signInDocuments = "/.well-known/oauth-"
+
 func isAPIPath(clean string) bool {
-	return clean == "/api" || strings.HasPrefix(clean, "/api/")
+	return clean == "/api" || strings.HasPrefix(clean, "/api/") || strings.HasPrefix(clean, signInDocuments)
 }
 
 type server struct {

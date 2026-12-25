@@ -269,6 +269,7 @@ func routes(d Deps) (http.Handler, []staffauth.GatedRoute, []idempotency.Route) 
 	registerInternalRoutes(g, d)
 	registerWebhookRoutes(g, d)
 	registerPublicRoutes(ir, d)
+	registerAssistantRoutes(g, ir, d)
 
 	// clock.Middleware wraps the whole mux, not one route group: every
 	// handler this table serves, at whatever depth, reads the same

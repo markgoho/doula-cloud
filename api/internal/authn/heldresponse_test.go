@@ -43,3 +43,15 @@ func TestHeldResponse_AnErrorStatusIsRefused(t *testing.T) {
 		t.Fatal("409 does not read as refused")
 	}
 }
+
+func TestHeldResponse_OnlyAFaultOfTheServersIsAFailure(t *testing.T) {
+	held := authn.Hold(httptest.NewRecorder())
+	held.WriteHeader(http.StatusForbidden)
+	if held.Failed() {
+		t.Fatal("403 reads as failed")
+	}
+	held.WriteHeader(http.StatusInternalServerError)
+	if !held.Failed() {
+		t.Fatal("500 does not read as failed")
+	}
+}
