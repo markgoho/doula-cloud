@@ -484,7 +484,7 @@ func redactStaffRow(ctx context.Context, tx *sql.Tx, staffID, uid string, now ti
 	res, err := tx.ExecContext(ctx,
 		`UPDATE staff
 		    SET first_name = $1, last_name = $2, email = $3, identity_uid = $4, deleted_at = $5,
-		        npi = NULL, certification = NULL, picture_version = NULL, unsent_key = DEFAULT
+		        npi = NULL, certification = NULL, phone = NULL, picture_version = NULL, unsent_key = DEFAULT
 		  WHERE id = $6 AND deleted_at IS NULL`,
 		DeletedStaffFirstName, DeletedStaffLastName, DeletedStaffEmail, deletedIdentityUID(staffID), now, staffID,
 	)

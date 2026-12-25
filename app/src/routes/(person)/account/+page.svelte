@@ -48,6 +48,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { RefusalError, refusalMessage, SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import { requestVerificationLink } from '#lib/emailVerification.js';
+	import { formatPhoneNumber } from '#lib/contactDetails.js';
 	import { hasMedicaidBilling } from '#lib/medicaidBilling.js';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import type { Membership } from '#lib/landing.js';
@@ -86,6 +87,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	let workState = $state('');
 	let npi = $state('');
 	let certification = $state('');
+	let phone = $state('');
 	let memberships = $state<Membership[]>([]);
 	let staffId = $state('');
 	let pictureVersion = $state('');
@@ -223,6 +225,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		workState = workStateName(result.session.workState);
 		npi = result.session.npi;
 		certification = result.session.certification;
+		phone = result.session.phone;
 		memberships = result.session.memberships;
 		staffId = result.session.staffId;
 		pictureVersion = result.session.pictureVersion ?? '';
@@ -500,6 +503,12 @@ import { routeRequest } from '#lib/bffRoute.js';
 				changes: 'certification'
 			},
 			{
+				key: 'phone',
+				label: 'Phone number',
+				value: phone ? formatPhoneNumber(phone) : 'Not given yet',
+				changes: 'phone number'
+			},
+			{
 				key: 'email',
 				label: 'Email address',
 				value: email,
@@ -554,6 +563,8 @@ import { routeRequest } from '#lib/bffRoute.js';
 				<Link href={resolve('/(person)/account/name')} label="Change" {describedBy} />
 			{:else if row.key === 'work-state'}
 				<Link href={resolve('/(person)/account/work-state')} label="Change" {describedBy} />
+			{:else if row.key === 'phone'}
+				<Link href={resolve('/(person)/account/phone')} label={phone ? 'Change' : 'Add'} {describedBy} />
 			{:else if row.key === 'npi' || row.key === 'certification'}
 				<Link href={resolve('/(person)/account/credentials')} label={(row.key === 'npi' ? npi : certification) ? 'Change' : 'Add'} {describedBy} />
 			{:else if row.key === 'email'}
@@ -816,6 +827,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		{ label: 'Where you work', value: ['New York', 'Last confirmed'], action: 'Change' },
 		{ label: 'NPI', value: '1234567893', action: 'Change' },
 		{ label: 'Certification', value: 'CD(DONA), DONA International', action: 'Change' },
+		{ label: 'Phone number', value: '(555) 555-0100', action: 'Change' },
 		{ label: 'Email address', value: 'given.family@example.com', action: 'Change Send a new verification link' },
 		{ label: 'Two-factor authentication', value: 'Off', action: 'Set up' },
 		{ label: 'Notifications on this device', value: 'Off', action: 'Turn on' }

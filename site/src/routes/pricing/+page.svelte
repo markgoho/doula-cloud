@@ -3,6 +3,7 @@
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
+	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { formatPageTitle, PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
 	import { plainPageStructuredData, structuredDataTag } from '#lib/structuredData.js';
@@ -10,7 +11,6 @@
 	const terms = versionInForce(TERMS, new Date());
 	const price = creditPriceForCopy(terms);
 	const nothing = creditPriceForCopy(terms, 0);
-	const two = creditPriceForCopy(terms, 2);
 	const title = `What ${PRODUCT_NAME} costs`;
 	const description = `${price} for each birth you take on. Your first three are free. There's no monthly fee.`;
 	const structuredData = structuredDataTag(plainPageStructuredData({ path: '/pricing', title, description }));
@@ -33,47 +33,63 @@
 <MarketingPage>
 	<section class="first">
 		<stack-l class="pitch">
-			<h1>{title}</h1>
-			<p class="lead">A Credit is {price}. One Credit covers one birth, with the visits before and after it.</p>
-			<p>Sales tax is added where it applies.</p>
-			<p>{PRODUCT_NAME} is software for running a doula practice. <a href="/">What it does</a></p>
+			<h1>{price} a birth, and your first three are free</h1>
+			<p class="lead">
+				There's no monthly fee and no plan to pick. You pay when you take on a birth, and not in a month when you
+				don't take on anyone.
+			</p>
+			<p>
+				{PRODUCT_NAME} is software for running a doula practice in the United States, and it opens in January 2027.
+				<a href="/">What it does</a>
+			</p>
+			<a class="start" href="#waitlist">Join the waitlist</a>
 		</stack-l>
 		<div class="bill">
 			<PriceBill {price} {nothing} />
 		</div>
 	</section>
 
-	<EntrySection heading="When you use a Credit">
-		<p>Adding a client doesn't use a Credit. You use one when you start work with a client.</p>
-		<p>Adding more visits doesn't cost extra. Twins are one birth, so that's one Credit.</p>
+	<EntrySection heading="What {price} covers">
 		<p>
-			Postpartum care you sell on its own is {price} too. If you start it separately from a birth you took on, that's
-			another {price}, even for the same baby. A past client's next baby is another {price}.
+			A Credit is {price}. One Credit covers one birth, with the visits before and after it. Sales tax is added
+			where it applies.
+		</p>
+		<p>
+			Adding a client is free, so you can add someone who's still deciding. You use a Credit when that client hires you and you start work. More visits don't cost
+			extra, and twins are one birth.
+		</p>
+		<p>
+			Adding another doula to your practice doesn't change what you pay, and neither does what you charge. Every feature is included, from the contract and the birth plan to invoices.
 		</p>
 	</EntrySection>
 
-	<EntrySection heading="A new practice gets three free Credits">
+	<EntrySection heading="When it's another {price}">
+		<p>A past client's next baby is another Credit.</p>
 		<p>
-			They're there when you set up your practice. You can use them for births or for postpartum care on its own. I'll
-			only ask for a credit card when you buy your first Credit.
+			So is postpartum care you sell on its own. If you took on the birth too, keep the postpartum visits on that birth and there's nothing more to pay.
 		</p>
 	</EntrySection>
 
-	<EntrySection heading="Buying Credits">
-		<p>Buy Credits whenever you need them, one at a time or a few at once. I won't charge your card unless you buy one.</p>
-		<p>Say you take on two births in a month once your first three are used. That's two Credits, {two}.</p>
+	<EntrySection heading="Your first three births are free">
+		<p>
+			A new practice starts with three free Credits. You can use them for births or for postpartum care on its
+			own. I'll only ask for a credit card when you buy your first Credit.
+		</p>
 	</EntrySection>
 
-	<EntrySection heading="Adding doulas to your practice">
-		<p>The price is for each birth, so adding another doula to your practice doesn't change what you pay.</p>
-	</EntrySection>
-
-	<EntrySection heading="Every feature is included">
-		<p>A Credit is the same price for every practice, and it includes every feature.</p>
-	</EntrySection>
-
-	<EntrySection heading="The price is flat">
-		<p>A Credit is {price} whatever you charge your client. The price isn't a percentage of your fee.</p>
+	<EntrySection heading="What a year costs">
+		<p>
+			Six births is {creditPriceForCopy(terms, 6)}. Twelve is {creditPriceForCopy(terms, 12)}. In your first year, take {creditPriceForCopy(terms, 3)} off, because three are free.
+		</p>
+		<p>
+			You buy Credits when you need them, one at a time or a few at once. I won't charge your card unless you buy
+			one.
+		</p>
+		<p>
+			If you take on a lot of births, a monthly plan might cost you less. I did the math for
+			<a href="/compare/honeybook">HoneyBook</a>, <a href="/compare/dubsado">Dubsado</a> and
+			<a href="/compare/doulado">Doulado</a>.
+		</p>
 	</EntrySection>
 
 	<EntrySection heading="What your clients pay goes to you">
@@ -91,7 +107,7 @@
 		</p>
 	</EntrySection>
 
-	<EntrySection heading="Refunds">
+	<EntrySection heading="If you change your mind">
 		<p>
 			I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it. Just email
 			me, you don't need a reason.
@@ -101,15 +117,19 @@
 			Free Credits can't be refunded, and neither can a Credit you've used. The rule is on
 			<a href="/support">the support page</a>.
 		</p>
+		<p>
+			You can download everything and delete your practice yourself, without a call. If you want a refund, ask
+			before you delete.
+		</p>
 	</EntrySection>
 
-	<EntrySection heading="Where {PRODUCT_NAME} is offered">
-		<p>{PRODUCT_NAME} is for practices in the United States.</p>
-	</EntrySection>
-
-	<EntrySection heading="Join the waitlist">
-		<p>You don't need a card, and your first three Credits are free.</p>
-		<a class="start" href="/#waitlist">Join the waitlist</a>
-		<p>Or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
-	</EntrySection>
+	<div id="waitlist">
+		<WaitlistPanel>
+			<p class="lead">
+				Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens,
+				you can set up your practice without a credit card.
+			</p>
+			<p>Or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
+		</WaitlistPanel>
+	</div>
 </MarketingPage>

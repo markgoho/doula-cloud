@@ -58,6 +58,7 @@ const (
 var staffFamilyGroups = map[string]routeGroup{
 	"GET /api/staff/session":                          groupSession,
 	"PUT /api/staff/work-state":                       groupSession,
+	"PUT /api/staff/phone":                            groupSession,
 	"PUT /api/staff/name":                             groupSession,
 	"PUT /api/staff/credentials":                      groupSession,
 	"GET /api/staff/npi-check":                        groupSession,
