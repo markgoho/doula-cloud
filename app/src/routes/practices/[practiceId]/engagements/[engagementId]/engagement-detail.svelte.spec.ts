@@ -328,6 +328,10 @@ const noDueDateDetail: Detail = {
 	pregnancyEndedOn: undefined
 };
 
+const CLIENT_FIRST_NAME = fixtureDetail.clientName.split(' ', 1)[0]!;
+const READER_ADDED = doulaAdded(CLIENT_FIRST_NAME);
+const PRIYA_ADDED = doulaAdded(CLIENT_FIRST_NAME, 'Priya Raman');
+
 describe('Staff Engagement detail summary', () => {
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
@@ -3106,7 +3110,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith(attachSelfPath, { method: 'PUT' });
 		// The result takes focus: the button she pressed is gone.
-		await expect.element(testPage.getByText(doulaAdded(fixtureDetail.clientName.split(' ', 1)[0]!))).toHaveFocus();
+		await expect.element(testPage.getByText(READER_ADDED)).toHaveFocus();
 		expect(testPage.getByText('No Doula', { exact: true }).elements()).toHaveLength(0);
 		expect(putMeOnIt().elements()).toHaveLength(0);
 		// The ledger has a new entry and the birth can now have an On-call
@@ -3342,7 +3346,7 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 			'/api/practices/practice-1/engagements/engagement-1/attachments/staff-2',
 			{ method: 'PUT' }
 		);
-		await expect.element(testPage.getByText(doulaAdded(fixtureDetail.clientName.split(' ', 1)[0]!, 'Priya Raman'))).toHaveFocus();
+		await expect.element(testPage.getByText(PRIYA_ADDED)).toHaveFocus();
 		await expect.element(statusLine().getByText('Priya Raman', { exact: true })).toBeVisible();
 		await vi.waitFor(() => {
 			expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/engagements/engagement-1/on-call');
@@ -3360,7 +3364,7 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 		await testPage.getByRole('radio', { name: 'Renata Alvarez (you)' }).click();
 		await saveTheDoula().click();
 
-		await expect.element(testPage.getByText(doulaAdded(fixtureDetail.clientName.split(' ', 1)[0]!))).toHaveFocus();
+		await expect.element(testPage.getByText(READER_ADDED)).toHaveFocus();
 	});
 
 	it('shows the refusal and keeps the question open when the BFF refuses', async () => {

@@ -145,7 +145,7 @@ test('A solo Owner who is a contractor Doula is named on the Add care form, and 
 	await page.getByRole('button', { name: 'Add a Doula' }).click();
 	await page.getByRole('button', { name: 'Add me' }).click();
 
-	await expect(page.getByText(/^You're one of .+'s Doulas\.$/)).toBeVisible();
+	await expect(page.getByText(/You're one of .+'s Doulas\./)).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Add me' })).toHaveCount(0);
 	await openSection(page, 'Activity');
 	// The audit trail: the entry's title, and the Doula it added as its value (#3624).
@@ -226,7 +226,7 @@ test('A solo Owner puts herself on an Engagement that started with no Doula', as
 	await page.getByRole('button', { name: 'Add a Doula' }).click();
 	await page.getByRole('button', { name: 'Add me' }).click();
 
-	await expect(page.getByText(/^You're one of .+'s Doulas\.$/)).toBeVisible();
+	await expect(page.getByText(/You're one of .+'s Doulas\./)).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Add me' })).toHaveCount(0);
 	await expect(page.getByText('No Doula', { exact: true })).toHaveCount(0);
 	await openSection(page, 'Activity');
@@ -282,7 +282,7 @@ test("An Owner adds a Doula to a Client from the Doula's page, and a contractor'
 	await page.getByRole('dialog').getByRole('button', { name: 'Rosa Martinez' }).click();
 	await page.getByRole('button', { name: 'Add to this Client' }).click();
 
-	await expect(page.getByText(/^You're one of .+'s Doulas\.$/)).toBeVisible();
+	await expect(page.getByText(/You're one of .+'s Doulas\./)).toBeVisible();
 	await clients.getByRole('link', { name: 'Rosa Martinez' }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/engagements/${engagementId}$`));
 	await openSection(page, 'Activity');

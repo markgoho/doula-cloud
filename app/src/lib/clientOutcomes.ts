@@ -36,7 +36,9 @@ export function factsSaved(keys: readonly ClientFactKey[], removed: readonly Cli
 	return lines.length > 0 ? lines.join(' ') : undefined;
 }
 
-/** What a screen says once a Doula is added to a Client's care, with no `doula` where the reader is the one added. */
+/**
+What a screen says once a Doula is added to a Client's care, with no `doula` where the reader is the one added.
+*/
 export function doulaAdded(client: string, doula?: string): string {
 	return doula ? `${doula} is one of ${client}'s Doulas.` : `You're one of ${client}'s Doulas.`;
 }

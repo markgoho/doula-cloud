@@ -61,7 +61,9 @@ export interface CreditHealth {
 	/** The balance in words, "3 Welcome credits" or "N Credits"
 	 * (`creditCount`, #1612), for the empty Practice's sentence. */
 	count: string;
-	/** The three Welcome credits, all there and nothing else bought. */
+	/**
+	The three Welcome credits, all there and nothing else bought.
+	*/
 	hasFirstThree: boolean;
 }
 

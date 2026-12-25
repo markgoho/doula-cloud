@@ -96,7 +96,9 @@ export function creditCount(loaded: Pick<Balance, 'balance' | 'ledger'>): string
 	return `${loaded.balance} ${noun}${loaded.balance === 1 ? '' : 's'}`;
 }
 
-/** What one Credit costs inside a sentence: "$20", with no empty cents. */
+/**
+What one Credit costs inside a sentence: "$20", with no empty cents.
+*/
 export function creditPriceWords(price: Balance['price']): string {
 	return formatMoney(price.unitAmountCents, price.currency).replace(/\.00$/, '');
 }
