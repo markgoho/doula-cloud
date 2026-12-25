@@ -1,22 +1,39 @@
 <!--
 @component
-Asking at /ask (#4578, design C on #4427): every answer stays on the page in
-the order it was asked, and the box follows the last one. Three questions to
-press stand above it until the first is asked.
+Asking at /ask (#4578; the founder picked this layout, "One screen", on
+2026-12-25): the box at the top, and under it either the questions to press
+or one answer. Typing brings up the ready questions like it, and the
+questions already asked stay at the foot, one press away.
+
+By keyboard: the box has focus from the start and gets it back after every
+question. Enter asks, Shift+Enter starts a line, Down goes into the list,
+Up in an empty box brings back the last question, Escape clears.
 
 The ids of earlier questions are held here and nowhere else, so a reload
-starts again. Focus goes to the question just asked, and a status line says
-when its answer is being written and when it is there.
+starts again.
 -->
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { on } from 'svelte/events';
 	import Button from '$ui/atoms/Button.svelte';
 	import Textarea from '$ui/atoms/Textarea.svelte';
 	import LabeledField from '$ui/molecules/LabeledField.svelte';
-	import { ASK_ENDPOINT, COUNT_WITHIN, EARLIER, lengthOf, MAX_QUESTION, replyOf, type AskPageCopy, type Refused, type Shown } from '#lib/ask.js';
+	import {
+		ASK_ENDPOINT,
+		COUNT_WITHIN,
+		EARLIER,
+		lengthOf,
+		listedQuestions,
+		MAX_QUESTION,
+		questionsLike,
+		replyOf,
+		type AskPageCopy,
+		type Refused,
+		type Shown
+	} from '#lib/ask.js';
 	import type { PressQuestion } from '#lib/askCopy.js';
 	import AskAnswer from '#lib/components/AskAnswer.svelte';
-	import PressQuestions from '#lib/components/PressQuestions.svelte';
+	import LinkedWords from '#lib/components/LinkedWords.svelte';
 
 	interface Properties {
 		copy: AskPageCopy;
@@ -28,6 +45,7 @@ when its answer is being written and when it is there.
 
 	interface Exchange {
 		question: string;
+		pressed?: PressQuestion;
 		reply?: Shown;
 	}
 
@@ -36,26 +54,33 @@ when its answer is being written and when it is there.
 	const GIVE_UP_MS = 40_000;
 
 	let exchanges = $state.raw<Exchange[]>([]);
+	let shown = $state.raw<Exchange>();
 	let draft = $state('');
 	let website = $state('');
 	let error = $state<string>();
 	let isReady = $state(false);
 	let isWriting = $state(false);
-	let list = $state<HTMLOListElement>();
+	let isListOpen = $state(false);
+	let list = $state<HTMLUListElement>();
+	let answerHeading = $state<HTMLHeadingElement>();
 	// A pressed question whose answer never came: its words are in the box,
 	// and sent unchanged it is still the pressed one.
 	let unanswered: PressQuestion | undefined;
 
-	const starters = $derived(copy.questions.filter((question) => question.page === '/ask'));
+	const listed = $derived(listedQuestions(copy.questions));
+	const alike = $derived(questionsLike(draft, listed));
 	const isOver = $derived(exchanges.at(-1)?.reply?.isLast === true);
+	const isListed = $derived(!isOver && (shown === undefined || isListOpen || alike.length > 0));
 	const isNearLimit = $derived(lengthOf(draft) > MAX_QUESTION - COUNT_WITHIN);
 	const status = $derived.by(() => {
 		if (isWriting) return copy.page.writing;
-		return error === undefined && exchanges.length > 0 ? copy.page.ready : '';
+		if (error !== undefined || isListed || shown?.reply === undefined) return '';
+		return `${copy.page.ready}. ${shown.reply.answer}`;
 	});
 
 	onMount(() => {
 		isReady = true;
+		returnToBox();
 		const name = location.hash.slice(1);
 		const pressed = copy.questions.find((question) => question.name === name);
 		if (pressed === undefined) return;
@@ -63,6 +88,15 @@ when its answer is being written and when it is there.
 		history.replaceState(history.state, '', location.pathname);
 		void ask(pressed.question, pressed);
 	});
+
+	const box = () => document.querySelector<HTMLTextAreaElement>(`#${BOX}`);
+
+	// On a touch screen, focus in the box brings the keyboard up over the
+	// answer, so there it is let go instead.
+	function returnToBox() {
+		if (matchMedia('(pointer: coarse)').matches) box()?.blur();
+		else box()?.focus({ preventScroll: true });
+	}
 
 	async function post(question: string, pressed?: PressQuestion): Promise<Shown | Refused> {
 		const earlier = exchanges.flatMap(({ reply }) => reply?.id ?? []).slice(-EARLIER);
@@ -82,28 +116,39 @@ when its answer is being written and when it is there.
 	async function refuse(message: string) {
 		error = message;
 		await tick();
-		document.querySelector<HTMLElement>(`#${BOX}`)?.focus();
+		box()?.focus();
 	}
 
 	async function ask(question: string, pressed?: PressQuestion) {
-		if (isWriting) return;
 		const before = exchanges;
+		const shownBefore = shown;
 		const answering = post(question, pressed);
 		isWriting = true;
+		isListOpen = false;
 		error = undefined;
-		exchanges = [...before, { question }];
-		await tick();
-		list?.querySelector<HTMLElement>(':scope > li:last-child h2')?.focus();
+		const asked: Exchange = { question, ...(pressed && { pressed }) };
+		exchanges = [...before, asked];
+		shown = asked;
+		returnToBox();
 
 		const reply = await answering;
 		isWriting = false;
 		if (reply.kind === 'shown') {
 			unanswered = undefined;
-			exchanges = [...before, { question, reply }];
+			const answered = { ...asked, reply };
+			exchanges = [...before, answered];
+			// An earlier answer opened while this one was written stays.
+			if (shown === asked) shown = answered;
+			if (!reply.isLast) return;
+			// The box is gone, and focus with it.
+			shown = answered;
+			await tick();
+			answerHeading?.focus();
 			return;
 		}
 		unanswered = pressed;
 		exchanges = before;
+		if (shown === asked) shown = shownBefore;
 		// Words typed while the answer was being written stay, after these.
 		draft = draft.trim() === '' ? question : `${question}\n${draft}`;
 		await refuse(reply.message);
@@ -114,82 +159,312 @@ when its answer is being written and when it is there.
 		const question = draft.trim();
 		if (question === '') void refuse(copy.lines.empty);
 		else if (lengthOf(question) > MAX_QUESTION) void refuse(copy.lines['too-long']);
-		else {
+		else if (!isWriting) {
 			draft = '';
 			void ask(question, unanswered?.question === question ? unanswered : undefined);
 		}
 	}
-</script>
 
-<p class="visually-hidden status" role="status">{status}</p>
-
-{#if exchanges.length > 0}
-	<ol bind:this={list}>
-		{#each exchanges as { question, reply }, index (index)}
-			<li class="stack-l">
-				<h2 tabindex="-1">{question}</h2>
-				<div class="answer stack-l">
-					{#if reply}
-						<AskAnswer {reply} source={copy.page.source} />
-					{:else}
-						<p class="writing" aria-hidden="true">{copy.page.writing}</p>
-					{/if}
-				</div>
-			</li>
-		{/each}
-	</ol>
-{:else}
-	<section class="starters stack-l needs-script">
-		<h2>{copy.page.starters}</h2>
-		<PressQuestions questions={starters} onPress={(question) => void ask(question.question, question)} />
-	</section>
-{/if}
-
-{#if !isOver}
-	<form class="stack-l needs-script" novalidate onsubmit={submit}>
-		<LabeledField id={BOX} label={copy.page.label} {error}>
-			{#snippet children({ id, describedBy, invalid })}
-				<Textarea
-					{id}
-					{describedBy}
-					{invalid}
-					rows={3}
-					maxLength={isNearLimit ? MAX_QUESTION : undefined}
-					value={draft}
-					onInput={(next) => (draft = next)}
-				/>
-			{/snippet}
-		</LabeledField>
-
-		<!-- eslint-disable svelte/no-restricted-html-elements -- the honeypot is a field nobody sees or types in: TextInput is a visible control with no tabindex, and this one must stay out of the tab order -->
-		<div class="visually-hidden">
-			<label for="ask-website">Leave this empty</label>
-			<input id="ask-website" type="text" tabindex="-1" autocomplete="off" bind:value={website} />
-		</div>
-		<!-- eslint-enable svelte/no-restricted-html-elements -->
-
-		<!-- Off until the script runs: a form sent without it would put the question in the address. -->
-		<Button label={copy.page.button} type="submit" size="lg" disabled={!isReady} loading={isWriting} />
-	</form>
-{/if}
-
-<style>
-	/* ReadingPage gives a paragraph the column's width, and a hidden one that
-	   wide scrolls a 320px page sideways. */
-	.status {
-		inline-size: min-content;
+	function press(event: MouseEvent, question: PressQuestion) {
+		// A press that opens a new tab is the browser's.
+		if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+		event.preventDefault();
+		if (isWriting) return;
+		if (alike.includes(question)) draft = '';
+		const before = exchanges.find(({ pressed, reply }) => pressed === question && reply?.isAnswer);
+		if (before === undefined) void ask(question.question, question);
+		else show(before);
 	}
 
-	ol {
+	function show(exchange: Exchange) {
+		if (alike.length > 0) draft = '';
+		isListOpen = false;
+		error = undefined;
+		shown = exchange;
+		returnToBox();
+	}
+
+	async function openList() {
+		isListOpen = true;
+		await tick();
+		list?.querySelector('a')?.focus();
+	}
+
+	function clear() {
+		draft = '';
+		error = undefined;
+		isListOpen = false;
+	}
+
+	function boxKeys(event: KeyboardEvent) {
+		// Enter that accepts a word in Japanese or Chinese is not a send.
+		if (!(event.target instanceof HTMLTextAreaElement) || event.isComposing) return;
+		if (event.key === 'Enter' && !event.shiftKey) {
+			event.preventDefault();
+			event.target.form?.requestSubmit();
+		} else if (event.key === 'ArrowDown' && !event.target.value.slice(event.target.selectionEnd).includes('\n')) {
+			event.preventDefault();
+			void openList();
+		} else if (draft === '' && exchanges.length > 0 && event.key === 'ArrowUp') {
+			event.preventDefault();
+			draft = exchanges.at(-1)!.question;
+		} else if (event.key === 'Escape') clear();
+	}
+
+	function listKeys(event: KeyboardEvent) {
+		if (event.metaKey || event.ctrlKey || event.altKey) return;
+		const link = event.currentTarget as HTMLAnchorElement;
+		const links = [...link.closest('ul')!.querySelectorAll('a')];
+		const at = links.indexOf(link);
+		if (event.key === 'ArrowDown') links[at + 1]?.focus();
+		else if (at > 0 && event.key === 'ArrowUp') links[at - 1]?.focus();
+		else if (event.key === 'ArrowUp') box()?.focus();
+		else if (event.key === 'Escape') {
+			clear();
+			box()?.focus();
+		} else {
+			// A letter typed here lands in the box.
+			if (event.key.length === 1 && event.key !== ' ') box()?.focus();
+			return;
+		}
+		event.preventDefault();
+	}
+</script>
+
+<div class="screen">
+	<div class="band">
+		<div class="column">
+			<h1>{copy.page.heading}</h1>
+			{#if !isOver}
+				<form class="stack-l needs-script" novalidate onsubmit={submit}>
+					<LabeledField id={BOX} label={copy.page.label} isLabelHidden {error}>
+						{#snippet children({ id, describedBy, invalid })}
+							<div class="field" {@attach (element) => on(element, 'keydown', boxKeys)}>
+								<div class="words">
+									<Textarea
+										{id}
+										{describedBy}
+										{invalid}
+										rows={1}
+										maxLines={5}
+										maxLength={isNearLimit ? MAX_QUESTION : undefined}
+										value={draft}
+										onInput={(next) => (draft = next)}
+									/>
+								</div>
+								<!-- Off until the script runs: a form sent without it would put the question in the address. -->
+								<Button label={copy.page.button} type="submit" size="lg" disabled={!isReady} loading={isWriting} />
+							</div>
+						{/snippet}
+					</LabeledField>
+
+					<!-- eslint-disable svelte/no-restricted-html-elements -- the honeypot is a field nobody sees or types in: TextInput is a visible control with no tabindex, and this one must stay out of the tab order -->
+					<div class="visually-hidden">
+						<label for="ask-website">Leave this empty</label>
+						<input id="ask-website" type="text" tabindex="-1" autocomplete="off" bind:value={website} />
+					</div>
+					<!-- eslint-enable svelte/no-restricted-html-elements -->
+
+					<p class="keys">
+						<span><kbd>Enter</kbd> {`${copy.page['key-enter']}`}</span>
+						<span><kbd aria-label={copy.page['key-down-name']}>↓</kbd> {`${copy.page['key-down']}`}</span>
+						<span><kbd>Esc</kbd> {`${copy.page['key-escape']}`}</span>
+					</p>
+				</form>
+			{/if}
+		</div>
+	</div>
+
+	<p class="visually-hidden" role="status">{status}</p>
+
+	<div class="column under">
+		<noscript>
+			<p><LinkedWords words={copy.lines['no-script']} pages={[]} /></p>
+		</noscript>
+		{#if isListed || shown === undefined}
+			<ul class="list needs-script" aria-label={copy.page.starters} bind:this={list}>
+				{#each alike.length > 0 ? alike : listed as question (question.name)}
+					<li><a href={`/ask#${question.name}`} onclick={(event) => press(event, question)} onkeydown={listKeys}>{question.question}</a></li>
+				{/each}
+			</ul>
+		{:else}
+			<h2 tabindex="-1" bind:this={answerHeading}>{shown.question}</h2>
+			<div class="answer stack-l">
+				{#if shown.reply}
+					<AskAnswer reply={shown.reply} source={copy.page.source} />
+				{:else}
+					<p class="writing" aria-hidden="true">{copy.page.writing}</p>
+				{/if}
+			</div>
+			{#if !isOver}
+				<div class="more"><Button label={copy.page.more} variant="secondary" onClick={openList} /></div>
+			{/if}
+		{/if}
+	</div>
+
+	<div class="column foot">
+		{#if exchanges.length > 1 || (exchanges.length === 1 && isListed)}
+			<section>
+				<h2>{copy.page.asked}</h2>
+				<ul class="asked">
+					{#each exchanges.toReversed() as exchange (exchange)}
+						<li>
+							<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a question as long as it was typed, on one line that is cut short; Button wraps its label and draws a control's pill -->
+							<button type="button" aria-current={exchange === shown && !isListed ? 'true' : undefined} onclick={() => show(exchange)}>{exchange.question}</button>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{:else if exchanges.length === 0}
+			<p>{copy.page.lead}</p>
+		{/if}
+		<p>{`${copy.page.notice} `}<a href="/privacy">{copy.page['notice-link']}</a></p>
+	</div>
+</div>
+
+<style>
+	/* All of it scrolls under the band when the window is too short for it. */
+	.screen {
+		position: relative;
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-8);
+		block-size: 100%;
+		overflow-y: auto;
+	}
+
+	.column {
+		inline-size: 100%;
+		max-inline-size: calc(var(--form-max) + 2 * var(--page-gutter));
+		margin-inline: auto;
+		padding-inline: var(--page-gutter);
+	}
+
+	.band {
+		position: sticky;
+		inset-block-start: 0;
+		z-index: 1;
+		padding-block: var(--space-6) var(--space-4);
+		background-color: light-dark(var(--color-primary), var(--color-primary-container));
+		color: light-dark(var(--color-on-primary), var(--color-on-surface));
+	}
+
+	h1 {
+		font-size: var(--text-heading-size);
+		font-weight: var(--text-heading-weight);
+		line-height: var(--text-heading-leading);
+		letter-spacing: var(--text-heading-tracking);
+	}
+
+	form {
+		gap: var(--space-3);
+		margin-block-start: var(--space-3);
+	}
+
+	/* On the band the error is the band's own ink, and the field's edge
+	   says it in red. */
+	form :global([role='alert']) {
+		color: inherit;
+		font-weight: var(--font-weight-semibold);
+	}
+
+	/* One white field around the words and the button: the band is the
+	   button's own color. */
+	.field {
+		display: flex;
+		align-items: end;
+		gap: var(--space-1);
+		padding: var(--space-1);
+		border: var(--border-active) solid transparent;
+		border-radius: var(--radius-field);
+		background-color: var(--color-surface-bright);
+		color: var(--color-on-surface);
+	}
+
+	.field:has(:global([aria-invalid='true'])) {
+		border-color: var(--color-error);
+	}
+
+	.field:has(:global(textarea:focus-visible)) {
+		outline: var(--focus-ring-width) solid currentcolor;
+		outline-color: light-dark(var(--color-on-primary), var(--color-on-surface));
+		outline-offset: var(--focus-ring-offset);
+	}
+
+	.words {
+		flex: 1;
+		min-inline-size: 0;
+	}
+
+	.words :global(textarea) {
+		display: block;
+		max-inline-size: none;
+		border: 0;
+		outline: 0;
+		box-shadow: none;
+		background: none;
+		resize: none;
+	}
+
+	.words :global(.count) {
+		padding-inline: var(--space-3);
+	}
+
+	.keys {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-4);
+		font-size: var(--text-meta-size);
+		line-height: var(--text-meta-leading);
+	}
+
+	kbd {
+		padding-inline: var(--space-1);
+		border: var(--border-thin) solid currentcolor;
+		border-radius: var(--radius);
+		font-family: inherit;
+		font-weight: var(--font-weight-semibold);
+	}
+
+	@media (pointer: coarse) {
+		.keys {
+			display: none;
+		}
+	}
+
+	.under {
+		flex: 1 0 auto;
+		padding-block: var(--space-2);
+	}
+
+	.list,
+	.asked {
 		padding: 0;
 		list-style: none;
 	}
 
+	.list a {
+		display: flex;
+		align-items: center;
+		min-block-size: var(--hit-target-min);
+		padding: var(--space-1) var(--space-3);
+		border-block-end: var(--border-thin) solid var(--color-outline-variant);
+		color: var(--color-on-surface);
+		text-decoration: none;
+	}
+
+	.list a:hover {
+		background-color: var(--color-surface-container-high);
+	}
+
+	.list a:focus-visible {
+		border-radius: var(--radius);
+		background-color: var(--color-primary-container);
+		color: var(--color-on-primary-container);
+		outline-offset: calc(-1 * var(--focus-ring-width));
+	}
+
 	h2 {
-		scroll-margin-block-start: var(--space-4);
+		margin-block: var(--space-2) var(--space-3);
 		font-size: var(--text-heading-size);
 		font-weight: var(--text-heading-weight);
 		line-height: var(--text-heading-leading);
@@ -198,24 +473,89 @@ when its answer is being written and when it is there.
 		outline: none;
 	}
 
-	.starters h2 {
-		font-size: var(--text-subheading-size);
-		line-height: var(--text-subheading-leading);
-		letter-spacing: var(--text-subheading-tracking);
-	}
-
 	.answer {
-		padding: var(--space-5);
-		border-radius: var(--radius-card);
-		background-color: var(--color-surface-bright);
+		gap: var(--space-3);
+		font-size: var(--text-subheading-size);
 	}
 
 	.writing {
 		color: var(--color-on-surface-variant);
 	}
 
-	form {
-		gap: var(--space-4);
+	.more {
+		margin-block-start: var(--space-2);
+	}
+
+	/* Button fills a narrow column, which here would leave no room to type. */
+	.field :global(button),
+	.more :global(button) {
+		flex: none;
+		inline-size: auto;
+	}
+
+	.foot {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		padding-block: var(--space-2) var(--space-4);
+		color: var(--color-on-surface-variant);
+		font-size: var(--text-meta-size);
+		line-height: var(--text-meta-leading);
+	}
+
+	.foot h2 {
+		margin-block: 0 var(--space-1);
+		font-size: inherit;
+		letter-spacing: var(--text-meta-tracking);
+	}
+
+	.foot section {
+		min-inline-size: 0;
+	}
+
+	/* One line, however many there are, so the answer keeps its room. */
+	.asked {
+		display: flex;
+		gap: var(--space-2);
+		padding: var(--space-1);
+		overflow-x: auto;
+	}
+
+	.asked li {
+		flex: none;
+		max-inline-size: 100%;
+	}
+
+	button {
+		max-inline-size: 100%;
+		min-block-size: var(--hit-target-min);
+		padding-inline: var(--space-4);
+		overflow: hidden;
+		border: var(--border-thin) solid var(--color-outline-variant);
+		border-radius: var(--radius-pill);
+		background-color: var(--color-surface-bright);
+		color: var(--color-on-surface);
+		font: inherit;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+
+	button:hover,
+	button[aria-current] {
+		border-color: var(--color-primary);
+		background-color: var(--color-primary-container);
+		color: var(--color-on-primary-container);
+	}
+
+	a {
+		color: var(--color-primary);
+	}
+
+	a:focus-visible,
+	button:focus-visible {
+		outline: var(--focus-ring-width) solid var(--color-primary);
+		outline-offset: var(--focus-ring-offset);
 	}
 
 	@media (scripting: none) {

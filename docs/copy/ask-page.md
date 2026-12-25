@@ -20,7 +20,13 @@ The line for a mixed question is the fixed line of the part that was turned away
 | `lead` | DoulaCloud is software for running a doula practice, built by Mark in Rochester, New York. |
 | `notice` | The answer is automated and can be wrong. DoulaCloud keeps your question and the answer, so leave out names and health details. |
 | `notice-link` | Privacy Policy |
-| `starters` | Press a question, or write your own |
+| `starters` | Press a question |
+| `more` | More questions |
+| `asked` | You asked |
+| `key-enter` | ask |
+| `key-down` | choose a question |
+| `key-down-name` | Down |
+| `key-escape` | clear |
 | `label` | Your question |
 | `button` | Ask |
 | `writing` | Writing the answer |
@@ -30,7 +36,7 @@ The line for a mixed question is the fixed line of the part that was turned away
 | `own-question` | Ask your own question |
 | `footer-link` | Ask a question |
 
-Where each one goes: `starters` stands above the three questions until the first is asked. `writing` is on the screen, and a screen reader hears `writing` and then `ready`. `source` stands under each answer, before the links to its pages, and is left out when the answer names no page. The character count is the app's own ("You have 99 characters remaining") and shows only within 100 characters of the limit. `ways-in` is the heading over the three questions on home, pricing and each comparison page, and `own-question` is the link under them. `footer-link` is on every page.
+Where each one goes: `heading` stands over the box, and a screen reader hears `label` as the box's name. Under them stand the questions to press, whose list a screen reader hears as `starters`. An answer takes the list's place, and `more` brings the list back. `asked` is the heading over the questions already asked, once there is more than one, or while the list is open over the only one. `key-enter`, `key-down` and `key-escape` stand under the box, each after a picture of its key (a screen reader hears the arrow as `key-down-name`), and are left out on a touch screen. `lead` stands at the foot until the first question, and `notice` stays there. `writing` is on the screen, and a screen reader hears `writing`, then `ready` and the answer. `source` stands under each answer, before the links to its pages, and is left out when the answer names no page. The character count is the app's own ("You have 99 characters remaining") and shows only within 100 characters of the limit. `ways-in` is the heading over the three questions on home, pricing and each comparison page, and `own-question` is the link under them. `footer-link` is on every page.
 
 ## Fixed lines
 
@@ -55,7 +61,7 @@ The box goes away at `limit-hour`, `limit-day`, `unavailable` and `no-script`, a
 
 ## Questions to press
 
-Three to a page. A link carries the name after `/ask#`, never the words. The page a question stands on answers it. The three on `/ask` are answered by `/pricing`, `/doula-on-call-schedule` and `/`.
+Three to a page. `/ask` lists its own three, then `twins`, `book-visit` and `client-side`, which `site/src/lib/ask.ts` names. A link carries the name after `/ask#`, never the words. The page a question stands on answers it. The three on `/ask` are answered by `/pricing`, `/doula-on-call-schedule` and `/`.
 
 | Name | Page | Question |
 |---|---|---|

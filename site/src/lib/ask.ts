@@ -14,10 +14,31 @@ export const COUNT_WITHIN = 100;
 // How many earlier questions the BFF reads.
 export const EARLIER = 3;
 
+// The other pages' questions that /ask lists after its own three.
+const ALSO_LISTED = ['twins', 'book-visit', 'client-side'];
+
+export function listedQuestions(questions: PressQuestion[]): PressQuestion[] {
+	return [
+		...questions.filter(({ page }) => page === '/ask'),
+		...ALSO_LISTED.flatMap((name) => questions.find((question) => question.name === name) ?? [])
+	];
+}
+
+// Words that say nothing about which question is meant.
+const COMMON = new Set(['about', 'does', 'from', 'have', 'more', 'than', 'that', 'this', 'what', 'when', 'will', 'with', 'your', 'doulacloud']);
+
+/**
+ * The listed questions that share a telling word with what is typed.
+ */
+export function questionsLike(typed: string, questions: PressQuestion[]): PressQuestion[] {
+	const words = typed.toLowerCase().split(/[^a-z]+/).filter((word) => word.length >= 4 && !COMMON.has(word));
+	return questions.filter(({ question }) => words.some((word) => question.toLowerCase().includes(word)));
+}
+
 export const HELLO = 'hello@doula.cloud';
 
 export interface AskPageCopy {
-	page: Record<'title' | 'description' | 'heading' | 'lead' | 'notice' | 'notice-link' | 'starters' | 'label' | 'button' | 'writing' | 'ready' | 'source', string>;
+	page: Record<'title' | 'description' | 'heading' | 'lead' | 'notice' | 'notice-link' | 'starters' | 'label' | 'button' | 'writing' | 'ready' | 'source' | 'more' | 'asked' | 'key-enter' | 'key-down' | 'key-down-name' | 'key-escape', string>;
 	lines: Record<'try-again' | 'empty' | 'too-long' | 'limit-hour' | 'limit-day' | 'unavailable' | 'no-script', string>;
 	questions: PressQuestion[];
 }
