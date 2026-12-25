@@ -3,8 +3,9 @@
  * a charge too wide for a narrow card, and a draft over what was paid.
  */
 import { jsonResponse } from '#lib/testResponse.js';
-import type { RouteFixture } from '../../../../../../routeFixture.js';
+import { bindPage, type RouteFixture } from '../../../../../../routeFixture.js';
 import type { SuperbillDraft, SuperbillLine, SuperbillOptions, VisitLine } from '../superbill.js';
+import { engagementSummary } from '../../engagementSummary.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './+page.svelte';
 
@@ -145,21 +146,9 @@ const respondWith = (answer: SuperbillDraft) => (path: string) => {
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Superbill prepare screen',
-	component: Page,
 	params: { practiceId: 'practice-1', engagementId: 'engagement-1', superbillId: 'superbill-1' },
 	url: 'https://example.test/practices/practice-1/engagements/engagement-1/superbills/superbill-1',
-	props: {
-		data: {
-			engagementId: 'engagement-1',
-			clientId: 'client-1',
-			clientName: 'Anne-Marie',
-			clientDisplayName,
-			status: 'active',
-			createdAt: '2026-08-01T00:00:00Z',
-			dueDate: '2027-03-01',
-			statusMoves: ['completed']
-		}
-	},
+	component: bindPage(Page, { data: engagementSummary }),
 	respond: respondWith(draft),
 	readyText: `Superbill for ${clientDisplayName}`,
 	variants: [

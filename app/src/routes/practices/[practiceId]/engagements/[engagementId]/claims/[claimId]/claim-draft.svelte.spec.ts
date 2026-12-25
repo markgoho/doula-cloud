@@ -20,7 +20,7 @@ vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
 const longDoula = 'Persephone Abernathy-Castellanos of the Finger Lakes';
-const fixtureData = fixture.props?.data as PageProperties['data'];
+const fixtureData = fixture.component.props?.data as PageProperties['data'];
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 // jscpd:ignore-end

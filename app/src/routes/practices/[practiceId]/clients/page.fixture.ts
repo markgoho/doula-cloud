@@ -11,10 +11,37 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClientListItem } from '#lib/client.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
+import { hasDoulaChoice, isAmbientContractor, isDoula, isOwner, opensOnMine } from '#lib/roles.js';
+import type { PracticeSession } from '../+layout.js';
+import { practiceSession, bindPage, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalAgency.js';
 import { clientDrafts } from './unsavedFixture.js';
+import type { ClientsListGate } from './+page.js';
 import Page from './+page.svelte';
+
+const owner = practiceSession(['owner']).session;
+
+/**
+What `load` hands the list for this session, its reads already answered: a
+Practice with Clients, and no Doula to filter by.
+*/
+function gateFor(session: PracticeSession, answered: Partial<ClientsListGate> = {}): ClientsListGate & { session: PracticeSession } {
+	return {
+		session,
+		opensOnMine: opensOnMine(session),
+		isContractor: isAmbientContractor(session),
+		isOwner: isOwner(session),
+		isDoula: isDoula(session),
+		hasOtherDoulas: session.hasOtherDoulas !== false,
+		hasDoulaChoice: hasDoulaChoice(session),
+		hasMine: Promise.resolve(false),
+		hasAnyClient: Promise.resolve(true),
+		drafts: Promise.resolve([]),
+		doulas: Promise.resolve([]),
+		everyDoula: Promise.resolve([]),
+		...answered
+	};
+}
 
 // A calendar day, `YYYY-MM-DD`, this many days before today: a live birth's postpartum words
 // count from now, so the fixture holds the day that makes them the same words whenever it runs.
@@ -224,7 +251,7 @@ export const withEveryone: RouteVariant = {
  */
 export const asContractorWithNoClients: RouteVariant = {
 	name: 'The Clients list, as a contractor Doula with nobody attached',
-	props: { data: { isContractor: true, hasAnyClient: Promise.resolve(false) } },
+	component: bindPage(Page, { data: gateFor({ ...practiceSession(['doula']).session, isContractor: true }, { hasAnyClient: Promise.resolve(false) }) }),
 	respond: () => jsonResponse({ items: [], hasMore: false })
 };
 
@@ -352,7 +379,7 @@ export const typicalWithEveryone: RouteVariant = {
  */
 export const asEmployeeDoula: RouteVariant = {
 	name: 'The Clients list, as an employee Doula',
-	props: { data: { isContractor: false, isDoula: true } }
+	component: bindPage(Page, { data: gateFor(practiceSession(['doula']).session, { hasMine: Promise.resolve(true) }) })
 };
 
 /*
@@ -361,16 +388,15 @@ export const asEmployeeDoula: RouteVariant = {
  */
 export const withDrafts: RouteVariant = {
 	name: 'The Clients list, with two forms not saved yet',
-	props: { data: { isContractor: false, drafts: Promise.resolve(clientDrafts) } }
+	component: bindPage(Page, { data: gateFor(owner, { drafts: Promise.resolve(clientDrafts) }) })
 };
 
 export const fixture: RouteFixture = {
 	name: 'The Clients list',
-	component: Page,
 	params: { practiceId: 'practice-1' },
 	pageData: practiceSession(['owner']),
 	url: 'https://example.test/practices/practice-1/clients',
-	props: { data: { isContractor: false } },
+	component: bindPage(Page, { data: gateFor(owner) }),
 	respond: () => jsonResponse({ items: clients, hasMore: false }),
 	readyText: 'Clients',
 	variants: [asContractorWithNoClients, withEveryone, typical, typicalBusiest, typicalWithEveryone, asEmployeeDoula, withDrafts]

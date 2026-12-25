@@ -30,7 +30,7 @@ describe('The Claim screen for a contractor (#4401)', () => {
 	it('shows dates, status and the payer\'s reason, and no amount or words for a missing one', async () => {
 		apiFetchWithSession.mockReset();
 		apiFetchWithSession.mockImplementation(() => jsonResponse(closed));
-		await render(Page, { data: fixture.props?.data as PageProperties['data'], params: fixture.params });
+		await render(Page, { data: fixture.component.props?.data as PageProperties['data'], params: fixture.params });
 
 		const second = page.getByRole('region', { name: 'Line 2, Mar 2, 2027' });
 		await expect.element(second.getByText('The most this program pays for this service has been reached').first()).toBeVisible();

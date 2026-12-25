@@ -127,8 +127,7 @@ export function toRouteDemos(modules: Record<string, { fixture: RouteFixture }>)
 			toSweptFixtures(module.fixture).map((fixture) => ({
 				name: fixture.name,
 				slug: toRoutePath(modulePath),
-				component: fixture.component as Component,
-				props: fixture.props,
+				component: fixture.component,
 				fixture
 			}))
 		)

@@ -4,8 +4,9 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import { chargeRule, otherZipsRule, regionRule } from '#testing/claimRules.js';
-import { billsMedicaid, practiceSession, type RouteFixture } from '../../../../../../routeFixture.js';
+import { billsMedicaid, practiceSession, bindPage, type RouteFixture } from '../../../../../../routeFixture.js';
 import type { ClaimDraft, ClaimLine } from '../claim.js';
+import { engagementSummary } from '../../engagementSummary.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './+page.svelte';
 
@@ -582,24 +583,10 @@ export const deniedOnPaper: ClaimDraft = {
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Claim draft screen',
-	component: Page,
 	params: { practiceId: 'practice-1', engagementId: 'engagement-1', claimId: 'claim-1' },
 	url: 'https://example.test/practices/practice-1/engagements/engagement-1/claims/claim-1',
 	pageData: practiceSession(['owner'], billsMedicaid),
-	// jscpd:ignore-start -- the Engagement summary every Engagement sub-route's fixture carries
-	props: {
-		data: {
-			engagementId: 'engagement-1',
-			clientId: 'client-1',
-			clientName: 'Anne-Marie',
-			clientDisplayName,
-			status: 'active',
-			createdAt: '2026-08-01T00:00:00Z',
-			dueDate: '2027-03-01',
-			statusMoves: ['completed']
-		}
-	},
-	// jscpd:ignore-end
+	component: bindPage(Page, { data: engagementSummary }),
 	respond: (path) => {
 		if (path.endsWith('/claims/claim-1')) return jsonResponse(draft);
 		throw new Error(`claim fixture: unmatched fetch path ${path}`);

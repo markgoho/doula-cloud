@@ -1,7 +1,7 @@
 import type { Component } from 'svelte';
 import { defined } from '#testing/defined.js';
 import { describe, expect, it } from 'vitest';
-import type { RouteFixture } from '../../routeFixture.js';
+import { bindPage, type RouteFixture } from '../../routeFixture.js';
 import { respondWith, toDemos, toRouteDemos, toSlug } from './dragSurface.js';
 
 const stub: Component = () => ({});
@@ -159,15 +159,13 @@ describe('toRouteDemos', () => {
 		expect(defined(doula).fixture).toMatchObject({ readyText: 'Your account' });
 	});
 
-	// One field for both tiers: the surface spreads `demo.props` and never
-	// asks whether the subject is a route.
-	it("hands each entry its own fixture's props", () => {
-		const data = { invoices: [] };
+	it("hands each entry its own fixture's page, props bound", () => {
+		const component = bindPage<{ data: { invoices: string[] } }>(() => ({}), { data: { invoices: [] } });
 		const [demo] = toRouteDemos({
-			'../../account/page.fixture.ts': { fixture: routeFixture({ props: { data } }) }
+			'../../account/page.fixture.ts': { fixture: routeFixture({ component }) }
 		});
 
-		expect(defined(demo).props).toEqual({ data });
+		expect(defined(demo).component).toBe(component);
 	});
 });
 

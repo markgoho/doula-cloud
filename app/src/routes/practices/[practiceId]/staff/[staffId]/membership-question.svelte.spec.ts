@@ -1,5 +1,4 @@
 import { page as testPage } from 'vitest/browser';
-import type { Component } from 'svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { bodyText, jsonResponse } from '#lib/testResponse.js';
@@ -53,7 +52,7 @@ async function setup({ fixture, variant, saveResponse, rosterResponse }: Options
 		if (init?.method === 'PATCH' || init?.method === 'PUT') return Promise.resolve(saveResponse ?? jsonResponse({}));
 		return Promise.resolve(rosterResponse ?? fixture.respond!(path));
 	});
-	await render(fixture.component as Component, {});
+	await render(fixture.component);
 }
 
 // The body of the one save sent, parsed.

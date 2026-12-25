@@ -1,24 +1,18 @@
 import { jsonResponse } from '#lib/testResponse.js';
-import type { EngagementSummary } from '#lib/engagementDetail.js';
 import { dropSeveralVisits, holdSeveralVisits, listVisits, type SeveralVisitsAnswers, type SeveralVisitsDraft } from '#lib/severalVisits.js';
 import type { VisitAssignee } from '#lib/staff.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../../routeFixture.js';
+import { practiceSession, bindPage, type RouteFixture, type RouteVariant } from '../../../../../routeFixture.js';
+import { engagementSummary } from '../engagementSummary.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './+page.svelte';
 
-export const engagement = {
-	engagementId: 'engagement-1',
-	clientId: 'client-1',
+export const engagement: typeof engagementSummary = {
+	...engagementSummary,
 	clientName: 'Wilhelmina-Josephine',
 	clientDisplayName: 'Wilhelmina-Josephine Featherstonehaugh-Ravenscroft',
 	kind: 'postpartum',
-	clientStanding: 'live',
-	clientHasEmail: true,
-	clientEmailSuppressed: false,
-	clientPortalInviteStatus: 'accepted',
-	clientsCanPay: true,
 	doulas: [{ staffId: 'staff-priya', name: 'Priya Raman', openVisits: 0 }]
-} satisfies Partial<EngagementSummary>;
+};
 
 export const PRIYA = 'staff-priya';
 export const LONG_NAME = 'staff-long';
@@ -49,15 +43,14 @@ export const asDoula: RouteVariant<RouteParameters> = {
 
 export const erased: RouteVariant<RouteParameters> = {
 	name: 'The several Visits screen, for an erased Client',
-	props: { data: { ...engagement, clientStanding: 'erased' } }
+	component: bindPage(Page, { data: { ...engagement, clientStanding: 'erased' } })
 };
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The several Visits screen',
-	component: Page,
 	params: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 	url: 'https://example.test/practices/practice-1/engagements/engagement-1/add-visits',
-	props: { data: engagement },
+	component: bindPage(Page, { data: engagement }),
 	pageData: practiceSession(['owner']),
 	respond: () => jsonResponse({ items: assignees }),
 	readyText: 'Add several Visits',

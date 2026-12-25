@@ -328,7 +328,7 @@ describe('the timeline of births', () => {
 
 	it('draws no list of births under the Doulas', async () => {
 		setAddress('?show=doulas');
-		await setup({ data: inDoulas.props!.data as OnCallPageData });
+		await setup({ data: inDoulas.component!.props!.data as OnCallPageData });
 
 		expect(testPage.getByRole('list', { name: /^Births on call/ }).elements()).toHaveLength(0);
 		expect(testPage.getByRole('link', { name: 'Add due date, Dot Nakamura' }).elements()).toHaveLength(0);
@@ -439,7 +439,7 @@ describe('the switch between births and Doulas', () => {
 	it('is not offered to a contractor, whose link to the Doulas opens on the births', async () => {
 		asVariant(asContractor);
 		setAddress('?show=doulas');
-		await setup({ data: asContractor.props!.data as OnCallPageData });
+		await setup({ data: asContractor.component!.props!.data as OnCallPageData });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Births', level: 2 })).toBeVisible();
 		await expect.element(testPage.getByRole('list', { name: /^Births on call/ })).toBeVisible();
@@ -448,7 +448,7 @@ describe('the switch between births and Doulas', () => {
 
 	it('opens on the Doulas when the address says so, and drops Needing cover from it', async () => {
 		setAddress('?show=doulas&cover=needed');
-		await setup({ data: inDoulas.props!.data as OnCallPageData });
+		await setup({ data: inDoulas.component!.props!.data as OnCallPageData });
 
 		await expect.element(testPage.getByRole('link', { name: 'Doulas', exact: true })).toHaveAttribute('aria-current', 'page');
 		expect(testPage.getByRole('checkbox', { name: 'Needing cover' }).elements()).toHaveLength(0);
@@ -456,7 +456,7 @@ describe('the switch between births and Doulas', () => {
 
 	it('draws a row for each Doula with her births and time away, and the Doulas who are free as a short list of names', async () => {
 		setAddress('?show=doulas');
-		await setup({ data: inDoulas.props!.data as OnCallPageData });
+		await setup({ data: inDoulas.component!.props!.data as OnCallPageData });
 
 		const rows = testPage.getByRole('list', { name: 'Doulas', exact: true });
 		await expect.element(rows).toBeVisible();
@@ -468,7 +468,7 @@ describe('the switch between births and Doulas', () => {
 
 	it('says whose a stretch is, on focus, where it is too narrow for its words', async () => {
 		setAddress('?show=doulas');
-		await setup({ data: inDoulas.props!.data as OnCallPageData });
+		await setup({ data: inDoulas.component!.props!.data as OnCallPageData });
 
 		// A bare list item with the same words twice (read aloud, and drawn on focus) is the one thing an accessible query cannot tell apart (case 1 of the rule).
 		const items = [...document.querySelectorAll<HTMLElement>('li.item[tabindex]')];
@@ -482,7 +482,7 @@ describe('the switch between births and Doulas', () => {
 
 	it('writes under the lane whose each stretch with no name on it is', async () => {
 		setAddress('?show=doulas');
-		await setup({ data: inDoulas.props!.data as OnCallPageData });
+		await setup({ data: inDoulas.component!.props!.data as OnCallPageData });
 
 		// Hidden from a screen reader, which has the same words on each stretch (case 2 of the rule).
 		await expect.poll(() => {
@@ -496,7 +496,7 @@ describe('the switch between births and Doulas', () => {
 
 	it('draws every name it chose in full, at 1440px and after the window narrows', async () => {
 		setAddress('?show=doulas');
-		await setup({ data: inDoulas.props!.data as OnCallPageData });
+		await setup({ data: inDoulas.component!.props!.data as OnCallPageData });
 
 		for (const width of [1440, 900, 320]) {
 			await testPage.viewport(width, 900);
@@ -509,7 +509,7 @@ describe('the switch between births and Doulas', () => {
 
 	it('draws only the Doula asked for under the Doula filter, and no list of the free', async () => {
 		setAddress('?show=doulas&doula=staff-2');
-		const shown = inDoulas.props!.data as OnCallPageData;
+		const shown = inDoulas.component!.props!.data as OnCallPageData;
 		await setup({ data: { ...shown, view: { ...shown.view, doula: 'staff-2' } } });
 
 		const rows = testPage.getByRole('list', { name: 'Doulas' });
@@ -603,7 +603,7 @@ describe('the controls', () => {
 
 	it('offers a contractor neither a filter nor a box, over her own births', async () => {
 		asVariant(asContractor);
-		await setup({ data: asContractor.props!.data as OnCallPageData });
+		await setup({ data: asContractor.component!.props!.data as OnCallPageData });
 
 		expect(testPage.getByRole('checkbox').elements()).toHaveLength(0);
 		expect(testPage.getByRole('combobox', { name: 'Doula' }).elements()).toHaveLength(0);
@@ -738,7 +738,7 @@ describe('the controls', () => {
 describe('when there is nothing to show', () => {
 	it('says one thing, and goes to the next birth by name and day', async () => {
 		setAddress('?days=7');
-		await setup({ data: emptyWithNext.props!.data as OnCallPageData });
+		await setup({ data: emptyWithNext.component!.props!.data as OnCallPageData });
 
 		await expect.element(testPage.getByText('No births on call')).toBeVisible();
 		await expect
@@ -834,7 +834,7 @@ describe('the heading row', () => {
 		await unmount();
 
 		asVariant(asContractor);
-		await setup({ data: asContractor.props!.data as OnCallPageData });
+		await setup({ data: asContractor.component!.props!.data as OnCallPageData });
 		await expect.element(testPage.getByRole('link', { name: 'Add time away' })).toBeVisible();
 	});
 

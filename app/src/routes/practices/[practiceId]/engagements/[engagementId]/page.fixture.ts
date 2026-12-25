@@ -42,7 +42,7 @@ import type { ContractorInvoice, Invoice } from '#lib/invoice.js';
 import type { EngagementHours } from '#lib/hours.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { EngagementOnCall } from '#lib/onCall.js';
-import { billsMedicaid, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
+import { billsMedicaid, bindPage, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS, TYPICAL_STAFF } from '../../../../typicalAgency.js';
 import { detail as clientDetail } from '../../clients/[clientId]/clientRecord.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
@@ -617,7 +617,7 @@ export const asDoula: RouteVariant<RouteParameters> = {
 	// on it, the reader among them, and the sweep needs the empty row.
 	// The base's Owner, a contractor Doula, is offered the control too on
 	// an Engagement she is not on (#1625).
-	props: {
+	component: bindPage(Page, {
 		data: {
 			...detail,
 			doulas: [],
@@ -631,7 +631,7 @@ export const asDoula: RouteVariant<RouteParameters> = {
 			hasDoulaFees: false,
 			session: { ...session, roles: ['doula'], isContractor: false }
 		}
-	}
+	})
 };
 
 /*
@@ -708,13 +708,13 @@ export const doulaFees: DoulaFee[] = [
 
 export const asContractor: RouteVariant<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, as a contractor Doula',
-	props: {
+	component: bindPage(Page, {
 		data: {
 			...detail,
 			hasDoulaFees: false,
 			session: { ...session, roles: ['doula'], isContractor: true }
 		}
-	},
+	}),
 	respond: (path) => {
 		if (path.endsWith('/contract/invoices')) return jsonResponse({ items: contractorInvoices, hasMore: false, hasUnbilled: true });
 		// #4358: on the work, so the act is offered.
@@ -733,7 +733,7 @@ export const asContractor: RouteVariant<RouteParameters> = {
  */
 export const withNoRate: RouteVariant<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, with no Contract and no rate for its kind',
-	props: { data: { ...detail, hasContract: false, session } },
+	component: bindPage(Page, { data: { ...detail, hasContract: false, session } }),
 	respond: (path) => {
 		if (path.endsWith('/contract')) return jsonResponse('not found', 404);
 		if (path.endsWith('/rates')) {
@@ -756,7 +756,7 @@ export const withNoRate: RouteVariant<RouteParameters> = {
  */
 export const withASentContract: RouteVariant<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, with a Contract sent and waiting for a signature',
-	props: { data: { ...detail, session } },
+	component: bindPage(Page, { data: { ...detail, session } }),
 	respond: (path) => {
 		if (path.endsWith('/contract')) {
 			return jsonResponse({
@@ -782,7 +782,7 @@ export const withASentContract: RouteVariant<RouteParameters> = {
  */
 export const beforeTheBirth: RouteVariant<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, before the birth outcome is recorded',
-	props: {
+	component: bindPage(Page, {
 		data: {
 			...detail,
 			birthOutcome: undefined,
@@ -792,7 +792,7 @@ export const beforeTheBirth: RouteVariant<RouteParameters> = {
 			tonight: { holders: [], isNobody: true },
 			session
 		}
-	}
+	})
 };
 
 /*
@@ -801,12 +801,12 @@ export const beforeTheBirth: RouteVariant<RouteParameters> = {
  */
 export const afterALoss: RouteVariant<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, after a loss',
-	props: { data: { ...detail, birthOutcome: 'loss', session } }
+	component: bindPage(Page, { data: { ...detail, birthOutcome: 'loss', session } })
 };
 
 export const dueFarOff: RouteVariant<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, with a due day more than 40 weeks off',
-	props: { data: { ...detail, birthOutcome: undefined, pregnancyEndedOn: undefined, dueDate: '2099-01-01', session } }
+	component: bindPage(Page, { data: { ...detail, birthOutcome: undefined, pregnancyEndedOn: undefined, dueDate: '2099-01-01', session } })
 };
 
 /*
@@ -815,7 +815,7 @@ export const dueFarOff: RouteVariant<RouteParameters> = {
  */
 export const withAnOutOfDateSuperbill: RouteVariant<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, with a Superbill out of date after a Refund',
-	props: { data: { ...detail, session } },
+	component: bindPage(Page, { data: { ...detail, session } }),
 	respond: (path) => {
 		if (!path.endsWith('/superbills')) return fixture.respond!(path);
 		return jsonResponse({
@@ -835,7 +835,7 @@ export const withAnOutOfDateSuperbill: RouteVariant<RouteParameters> = {
  */
 export const withAPhone: RouteVariant<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, with a phone number on file',
-	props: { data: { ...detail, session } },
+	component: bindPage(Page, { data: { ...detail, session } }),
 	respond: (path) => (/\/clients\/client-1$/.test(path) ? jsonResponse({ ...clientRecord, phone: '5855550142' }) : fixture.respond!(path))
 };
 
@@ -858,7 +858,7 @@ export const withACantDoRequest: RouteVariant<RouteParameters> = {
  */
 const typicalClientName = nth(TYPICAL_CLIENTS, 0).name;
 const typicalDoula = nth(TYPICAL_DOULAS, 2);
-const typicalDetail = {
+const typicalDetail: EngagementDetail = {
 	...detail,
 	clientName: nth(TYPICAL_CLIENTS, 0).givenName,
 	clientDisplayName: typicalClientName,
@@ -954,7 +954,7 @@ export const typical: RouteVariant<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, with typical 14-doula agency data',
 	typical: true,
 	readyText: typicalClientName,
-	props: { data: { ...typicalDetail, session } },
+	component: bindPage(Page, { data: { ...typicalDetail, session } }),
 	respond: (path) => {
 		if (/\/engagements\/engagement-1$/.test(path)) return jsonResponse(typicalDetail);
 		if (path.endsWith('/visit-assignees')) {
@@ -1127,7 +1127,6 @@ export const withHoursAtCareEndOpen: RouteVariant<RouteParameters> = {
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, as an Owner who is also a Doula',
-	component: Page,
 	params: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 	url: 'https://example.test/practices/practice-1/engagements/engagement-1',
 	// The Engagement arrives as a prop now, from +page.ts's load (#695),
@@ -1138,7 +1137,7 @@ export const fixture: RouteFixture<RouteParameters> = {
 	// reader can complete, so the fixture carries the Membership
 	// practices/[practiceId]/+layout.ts merges in -- an Owner who is also a
 	// Doula, the role that sees every control this route draws.
-	props: { data: { ...detail, session } },
+	component: bindPage(Page, { data: { ...detail, session } }),
 	respond: (path) => {
 		if (/\/engagements\/engagement-1$/.test(path)) return jsonResponse(detail);
 		if (/\/clients\/client-1$/.test(path)) return jsonResponse(clientRecord);

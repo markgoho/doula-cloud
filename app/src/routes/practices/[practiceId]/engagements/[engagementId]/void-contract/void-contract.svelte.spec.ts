@@ -26,7 +26,7 @@ async function setup(variant: Partial<RouteVariant<RouteParameters>> = {}, voide
 		Promise.resolve(path === `${CONTRACT}/void` ? voided() : shown.respond!(path))
 	);
 	// jscpd:ignore-end
-	await render(Page, { data: shown.props?.data as PageProperties['data'], params: fixture.params });
+	await render(Page, { data: shown.component.props?.data as PageProperties['data'], params: fixture.params });
 }
 
 const box = (reference: string) => page.getByRole('checkbox', { name: reference });

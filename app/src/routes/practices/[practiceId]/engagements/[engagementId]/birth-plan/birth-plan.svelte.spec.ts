@@ -17,12 +17,12 @@ import { apiFetchWithSession } from '#testing/apiMock.js';
  * `page.params`/`page.url` come off the route's own fixture (#596), the
  * same installation the continuum sweep uses. `data` is a component prop
  * here (this route's own `+page.ts`, not an ancestor `+layout.ts`), so
- * it is installed per test from `fixture.props.data` instead.
+ * it is installed per test from `fixture.component.props.data` instead.
  */
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const fixtureData = fixture.props?.data as PageProperties['data'];
+const fixtureData = fixture.component.props?.data as PageProperties['data'];
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 

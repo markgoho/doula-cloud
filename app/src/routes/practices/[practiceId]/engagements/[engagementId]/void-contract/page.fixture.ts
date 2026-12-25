@@ -1,6 +1,6 @@
 import type { ContractInvoice } from '#lib/bff.generated.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../../routeFixture.js';
+import { practiceSession, bindPage, type RouteFixture, type RouteVariant } from '../../../../../routeFixture.js';
 import { contract } from '../page.fixture.js';
 import { engagement } from '../payment-schedule/page.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
@@ -35,10 +35,9 @@ export const asDoula: RouteVariant<RouteParameters> = {
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The void Contract screen',
-	component: Page,
 	params: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 	url: 'https://example.test/practices/practice-1/engagements/engagement-1/void-contract',
-	props: { data: engagement },
+	component: bindPage(Page, { data: engagement }),
 	pageData: practiceSession(['owner']),
 	respond: answering([retainer, balance, onItsWay]),
 	readyText: 'Void this Contract',

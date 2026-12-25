@@ -3,7 +3,7 @@
  * `load` redirects a person with one Practice, so the chooser always has two.
  */
 import { readAssistantRequest } from '#lib/assistants.js';
-import type { RouteFixture } from '../../routeFixture.js';
+import { bindPage, type RouteFixture } from '../../routeFixture.js';
 import { data as root } from '../page.fixture.js';
 import type { ConnectStart } from './+page.js';
 import Page from './+page.svelte';
@@ -17,17 +17,16 @@ const showing = (data: ConnectStart) => ({ data });
 
 export const fixture: RouteFixture = {
 	name: 'Connecting an AI assistant, with two Practices to choose from',
-	component: Page,
 	params: {},
 	url: `https://example.test/connect-assistant${search}`,
-	props: showing(choose),
+	component: bindPage(Page, showing(choose)),
 	readyText: 'Connect Claude',
 	variants: [
-		{ name: 'Connecting an AI assistant, as a Doula', props: showing({ type: 'not-yours', request }) },
-		{ name: 'Connecting an AI assistant, before it is on', props: showing({ type: 'not-on', request }) },
+		{ name: 'Connecting an AI assistant, as a Doula', component: bindPage(Page, showing({ type: 'not-yours', request })) },
+		{ name: 'Connecting an AI assistant, before it is on', component: bindPage(Page, showing({ type: 'not-on', request })) },
 		{
 			name: 'Connecting an AI assistant, from a broken link',
-			props: showing({ type: 'bad-link' }),
+			component: bindPage(Page, showing({ type: 'bad-link' })),
 			readyText: 'Connect an AI assistant'
 		}
 	]

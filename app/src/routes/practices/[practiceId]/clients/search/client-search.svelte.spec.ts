@@ -28,7 +28,7 @@ vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 const practiceId = defined(fixture.params['practiceId']);
 // The load's own `data.pairedId` -- what `+page.ts` hands the route as a
 // prop, not `page.data`.
-const fixtureData = fixture.props?.data as { pairedId: string };
+const fixtureData = fixture.component.props?.data as { pairedId: string };
 const { pairedId } = fixtureData;
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));

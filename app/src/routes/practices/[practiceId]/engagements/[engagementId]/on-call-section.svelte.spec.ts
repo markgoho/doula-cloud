@@ -109,7 +109,7 @@ type Data = typeof fixtureDetail & { session: typeof session & { hasOtherOwnerOr
 
 const sentBody = (init: RequestInit | null | undefined) => JSON.parse(bodyText(init)) as Record<string, unknown>;
 
-const asDoulaData = () => asDoula.props!.data as Data;
+const asDoulaData = () => asDoula.component!.props!.data as Data;
 
 const button = (name: string | RegExp) => testPage.getByRole('button', { name, exact: typeof name === 'string' });
 async function chooseVisitDoula(name: string) {

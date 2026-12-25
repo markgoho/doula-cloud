@@ -12,7 +12,7 @@
  * of the Terms and one of the Privacy Policy. Outside a notice period
  * there is no list, a strict subset of this tree, so it is not a variant.
  */
-import type { RouteFixture } from '../../../routeFixture.js';
+import { bindPage, type RouteFixture } from '../../../routeFixture.js';
 import { signupDraft } from '../signupJourney.svelte.js';
 import type { SignupLayoutData } from '../+layout.js';
 import type { SignupData } from './+page.js';
@@ -51,9 +51,8 @@ export const data: SignupData & SignupLayoutData = {
 
 export const fixture: RouteFixture = {
 	name: 'Setting up a Practice: check your answers',
-	component: Page,
 	params: {},
 	url: 'https://example.test/signup/check',
-	props: { data },
+	component: bindPage(Page, { data }),
 	readyText: 'Check your answers'
 };

@@ -5,10 +5,10 @@ import { SIGN_OUT_FAILED_MESSAGE } from '#lib/signOut.js';
 import { inReaderZone } from '#lib/testZone.js';
 import type { RootLanding } from './+page.js';
 import Page from './+page.svelte';
-import { data as staffPickerData, fixture, portalPickerData, signedOut } from './page.fixture.js';
+import { data as staffPickerData, fixture, portalPickerData, signedOutData } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 
-const SIGNED_OUT = signedOut.props.data;
+const SIGNED_OUT = signedOutData;
 
 const signOutTo = vi.hoisted(() => vi.fn());
 vi.mock('#lib/signOutTo.js', () => ({ signOutTo }));

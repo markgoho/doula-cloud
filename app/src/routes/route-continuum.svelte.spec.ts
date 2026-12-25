@@ -108,7 +108,6 @@
  * directly.
  */
 import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
-import type { Component } from 'svelte';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
@@ -162,7 +161,7 @@ const pageState = vi.hoisted(() => ({
 	// [engagementId]/+layout.ts` read `page.data.practiceName` via
 	// `$app/state` rather than through a component `data` prop, so they
 	// need this set alongside `params`/`url`. Every other route's own
-	// `data` arrives through `fixture.props` instead and leaves this `{}`.
+	// `data` arrives through `bindPage` instead and leaves this `{}`.
 	data: {} as Record<string, unknown>,
 }));
 vi.mock('$app/state', () => ({ page: pageState }));
@@ -295,10 +294,7 @@ async function mountRoute(fixture: RouteFixture): Promise<Mounted> {
 		apiFetch.mockImplementation(counted);
 	}
 
-	// The one cast: a RouteFixture is one registry row for every route, so its component and `props` are type-erased (`routeFixture.ts`).
-	const mounted = await mountInFrame(fixture.component as Component, {
-		...fixture.props,
-	});
+	const mounted = await mountInFrame(fixture.component);
 	const { frame } = mounted;
 	try {
 		/*
