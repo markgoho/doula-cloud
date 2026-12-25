@@ -3,7 +3,9 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import { apiBaseURL } from '#lib/api.js';
 	import { clearPageOverride, overridePage } from '#lib/appState.svelte.js';
+	import { page } from '$app/state';
 	import { toPageState, type RouteFixture } from '../../routeFixture.js';
+	import type { LayoutModule } from '../../routeLayouts.js';
 	import {
 		atomPages,
 		moleculePages,
@@ -33,13 +35,17 @@
 		eager: true
 	});
 
+	const layoutModules = import.meta.glob<LayoutModule>(['../../*/**/+layout.svelte', '!../+layout.svelte'], {
+		eager: true
+	});
+
 	const componentDemos = toDemos(pageModules, [
 		...atomPages,
 		...moleculePages,
 		...organismPages,
 		...templatePages
 	]);
-	const routeDemos = toRouteDemos(routeFixtures);
+	const routeDemos = toRouteDemos(routeFixtures, layoutModules);
 	const demos = [...componentDemos, ...routeDemos];
 
 	/*
@@ -57,6 +63,12 @@
 	const CONFORMANCE_COMMITMENT = 320;
 
 	const names = demos.map((demo) => demo.name);
+
+	/*
+	 * A modal is sized by the window (#1674), so a subject that opens one is
+	 * shown in an iframe: this same page, asked for that one subject alone.
+	 */
+	const alone = $derived(demos.find((demo) => demo.name === page.url.searchParams.get('alone')));
 
 	let selectedName = $state(names[0] ?? '');
 	const selected = $derived(demos.find((demo) => demo.name === selectedName));
@@ -117,50 +129,56 @@
 	});
 </script>
 
-<stack-l space="var(--space-6)">
-	<h1>Drag surface</h1>
+{#if alone}
+	<alone.component {...alone.props ?? {}} />
+{:else}
+	<stack-l space="var(--space-6)">
+		<h1>Drag surface</h1>
 
-	<p>
-		Drag the handle to change the space the component below is given. The frame is a containment
-		context, so what you see is the component reacting to its own available space — not to the
-		window, which never moves.
-	</p>
+		<p>
+			Drag the handle to change the space the component below is given. The frame is a containment
+			context, so what you see is the component reacting to its own available space — not to the
+			window, which never moves. A component that opens a modal is given a window of its own.
+		</p>
 
-	<LabeledField label="Component">
-		{#snippet children({ id, describedBy, invalid })}
-			<Select {id} {describedBy} {invalid} options={names} bind:value={selectedName} />
-		{/snippet}
-	</LabeledField>
+		<LabeledField label="Component">
+			{#snippet children({ id, describedBy, invalid })}
+				<Select {id} {describedBy} {invalid} options={names} bind:value={selectedName} />
+			{/snippet}
+		</LabeledField>
 
-	<div class="handle">
-		<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the range input below has no atom (#492), and its label shares a grid row with the live <output>, a shape LabeledField does not draw -->
-		<label for="available-space">Available space</label>
-		<output for="available-space">{frameSpace}px</output>
-		<!-- No range atom exists, and the block on new components (CLAUDE.md)
-		     is still on, so this handle stays a raw input for now (#492). -->
-		<!-- eslint-disable-next-line svelte/no-restricted-html-elements -->
-		<input
-			id="available-space"
-			type="range"
-			min={CONFORMANCE_COMMITMENT}
-			max={widestSpace}
-			bind:value={() => frameWidth, (value) => (draggedTo = value)}
-		/>
-	</div>
-
-	<div class="run" bind:clientWidth={availableSpace}>
-		<div class="frame" style:inline-size="{frameWidth}px" bind:clientWidth={frameSpace}>
-			<!-- Keyed on the subject so a route remounts when the reader picks
-			     another one: a route loads in `onMount`, and a subject swapped
-			     in place would keep the first one's data on screen. -->
-			{#key selectedName}
-				{#if selected}
-					<selected.component {...selected.props ?? {}} />
-				{/if}
-			{/key}
+		<div class="handle">
+			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the range input below has no atom (#492), and its label shares a grid row with the live <output>, a shape LabeledField does not draw -->
+			<label for="available-space">Available space</label>
+			<output for="available-space">{frameSpace}px</output>
+			<!-- No range atom exists, and the block on new components (CLAUDE.md)
+			     is still on, so this handle stays a raw input for now (#492). -->
+			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -->
+			<input
+				id="available-space"
+				type="range"
+				min={CONFORMANCE_COMMITMENT}
+				max={widestSpace}
+				bind:value={() => frameWidth, (value) => (draggedTo = value)}
+			/>
 		</div>
-	</div>
-</stack-l>
+
+		<div class="run" bind:clientWidth={availableSpace}>
+			<div class="frame" style:inline-size="{frameWidth}px" bind:clientWidth={frameSpace}>
+				<!-- Keyed on the subject so a route remounts when the reader picks
+				     another one: a route loads in `onMount`, and a subject swapped
+				     in place would keep the first one's data on screen. -->
+				{#key selectedName}
+					{#if selected?.hasModal}
+						<iframe title={selected.name} src="?{new URLSearchParams({ alone: selected.name })}"></iframe>
+					{:else if selected}
+						<selected.component {...selected.props ?? {}} />
+					{/if}
+				{/key}
+			</div>
+		</div>
+	</stack-l>
+{/if}
 
 <style>
 	@layer components {
@@ -188,6 +206,13 @@
 		 */
 		.run {
 			overflow-x: auto;
+		}
+
+		iframe {
+			display: block;
+			inline-size: 100%;
+			block-size: 40rem; /* tokens:ignore: a window's own height, which no token names */
+			border: 0;
 		}
 
 		/*

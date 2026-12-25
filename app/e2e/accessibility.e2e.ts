@@ -1,7 +1,7 @@
 import { readJson } from '#lib/readJson.js';
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type APIRequestContext, type BrowserContext, type Cookie, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type BrowserContext, type Cookie, type Page, type Request, type Response } from '@playwright/test';
 import { bffPath, bffUrl } from './bffUrl';
 import { API_URL, PREVIEW_SERVER_ORIGIN } from './ports';
 import {
@@ -57,14 +57,14 @@ import { WCAG_TAGS } from './wcag';
 /**
  * One route to scan. `key` is the stable name a KNOWN entry points at --
  * the route pattern, not the provisioned URL, so an allowance survives a
- * new fixture. `h1` is ONE of three ready signals: this is a client-rendered
+ * new fixture. `h1` is ONE of four ready signals: this is a client-rendered
  * SPA, so `goto` resolves long before the data lands, and axe run against
  * a half-loaded page finds a different set of violations every time --
  * which CI's `retries: 2` would then quietly launder into green.
  *
- * The other two are `LOADING_AFFORDANCE_SELECTOR` and `LOAD_ERROR_SELECTOR`
- * below, and a new row needs nothing for either: `scan` waits on both for
- * every route at once. Read those comments before adding a row -- they
+ * The other three are `LOADING_AFFORDANCE_SELECTOR`, `LOAD_ERROR_SELECTOR`
+ * and `watchReads` below, and a new row needs nothing for any of them:
+ * `scan` waits on all three for every route at once. Read those comments before adding a row -- they
  * are why a row does not have to name a node its own loaded state
  * renders, and why a row whose screen never finishes loading, or never
  * finishes loading successfully, fails here rather than scanning a
@@ -73,7 +73,7 @@ import { WCAG_TAGS } from './wcag';
  * `reach` is optional, and is what lets a row describe a screen that is
  * a *state* rather than a route (#1240) -- one reached by acting on the
  * page after `goto`, not by navigating anywhere else. `scan` runs it, if
- * present, before its own three ready waits, so a `reach` only has to
+ * present, before its own ready checks, so a `reach` only has to
  * drive the page to the state those waits (and then axe) should measure
  * -- it does not have to wait for readiness itself. Most rows need none:
  * their `url` already is the screen. TOTP enrollment's second step is
@@ -164,33 +164,119 @@ const LOADING_AFFORDANCE_SELECTOR = '[role="status"][aria-busy="true"]';
  * person meets changes. It holds for every row at once, the same property
  * that picked `LOADING_AFFORDANCE_SELECTOR` over naming a node per row.
  *
- * Ordering matters here, not just narration: this wait runs AFTER the
- * loading-affordance one. A route that goes loading -> loadError would
- * otherwise pass this check during the loading window, before the
- * attribute exists, then pass the loading check once the Skeleton leaves
- * -- and axe would scan the error state regardless. Checking
- * loading-affordance first, then this one, is what makes the pair catch
- * that route in either order it fails.
+ * It is read in the same look as the loading affordance (`unreadiness`
+ * below), so a route that goes loading -> loadError passes neither.
  */
 const LOAD_ERROR_SELECTOR = '[data-load-error]';
 
+/*
+ * What the page has asked the BFF for (#1452, #1453): which requests have
+ * no answer yet, and which the server failed. Read from the network, not
+ * the markup, so it sees a second load that has not drawn its Skeleton
+ * yet and a failed part of a loaded screen, whatever the route draws for
+ * either. A 4xx is an answer some rows are scanned in, so it is not a
+ * failure here. An aborted request is the app's own doing: a navigation,
+ * or a read a newer one replaced. The device copy is left out: the app
+ * saves it in the background for a day with no signal, and draws nothing
+ * for it.
+ */
+function watchReads(page: Page) {
+	const unanswered = new Set<Request>();
+	const failed: string[] = [];
+	const name = (request: Request) => `${request.method()} ${new URL(request.url()).pathname}`;
+	const isRead = (request: Request) => {
+		const { pathname } = new URL(request.url());
+		return pathname.startsWith('/api/') && !pathname.endsWith('/device-copy');
+	};
+
+	const onRequest = (request: Request) => {
+		if (isRead(request)) unanswered.add(request);
+	};
+	// A refusal is answered once its status is in: the app often never reads
+	// its body, and a request with an unread body never reports itself finished.
+	const onResponse = (response: Response) => {
+		if (response.status() >= 400) unanswered.delete(response.request());
+		if (isRead(response.request()) && response.status() >= 500) failed.push(name(response.request()));
+	};
+	const onFinished = (request: Request) => {
+		unanswered.delete(request);
+	};
+	const onFailed = (request: Request) => {
+		unanswered.delete(request);
+		if (isRead(request) && request.failure()?.errorText !== 'net::ERR_ABORTED') failed.push(name(request));
+	};
+	page.on('request', onRequest);
+	page.on('response', onResponse);
+	page.on('requestfinished', onFinished);
+	page.on('requestfailed', onFailed);
+
+	return {
+		unanswered: () => Array.from(unanswered, (request) => name(request)),
+		failed: () => failed,
+		stop() {
+			page.off('request', onRequest);
+			page.off('response', onResponse);
+			page.off('requestfinished', onFinished);
+			page.off('requestfailed', onFailed);
+		}
+	};
+}
+
+/*
+ * Everything that says the page is not ready, in one look: something is
+ * loading, something failed, or a read is out. Two frames pass first, so
+ * an answer that has just landed has been drawn, and the read it may
+ * start has been sent.
+ */
+async function unreadiness(page: Page, reads: ReturnType<typeof watchReads>): Promise<string[]> {
+	await page.evaluate(
+		() =>
+			new Promise<void>((resolve) => {
+				requestAnimationFrame(() => {
+					requestAnimationFrame(() => resolve());
+				});
+			})
+	);
+	const reasons: string[] = [];
+	if ((await page.locator(LOADING_AFFORDANCE_SELECTOR).count()) > 0) reasons.push('still had a loading affordance on screen');
+	if ((await page.locator(LOAD_ERROR_SELECTOR).count()) > 0) reasons.push('failed to load');
+	if (reads.failed().length > 0) reasons.push(`failed to load a part of itself: ${reads.failed().join(', ')}`);
+	if (reads.unanswered().length > 0) reasons.push(`was still waiting for ${reads.unanswered().join(', ')}`);
+	return reasons;
+}
+
 async function scan(page: Page, route: Route) {
+	const reads = watchReads(page);
+	try {
+		await scanWatched(page, route, reads);
+	} finally {
+		reads.stop();
+	}
+}
+
+async function scanWatched(page: Page, route: Route, reads: ReturnType<typeof watchReads>) {
 	await page.goto(route.url);
 	await route.reach?.(page);
 	await expect(
 		page.getByRole('heading', { level: 1, name: route.h1 }),
 		`${route.key} never finished loading -- axe would have scanned a skeleton`
 	).toBeVisible();
-	await expect(
-		page.locator(LOADING_AFFORDANCE_SELECTOR),
-		`${route.key} still had a loading affordance on screen -- axe would have scanned a Skeleton and reported the placeholder's own clean bill of health as the screen's`
-	).toHaveCount(0);
-	await expect(
-		page.locator(LOAD_ERROR_SELECTOR),
-		`${route.key} failed to load -- axe would have scanned the error Notice and reported its own clean bill of health as the screen's`
-	).toHaveCount(0);
+	await expect(async () => {
+		const reasons = await unreadiness(page, reads);
+		if (reasons.length > 0) {
+			throw new Error(
+				`${route.key} ${reasons.join('; ')} -- axe would have reported a placeholder's or an error's own clean bill of health as the screen's`
+			);
+		}
+	}).toPass({ timeout: 10_000 });
 
 	const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+
+	// A load that began while axe was reading: what it read was in part a placeholder.
+	expect(
+		await page.locator(`${LOADING_AFFORDANCE_SELECTOR}, ${LOAD_ERROR_SELECTOR}`).count(),
+		`${route.key} went back to loading while axe was reading it`
+	).toBe(0);
 
 	const found = new Set(violations.map((violation) => violation.id));
 	const allowed = KNOWN.filter((k) => k.key === route.key || k.key === '*').map((k) => k.ruleId);
@@ -212,7 +298,7 @@ async function scan(page: Page, route: Route) {
 
 /*
  * The time budget (#1823). Each test has Playwright's default 30 seconds,
- * and one scan -- `goto`, the three ready waits and axe -- took about 1.2
+ * and one scan -- `goto`, the ready waits and axe -- took about 1.2
  * seconds on CI in the run that failed. So a row is a test of its own wherever the session
  * it needs can be provisioned once and shared: the batches below seed in
  * a `beforeAll` and give every row its own test, its own fresh page, and
@@ -459,7 +545,7 @@ test('Archetype A -- the two screens behind a session with no Practice', async (
 
 	// #1240: reached by answering step one's password prompt rather than
 	// by navigating anywhere, so `reach` drives that submit and waits for
-	// the QR code step two renders -- the state the three ready waits
+	// the QR code step two renders -- the state the ready checks
 	// below and axe should measure, not step one's own screen (which the
 	// h1 alone cannot tell apart from this, since both steps share one
 	// title).
@@ -551,7 +637,7 @@ test('Archetype A -- the verify-first step and its link, for an Owner whose emai
 	// The link opened in the browser she signed up in, so she is still
 	// signed in. `reach` waits for the verified state: "Checking your
 	// link…" is an info Notice, not a Skeleton, and every state shares the
-	// `<h1>`, so neither ready wait in `scan` can tell the two apart.
+	// `<h1>`, so no ready check in `scan` can tell the two apart.
 	await scan(page, {
 		key: 'verify-email (signed in)',
 		archetype: 'A',
@@ -1921,4 +2007,48 @@ test('the sweep refuses a screen whose Template is in its loadError branch', asy
 	// the one-Notice error screen and passed. It is the load-error wait
 	// that rejects, and it names what it saw.
 	await expect(scan(page, held)).rejects.toThrow(/failed to load/);
+});
+
+// The guards on `watchReads` (#1452, #1453). `settings/timezone` is loaded,
+// title and form, while the settings list beside it goes on to read each
+// row's value: a second load with no labeled Skeleton, and a part of a
+// loaded screen that can fail alone. The Rates row's read is held in the
+// first and refused in the second.
+async function settingsBeside(page: Page, request: APIRequestContext, context: BrowserContext): Promise<Route> {
+	const seeded = await seedPortalClient(request, 'Riverside Doulas');
+	await enterPractice(context, page, seeded.staffHeaders, seeded.practiceId);
+	return {
+		key: 'practices/[practiceId]/settings/timezone (held with its list out)',
+		archetype: 'F, as a guard fixture rather than an inventory row',
+		url: `/practices/${seeded.practiceId}/settings/timezone`,
+		h1: 'Settings'
+	};
+}
+
+test.describe('a second read behind a loaded screen', () => {
+	const RATES_READ = /\/api\/practices\/[^/]+\/rates$/;
+
+	test('the sweep refuses a screen with a read still out after its first load', async ({ page, request, context }) => {
+		const held = await settingsBeside(page, request, context);
+		await page.route(RATES_READ, () => {
+			// Deliberately unanswered.
+		});
+
+		await expect(scan(page, held)).rejects.toThrow(/was still waiting for GET \/api\/practices\/[^/]+\/rates/);
+	});
+
+	test('the sweep refuses a loaded screen with a part that failed', async ({ page, request, context }) => {
+		const held = await settingsBeside(page, request, context);
+		await page.route(RATES_READ, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+
+		await expect(scan(page, held)).rejects.toThrow(/failed to load a part of itself: GET \/api\/practices\/[^/]+\/rates/);
+	});
+
+	test('the sweep refuses the Rates screen when its own rates did not load', async ({ page, request, context }) => {
+		const beside = await settingsBeside(page, request, context);
+		const held = { ...beside, key: 'practices/[practiceId]/settings/rates (held in a failed read)', url: beside.url.replace('timezone', 'rates') };
+		await page.route(RATES_READ, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+
+		await expect(scan(page, held)).rejects.toThrow(/failed to load a part of itself: GET \/api\/practices\/[^/]+\/rates/);
+	});
 });

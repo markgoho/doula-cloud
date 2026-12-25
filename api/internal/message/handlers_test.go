@@ -26,8 +26,8 @@ import (
 
 // newServer mounts the same routes main.go wires up for this package,
 // behind staffauth.Middleware, backed by a fresh in-memory ObjectStore and
-// a fresh in-memory Pusher -- no real GCS bucket or VAPID/push service
-// reachable from api/ tests, per docs/testing/api.md.
+// a fresh in-memory Pusher (docs/testing/api.md, "No test reaches a real
+// vendor").
 func newServer(t *testing.T, db *testdb.DB, who fixture.Signer) (srv *httptest.Server, session string) {
 	t.Helper()
 	return newServerWithStoreAndPusher(t, db, who, objectstore.NewMemoryStore(), push.NewFakePusher())

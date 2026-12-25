@@ -1,8 +1,9 @@
 import type { HandoffListResponse, Message, MessageListResponse, OncallEngagementOnCall, Visit, VisitListResponse } from '#lib/bff.generated.js';
 import type { Instance } from '#lib/planInstance.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { practiceSession, type RouteFixture } from '../../../../../routeFixture.js';
-import { engagement as birthPlanEngagement, instance } from '../birth-plan/page.fixture.js';
+import { practiceSession, bindPage, type RouteFixture } from '../../../../../routeFixture.js';
+import { instance } from '../birth-plan/page.fixture.js';
+import { engagementSummary } from '../engagementSummary.fixture.js';
 import type { PageProps as PageProperties, RouteParams as RouteParameters } from './$types';
 import Page from './+page.svelte';
 
@@ -11,30 +12,16 @@ const priya = { staffId: 'staff-2', name: 'Persephone Abernathy-Castellanos' };
 const lena = { staffId: 'staff-3', name: 'Lena Vasquez' };
 
 export const engagement: PageProperties['data'] = {
-	...birthPlanEngagement,
-	session: practiceSession(['doula']).session,
-	kind: 'birth',
+	...engagementSummary,
+	...practiceSession(['doula']),
 	statusMoves: [],
-	offersBirthPlanToStart: false,
-	offersBirthPlan: true,
-	clientEmailSuppressed: false,
-	clientHasEmail: true,
-	clientHasPhone: false,
-	clientStanding: 'live',
+	clientPortalInviteStatus: undefined,
 	clientsCanPay: false,
-	doulas: [],
-	canAttachSelf: false,
-	canAddDoulas: false,
-	hasDoulaFees: false,
 	hasCarePlan: true,
 	hasBirthPlan: true,
 	hasContract: true,
 	hasVisits: true,
-	hasMessages: true,
-	hasInvoices: false,
-	hasOffers: false,
-	hasHours: false,
-	status: 'active'
+	hasMessages: true
 };
 
 export const onCall: OncallEngagementOnCall = {
@@ -117,10 +104,9 @@ export const answers: Record<string, unknown> = {
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The handoff view of an Engagement',
-	component: Page,
 	params: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 	url: 'https://example.test/practices/practice-1/engagements/engagement-1/handoff',
-	props: { data: engagement },
+	component: bindPage(Page, { data: engagement }),
 	respond: (path) => {
 		const answer = Object.entries(answers).find(([end]) => path.split('?', 1)[0]!.endsWith(end));
 		if (answer) return jsonResponse(answer[1]);

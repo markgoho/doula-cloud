@@ -1,25 +1,18 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { OncallEngagementDoula, OncallEngagementOnCall } from '#lib/bff.generated.js';
 import { addDays } from '#lib/dayRange.js';
-import type { EngagementSummary } from '#lib/engagementDetail.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../../routeFixture.js';
+import { practiceSession, bindPage, type RouteFixture, type RouteVariant } from '../../../../../routeFixture.js';
+import { engagementSummary } from '../engagementSummary.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './+page.svelte';
 
-export const engagement = {
-	engagementId: 'engagement-1',
-	clientId: 'client-1',
+export const engagement: typeof engagementSummary = {
+	...engagementSummary,
 	clientName: 'Wilhelmina-Josephine',
 	clientDisplayName: 'Wilhelmina-Josephine Featherstonehaugh-Ravenscroft',
 	kind: 'birth',
-	dueDate: '2099-10-30',
-	clientStanding: 'live',
-	clientHasEmail: true,
-	clientHasPhone: false,
-	clientEmailSuppressed: false,
-	clientPortalInviteStatus: 'accepted',
-	clientsCanPay: true
-} satisfies Partial<EngagementSummary>;
+	dueDate: '2099-10-30'
+};
 
 export const WINDOW = { start: '2099-10-09', end: '2099-11-12' };
 
@@ -83,10 +76,9 @@ export const noWindow: RouteVariant<RouteParameters> = {
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The on-call days screen',
-	component: Page,
 	params: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 	url: 'https://example.test/practices/practice-1/engagements/engagement-1/on-call-days',
-	props: { data: engagement },
+	component: bindPage(Page, { data: engagement }),
 	pageData: practiceSession(['owner']),
 	respond: answering(onCall),
 	readyText: 'Change days',

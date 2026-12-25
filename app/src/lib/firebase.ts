@@ -1,3 +1,4 @@
+import { FIREBASE_AUTH_EMULATOR_HOST } from '$app/env/public';
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, initializeAuth, inMemoryPersistence, connectAuthEmulator, type Auth } from 'firebase/auth';
 
@@ -38,7 +39,7 @@ export function getFirebaseAuth(): Auth {
 	const isFirstUse = getApps().length === 0;
 	const app: FirebaseApp = isFirstUse ? initializeApp(firebaseConfig) : getApp();
 	const auth = isFirstUse ? initializeAuth(app, { persistence: inMemoryPersistence }) : getAuth(app);
-	const url = emulatorURL(import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_HOST as string | undefined);
+	const url = emulatorURL(FIREBASE_AUTH_EMULATOR_HOST);
 	if (url) {
 		connectAuthEmulator(auth, url, { disableWarnings: true });
 	}

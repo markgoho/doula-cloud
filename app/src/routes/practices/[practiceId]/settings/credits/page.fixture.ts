@@ -22,7 +22,7 @@
  * disabled second tree this comment used to have to explain away.
  */
 import type { Balance } from '#lib/billing.js';
-import type { RouteFixture, RouteVariant } from '../../../../routeFixture.js';
+import { bindPage, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './CreditsScreen.svelte';
 
@@ -52,14 +52,14 @@ export const data: Balance = {
  * (#1834). */
 export const withComingPrice: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide Billing screen, with a new price coming',
-	props: { data: { ...data, comingPrice: { unitAmountCents: 2500, currency: 'usd', effective: '2027-03-01' } } }
+	component: bindPage(Page, { data: { ...data, comingPrice: { unitAmountCents: 2500, currency: 'usd', effective: '2027-03-01' } } })
 };
 
 /** An open dispute pauses new work, above the history of the closed ones
  * (#4320). */
 export const withDisputes: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide Billing screen, with a disputed purchase',
-	props: {
+	component: bindPage(Page, {
 		data: {
 			...data,
 			disputes: [
@@ -67,15 +67,14 @@ export const withDisputes: RouteVariant<RouteParameters> = {
 				{ openedAt: '2026-01-04T15:00:00Z', closedAt: '2026-02-04T15:00:00Z', state: 'won', amountCents: 10_000 }
 			]
 		}
-	}
+	})
 };
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Practice-wide Billing screen',
-	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/settings/credits',
-	props: { data },
+	component: bindPage(Page, { data }),
 	pageData: {
 		session: {
 			practiceId: 'practice-1',

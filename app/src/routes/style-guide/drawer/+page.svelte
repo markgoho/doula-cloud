@@ -11,6 +11,8 @@
 		{ name: 'Drawer, a pick list', props: { shown: 'pick-list' } },
 		{ name: 'Drawer, a form', props: { shown: 'form' } }
 	];
+
+	export const hasModal = true;
 </script>
 
 <script lang="ts">

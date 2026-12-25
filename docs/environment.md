@@ -490,6 +490,18 @@ On Cloud Run, `terraform/cloud_run.tf` sets every one of these (#2472) and `depl
 
 ops/'s build reads `VITE_OPS_TENANT_ID`, `operators-fj5ur` in `deploy-ops`, and, locally, `VITE_FIREBASE_AUTH_EMULATOR_HOST`. `bun run dev:full` serves ops/ at `OPS_DEV_SERVER_PORT` and prints the seeded login. The emulator has no TOTP, so the seeded login is enrolled with the emulator's phone factor ([#2556](https://github.com/markgoho/doula-cloud/issues/2556)). To sign in by hand: enter the login and password at `/sign-in`, open the link the code screen shows (the emulator's list of codes for the operator tenant, which `dev:full` also prints), and type the newest `code`. The code screen exists only in a build with `VITE_FIREBASE_AUTH_EMULATOR_HOST` set, and doula-ops counts the phone factor only while `FIREBASE_AUTH_EMULATOR_HOST` is set, which it refuses on Cloud Run. ops/'s other e2e specs still relabel the factor (`app/e2e/totpStub.ts`).
 
+## What app/ is built with
+
+`app/src/env.ts` declares every variable app/'s source reads, through SvelteKit's `defineEnvVars`, and code imports them from `$app/env/public`. All three are inlined at build time, because the app is static files and has no server of its own ([#1659](https://github.com/markgoho/doula-cloud/issues/1659)).
+
+| Variable | What it holds | Who sets it |
+| --- | --- | --- |
+| `API_BASE_URL` | the BFF's origin; empty when the app and the BFF share one | nothing today |
+| `FIREBASE_AUTH_EMULATOR_HOST` | the Auth emulator's `host:port`; empty signs in through Identity Platform | `playwright.config.ts`, `bun run dev:full`, `help:pictures` |
+| `VAPID_PUBLIC_KEY` | the key a browser subscribes to push with, the same value doula-api holds under this name | `deploy-api`'s "Build app" step |
+
+A production build without `VAPID_PUBLIC_KEY` fails and names it. Vitest reads `app/src/testing/publicVariables.ts` in place of all three. `FLOOR_CANONICAL` is not one of them: only specs read it, the site's among them, so `vite.config.ts` hands it to them (`test.env`) from the `app-unit` job in `ci.yml`. The e2e and Help picture builds have no push key, so they run `vite build --mode e2e`. `__APP_BUILD__` stays a Vite `define`: SvelteKit's `version` also names the service worker's cache, so it must differ between two local builds, and a build stamp of `dev` does not.
+
 ## Attachments bucket and VAPID push
 
 #245 provisioned the two variables `ci.yml`'s own comment had wrongly claimed were already set out of band: `GCS_ATTACHMENTS_BUCKET` (Contract PDFs and Message attachments, `objectstore.NewGCSStore` in `main.go`) and the VAPID keypair (`push.NewVAPIDPusher`, Web Push delivery).
@@ -500,7 +512,7 @@ The bucket carries no public access -- every read goes through `GetSignedContrac
 
 The VAPID keypair is a real production pair, generated once with `webpush.GenerateVAPIDKeys()` from a throwaway `main.go` in `api/` that piped the private key straight into `gcloud secrets create` and printed only the public key -- deleted afterward, so the private key never sat in a file, a shell history, or a transcript longer than that one pipe. The local/CI throwaway pair in `stack.ts` is deliberately not this one.
 
-The public key also has to reach the browser: `deploy-api`'s "Build app" step in `ci.yml` sets `VITE_VAPID_PUBLIC_KEY` at build time, read by `app/src/lib/pushRegistration.ts`. It is hardcoded in `ci.yml` rather than held as a GitHub secret -- a VAPID public key is meant to travel to the browser, so there is nothing to protect. Before #245, this variable was never set at all, so every browser push subscription on the live app signed against an empty key; `objectstore` and `push` failing closed on missing values is what kept that from ever reaching a real push service.
+The public key also has to reach the browser: `deploy-api`'s "Build app" step in `ci.yml` sets `VAPID_PUBLIC_KEY` at build time, read by `app/src/lib/pushRegistration.ts`. `app/src/env.ts` refuses a production build without it (#1659). It is hardcoded in `ci.yml` rather than held as a GitHub secret -- a VAPID public key is meant to travel to the browser, so there is nothing to protect. Before #245, this variable was never set at all, so every browser push subscription on the live app signed against an empty key; `objectstore` and `push` failing closed on missing values is what kept that from ever reaching a real push service.
 
 The commands that produced the current state, so it can be rebuilt:
 

@@ -1,3 +1,7 @@
+<script lang="ts" module>
+	export const hasModal = true;
+</script>
+
 <script lang="ts">
 	import OfferInbox from '#lib/components/organisms/OfferInbox.svelte';
 	import { familyOffers, openOffer } from '../offerDemo.js';

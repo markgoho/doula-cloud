@@ -334,19 +334,14 @@ func TestCanAccessSubject_Practice(t *testing.T) {
 // nobody who reaches the subject at all needs a further per-action
 // exclusion.
 //
-// Iterates a literal list rather than activity.MembershipActions()'s own
-// shape deliberately: that vocabulary exists because every Membership
-// action is written by one package (staffauth) behind one typed
-// MembershipAction. A Practice-scoped action has no such home -- eight
-// packages each write their own private action constant against this
-// kind (activity/actions.go's own SubjectPractice comment names them) --
-// so building the equivalent aggregator would mean exporting every one
-// of those constants first, which is a bigger change than this ticket
-// makes. The two actions below are copied from their write sites'
-// literal strings (staffauth/mfarequired.go, export/entities.go) rather
-// than invented.
+// Reads the actions from the catalog, which Record refuses a write
+// outside of, so a new Practice action is covered the moment it is written.
 func TestCanSeeAction_PracticeRestrictsNothing(t *testing.T) {
-	requireRestrictsNothing(t, activity.SubjectPractice, []string{"mfa_required_enabled", "mfa_required_disabled", "practice_data_exported"})
+	actions := activity.ActionsWhere(func(k activity.Kind) bool { return k.Subject == activity.SubjectPractice })
+	if len(actions) == 0 {
+		t.Fatal("the catalog holds no Practice action")
+	}
+	requireRestrictsNothing(t, activity.SubjectPractice, actions)
 }
 
 // requireRestrictsNothing fails if kind holds back any of actions from

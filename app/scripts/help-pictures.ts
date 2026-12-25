@@ -81,9 +81,9 @@ preparePublicSeed();
 await rm(output, { recursive: true, force: true });
 
 const vite = [process.execPath, '--bun', './node_modules/.bin/vite'];
-const build = Bun.spawn([...vite, 'build'], {
+const build = Bun.spawn([...vite, 'build', '--mode', 'e2e'], {
 	stdio: ['ignore', 'ignore', 'inherit'],
-	env: { ...process.env, VITE_FIREBASE_AUTH_EMULATOR_HOST: `${E2E_EMULATOR_HOST}:${E2E_EMULATOR_PORT}` }
+	env: { ...process.env, FIREBASE_AUTH_EMULATOR_HOST: `${E2E_EMULATOR_HOST}:${E2E_EMULATOR_PORT}` }
 });
 let preview: Bun.Subprocess | undefined;
 let stack: Stack | undefined;

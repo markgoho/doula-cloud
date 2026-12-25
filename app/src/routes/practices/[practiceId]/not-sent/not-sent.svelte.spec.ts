@@ -118,7 +118,7 @@ describe('Not sent yet', () => {
 	});
 
 	it('says what each one is, and the act that settles it', async () => {
-		const screen = await render(Screen, fixture.props as never);
+		const screen = await render(Screen, fixture.component.props as never);
 		const { container } = screen;
 		for (const words of [
 			'New Visit', 'Fri Nov 20, 10:00am to 12:00pm', 'Visit day and time', 'You already have a Visit then', 'Visit start', 'Visit length',

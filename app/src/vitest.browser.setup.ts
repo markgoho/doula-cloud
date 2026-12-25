@@ -11,3 +11,20 @@ import { forgetHeldReads } from '#lib/heldReadStore.svelte.js';
 
 // What one spec's pages read is never drawn by the next (#3603).
 afterEach(forgetHeldReads);
+
+/*
+ * A derived value read after its component is gone may be stale (#4005), and
+ * Svelte only warns. The cleanup that destroys a component runs before the
+ * next test, so the one that fails here can be the one after.
+ */
+const inertReads: string[] = [];
+const { warn } = console;
+console.warn = (...said: unknown[]) => {
+	if (String(said[0]).includes('derived_inert')) inertReads.push(new Error('derived_inert').stack ?? '');
+	warn(...said);
+};
+afterEach(() => {
+	const found = inertReads.join('\n');
+	inertReads.length = 0;
+	if (found !== '') throw new Error(`Svelte's derived_inert, in this test or the one before it:\n${found}`);
+});

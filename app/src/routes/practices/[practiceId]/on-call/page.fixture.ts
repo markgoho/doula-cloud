@@ -14,7 +14,7 @@ import { defined } from '#testing/defined.js';
 import type { OnCallPageData } from './+page.js';
 import type { OncallRosterOnCall, OncallTonight } from '#lib/bff.generated.js';
 import type { CoverageGap, Roster, RosterDoula, RosterWindow } from '#lib/onCall.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
+import { practiceSession, bindPage, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalAgency.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './OnCallScreen.svelte';
@@ -289,7 +289,7 @@ const typicalWindows: RosterWindow[] = TYPICAL_CLIENTS.slice(0, 6).map((person, 
 export const typical: RouteVariant<RouteParameters> = {
 	name: 'The on-call roster, with typical 14-doula agency data',
 	typical: true,
-	props: {
+	component: bindPage(Page, {
 		data: {
 			...data,
 			roster: {
@@ -299,7 +299,7 @@ export const typical: RouteVariant<RouteParameters> = {
 				doulas: typicalStaff.map((doula) => ({ ...doula, births: [], unreachable: [], isOnCallTonight: false }))
 			}
 		} satisfies OnCallPageData
-	}
+	})
 };
 
 /*
@@ -308,7 +308,7 @@ export const typical: RouteVariant<RouteParameters> = {
  */
 export const loading: RouteVariant<RouteParameters> = {
 	name: 'The on-call roster, while its read runs',
-	props: {}
+	component: bindPage(Page, {})
 };
 
 /*
@@ -318,7 +318,7 @@ export const loading: RouteVariant<RouteParameters> = {
 export const inDoulas: RouteVariant<RouteParameters> = {
 	name: 'The on-call roster, by Doula',
 	url: 'https://example.test/practices/practice-1/on-call?show=doulas',
-	props: { data: { ...data, view: { ...data.view, by: 'doulas' } } satisfies OnCallPageData }
+	component: bindPage(Page, { data: { ...data, view: { ...data.view, by: 'doulas' } } satisfies OnCallPageData })
 };
 
 /*
@@ -327,7 +327,7 @@ export const inDoulas: RouteVariant<RouteParameters> = {
 export const emptyWithNext: RouteVariant<RouteParameters> = {
 	name: 'The on-call roster, with no births in the days and a next birth',
 	url: 'https://example.test/practices/practice-1/on-call?days=7',
-	props: {
+	component: bindPage(Page, {
 		data: {
 			...data,
 			view: { ...data.view, preset: 7 },
@@ -338,7 +338,7 @@ export const emptyWithNext: RouteVariant<RouteParameters> = {
 				nextBirth: { engagementId: 'eng-9', clientName: 'Testa Moreau-Featherstonehaugh', from: '2027-03-25' }
 			}
 		} satisfies OnCallPageData
-	}
+	})
 };
 
 /*
@@ -356,7 +356,7 @@ export const asDoula: RouteVariant<RouteParameters> = {
 export const asContractor: RouteVariant<RouteParameters> = {
 	name: 'The on-call roster, as a contractor Doula',
 	pageData: { session: { ...practiceSession(['doula']).session, isContractor: true } },
-	props: {
+	component: bindPage(Page, {
 		data: {
 			...data,
 			roster: {
@@ -366,7 +366,7 @@ export const asContractor: RouteVariant<RouteParameters> = {
 				doulas: doulas.slice(0, 2).map(({ atOnce: _atOnce, ...rest }) => rest)
 			}
 		} satisfies OnCallPageData
-	}
+	})
 };
 
 /*
@@ -377,7 +377,7 @@ const soloDoula = defined(doulas[0]);
 export const asSoloOwner: RouteVariant<RouteParameters> = {
 	name: 'The on-call roster, as the only Doula',
 	pageData: { session: { ...practiceSession(['owner', 'doula']).session, hasMultipleDoulas: false } },
-	props: {
+	component: bindPage(Page, {
 		data: {
 			...data,
 			roster: {
@@ -399,16 +399,15 @@ export const asSoloOwner: RouteVariant<RouteParameters> = {
 				doulas: [soloDoula]
 			}
 		} satisfies OnCallPageData
-	}
+	})
 };
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The on-call roster',
 	variants: [typical, loading, inDoulas, emptyWithNext, asDoula, asContractor, asSoloOwner],
-	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/on-call',
-	props: { data },
+	component: bindPage(Page, { data }),
 	pageData: practiceSession(['owner']),
 	// The route takes its roster from `load` rather than from a fetch, so
 	// the screen is on the page as soon as it renders; the heading is

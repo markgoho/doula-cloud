@@ -108,7 +108,7 @@
  * directly.
  */
 import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
-import type { Component } from 'svelte';
+import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
@@ -146,6 +146,9 @@ import {
 	toSweptFixtures,
 	type RouteFixture,
 } from './routeFixture.js';
+import { modalReport, openModal } from './style-guide/presses.js';
+import WideLayout from './harness/WideLayout.svelte';
+import { inLayouts, NOT_RENDERED, toLayoutPath, type LayoutModule } from './routeLayouts.js';
 
 /*
  * One mock of `$app/state` for every route, because `vi.mock` is hoisted
@@ -162,7 +165,7 @@ const pageState = vi.hoisted(() => ({
 	// [engagementId]/+layout.ts` read `page.data.practiceName` via
 	// `$app/state` rather than through a component `data` prop, so they
 	// need this set alongside `params`/`url`. Every other route's own
-	// `data` arrives through `fixture.props` instead and leaves this `{}`.
+	// `data` arrives through `bindPage` instead and leaves this `{}`.
 	data: {} as Record<string, unknown>,
 }));
 vi.mock('$app/state', () => ({ page: pageState }));
@@ -205,6 +208,12 @@ const fixtureModules = import.meta.glob<{ fixture: RouteFixture }>(
 		eager: true,
 	}
 );
+
+const layoutModules = import.meta.glob<LayoutModule>(['./*/**/+layout.svelte', '!./style-guide/+layout.svelte'], {
+	eager: true
+});
+// Keys only, as the pages above: every layout, with the two the glob above cannot import here.
+const everyLayout = import.meta.glob('./**/+layout.svelte');
 
 /*
  * The style guide is the component check's own territory: every page under
@@ -295,10 +304,7 @@ async function mountRoute(fixture: RouteFixture): Promise<Mounted> {
 		apiFetch.mockImplementation(counted);
 	}
 
-	// The one cast: a RouteFixture is one registry row for every route, so its component and `props` are type-erased (`routeFixture.ts`).
-	const mounted = await mountInFrame(fixture.component as Component, {
-		...fixture.props,
-	});
+	const mounted = await mountInFrame(fixture.component);
 	const { frame } = mounted;
 	try {
 		/*
@@ -313,10 +319,13 @@ async function mountRoute(fixture: RouteFixture): Promise<Mounted> {
 		 * part of the `on 17 Invoices` beside a total -- and a
 		 * text query matching two elements fails as a strict-mode
 		 * violation rather than as a fixture that named the wrong thing.
+		 *
+		 * The first of any level, since a setting's own heading is a level
+		 * 2 once the Settings layout is around it (#1553).
 		 */
 		await expect
 			.element(
-				testPage.getByRole('heading', { name: fixture.readyText, level: 1 })
+				testPage.getByRole('heading', { name: fixture.readyText }).first()
 			)
 			.toBeVisible();
 		/*
@@ -411,6 +420,11 @@ describe('the continuum check, over routes', () => {
 		expect(stale).toEqual([]);
 	});
 
+	it('leaves out no layout the repo no longer has', () => {
+		const layoutPaths = new Set(Object.keys(everyLayout).map((modulePath) => toLayoutPath(modulePath)));
+		expect(Object.keys(NOT_RENDERED).filter((path) => !layoutPaths.has(path))).toEqual([]);
+	});
+
 	/*
 	 * One route, one map entry, and one or more screens (#913). A route
 	 * that branches on the caller's session had only the branch its own
@@ -434,7 +448,7 @@ describe('the continuum check, over routes', () => {
 	const swept = [...fixtures]
 		.toSorted(([a], [b]) => a.localeCompare(b))
 		.flatMap(([routePath, declared]) =>
-			toSweptFixtures(declared).map((fixture) => [routePath, fixture] as const)
+			toSweptFixtures(declared).map((fixture) => [routePath, inLayouts(layoutModules, routePath, fixture)] as const)
 		);
 
 	for (const [routePath, fixture] of swept) {
@@ -458,6 +472,41 @@ describe('the continuum check, over routes', () => {
 		} else {
 			it(`${fixture.name} never needs more room than it is given`, assertion);
 		}
+	}
+});
+
+describe('what a layout draws (#1553)', () => {
+	it('reports a layout that needs more room than the screen it is around', async () => {
+		const routePath = 'practices/[practiceId]/invoices';
+		const fixture = defined(fixtures.get(routePath));
+		const screen = inLayouts({ './practices/+layout.svelte': { default: WideLayout } }, routePath, fixture);
+		const { run, frame, remove } = await mountRoute(screen);
+		try {
+			expect(sweep(frame, run.clientWidth)).toMatchObject({ width: 320, needed: 900 });
+		} finally {
+			remove();
+		}
+	});
+
+	// The narrow bar's More and the Feedback drawer are modals, so the window is what narrows.
+	for (const routePath of ['practices/[practiceId]/invoices', 'portal/(authenticated)/engagements/[engagementId]/messages']) {
+		it(`the More menu and the Feedback drawer fit any window, on ${routePath}`, async () => {
+			const fixture = defined(fixtures.get(routePath));
+			const { frame, remove } = await mountRoute(inLayouts(layoutModules, routePath, fixture));
+			try {
+				for (const label of ['More', 'Tell us what you think']) {
+					await testPage.getByRole('button', { name: label, exact: true }).click();
+					const modal = defined(openModal(frame));
+					expect(await modalReport(modal, `${label}, on ${routePath}`)).toBeUndefined();
+				}
+				// The mount opened its `Details`; a person meets it closed.
+				const drawer = defined(openModal(frame));
+				defined(drawer.querySelector('details') ?? undefined).open = false;
+				expect(await modalReport(drawer, `The Feedback drawer as it opens, on ${routePath}`)).toBeUndefined();
+			} finally {
+				remove();
+			}
+		});
 	}
 });
 

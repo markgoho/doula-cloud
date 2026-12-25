@@ -8,7 +8,7 @@
  */
 import { EVERY_DOULA } from '#lib/doulaNarrowing.js';
 import type { InvoiceGroupPages, PracticeInvoice, PracticeInvoiceGroupsData, PracticeInvoicePage } from '#lib/invoice.js';
-import { billsMedicaid, practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
+import { billsMedicaid, practiceSession, bindPage, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalAgency.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './InvoicesScreen.svelte';
@@ -191,7 +191,7 @@ export const data: PracticeInvoiceGroupsData = groupsOf({
  */
 export const empty: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide invoice list, with nothing billed',
-	props: { data: groupsOf({}) }
+	component: bindPage(Page, { data: groupsOf({}) })
 };
 
 /*
@@ -204,7 +204,7 @@ export const empty: RouteVariant<RouteParameters> = {
 export const typical: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide invoice list, with typical 14-doula agency data',
 	typical: true,
-	props: {
+	component: bindPage(Page, {
 		data: (() => {
 			const invoices = TYPICAL_CLIENTS.slice(0, 8).map((person, index): PracticeInvoice => {
 				const isPaid = index % 3 === 1;
@@ -240,7 +240,7 @@ export const typical: RouteVariant<RouteParameters> = {
 				paid: invoices.filter((invoice) => invoice.status === 'paid')
 			});
 		})()
-	}
+	})
 };
 
 /*
@@ -249,7 +249,7 @@ export const typical: RouteVariant<RouteParameters> = {
  */
 export const longBook: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide invoice list, past ten Invoices',
-	props: {
+	component: bindPage(Page, {
 		data: {
 			...EVERY_DOULA,
 			groups: {
@@ -258,7 +258,7 @@ export const longBook: RouteVariant<RouteParameters> = {
 				owed: pageOf(Array.from({ length: 11 }, (_, index) => ({ ...owed, id: `inv-owed-${index}`, paymentProcessing: false, clientName: `Client ${index + 1}` })))
 			}
 		}
-	}
+	})
 };
 
 /*
@@ -269,7 +269,7 @@ const owner = practiceSession(['owner'], billsMedicaid).session;
 
 export const clientsCannotPay: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide invoice list, at a Practice Clients cannot pay',
-	props: { data },
+	component: bindPage(Page, { data }),
 	pageData: { session: { ...owner, clientsCanPay: false, billingMode: 'stripe' } }
 };
 
@@ -279,32 +279,31 @@ export const clientsCannotPay: RouteVariant<RouteParameters> = {
  */
 export const narrowed: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide invoice list, narrowed to one Doula',
-	props: { data: { ...groupsOf({ overdue: [late], paid: [paid] }), doula: 'staff-2' }, doulas }
+	component: bindPage(Page, { data: { ...groupsOf({ overdue: [late], paid: [paid] }), doula: 'staff-2' }, doulas })
 };
 
 export const narrowedToNothing: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide invoice list, narrowed to a Doula with no Invoice',
-	props: { data: { ...groupsOf({}), doula: 'staff-2' }, doulas }
+	component: bindPage(Page, { data: { ...groupsOf({}), doula: 'staff-2' }, doulas })
 };
 
 export const asDoula: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide invoice list, as an employed Doula on their own',
-	props: { data: { ...groupsOf({ owed: [owed] }), isMine: true } },
+	component: bindPage(Page, { data: { ...groupsOf({ owed: [owed] }), isMine: true } }),
 	pageData: { session: { ...practiceSession(['doula'], billsMedicaid).session, clientsCanPay: true } }
 };
 
 export const loading: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide invoice list, while its read runs',
-	props: {}
+	component: bindPage(Page, {})
 };
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Practice-wide invoice list',
 	variants: [empty, typical, longBook, loading, clientsCannotPay, narrowed, narrowedToNothing, asDoula],
-	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/invoices',
-	props: { data, doulas },
+	component: bindPage(Page, { data, doulas }),
 	pageData: { session: { ...owner, clientsCanPay: true } },
 	readyText: 'Invoices'
 };

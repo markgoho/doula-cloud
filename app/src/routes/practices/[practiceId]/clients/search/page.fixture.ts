@@ -8,15 +8,14 @@
  * the sweep never simulates, so there is no Practice-typed free text on
  * screen at mount.
  */
-import { practiceSession, type RouteFixture } from '../../../../routeFixture.js';
+import { practiceSession, bindPage, type RouteFixture } from '../../../../routeFixture.js';
 import Page from './+page.svelte';
 
 export const fixture: RouteFixture = {
 	name: 'Finding the same Client',
-	component: Page,
 	params: { practiceId: 'practice-1' },
 	pageData: practiceSession(['owner']),
 	url: 'https://example.test/practices/practice-1/clients/search?for=client-9',
-	props: { data: { pairedId: 'client-9' } },
+	component: bindPage(Page, { data: { ...practiceSession(['owner']), pairedId: 'client-9' } }),
 	readyText: 'Find the same Client'
 };

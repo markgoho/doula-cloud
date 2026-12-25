@@ -1,3 +1,7 @@
+<script lang="ts" module>
+	export const hasModal = true;
+</script>
+
 <script lang="ts">
 	import PortalShell from '#lib/components/organisms/PortalShell.svelte';
 	import type { SignOutOutcome } from '#lib/signOut.js';

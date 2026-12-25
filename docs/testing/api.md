@@ -77,6 +77,26 @@ Send through `reqtest`, or `srv.Client()` when a test builds its own request, ne
 
 `db.RunAsWorker(t, w.ProcessPending)` runs one outbox worker pass behind the trusted-worker door and commits. `testdb.RequireSentOnceTo` and `testdb.RequireSentAndTokenCleared` assert what a mail worker pass left behind. `fixture.OwnerCase`, `AdminCase`, `EmployeeDoulaCase`, `ContractorDoulaCase`, `NoRoleCase` and `OwnerAndDoulaCase` are the rows of ADR-0015's role table for a test that ranges over who may do a thing. `fixture.ServeStaff` and `ServeStaffAt` mount a package's routes for a test that seeds its own people and keeps a literal uid. A `fixture.Scene` built with `fixture.At(t)` serves every request at that instant, and `scene.MoveClockTo(t)` moves it for a test that crosses a date; sign in again with `scene.As(who)` once the move outlasts the session.
 
+### No test reaches a real vendor
+
+A test under `api/` sends nothing to a service outside this repository: not Mailgun, Google Cloud Storage, a browser's push service, Stripe, Stedi, OpenRouter, the NPI registry, GitHub, Cloud Tasks or Firebase. It would fail when the vendor is down, need a secret on every machine, and could mail or charge someone. Each vendor sits behind an interface, and a test injects the fake beside it:
+
+| Vendor | Fake |
+| --- | --- |
+| Mailgun | `mail.FakeSender` |
+| Google Cloud Storage | `objectstore.MemoryStore` |
+| Web Push | `push.FakePusher` |
+| Stripe, Practices' Invoices | `payments.FakeClient` |
+| Stripe, Credits | `billing.FakeStripeClient` |
+| Stedi | `clearinghouse.Fake` |
+| OpenRouter | `question.FakeModel` |
+| NPI registry | `npiregistry.Fake` |
+| GitHub | `feedback.FakeIssueCreator` |
+| Cloud Tasks | `tasknudge.FakeEnqueuer` |
+| Firebase Auth | `authntest.FakeAccountManager` |
+
+The real client behind each interface is tested too, against an `httptest` server that plays the vendor (`api/internal/mail/mailgun_test.go`). The database is not a vendor: it is a real Postgres in a container, as above. The one check that calls a vendor on purpose is not a test in this suite: `.github/workflows/stedi-test-claims.yml` files test Claims in Stedi's test mode on a schedule.
+
 ### A due-time fixture must not compare two clocks
 
 The host and the database run on different clocks whenever the container engine is VM-backed — Podman on macOS, Docker Desktop on macOS. The VM keeps its own time, drifts against the host's, and does not resync when the Mac wakes. CI never sees this: on `ubuntu-latest` the container shares the runner's kernel clock, so the skew is structurally zero.

@@ -4,6 +4,7 @@
  * into the Uint8Array PushManager.subscribe's applicationServerKey
  * expects.
  */
+import { VAPID_PUBLIC_KEY } from '$app/env/public';
 import type { Fetcher } from './fetcher.js';
 
 import { routeRequest } from './bffRoute.js';
@@ -22,7 +23,7 @@ export function urlBase64ToUint8Array(base64String: string): Uint8Array {
  * time the same way firebase.ts inlines the browser API key.
  */
 export function vapidPublicKey(): string {
-	return (import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ?? '';
+	return VAPID_PUBLIC_KEY;
 }
 
 export interface HomeScreenInputs {

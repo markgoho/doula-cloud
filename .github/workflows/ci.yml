@@ -724,19 +724,16 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3]
-    # VITE_FLOOR_CANONICAL names this runner the canonical environment a
+    # FLOOR_CANONICAL names this runner the canonical environment a
     # content floor's minimality is measured against (#564): the same font
     # bytes rasterize to different glyph widths on this runner's Linux/
     # FreeType than on a contributor's own macOS/CoreText machine, so
     # "the smallest space this still fits in" is not one number across
     # both -- only sufficiency (never LESS room than a floor promises) can
-    # hold everywhere. `VITE_`-prefixed so Vite exposes it to browser-mode
-    # Vitest as `import.meta.env.VITE_FLOOR_CANONICAL` with no extra
-    # config -- verified directly (not assumed): a shell-set `VITE_*` var
-    # reaches `import.meta.env` in a `.svelte.spec.ts` test unchanged.
-    # Read by `continuum.ts`'s `isCanonicalEnvironment`.
+    # hold everywhere. Declared in
+    # `app/src/env.ts` and read by `continuum.ts`'s `isCanonicalEnvironment`.
     env:
-      VITE_FLOOR_CANONICAL: 'true'
+      FLOOR_CANONICAL: 'true'
     steps:
       - uses: actions/checkout@v7
 
@@ -1353,7 +1350,7 @@ jobs:
 
       - name: Build app
         working-directory: app
-        # VITE_VAPID_PUBLIC_KEY is not a secret -- a VAPID public key is
+        # VAPID_PUBLIC_KEY is not a secret -- a VAPID public key is
         # meant to travel to the browser (pushRegistration.ts embeds it in
         # every subscribe() call), so it is safe to hardcode here rather
         # than round-trip through a GitHub secret. Must match doula-api's
@@ -1361,7 +1358,7 @@ jobs:
         # this key signs will fail the push service's verification.
         run: bun run build
         env:
-          VITE_VAPID_PUBLIC_KEY: BCy44BWTeiwIi5f7-7O5PC7W8NwCssG6pl0_MlLGZYOxcP88qN5qcl4H1bMhRgsOZdssZ8PXc5R1wGhj8sPbaZs
+          VAPID_PUBLIC_KEY: BCy44BWTeiwIi5f7-7O5PC7W8NwCssG6pl0_MlLGZYOxcP88qN5qcl4H1bMhRgsOZdssZ8PXc5R1wGhj8sPbaZs
 
       # token_format: access_token mints the credential the registry login
       # below uses (#1788). The push must not fetch a token of its own:

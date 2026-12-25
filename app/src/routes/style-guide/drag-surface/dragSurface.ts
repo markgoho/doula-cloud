@@ -5,6 +5,7 @@ import {
 	toSweptSubjects,
 	type RouteFixture
 } from '../../routeFixture.js';
+import { inLayouts, type LayoutModule } from '../../routeLayouts.js';
 
 /*
  * The demo half of the drag surface (GLOSSARY.md): the list of components a
@@ -38,6 +39,7 @@ export interface Demo {
 	 * `page` its own code reads, and answers to the fetches it makes.
 	 */
 	fixture?: RouteFixture;
+	hasModal?: boolean;
 }
 
 /**
@@ -68,6 +70,12 @@ export interface PageModule {
 	Read through `toDemos` and nowhere else.
 	*/
 	variants?: readonly DemoVariant<Record<string, unknown>>[];
+	/**
+	Whether a control on this page opens a modal, which the window sizes and
+	not the frame (#1674), so the surface shows the page in a window of its own.
+	`presses.svelte.spec.ts` fails on a page that opens one and does not say so.
+	*/
+	hasModal?: boolean;
 }
 
 /**
@@ -100,6 +108,7 @@ export function toDemos(
 			name: page.name,
 			slug: page.slug,
 			component: module.default,
+			...(module.hasModal && { hasModal: true }),
 			variants: module.variants ?? []
 		});
 	});
@@ -121,17 +130,18 @@ export function toDemos(
  * screen, and `toSorted` is stable, so the branches stay in the order the
  * fixture declared them and sit together in the picker.
  */
-export function toRouteDemos(modules: Record<string, { fixture: RouteFixture }>): Demo[] {
+export function toRouteDemos(
+	modules: Record<string, { fixture: RouteFixture }>,
+	layouts: Readonly<Record<string, LayoutModule>>
+): Demo[] {
 	return Object.entries(modules)
-		.flatMap(([modulePath, module]) =>
-			toSweptFixtures(module.fixture).map((fixture) => ({
-				name: fixture.name,
-				slug: toRoutePath(modulePath),
-				component: fixture.component as Component,
-				props: fixture.props,
-				fixture
-			}))
-		)
+		.flatMap(([modulePath, module]) => {
+			const slug = toRoutePath(modulePath);
+			return toSweptFixtures(module.fixture).map((declared) => {
+				const fixture = inLayouts(layouts, slug, declared);
+				return { name: fixture.name, slug, component: fixture.component, fixture };
+			});
+		})
 		.toSorted((a, b) => a.slug.localeCompare(b.slug));
 }
 

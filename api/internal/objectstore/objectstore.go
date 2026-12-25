@@ -2,8 +2,8 @@
 // (Message attachments) puts in front of the Go BFF's handlers so a
 // create-Message request never calls the GCS SDK directly. GCSStore is the
 // real, GCS-backed implementation; MemoryStore is the in-memory fake
-// injected by tests, per #56's "no real GCS bucket reachable from api/
-// tests" testing decision. Intended to be reused by a future Contract-PDF
+// injected by tests, per docs/testing/api.md, "No test reaches a real
+// vendor". Intended to be reused by a future Contract-PDF
 // feature without a new interface.
 package objectstore
 

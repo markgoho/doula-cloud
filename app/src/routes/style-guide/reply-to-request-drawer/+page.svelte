@@ -1,3 +1,7 @@
+<script lang="ts" module>
+	export const hasModal = true;
+</script>
+
 <script lang="ts">
 	import ReplyToRequestDrawer from '#lib/components/organisms/ReplyToRequestDrawer.svelte';
 

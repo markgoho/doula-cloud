@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { defined } from '#testing/defined.js';
-import { practiceSession, toRoutePath, toSweptFixtures, type RouteFixture } from './routeFixture.js';
+import { practiceSession, toRoutePath, toSweptFixtures, bindPage, type RouteFixture } from './routeFixture.js';
 
 describe('toRoutePath', () => {
 	it.each([
@@ -98,13 +98,14 @@ describe('toSweptFixtures', () => {
 	});
 
 	it('lets a variant override every field that carries its session', async () => {
+		const doulaPage = bindPage<{ data: string }>(() => ({}), { data: 'doula' });
 		const [, doula] = toSweptFixtures(
 			paymentsFixture([
 				{
 					name: 'The Stripe Connect settings screen, as a Doula',
 					params: { practiceId: 'practice-2' },
 					url: 'https://example.test/practices/practice-2/settings/payments',
-					props: { data: 'doula' },
+					component: doulaPage,
 					pageData: { session: { roles: ['doula'] } },
 					respond: () => new Response('doula'),
 					readyText: 'Getting paid, narrower'
@@ -115,7 +116,7 @@ describe('toSweptFixtures', () => {
 		expect(doula).toMatchObject({
 			params: { practiceId: 'practice-2' },
 			url: 'https://example.test/practices/practice-2/settings/payments',
-			props: { data: 'doula' },
+			component: doulaPage,
 			pageData: { session: { roles: ['doula'] } },
 			readyText: 'Getting paid, narrower'
 		});

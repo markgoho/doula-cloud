@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '$app/env/public';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { signOut } from 'firebase/auth';
@@ -27,7 +28,7 @@ import {
 The Go BFF's origin. Set by Playwright/dev; a real deploy serves both from the same origin.
 */
 export function apiBaseURL(): string {
-	return (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
+	return API_BASE_URL;
 }
 
 /**

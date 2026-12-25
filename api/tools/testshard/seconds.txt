@@ -1,0 +1,37 @@
+# How long each package's tests take in CI's api-test job, in seconds, for the
+# packages that take 20 or more (#4130). testshard balances the shards by it.
+# Median of five green trunk runs on 2026-12-24 and 25, each scaled to the
+# same total because runners differ by up to half. A package that is not
+# here counts as half a second for each Test function. To measure again, read
+# the `ok <package> <seconds>` lines of the api-test logs.
+doula-cloud/api 42
+doula-cloud/api/cmd/ops 76
+doula-cloud/api/internal/assistant 23
+doula-cloud/api/internal/billing 31
+doula-cloud/api/internal/claim 446
+doula-cloud/api/internal/client 205
+doula-cloud/api/internal/clientauth 29
+doula-cloud/api/internal/consultationrequest 26
+doula-cloud/api/internal/contracts 194
+doula-cloud/api/internal/devicecopy 20
+doula-cloud/api/internal/doulapick 28
+doula-cloud/api/internal/engagement 78
+doula-cloud/api/internal/engagementrequest 43
+doula-cloud/api/internal/export 47
+doula-cloud/api/internal/familypick 33
+doula-cloud/api/internal/idempotency 21
+doula-cloud/api/internal/message 37
+doula-cloud/api/internal/offer 117
+doula-cloud/api/internal/oncall 58
+doula-cloud/api/internal/outbox 23
+doula-cloud/api/internal/payerenrollment 44
+doula-cloud/api/internal/payments 156
+doula-cloud/api/internal/plans 37
+doula-cloud/api/internal/portal 30
+doula-cloud/api/internal/portalinvite 22
+doula-cloud/api/internal/programenrollment 22
+doula-cloud/api/internal/staffauth 141
+doula-cloud/api/internal/staffnotice 28
+doula-cloud/api/internal/superbill 121
+doula-cloud/api/internal/visit 105
+doula-cloud/api/internal/visitrequest 24

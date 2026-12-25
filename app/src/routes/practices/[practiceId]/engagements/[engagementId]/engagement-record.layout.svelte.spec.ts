@@ -184,7 +184,7 @@ describe.each(WIDTHS)('a Visit’s forms at %ipx', (width) => {
 
 describe.each(WIDTHS)('the record while it loads, at %ipx', (width) => {
 	const header = {
-		...(typical.props!.data as Record<string, unknown>),
+		...(typical.component!.props!.data as Record<string, unknown>),
 		clientName: 'Millie',
 		clientDisplayName: 'Millie Boyd',
 		status: 'active',
