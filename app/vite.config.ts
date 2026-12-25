@@ -7,6 +7,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { contentSecurityPolicy } from './contentSecurityPolicy.ts';
 import { shellLeftOut } from './shellLeftOut.ts';
 import { VERSION_POLL_MS } from './src/lib/versionSkew.ts';
+import { SECTIONS } from '../site/src/lib/help/content/pages.ts';
 import { E2E_API_HOST, E2E_API_PORT, DEV_SERVER_PORT, PREVIEW_SERVER_PORT } from './e2e/ports.ts';
 
 // How many headless Chromium renderers the `client` project may open at
@@ -34,7 +35,11 @@ export default defineConfig({
 	// read of the variable already there. `dev` is what a local `bun run dev` or
 	// `vite build` sees, since GITHUB_SHA is unset outside CI.
 	define: {
-		__APP_BUILD__: JSON.stringify(process.env.GITHUB_SHA ?? 'dev')
+		__APP_BUILD__: JSON.stringify(process.env.GITHUB_SHA ?? 'dev'),
+		// The sections Help has pages for, from its own list, so the app never
+		// links to one that isn't written (ADR-0087). Read here and not in
+		// src/lib, which ops and the site read too, so a change to Help reaches the app alone.
+		__HELP_SECTIONS__: JSON.stringify(SECTIONS.map(({ key }) => key))
 	},
 	// Keeps `light-dark()` as written: below these, lightningcss rewrites it into
 	// custom-property toggles that a `color-scheme` on a subtree cannot flip.
@@ -162,6 +167,10 @@ export default defineConfig({
 					// no longer overlap the Chromium renderers, so the run has
 					// one peak instead of two stacked on each other.
 					sequence: { groupOrder: 1 },
+					// Help's data files are plain TypeScript, so Bun loads them as they
+					// are. Vite would look for the site's tsconfig, which extends one
+					// that exists only once the site is installed.
+					server: { deps: { external: [/\/site\/src\/lib\/help\/content\//] } },
 					include: ['src/**/*.{test,spec}.{js,ts}'],
 					exclude: [
 						'src/**/*.svelte.{test,spec}.{js,ts}',

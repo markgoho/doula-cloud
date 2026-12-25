@@ -131,7 +131,7 @@
 	const shownEntry = $derived(chosen ?? entries[0]);
 
 	const isAvatarNeutral = $derived(session !== undefined && hasDoulaChoice(session));
-	const avatarId = (invoice: PracticeInvoice) => (isAvatarNeutral ? undefined : invoice.engagementId);
+	const avatarId = (invoice: PracticeInvoice) => (isAvatarNeutral ? undefined : invoice.clientId);
 	const owedCents = $derived(book.firstPages?.overdue.outstandingCents ?? 0);
 	const overdueCents = $derived(book.firstPages?.overdue.overdueCents ?? 0);
 	const paidCents = $derived(book.firstPages?.overdue.paidCents ?? 0);
@@ -275,7 +275,7 @@
 								status={contractRowLine(contract, (day) => formatCalendarDayNear(day, timeZone))}
 							>
 								{#snippet lead()}
-									<Avatar size="md" personId={isAvatarNeutral ? undefined : contract.engagementId} />
+									<Avatar size="md" personId={isAvatarNeutral ? undefined : contract.clientId} />
 								{/snippet}
 							</ListRow>
 						</li>

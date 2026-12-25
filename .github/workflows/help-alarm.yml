@@ -3,8 +3,7 @@
 # A scheduled task outside GitHub keeps doula.cloud/help true, and nothing here
 # would see it stop. Once a day, scripts/help-alarm.ts compares the last commit
 # Help covers, which one standing issue holds, with trunk. It fails when trunk
-# has new commits and that marker has not moved in three days. While Help is
-# closed (`HELP_IS_OPEN` in site/src/lib/help/open.ts) it passes.
+# has new commits and that marker has not moved in three days.
 #
 # A failed run opens a trunk-red issue: trunk-red.yml watches this workflow by
 # its `name:`. Two weeks with no passing run at all fails the `scheduled-alive`

@@ -1,6 +1,6 @@
 # Help explains the Staff app to one reader at a time, and a daily run keeps it true
 
-Status: accepted, 2026-12-25. Charted on [Wayfinder: Help (#4298)](https://github.com/markgoho/doula-cloud/issues/4298) and decided on its eleven tickets, each cited below. Written on [#4310](https://github.com/markgoho/doula-cloud/issues/4310). Not built yet.
+Status: accepted, 2026-12-25. Charted on [Wayfinder: Help (#4298)](https://github.com/markgoho/doula-cloud/issues/4298) and decided on its eleven tickets, each cited below. Written on [#4310](https://github.com/markgoho/doula-cloud/issues/4310). Its pages opened on [#4675](https://github.com/markgoho/doula-cloud/issues/4675).
 
 The app has no guide. Its screens carry no narrative (Voice rule 10), and [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md) refuses a tour, so a person who wants to know what a screen is for, or why a button is missing, has only `hello@doula.cloud`. The founder asked for a public guide to every section of the Staff app, with real screenshots, that keeps itself in step with the app. `trunk` took 189 commits on 2026-12-23, the day this was charted, so a guide kept by hand would be wrong within days.
 
@@ -65,7 +65,7 @@ Decided on [#4303](https://github.com/markgoho/doula-cloud/issues/4303).
 
 - **One command** brings up the local stack with its made-up Practices, puts the app in each state, and takes every picture. Two cold runs of an unchanged app matched on 176 of 176, once the clock and the record ids were fixed. Fixed ids stay behind `stackswitch`'s gate, because invitation tokens come from the same generator.
 - **That was true of the first screenful only.** Below it, a few lists still change order between runs. They get a fixed last sort key where they can.
-- **Desktop pictures**, and a phone one only where the app works differently on a phone (founder). The whole screen is taken in a 1280-wide window and the parts in an 820-wide one, which can be read at 320px. Lossless WebP, at 2x.
+- **Desktop pictures**, and a phone one only where the app works differently on a phone (founder). The whole screen is taken in a 1280-wide window and the parts in a 480-wide one (820 until 2026-12-25, [#4666](https://github.com/markgoho/doula-cloud/issues/4666), when the first real page showed those words at half their size on a 320px page). Lossless WebP, at 2x.
 - **Every picture has a text alternative** that says what it shows.
 - **The made-up Practice is called Lantern Street Doulas in public**, because real doula groups go by nearly the same name as the repo's Rooted Birth Collective. The repo keeps its own name. A check refuses the old name, and any test wording or test address, in a public picture.
 

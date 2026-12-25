@@ -21,6 +21,7 @@
 	 */
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { settingHelpHref } from '#lib/helpPage.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
 		acceptClaimsAgreement,
@@ -176,6 +177,7 @@
 {#snippet help()}
 	{#if canSee}
 		<SettingHelp
+			href={settingHelpHref('billing-setup', session)}
 			name="Claims"
 			text="A Claim asks an insurer or Medicaid to pay you for a Client's care. Before you can send one, an Owner accepts the agreement here, and you sign up with any payer that asks for it."
 		/>

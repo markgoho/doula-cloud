@@ -3,7 +3,6 @@ package stackswitch
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"strings"
 
 	"doula-cloud/api/internal/payments"
@@ -19,15 +18,12 @@ const ConnectedAccountPrefix = "acct_e2e_"
 // and payouts active, nothing outstanding, and no call to Stripe. An account
 // Stripe holds is still read from Stripe.
 func ConnectedAccounts(ctx context.Context, getenv func(string) string, db *sql.DB, clients stripemode.Pair[payments.Client]) (stripemode.Pair[payments.Client], error) {
-	switch getenv(ConnectedAccountsVar) {
-	case "":
-		return clients, nil
-	case "1":
-	default:
-		return stripemode.Pair[payments.Client]{}, fmt.Errorf("stackswitch: %s must be 1 or unset, not %q", ConnectedAccountsVar, getenv(ConnectedAccountsVar))
-	}
-	if err := requireStack(ctx, getenv, db); err != nil {
+	on, err := isOn(ctx, getenv, db, ConnectedAccountsVar)
+	if err != nil {
 		return stripemode.Pair[payments.Client]{}, err
+	}
+	if !on {
+		return clients, nil
 	}
 	return stripemode.Pair[payments.Client]{Main: connectedAccounts{clients.Main}, Testing: connectedAccounts{clients.Testing}}, nil
 }

@@ -10,6 +10,7 @@
 	import { goto, preloadCode } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
+	import { SIGNING_IN_HELP } from '#lib/helpPage.js';
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { answerChallenge, challengeOf, type MfaChallenge } from '#lib/mfaChallenge.js';
 	import { apiBaseURL, apiFetchWithSession, probeSession } from '#lib/api.js';
@@ -397,6 +398,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 				a code prompt she cannot answer.
 			-->
 			<Link href={resolve('/(signed-out)/recovery-code')} label="Use a recovery code" />
+			<Link href={SIGNING_IN_HELP} label="Help signing in" />
 		</cluster-l>
 		<!-- #2025: the other door, named as the signed-out landing names it. A
 		     group of its own: it is not another way into this account. -->
@@ -438,7 +440,10 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 			on. Her password was accepted a moment ago and the only thing
 			between her and her account is a code she cannot produce.
 		-->
-		<Link href={resolve('/(signed-out)/recovery-code')} label="Use a recovery code" />
+		<cluster-l space="var(--space-related)">
+			<Link href={resolve('/(signed-out)/recovery-code')} label="Use a recovery code" />
+			<Link href={SIGNING_IN_HELP} label="Help signing in" />
+		</cluster-l>
 	{/if}
 {/snippet}
 

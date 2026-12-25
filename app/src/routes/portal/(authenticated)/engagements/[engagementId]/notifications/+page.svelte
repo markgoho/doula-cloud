@@ -148,7 +148,7 @@
 	{#if isHomeScreenRequired}
 		<Notice
 			variant="info"
-			message="To hear when a message is waiting, add DoulaCloud to your Home Screen: tap Share, then Add to Home Screen. Safari only sends notifications to apps on your Home Screen."
+			message="To hear when a message is waiting, add DoulaCloud to your Home Screen: tap Share, then Add to Home Screen. An iPhone or iPad only sends notifications to apps on your Home Screen."
 		/>
 	{/if}
 	<Text

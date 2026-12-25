@@ -1,0 +1,21 @@
+{
+	"width": 1280,
+	"height": 965,
+	"markers": [
+		{
+			"key": "find-a-client",
+			"x": 15.08,
+			"y": 14.47
+		},
+		{
+			"key": "the-cards",
+			"x": 15.63,
+			"y": 31.92
+		},
+		{
+			"key": "add-a-client",
+			"x": 48.54,
+			"y": 5.6
+		}
+	]
+}

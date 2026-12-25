@@ -341,6 +341,17 @@ describe('ContractSection writes', () => {
 		expect(changed).not.toHaveBeenCalled();
 	});
 
+	it('says there is a problem with the service when it fails to make a Contract, never its own words', async () => {
+		const { section } = await loaded({
+			engagement: { hasContract: false },
+			answer: (_path, init) => (init?.method === 'POST' ? jsonResponse({ code: 'INTERNAL_ERROR', message: 'internal error' }, 500) : undefined)
+		});
+
+		await section.create();
+
+		expect(section.error).toBe(SERVICE_PROBLEM);
+	});
+
 	it.each<[string, string, (section: ContractSection) => Promise<void>, unknown, string]>([
 		['remind', '/remind', (section) => section.remind(), undefined, 'contractChanged'],
 		['void', '/void', (section) => section.voidContract(), undefined, 'contractVoided'],

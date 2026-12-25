@@ -7,6 +7,7 @@ import { kindLabel } from '#lib/engagementRequest.js';
  */
 export interface CareChoice {
 	engagementId: string;
+	clientId: string;
 	clientName: string;
 	/**
 	 * The kind and, where there is one, the due date: two pieces of care of
@@ -29,7 +30,7 @@ export function careChoices(clients: readonly ClientListItem[], timeZone: string
 	return clients.flatMap((client) =>
 		(client.openEngagements ?? [])
 			.filter((care) => UNDER_WAY.has(care.engagementStatus))
-			.map((care) => ({ engagementId: care.engagementId, clientName: client.name, line: lineOf(care, timeZone, now), doulaIds: care.doulaIds ?? [] }))
+			.map((care) => ({ engagementId: care.engagementId, clientId: client.clientId, clientName: client.name, line: lineOf(care, timeZone, now), doulaIds: care.doulaIds ?? [] }))
 	);
 }
 

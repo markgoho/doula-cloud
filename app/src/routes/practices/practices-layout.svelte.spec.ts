@@ -62,6 +62,7 @@ interface SetupOptions {
 	outcome?: SignOutOutcome;
 	routeParameters?: { practiceId?: string };
 	pathname?: string;
+	routeId?: string;
 	roles?: string[];
 	isContractor?: boolean;
 	hasPracticeSession?: boolean;
@@ -86,6 +87,7 @@ async function setup({
 	outcome = { ok: true },
 	routeParameters = { practiceId: 'practice-1' },
 	pathname = '/practices/practice-1',
+	routeId = '/practices/[practiceId]',
 	roles = ['owner'],
 	isContractor = false,
 	hasPracticeSession = true,
@@ -103,6 +105,7 @@ async function setup({
 	// The narrow bar and its More drawer are StaffShell's own spec's business.
 	await page.viewport(1440, 900);
 	pageState.params = routeParameters;
+	pageState.route = { id: routeId };
 	pageState.url = new URL(`http://localhost${pathname}`);
 	pageState.data = hasPracticeSession
 		? {
@@ -133,6 +136,33 @@ async function setup({
 	});
 	return { avatar: page.getByRole('button', { name: 'Your account, Mark Goho' }) };
 }
+
+const SCREEN = '/practices/[practiceId]/invoices';
+const OPENS_NEW_TAB = 'Help (opens in new tab)';
+
+describe('Help in the account menu (#4676)', () => {
+	it.each([
+		{ who: 'an Owner who works alone', session: { roles: ['owner', 'admin', 'doula'], hasOtherStaff: false }, reader: 'work-alone' },
+		{ who: "a team's Owner", session: { roles: ['owner'], hasOtherStaff: true }, reader: 'run-a-team' },
+		{ who: "a team's Admin", session: { roles: ['admin'], hasOtherStaff: true }, reader: 'run-a-team' },
+		{ who: 'an employed doula', session: { roles: ['doula'], hasOtherStaff: true }, reader: 'on-a-team' },
+		{ who: 'a contractor', session: { roles: ['doula'], isContractor: true, hasOtherStaff: true }, reader: 'contractor' }
+	])('opens the $reader version of the same screen for $who', async ({ session, reader }) => {
+		await setup({ ...session, routeId: SCREEN });
+
+		await openAvatarMenu();
+
+		await expect.element(page.getByRole('link', { name: OPENS_NEW_TAB })).toHaveAttribute('href', `https://doula.cloud/help/${reader}/invoices`);
+	});
+
+	it('goes by the Membership where no Practice session loaded', async () => {
+		await setup({ hasPracticeSession: false, routeId: SCREEN, memberships: [{ ...defined(ONE_MEMBERSHIP[0]), roles: ['doula'], employmentType: 'contractor' }] });
+
+		await openAvatarMenu();
+
+		await expect.element(page.getByRole('link', { name: OPENS_NEW_TAB })).toHaveAttribute('href', 'https://doula.cloud/help/contractor/invoices');
+	});
+});
 
 async function openAvatarMenu() {
 	await page.getByRole('button', { name: 'Your account, Mark Goho' }).click();

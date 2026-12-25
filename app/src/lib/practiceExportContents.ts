@@ -1,6 +1,10 @@
 export interface ExportedKind {
 	name: string;
 	files: readonly string[];
+	/**
+	Kept only by a Practice that has Medicaid billing on.
+	*/
+	isMedicaidBilling?: true;
 }
 
 export interface ExportedGroup {
@@ -64,20 +68,22 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 		kinds: [
 			{ name: 'Superbills', files: ['superbill.csv', 'superbill_line.csv', 'superbill_payment.csv'] },
 			{ name: 'Payers', files: ['payer_period.csv'] },
-			{ name: 'Eligibility checks', files: ['eligibility_check.csv'] },
-			{ name: 'Payer enrollments and tasks', files: ['payer_enrollment.csv', 'payer_enrollment_task.csv'] },
-			{ name: 'NPI checks', files: ['npi_registry_check.csv'] },
+			{ name: 'Eligibility checks', files: ['eligibility_check.csv'], isMedicaidBilling: true },
+			{ name: 'Payer enrollments and tasks', files: ['payer_enrollment.csv', 'payer_enrollment_task.csv'], isMedicaidBilling: true },
+			{ name: 'NPI checks', files: ['npi_registry_check.csv'], isMedicaidBilling: true },
 			{
 				name: 'Claims',
-				files: ['claim.csv', 'claim_version.csv', 'claim_line.csv', 'claim_visit.csv', 'claim_submission.csv', 'claim_paper_filing.csv']
+				files: ['claim.csv', 'claim_version.csv', 'claim_line.csv', 'claim_visit.csv', 'claim_submission.csv', 'claim_paper_filing.csv'],
+				isMedicaidBilling: true
 			},
 			{
 				name: 'Payer answers',
-				files: ['claim_acknowledgment.csv', 'claim_status_check.csv', 'claim_payer_answer.csv', 'claim_review_step.csv', 'claim_file.csv']
+				files: ['claim_acknowledgment.csv', 'claim_status_check.csv', 'claim_payer_answer.csv', 'claim_review_step.csv', 'claim_file.csv'],
+				isMedicaidBilling: true
 			},
-			{ name: 'Claim records kept after an erasure', files: ['held_claim_record.csv'] },
-			{ name: 'Claim charges', files: ['claim_charge.csv'] },
-			{ name: 'Claim payments', files: ['claim_payment.csv', 'claim_payment_line.csv'] }
+			{ name: 'Claim records kept after an erasure', files: ['held_claim_record.csv'], isMedicaidBilling: true },
+			{ name: 'Claim charges', files: ['claim_charge.csv'], isMedicaidBilling: true },
+			{ name: 'Claim payments', files: ['claim_payment.csv', 'claim_payment_line.csv'], isMedicaidBilling: true }
 		]
 	},
 	{
@@ -89,8 +95,8 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			{ name: 'Work state changes', files: ['staff_work_state_event.csv'] },
 			{ name: 'Profile pictures', files: ['staff.csv'] },
 			{ name: 'Invitations', files: ['staff_invitation.csv'] },
-			{ name: 'Program enrollments', files: ['program_enrollment.csv'] },
-			{ name: 'Certification Statements', files: ['certification_statement.csv'] },
+			{ name: 'Program enrollments', files: ['program_enrollment.csv'], isMedicaidBilling: true },
+			{ name: 'Certification Statements', files: ['certification_statement.csv'], isMedicaidBilling: true },
 			{ name: 'Offers', files: ['engagement_offer.csv', 'family_pick.csv'] },
 			{ name: 'Doulas on each Engagement', files: ['engagement_attachment.csv'] },
 			{ name: "“I can't do this one”", files: ['cant_do_request.csv'] },
@@ -114,3 +120,11 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 		]
 	}
 ];
+
+/**
+What the file carries for this Practice: with Medicaid billing off, it has no
+Claims, enrollments or checks for them to name.
+*/
+export function exportedGroups(isBillingOn: boolean): ExportedGroup[] {
+	return EXPORTED_GROUPS.map(({ label, kinds }) => ({ label, kinds: kinds.filter((kind) => isBillingOn || !kind.isMedicaidBilling) }));
+}

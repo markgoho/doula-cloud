@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { settingHelpHref } from '#lib/helpPage.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
@@ -34,7 +35,9 @@
 	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import type { Balance } from '#lib/billing.js';
+	import type { PracticeSession } from '../../+layout.js';
 
+	const session = $derived((page.data as { session: PracticeSession }).session);
 	const onSaved = onSavedInPanel();
 
 	const quantityId = 'buy-credits-quantity';
@@ -246,6 +249,7 @@
 
 {#snippet help()}
 	<SettingHelp
+		href={settingHelpHref('credits', session)}
 		name="Credits"
 		text="A Credit is used when you add care for a Client. Credits don't expire."
 	/>

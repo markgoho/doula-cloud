@@ -60,6 +60,7 @@ async function setup({
 		lastName: 'Goho',
 		email: 'mark@example.test',
 		accountHref: '/account',
+		helpHref: 'https://doula.cloud/help/run-a-team/overview',
 		onOpenFeedback,
 		signOut,
 		children: pageContent
@@ -201,7 +202,7 @@ describe('StaffShell, narrow', () => {
 	it.each([
 		['one Practice', [PRACTICES[0]!]],
 		['several Practices', PRACTICES]
-	])('keeps Account, feedback and Sign out on screen in More, for %s', async (_name, practices) => {
+	])('keeps Account, Help, feedback and Sign out on screen in More, for %s', async (_name, practices) => {
 		const { signOut } = await setup({ viewport: [320, 640], practices, onOpenFeedback: vi.fn() });
 		await page.getByRole('button', { name: 'More' }).click();
 		const more = page.getByRole('dialog', { name: 'More' });
@@ -209,6 +210,7 @@ describe('StaffShell, narrow', () => {
 		await expect.element(more.getByRole('button', { name: /^Your account/ })).not.toBeInTheDocument();
 		for (const row of [
 			more.getByRole('link', { name: 'Account' }),
+			more.getByRole('link', { name: 'Help (opens in new tab)' }),
 			more.getByRole('button', { name: 'Tell us what you think' }),
 			more.getByRole('button', { name: 'Sign out' })
 		]) {

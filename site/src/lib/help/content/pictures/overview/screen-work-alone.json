@@ -1,0 +1,26 @@
+{
+	"width": 1280,
+	"height": 910,
+	"markers": [
+		{
+			"key": "tonight",
+			"x": 43.05,
+			"y": 19.06
+		},
+		{
+			"key": "needs-you",
+			"x": 43.05,
+			"y": 33.99
+		},
+		{
+			"key": "notifications",
+			"x": 43.01,
+			"y": 46.89
+		},
+		{
+			"key": "visits",
+			"x": 43.05,
+			"y": 70.45
+		}
+	]
+}

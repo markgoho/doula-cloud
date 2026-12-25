@@ -122,6 +122,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		return undefined;
 	});
 
+	const isBillingOn = $derived(memberships.some((membership) => hasMedicaidBilling(membership)));
 	const doulaPractices = $derived(memberships.filter((membership) => membership.roles.includes('doula') && hasMedicaidBilling(membership)));
 
 	// #606: voluntary removal of a second factor. The step-up Identity
@@ -206,7 +207,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		resendError = '';
 		isResendingVerification = true;
 		resendError = await requestVerificationLink(apiFetchWithSession);
-		if (!resendError) resendNotice = "We've sent a new verification link to your email address.";
+		if (!resendError) resendNotice = "If your email address isn't verified yet, we've sent a new link to it.";
 		isResendingVerification = false;
 	}
 
@@ -783,7 +784,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		tone="variant"
 	/>
 	<Text
-		text="Everything you did stays with the Practices you did it for &mdash; the Messages you sent, the Contracts you're named on, the Visits you worked. Claims already sent to a payer and Superbills already issued keep your name. DoulaCloud keeps its own record that this account existed and that you deleted it."
+		text="Everything you did stays with the Practices you did it for: the Messages you sent, the Contracts you're named on, the Visits you worked. {isBillingOn ? 'Claims already sent to a payer and Superbills already issued' : 'Superbills already issued'} keep your name. DoulaCloud keeps its own record that this account existed and that you deleted it."
 		tone="variant"
 	/>
 	<Button

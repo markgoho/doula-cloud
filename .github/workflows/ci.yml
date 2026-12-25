@@ -191,11 +191,6 @@ jobs:
         working-directory: site
         run: bun run build
 
-      # Every page of Help, before it opens (#4664). Never deployed.
-      - name: Build with Help
-        working-directory: site
-        run: bun run build:help
-
       # Not in the scripts job: a pull request that only renames a button in
       # the app must not fail on Help's words. The daily run finds those (#4665).
       - name: Check that the app has every label Help quotes
@@ -437,6 +432,7 @@ jobs:
           src/lib/adrNumbers.usage.spec.ts
           src/lib/testPlans.usage.spec.ts
           src/lib/qaFacts.usage.spec.ts
+          src/lib/helpPage.usage.spec.ts
           src/lib/spelling.usage.spec.ts
           src/lib/brand.usage.spec.ts
           src/lib/styles/layout.usage.spec.ts

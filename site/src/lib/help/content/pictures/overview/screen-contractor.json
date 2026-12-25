@@ -1,0 +1,21 @@
+{
+	"width": 1280,
+	"height": 800,
+	"markers": [
+		{
+			"key": "needs-you",
+			"x": 43.05,
+			"y": 21.68
+		},
+		{
+			"key": "notifications",
+			"x": 43.01,
+			"y": 36.35
+		},
+		{
+			"key": "visits",
+			"x": 43.05,
+			"y": 63.15
+		}
+	]
+}

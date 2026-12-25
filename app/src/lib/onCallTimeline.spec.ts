@@ -8,6 +8,7 @@ const TODAY = '2026-12-17';
 function windowRow(overrides: Partial<RosterWindow> = {}): RosterWindow {
 	return {
 		engagementId: 'eng-1',
+		clientId: 'client-1',
 		clientName: 'Millie Boyd',
 		dueDate: '2027-01-05',
 		noDoula: false,

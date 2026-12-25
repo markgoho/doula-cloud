@@ -12,6 +12,11 @@ declare global {
 	 */
 	const __APP_BUILD__: string;
 
+	/**
+	The sections Help has pages for (`vite.config.ts`). `#lib/helpPage.ts` is the only reader.
+	*/
+	const __HELP_SECTIONS__: readonly string[];
+
 	namespace App {
 		/**
 		 * What `error()` throws and a `+error.svelte` reads back off

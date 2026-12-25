@@ -206,6 +206,14 @@ describe('OnCallSection line and gap', () => {
 		expect(section.leadsWithGap).toBe(false);
 	});
 
+	it('goes on after nobody learned how the pregnancy ended, with no due date to mark, until care ends', () => {
+		const { section } = setup({ engagement: { birthOutcome: 'unknown' } });
+
+		expect(section.isEnded).toBe(false);
+		expect(section.dueDate).toBeUndefined();
+		expect(setup({ engagement: { birthOutcome: 'unknown', status: 'completed' } }).section.isEnded).toBe(true);
+	});
+
 	it('says who and when under a drawer, and nothing once the pregnancy has ended or with no due date', () => {
 		expect(setup().section.description).toBe('37 weeks, due Dec 1');
 		expect(setup({ engagement: { dueDate: '2027-12-01' } }).section.description).toBe('Due Dec 1, 2027');

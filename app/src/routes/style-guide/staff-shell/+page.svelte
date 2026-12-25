@@ -84,6 +84,7 @@
 	lastName="Adeyemi-Wollstonecraft"
 	email="persephone.adeyemi-wollstonecraft@highland-midwifery-group.example.org"
 	accountHref="#account"
+	helpHref="https://doula.cloud/help"
 	{signOut}
 >
 	<stack-l class="demo" space="var(--space-group)">

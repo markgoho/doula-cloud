@@ -326,6 +326,18 @@ describe('the timeline of births', () => {
 			.toHaveAttribute('href', `/practices/${practiceId}/engagements/eng-no-due`);
 	});
 
+	it.each([
+		{ who: 'an employed Doula', variant: asDoula, links: 1 },
+		{ who: 'a contractor, whom the BFF refuses', variant: asContractor, links: 0 }
+	])('draws $links “Add due date” on a birth for $who', async ({ variant, links }) => {
+		asVariant(variant);
+		await setup();
+
+		const rows = testPage.getByLabelText('Births with no due date');
+		await expect.element(rows.getByRole('link', { name: 'Dot Nakamura', exact: true })).toBeVisible();
+		expect(testPage.getByRole('link', { name: 'Add due date, Dot Nakamura' }).elements()).toHaveLength(links);
+	});
+
 	it('draws no list of births under the Doulas', async () => {
 		setAddress('?show=doulas');
 		await setup({ data: inDoulas.component!.props!.data as OnCallPageData });

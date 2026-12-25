@@ -133,8 +133,8 @@ describe('one reader’s version', () => {
 		expect(body).toMatchObject({ kind: 'section', screen: undefined, markers: [] });
 	});
 
-	it('has a page for a section with no file yet', () => {
-		expect(at('/help/contractor/a-clients-page').body).toEqual({ kind: 'unwritten' });
+	it('refuses a section with no file', () => {
+		expect(() => helpPages({ ...madeUpHelp, written: [] })).toThrow('Help has no file for');
 	});
 });
 
@@ -157,9 +157,9 @@ describe('the pages with no reader', () => {
 	it('lists a reader’s pages with what each is for', () => {
 		const list = bodyAt('/help/contractor', 'list').pages;
 		expect(list.map(({ name, purpose }) => [name, textOf(purpose)])).toEqual([
-			['Getting started', ''],
+			['Getting started', 'Begin here.'],
 			['Clients', "See the Clients you're on."],
-			["A Client's page", ''],
+			["A Client's page", 'See one Client.'],
 			['Signing in', 'Get back in.']
 		]);
 	});
@@ -188,8 +188,7 @@ describe('what search engines are told', () => {
 	});
 
 	it('lists the canonical pages in the sitemap', () => {
-		expect(sitemapPaths(pages, false)).toEqual([]);
-		expect(sitemapPaths(pages, true)).toEqual([
+		expect(sitemapPaths(pages)).toEqual([
 			'/help',
 			'/help/run-a-team',
 			'/help/signing-in',

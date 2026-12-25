@@ -24,6 +24,7 @@
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 import { practiceExportHref } from '#lib/practiceExport.js';
+	import { hasMedicaidBilling } from '#lib/medicaidBilling.js';
 	import { hasSecondFactor as checkHasSecondFactor, isOwner as checkIsOwner } from '#lib/roles.js';
 	import {
 		loadDeletionStatus,
@@ -58,6 +59,9 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 	// `hasSecondFactor` (#lib/roles.ts) holds the rule for a session that
 	// says nothing.
 	const hasSecondFactor = $derived(checkHasSecondFactor(session));
+
+	// With Medicaid billing off (#4608) there are no Claim records to name.
+	const isBillingOn = $derived(hasMedicaidBilling(session));
 
 	const statusRead = new PageRead<DeletionStatus>();
 	const status = $derived(statusRead.value);
@@ -141,28 +145,32 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 	// #4623: the Privacy Policy and this screen say the same thing about
 	// what a Deletion leaves. ADR-0031 lists it; practicedeletion/outbox.go
 	// does it, and erases what was held for a Medicaid Claim with the rest.
-	const AFTER_DELETION = [
+	const afterDeletion = $derived([
 		{
 			label: 'Erased',
 			value: "Every Client's name, contact details, address, date of birth, answers to your questions and the notes on the Client's page"
 		},
-		{
-			label: 'Medicaid Claim records',
-			value: 'Erased. The law requires your Practice to keep these, so download them first.'
-		},
+		...(isBillingOn
+			? [
+					{
+						label: 'Medicaid Claim records',
+						value: 'Erased. The law requires your Practice to keep these, so download them first.'
+					}
+				]
+			: []),
 		{
 			label: 'Stays with DoulaCloud',
 			value:
 				'Visits and Visit notes, plans, Messages and files, Contracts, Invoices and Payments, as they were written, even where they name a Client'
 		},
 		{ label: 'Who can open what stays', value: 'Nobody at this Practice' }
-	];
+	]);
 
 	// ADR-0031: the confirmation says what is destroyed, what survives, and
 	// the window before either happens. DoulaCloud's own business records are
 	// in it because they are not the Practice's to delete.
 	let deleteConsequence = $derived(
-		`This starts a 30-day countdown to delete ${session.practiceName}. Nobody can use this Practice during it, but any Owner can come back here to restore it. After it, every Client's personal details, everything kept for Medicaid Claims and any unspent Credits are gone for good. The rest of this Practice's records and DoulaCloud's own billing records stay with DoulaCloud, and nobody at this Practice can open them.`
+		`This starts a 30-day countdown to delete ${session.practiceName}. Nobody can use this Practice during it, but any Owner can come back here to restore it. After it, every Client's personal details${isBillingOn ? ', everything kept for Medicaid Claims' : ''} and any unspent Credits are gone for good. The rest of this Practice's records and DoulaCloud's own billing records stay with DoulaCloud, and nobody at this Practice can open them.`
 	);
 
 	// #288: a download the browser fetches on its own, so the BFF's own
@@ -202,7 +210,7 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 		<WarningText
 			message="Deleting starts a 30-day countdown. After it, what's erased can't be recovered and what stays can't be opened."
 		/>
-		<SummaryList rows={AFTER_DELETION} />
+		<SummaryList rows={afterDeletion} />
 		{#if canStart && status!.needsExport}
 			<Notice variant="info" message={EXPORT_FIRST} link={{ href: exportHref, label: "Download this Practice's data" }} />
 		{:else if hasSecondFactor}

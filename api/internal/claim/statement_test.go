@@ -248,6 +248,7 @@ func TestStatement_TheGroupsOwnIsAskedForOnceForAClaimOfTwoDoulas(t *testing.T) 
 func TestStatement_TheGroupsHoldsBackEveryKindOfSendUntilItIsSigned(t *testing.T) {
 	e := newEnv(t)
 	e.signGroupStatement()
+	// Another day than partlyPaid's Visit: the payer pays for one a day.
 	v := e.draft(e.visit("2027-03-12", 45))
 	e.sendAnyway(v, http.StatusConflict)
 

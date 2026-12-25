@@ -125,6 +125,8 @@
 	// What the act that led here did (#2934), read once while this screen renders; the streamed read re-renders it.
 	const outcome = untrack(() => takeOutcome(page.url));
 	const canRecordGap = $derived(isDoula(session) || isOwnerView);
+	// The BFF refuses a contractor's change to a due date.
+	const canGiveDueDate = $derived(isOwnerView || (isDoula(session) && !isAmbientContractor(session)));
 	const recordGapHref = $derived(
 		journeyHref(practiceId, 'doula', { back: viewKey(view).replace(/^\?/, ''), doula: isOwnerView ? view.doula : '' })
 	);
@@ -399,7 +401,7 @@
 					doulas: barDoulas(row.onCall),
 					gaps: row.gaps
 				},
-				{ today, from: roster!.from, to: roster!.to, clock, clientHueId: isSolo ? row.engagementId : undefined }
+				{ today, from: roster!.from, to: roster!.to, clock, clientHueId: isSolo ? row.clientId : undefined }
 			),
 			due: dueOf(row.dueDate),
 			weeks: weeksOf(row)
@@ -680,9 +682,11 @@
 						<a class="name" href={engagementHref(row)}>{@render caretName(row.clientName)}</a>
 						<span class="muted">{row.doulas?.map((doula) => doula.name).join(', ') || NO_DOULA}</span>
 					</div>
-					<div class="track">
-						<Link href={engagementHref(row)} label="Add due date" ariaLabel={`Add due date, ${row.clientName}`} variant="outline" icon="plus" />
-					</div>
+					{#if canGiveDueDate}
+						<div class="track">
+							<Link href={engagementHref(row)} label="Add due date" ariaLabel={`Add due date, ${row.clientName}`} variant="outline" icon="plus" />
+						</div>
+					{/if}
 				</li>
 			{/each}
 		</ul>
