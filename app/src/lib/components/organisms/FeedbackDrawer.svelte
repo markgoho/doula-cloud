@@ -1,10 +1,14 @@
 <script lang="ts">
 	/*
-	 * The Feedback drawer and the Notice that follows a send (#1502), for
-	 * the shell that hosts it: `StaffFeedback` (#1527) and `PortalFeedback`
-	 * (#1528) each pass their own words and keep their own props, so the
-	 * wiring lives here once. It draws no bar: the avatar menu's row calls
+	 * The Feedback drawer (#1502), for the shell that hosts it:
+	 * `StaffFeedback` (#1527) and `PortalFeedback` (#1528) each pass their
+	 * own words and keep their own props, so the wiring lives here once. It
+	 * draws no bar: the avatar menu's row calls
 	 * `open()` (#3025, #3441).
+	 *
+	 * Once sent, the Notice takes the form's place inside the drawer. Drawn on
+	 * the page instead, it added its own height to a shell that already fills
+	 * the window, and pushed the whole app up.
 	 *
 	 * `onSend` owns the actual POST: the host layout closes its own
 	 * `practiceId` or `engagementId` over it, so this organism never imports
@@ -38,59 +42,33 @@
 
 	let isOpen = $state(false);
 	let sentMessage = $state<string | undefined>();
-	let notice = $state<HTMLElement>();
-
-	// The Notice takes focus once it appears (#1527, #1528), the same
-	// programmatic-focus shape ErrorSummary's own effect uses.
-	$effect(() => {
-		void sentMessage;
-		notice?.focus();
-	});
 
 	export function open(): void {
+		sentMessage = undefined;
 		isOpen = true;
 	}
 
 	function handleSent(): void {
-		isOpen = false;
 		sentMessage = feedbackSentNotice(email, sentBy);
 	}
 </script>
 
-{#if sentMessage}
-	<div class="notice" bind:this={notice} tabindex="-1">
-		<Notice variant="status" message={sentMessage} />
-	</div>
-{/if}
-
 <Drawer id={drawerId} bind:open={isOpen} heading={drawerHeading}>
-	<Text text={introText} />
-	<FeedbackForm
-		legend="What kind of feedback is it?"
-		errorKind="Select what kind of feedback it is"
-		textLabel="Tell us more"
-		textHint="What were you trying to do, and what happened?"
-		{destination}
-		detailsSummary="What else we send with your feedback"
-		{roleAndPractice}
-		keeps={isOpen ? keeps : undefined}
-		{onSend}
-		onSent={handleSent}
-	/>
+	{#if sentMessage}
+		<Notice variant="status" message={sentMessage} isFocusedOnAppear />
+	{:else}
+		<Text text={introText} />
+		<FeedbackForm
+			legend="What kind of feedback is it?"
+			errorKind="Select what kind of feedback it is"
+			textLabel="Tell us more"
+			textHint="What were you trying to do, and what happened?"
+			{destination}
+			detailsSummary="What else we send with your feedback"
+			{roleAndPractice}
+			keeps={isOpen ? keeps : undefined}
+			{onSend}
+			onSent={handleSent}
+		/>
+	{/if}
 </Drawer>
-
-<style>
-	@layer components {
-		.notice {
-			margin: var(--space-4) var(--page-gutter) 0;
-		}
-
-		/* Focused programmatically on appear (the effect above), not from
-		   the keyboard, so this needs its own ring rather than relying on
-		   :focus-visible. */
-		.notice:focus {
-			outline: var(--focus-ring-width) solid var(--color-status);
-			outline-offset: var(--focus-ring-offset);
-		}
-	}
-</style>

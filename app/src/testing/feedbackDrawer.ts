@@ -10,16 +10,16 @@ export async function sendNotWorkingFeedback(openDrawer: () => Promise<void>) {
 }
 
 /**
-Sends "Something is not working" and expects what a send leaves behind: `onSend` called once with that input, the drawer closed, `message` shown, and the Notice focused.
+Sends "Something is not working" and expects what a send leaves behind: `onSend` called once with that input, and `message` shown and focused in the drawer, in place of the form.
 */
 export async function expectNoticeAfterSend(
-	setup: (options: { email: string; onSend: (input: ClientInput) => Promise<void> }) => Promise<{ container: Element }>,
+	setup: (options: { email: string; onSend: (input: ClientInput) => Promise<void> }) => Promise<unknown>,
 	openDrawer: () => Promise<void>,
 	email: string,
 	message: string
 ) {
 	const onSend = vi.fn<(input: ClientInput) => Promise<void>>().mockResolvedValue(undefined);
-	const { container } = await setup({ email, onSend });
+	await setup({ email, onSend });
 
 	await sendNotWorkingFeedback(openDrawer);
 
@@ -27,14 +27,10 @@ export async function expectNoticeAfterSend(
 	const [sent] = onSend.mock.calls;
 	expect(sent?.[0]).toMatchObject({ kind: 'not_working', text: '' });
 
-	await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-	await expect.element(page.getByText(message)).toBeVisible();
-	// The focused element is the Notice's own wrapper (`.notice`,
-	// tabindex="-1"), not the <p role="status"> text inside it -- no
-	// accessible role names that wrapper, so this is the querySelector
-	// exception for a deliberately non-accessible element, not a
-	// shortcut past an accessible query.
-	expect(document.activeElement).toBe(container.querySelector('.notice'));
+	const notice = page.getByRole('dialog').getByRole('status');
+	await expect.element(notice).toHaveTextContent(message);
+	await expect.element(notice).toHaveFocus();
+	await expect.element(page.getByRole('button', { name: 'Send feedback' })).not.toBeInTheDocument();
 }
 
 export async function expectNoRoleLine(openDrawer: () => Promise<void>) {

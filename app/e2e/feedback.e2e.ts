@@ -9,8 +9,8 @@ import { seedFoundingOwner } from './staffSignup';
 /**
  * A piece of Feedback sent end to end from a Staff screen (#1527): the
  * user menu opens the drawer, a send reaches the real BFF
- * (`POST /api/staff/feedback`, #1523), and the drawer's own AC --
- * closes, shows a focused status Notice -- follows. The GitHub-issue
+ * (`POST /api/staff/feedback`, #1523), and a focused status Notice takes
+ * the form's place in the drawer. The GitHub-issue
  * outbox (#1524) is not merged yet, so this stops at the 201 and the
  * database row; no GitHub issue is expected to appear.
  */
@@ -34,13 +34,9 @@ test('sends a piece of Feedback from a Staff screen', async ({ page, request, co
 	const response = await sent;
 	expect(response.status()).toBe(201);
 
-	await expect(page.getByRole('dialog')).not.toBeVisible();
-	await expect(page.getByText('Feedback sent.', { exact: false })).toBeVisible();
-	// The focused element is the Notice's own wrapper (StaffFeedback.svelte's
-	// `.notice`, tabindex="-1"), not the <p role="status"> text inside it --
-	// no accessible role names that wrapper, so this is the CSS-selector
-	// exception rather than a shortcut past an accessible query.
-	await expect(page.locator('.notice')).toBeFocused();
+	const notice = page.getByRole('dialog').getByRole('status');
+	await expect(notice).toContainText('Feedback sent.');
+	await expect(notice).toBeFocused();
 });
 
 /**
@@ -72,9 +68,7 @@ test('sends a piece of Feedback from a Portal screen', async ({ page, request })
 	const response = await sent;
 	expect(response.status()).toBe(201);
 
-	await expect(page.getByRole('dialog')).not.toBeVisible();
-	await expect(page.getByText('Feedback sent.', { exact: false })).toBeVisible();
-	// Same querySelector exception as the Staff test above --
-	// PortalFeedback.svelte's own `.notice` wrapper.
-	await expect(page.locator('.notice')).toBeFocused();
+	const notice = page.getByRole('dialog').getByRole('status');
+	await expect(notice).toContainText('Feedback sent.');
+	await expect(notice).toBeFocused();
 });

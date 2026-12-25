@@ -260,7 +260,7 @@
 			align-items: flex-start;
 			justify-content: space-between;
 			gap: var(--space-3);
-			padding: var(--space-6) var(--space-4) var(--space-4);
+			padding: var(--space-6) var(--space-4) var(--space-3);
 		}
 
 		.title {
@@ -292,7 +292,8 @@
 			gap: var(--space-4);
 			flex: 1 1 auto;
 			min-block-size: 0;
-			padding: 0 var(--space-4) var(--space-8);
+			/* Room for the focus ring of what comes first, which the scroll would cut. */
+			padding: var(--space-1) var(--space-4) var(--space-8);
 			overflow-y: auto;
 		}	}
 </style>
