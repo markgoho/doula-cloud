@@ -35,6 +35,8 @@ Run every command at the repository root.
    cd site && bunx --bun vitest --run --project server src/lib/help
    ```
 
+   Lint runs from `site/`, which holds its configuration: `bun lint --no-script --type-aware -c oxlint.config.ts src/lib/help`, then `node_modules/.bin/eslint -c eslint.config.js <the files you changed>`.
+
 7. **Look at the built pages**, every one, at both widths. The second command says so when a page is too wide.
 
    ```sh
@@ -44,6 +46,26 @@ Run every command at the repository root.
    Read each page from top to bottom in one go, as its reader. At 320px, check that you can read every word in the parts' pictures and that no marker covers another.
 8. **Have it reviewed** with the brief below, and fix what it finds.
 9. **Open the pull request**, with a "Help review" section that lists the findings and what changed for each, and the pictures from step 7. It merges itself like any other. Nobody is asked to approve it.
+
+## Bringing a page up to date
+
+For a page that is live, when the app has changed since it was last true.
+
+1. **Find the paths that hold its wording.** That is the route's folder, the files in `app/src/lib/` and the components it imports (`grep -n "#lib" <each .svelte file in the folder>`), and the packages under `api/internal/` that answer it. The words a screen shows are often in a lib file, such as `app/src/lib/cannotBeReached.ts` for On call.
+2. **List what changed there**, one path to a line. A route folder has square brackets in it, which git reads as a pattern: without `:(literal)` the list comes back empty and says nothing is wrong.
+
+   ```sh
+   git log --oneline <base>..HEAD -- \
+     ':(literal)app/src/routes/practices/[practiceId]/on-call' \
+     app/src/lib/cannotBeReached.ts api/internal/oncall
+   ```
+
+   `<base>` is the commit the page was last checked against. An empty list for a busy screen is a mistyped path until you have seen the same command list something older.
+3. **Read each diff**, not only its title, and hold every line of the page against it, for each reader: the words, notes, text alternatives, shots and markers.
+4. **Change only what is false now.** Leave a true line alone, however you'd have put it. Add one only when the app now does something a reader would come looking for and the page has no answer to it. Name the commit behind every change, the new lines too, in the pull request.
+5. **Take the pictures twice from cold and compare**, as in step 5 above, even when no shot changed, because the screen may have. Without a new shot you can skip `--stay`. The compare writes over the published pictures, so to see old and new side by side, copy the folder first or read the old one with `git show HEAD:<path>`.
+6. **Look into every picture it replaced.** If nothing in the app explains the change, look at what fills the stack: `app/scripts/demo-practice.ts`, `app/scripts/scenarios.ts` and `app/scripts/helpPictures/`. A person added to the demo Practice gives everyone after that one another color. If the picture still matches its words, publish it and say why it changed. If you can't tell why, don't publish it.
+7. **Finish with steps 6 to 9 above.**
 
 ## What each reader can see and do
 
@@ -113,7 +135,7 @@ A fresh agent that didn't write it. Give it the brief below with the blanks fill
 > 3. **Steps** are in the order the screen asks for them.
 > 4. **It reads like a person talking.** Not choppy, not cut up to pass a score, not the same shape again and again. Say it aloud.
 > 5. **Nothing has the shape of a struck line**, in new words.
-> 6. **A line that was still true was left alone.** Every change to an old line has a change in the app behind it. For a new section, say "new".
+> 6. **A line that was still true was left alone.** Every change to an old line has a change in the app behind it. So has every new line, and a reader would look for what it says. For a new section, say "new".
 >
 > For each finding give the reader, the line, the number of the check, what is wrong and the proof. You may offer one plainer version. Don't rewrite the page, and don't report what you would merely have said another way. End with **pass** or **fail** for each part of the page. A part fails on any finding under 1, 2, 3, 5 or 6, or on a line under 4 that a person would stumble on.
 
