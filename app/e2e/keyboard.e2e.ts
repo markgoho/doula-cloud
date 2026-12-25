@@ -272,7 +272,7 @@ test('A doula edits a Client and starts new work, with no pointer at any step', 
 	);
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/engagements/[^/?]+$`));
-	await expect(page.getByText('Birth care for Jane added.')).toBeFocused();
+	await expect(page.getByText('Postpartum care for Jane added.')).toBeFocused();
 });
 
 /*
