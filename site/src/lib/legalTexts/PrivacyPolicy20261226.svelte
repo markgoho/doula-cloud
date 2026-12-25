@@ -1,7 +1,7 @@
 <!--
 @component
 The text of the version of the Privacy Policy that takes effect on 2026-12-26
-(#1556, #1816, #3138, #3178, #3671, #4632, #4585). Copy, and the record behind each sentence:
+(#1556, #1816, #3138, #3178, #3671, #1393, #1930, #4076, #2937). Copy, and the record behind each sentence:
 docs/copy/privacy-policy-page.md. This text never changes: a change to a
 sentence is a new version, with its own component beside this one, its
 entry in api/internal/legal/history.json, and its line in
@@ -55,14 +55,16 @@ site/src/lib/legalTexts.ts, all in one commit.
 <PageSection heading="What we never do">
 	<ul class="prose-list">
 		<li>We do not sell anyone's data.</li>
-		<li>We do not use it for advertising, and {PRODUCT_NAME} shows no advertisements.</li>
+		<li>
+			We do not use it to advertise to anyone, and {PRODUCT_NAME} shows no advertisements.
+		</li>
 		<li>
 			No email we send is tracked for opens or clicks. A message from your doula is only a message.
 		</li>
 		<li>
 			We do not study what a named person does in {PRODUCT_NAME}. The record of who changed what is
-			there for the practice to read, and the only use we measure is how many Credits each practice
-			bought and spent.
+			there for the practice to read, and all we count is how many Credits each practice bought and
+			spent, and where practices come from.
 		</li>
 	</ul>
 </PageSection>
@@ -75,6 +77,11 @@ site/src/lib/legalTexts.ts, all in one commit.
 			Identity Platform checks your password for us, and we do not store it;
 		</li>
 		<li>your practice's name, its time zone, and what else you enter about it;</li>
+		<li>
+			if you start your practice from one of our links, the label in that link, which says which
+			site, email or ad it came from. We keep it with your practice, to count where practices come
+			from. We do not use it for anything else, and we do not give it to an ad company;
+		</li>
 		<li>
 			the Credits your practice buys and spends. Stripe takes the payment, and we never see your card
 			number;
@@ -93,8 +100,8 @@ site/src/lib/legalTexts.ts, all in one commit.
 		<li>a record of each change you make, with who made it and when.</li>
 	</ul>
 	<p>
-		We use it to run {PRODUCT_NAME} for your practice, to charge for Credits, to email you about your
-		practice's account, and to answer you.
+		We use the rest to run {PRODUCT_NAME} for your practice, to charge for Credits, to email you
+		about your practice's account, and to answer you.
 	</p>
 </PageSection>
 
@@ -107,7 +114,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 		and version of your browser.
 	</p>
 	<p>
-		You are one person with one login, even if you work at more than one practice. Each practice sees
+		You are one person with one account, even if you work at more than one practice. Each practice sees
 		your name, your email address and the work you do for it. It does not see the other practices you
 		work at, or what you do there.
 	</p>
@@ -118,19 +125,44 @@ site/src/lib/legalTexts.ts, all in one commit.
 		change or remove it at any time.
 	</p>
 	<p>
+		You can add your own phone number, so that the people you share a birth with can call you. At a
+		practice you work at, the Owners and Admins see it, and so does a doula who is on the same
+		client's care as you. A client never sees it. You can change or remove it at any time.
+	</p>
+	<p>
 		If you are an Owner or an Admin, we email you when a request to your practice is waiting. The
 		email links to the request in {PRODUCT_NAME} and says nothing of what the person typed. We send
 		at most one an hour for each practice.
 	</p>
 	<p>
-		You can delete your login yourself. It is deleted at once, and your place at every practice ends.
-		Your name and email address are replaced, your picture is deleted, and the work you did stays in
-		each practice's records under “Deleted Staff Member”. If you are the last Owner of a practice, another person must become
-		an Owner, or the practice must be deleted, first.
+		You can delete your account yourself. It is deleted at once, and your place at every practice ends. Your name, your email address and your NPI (the national number of a person who bills for care) go with it, and so do your phone number and your picture. The work you did stays in each practice's records, under “a former colleague” in place of your name. If you are the last Owner of a practice, another person must become an Owner, or the practice must be deleted, before you can delete your account.
 	</p>
 	<p>
-		The Feedback you sent us stays when your login is deleted, and when a practice you work at is
-		deleted. Once your login is deleted, your Feedback no longer names you. It is deleted 24 months after you
+		These records keep your real name after your account is deleted:
+	</p>
+	<ul class="prose-list">
+		<li>
+			A claim already sent to a payer keeps your name and NPI, so that it can still be checked, corrected or withdrawn with the details the payer was given. The payer has your name. So does Stedi, the company that carries claims to payers, unless the practice mailed the claim. On the claim, the practice sees “a former colleague” and your NPI. Your name is in the copy of the practice's records that an Owner can download.
+		</li>
+		<li>
+			A superbill already issued keeps your name, NPI and certification, because it is the client's receipt for your care. The practice's Owners and Admins can see it, and so can the client and anyone the client gives it to.
+		</li>
+		<li>
+			If a practice bills under your own name, that name and NPI stay in the practice's billing details and in the NPI registry's answer about that NPI, because its claims and superbills carry them.
+		</li>
+		<li>
+			Words that someone typed, such as a message or a contract that names you, stay as they were typed.
+		</li>
+	</ul>
+	<p>
+		Your email address stays on the invitation a practice sent you, and in our records of the email we sent you.
+	</p>
+	<p>
+		When your place at a practice ends for any reason, the practice still has a list of the payers you were enrolled with there, with the dates and where each enrollment stood. It needs the list to send or correct claims for care you already gave. The list does not hold the ID a payer gave you.
+	</p>
+	<p>
+		The Feedback you sent us stays when your account is deleted, and when a practice you work at is
+		deleted. Once your account is deleted, your Feedback no longer names you. It is deleted 24 months after you
 		sent it.
 	</p>
 </PageSection>
@@ -149,9 +181,10 @@ site/src/lib/legalTexts.ts, all in one commit.
 	</p>
 	<p>You sign in to your practice's portal with a link we email to you. There is no password.</p>
 	<p>
-		When you pay an invoice, the payment form comes from Stripe, and your card details go straight to
-		Stripe. We never see or store a card number. Stripe receives your name and email address with each
-		invoice, and collects information about your device to prevent fraud.
+		You can share your care with one other person from your practice's portal. We then hold the name and email address you type for that person. The section "If someone shares their care with you" says what they see.
+	</p>
+	<p>
+		When you pay an invoice, the payment form comes from Stripe, and your card details go straight to Stripe. We never see or store a card number. We send Stripe the amount, and never your name or what the invoice is for. If you pay from a bank account, Stripe's form asks for your name and email address. Stripe also collects information about your device to prevent fraud.
 	</p>
 	<p>
 		<strong>To see, correct or erase your record, ask your practice.</strong> It is your practice's
@@ -160,11 +193,39 @@ site/src/lib/legalTexts.ts, all in one commit.
 		ourselves, but we will send your request to your practice and ask it to answer you.
 	</p>
 	<p>
-		When your practice erases your record, your name, contact details, address, date of birth and the
-		details it recorded about you in its own fields are removed, Stripe's customer record of you is
-		deleted, and the history of changes to those details becomes unreadable. What was written in
-		messages, contracts and notes stays, because those are your practice's own records of the care it
-		gave and what it charged.
+		When your practice erases your record, we remove your name, contact details, address and date of birth. We also remove your answers to its questions and its notes on your client page. The history of changes to those details becomes unreadable.
+	</p>
+	<p>
+		Your practice's own records of the care it gave and what it charged stay: your visits and the notes about them, your plans, your messages and files, your invoices and payments, and the contracts you signed, with your signature. They stay as they were written, even where they name you. If your practice recorded that you agreed to telehealth, it keeps the day, how you agreed and who recorded it. If it recorded a written recommendation for doula care, it keeps the name and license number of the person who signed it, and the day.
+	</p>
+	<p>
+		<strong>If a Medicaid claim was sent for your care, the law requires your practice to keep part of your record longer.</strong> Your name, date of birth, address, member ID and sex stay with the claim. So do the payer's spelling of your name and date of birth, the files and answers the payer sent back, and your practice's notes of who it spoke to at the payer and the call's reference number.
+	</p>
+	<p>
+		How long depends on who the claim was sent to:
+	</p>
+	<ul class="prose-list">
+		<li>
+			New York's own Medicaid program: 6 years. The 6 years start on the day of your last visit on the claim, the last day the claim was sent or the day it was paid, whichever is latest. Sending the claim again starts them again.
+		</li>
+		<li>
+			A New York Medicaid health plan: 10 years from your last visit on the claim.
+		</li>
+	</ul>
+	<p>
+		For both, there is no end date until the payer has finished with the claim. If the payer answers a claim before your practice records the day it was sent, there is no end date until your practice records that day.
+	</p>
+	<p>
+		At your practice, only an Owner can read what is kept. It is used only to check, correct, withdraw or resend that claim. When the time is over, an Owner can delete it, and it stays until an Owner does that. If the practice itself is deleted, our copy goes with it, and an Owner can download these records first so that the practice still has them.
+	</p>
+	<p>
+		Your practice tells you what is kept and for how long. We do not write to you about it.
+	</p>
+	<p>
+		We keep a record of who reads the most private parts of your record: your practice's notes on your client page, your payer, member ID and sex, coverage checks, claims, the files a payer sent back, and the history of changes to your details. It also shows when an Owner downloads a copy of the practice's records with those parts in it. It does not show who looked only at your name, contact details or due date.
+	</p>
+	<p>
+		It says who read them, when, where in {PRODUCT_NAME} and which kinds of detail. It does not hold the details themselves. When a claim is sent, the reader it names is {PRODUCT_NAME}. An Owner of your practice can see this record, and we can when we look into a breach. We keep each entry for 6 years, even if your record is erased or the practice is deleted, and then delete it.
 	</p>
 	<p>
 		You can tell us what you think of {PRODUCT_NAME} through Feedback in the portal. It comes to us,
@@ -172,6 +233,25 @@ site/src/lib/legalTexts.ts, all in one commit.
 		erase it when your practice erases your record or is deleted. If more than one practice keeps a
 		record of you, Feedback you sent from a portal page that is not about one practice is erased when
 		the last of them erases your record.
+	</p>
+</PageSection>
+
+<PageSection heading="If someone shares their care with you">
+	<p>
+		A client of a practice can invite you to follow their care in the practice's portal. The client gives us your name and your email address, and we email you an invite. The email does not say who sent it.
+	</p>
+	<p>
+		You sign in with a link we email to you, never with the client's account. You can read the client's visits, due date and birth plan, the names of their doulas, and the practice's number for urgent calls. If the client says so, you can also read their messages with the practice and write your own, under your name. You never see a contract, an invoice or a payment.
+	</p>
+	<p>
+		The practice can see your name, whether you have joined, and whether you can read messages. It cannot see your email address.
+	</p>
+	<p>
+		The client can remove you at any time. Your access ends at once, and we delete your email address. Your name stays in the practice's record of who had access, and on any message you wrote, until the practice erases the client's record. If nothing else in {PRODUCT_NAME} uses your account, we delete that too.
+	</p>
+	<p>
+		<strong>To be removed, ask the client.</strong> If that is not possible, write to us at
+		<a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.
 	</p>
 </PageSection>
 
@@ -216,13 +296,12 @@ site/src/lib/legalTexts.ts, all in one commit.
 
 <PageSection heading="If you visit this site">
 	<p>
-		This site sets no cookies. Every page runs a script from Pirsch, which counts visits. A page with the waitlist form also runs a script of ours,
-		which copies any campaign tags in the address you arrived by, such as <code>utm_source</code>,
-		into the form. Each of the three calculators under <code
-			>/tools</code
-		> runs a script of ours, which does its math in your browser and sends nothing. A practice's
-		request page runs a script of ours, which sends your request when you press the button; with
-		scripts off, the form sends it without one. The page at <code>/ask</code> also runs a script of ours, which sends your question when you ask it. No page runs any other script.
+		This site sets no cookies. Every page runs a script from Pirsch, which counts visits. A page
+		with the waitlist form also runs a script of ours, which copies any campaign tags in the address
+		you arrived by, such as <code>utm_source</code>, into the form. Each of the three calculators under
+		<code>/tools</code> also runs a script of ours, which does its math in your browser and sends
+		nothing. A practice's request page also runs a script of ours, which sends your request when you
+		press the button; with scripts off, the form sends it without one. The page at <code>/ask</code> also runs a script of ours, which sends your question when you ask it. No page runs any other script.
 	</p>
 	<p>
 		Pirsch, a German company, counts how many people visit each page, and holds its counts in Germany.
@@ -269,7 +348,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 </PageSection>
 
 <PageSection heading="Who else receives data">
-	<p>These companies receive data to run {PRODUCT_NAME}, and each receives only what its job needs:</p>
+	<p>These companies and agencies receive data, and each receives only what its job needs:</p>
 	<ul class="prose-list">
 		<li>
 			<strong>Google Cloud</strong> runs {PRODUCT_NAME} and stores all of its data, in the United
@@ -298,14 +377,19 @@ site/src/lib/legalTexts.ts, all in one commit.
 			deletes its logs of them within 30 days.
 		</li>
 		<li>
-			<strong>Stripe</strong> takes payments: a practice's payment for Credits, and a client's payment
-			of an invoice. It receives what each payment needs, including a client's name and email address
-			with an invoice, and it holds each practice's own Stripe account. Stripe processes data as <a
-				href="https://stripe.com/privacy">Stripe's Privacy Policy</a
-			> explains.
+			<strong>Stripe</strong> takes payments: a practice's payment for Credits, and a client's payment of an invoice. We send it the amount of a client's payment, and never the client's name. A client who pays from a bank account types a name and email address into Stripe's own form. Stripe also holds each practice's own Stripe account. Stripe processes data as <a href="https://stripe.com/privacy">Stripe's Privacy Policy</a> explains.
 		</li>
 		<li>
 			<strong>OpenRouter</strong> receives each question asked at <code>/ask</code>, with up to three you asked before it and their answers, and passes them to the companies that run the models: Google, Cloudflare and Fireworks. We send them only where the company's terms say they are not kept or used for training.
+		</li>
+		<li>
+			<strong>Stedi</strong> is the clearinghouse that carries coverage checks and claims between a practice and a payer, such as Medicaid or a health plan. For a coverage check, it receives the client's name, date of birth and member ID, and the practice's NPI. For a claim, it also receives the client's address and sex, the visits, their diagnosis and billing codes and what they cost, and the name and NPI of each doula who gave the care. To enroll a practice with a payer, it receives the practice's tax ID, the name and contact details of the person to write to, and what else the payer asks for.
+		</li>
+		<li>
+			<strong>The payer</strong> receives the same details, from Stedi or in the mail from the practice.
+		</li>
+		<li>
+			<strong>The national NPI registry</strong>, which the federal government runs, receives an NPI and nothing else. We look up a person's NPI when that person saves it, and a practice's NPI before the practice enrolls with a payer. We keep the registry's answer. When a person's account is deleted, we take the NPI and the name off the answer we keep for that person. The answer we keep for a practice that bills under that name stays.
 		</li>
 		<li>
 			<strong>Your browser's push service</strong> — Google, Apple or Mozilla, depending on your
@@ -326,6 +410,18 @@ site/src/lib/legalTexts.ts, all in one commit.
 			It never holds the words a person typed, a person's name, or a practice's name. The note names
 			nobody, so it stays after the Feedback is erased or deleted.
 		</li>
+		<li>
+			<strong>An AI assistant that a practice connects</strong> receives only what this
+			list says:
+			<ul>
+				<li>Only an Owner or an Admin of the practice can connect one, such as Claude, made by Anthropic, or ChatGPT, made by OpenAI. Until one of them does, no assistant is connected to the practice.</li>
+				<li>The company that makes the assistant receives what that person asks it to look up: the practice's name, which parts of its setup are done, the wording of its contract and plans before a client's details are added, totals, such as how much its clients owe altogether, and the addresses of pages in the app.</li>
+				<li>What we send never holds a client's name, contact details, messages or record, or an amount or a date that belongs to one client, unless the practice put it in its own wording.</li>
+				<li>What a person types to the assistant goes to that company as well, under that company's own terms.</li>
+				<li>It can suggest new wording for the practice's contract and plans. We hold the suggestion, and it changes nothing until a person at the practice saves it.</li>
+				<li>We keep which assistant is connected, who connected it and when, whether that person signed in with a second step, and when it was last used, until it is disconnected. The practice's own record of changes keeps who connected it, who disconnected it or turned assistants off, what it suggested wording for, and who saved or discarded that.</li>
+			</ul>
+		</li>
 	</ul>
 	<p>
 		We also use everyday business tools, such as email and AI assistants. They can handle a
@@ -340,14 +436,45 @@ site/src/lib/legalTexts.ts, all in one commit.
 
 <PageSection heading="Cookies and storage on your device">
 	<p>
-		{PRODUCT_NAME} sets one cookie, <code>__session</code>, which keeps you signed in. It is used for
-		nothing else, and it ends when you sign out or your session expires.
+		{PRODUCT_NAME} sets two cookies. <code>__session</code> keeps you signed in. A person who
+		owns or works at a practice also gets <code>__Host-device</code>, which opens the copy of
+		their clients kept on their device, described below. Neither is used for anything else, and
+		both end when you sign out or your session expires.
+	</p>
+	<p>
+		While a person who works at a practice is signed in, the app keeps an encrypted copy of data
+		about the clients they are working with on their device, so they can read it with no signal.
+		It holds only the clients that person is assigned to. The app cannot open the copy once they
+		sign out or their session expires. It deletes the copy when they sign out, and after an
+		expired session, the next time it is opened. If a client is erased, or the person stops
+		working with that client, the copy of that client is deleted the next time the app on that
+		device reaches us.
 	</p>
 	<p>
 		When a person who owns or works at a practice signs in, Google's sign-in library keeps a record of
-		the sign-in in the browser's own storage until they sign out. The app also keeps a form you have
-		not sent yet, such as a new client's intake, in the browser tab's own storage until the tab is
-		closed.
+		the sign-in in the browser's own storage until they sign out.
+	</p>
+	<p>
+		While that person is typing in a form, such as a new client's intake, the app keeps what they
+		have typed encrypted on their device, so reloading the page does not lose it. It deletes this
+		when they send the form and when they sign out. If their session expires, only the same person
+		can open it again, by signing in. What is left from a tab that was closed is deleted the next
+		time they use the app after a day.
+	</p>
+	<p>
+		A new client's form that is not finished is also kept on our servers, where only the person who
+		typed it can open it, until they save it or discard it, or leave the practice.
+	</p>
+	<p>
+		A visit, a visit's notes or a message that person writes with no signal is also kept encrypted
+		on their device, and is sent when the signal returns. If their session expires first, it stays
+		on the device, where nobody can read it, until the same person signs in again. If they sign out
+		first, the app asks whether to stay signed in or to delete it.
+	</p>
+	<p>
+		While you set up a practice, the tab's storage also keeps what you have typed, never your
+		password, and the label of the link you arrived by. Both are removed from it when the practice
+		is created.
 	</p>
 	<p>This site sets no cookies.</p>
 </PageSection>
@@ -355,16 +482,30 @@ site/src/lib/legalTexts.ts, all in one commit.
 <PageSection heading="How long we keep data">
 	<ul class="prose-list">
 		<li>We keep a practice's records for as long as the practice uses {PRODUCT_NAME}.</li>
-		<li>A client's record is erased at once when the practice erases it, as described above.</li>
 		<li>
-			A practice's records are erased at the end of its 30-day deletion window, as the <a
-				href="/terms">Terms of Service</a
-			> describe.
+			A client's details are erased at once when the practice erases the record. The section “If you are a client of a practice” says what stays, and what is kept for a Medicaid claim.
 		</li>
-		<li>A login is deleted at once when its owner deletes it, as described above.</li>
 		<li>
-			A picture is deleted at once when you remove it or delete your login. The storage that holds it
-			keeps a deleted file for up to 7 days, and it is then gone.
+			What is kept for a Medicaid claim stays for the 6 or 10 years that section describes, and then until an Owner of the practice deletes it, unless the practice itself is deleted first.
+		</li>
+		<li>
+			Each entry in the record of who read a client's private details is deleted after 6 years.
+		</li>
+		<li>
+			At the end of a practice's 30-day deletion window, which the <a href="/terms">Terms of Service</a> describe, every client's details are erased as the section “If you are a client of a practice” describes, and so is everything kept for a Medicaid claim. An Owner can download the practice's records first, and what was kept for a claim is in that copy.
+		</li>
+		<li>
+			The rest of a deleted practice's records stay with us: its visits, plans, messages and files, contracts, invoices and payments. Nobody at the practice can open them.
+		</li>
+		<li>
+			An account is deleted at once when the person it belongs to deletes it. The section “If you work at a practice” says which records keep the person's name.
+		</li>
+		<li>
+			A picture is deleted at once when you remove it or delete your account.
+		</li>
+		<li>
+			The storage that holds pictures and other files keeps a deleted file for up to 7 days, and it is
+			then gone.
 		</li>
 		<li>
 			A request sent to a practice is deleted when the practice dismisses it, 90 days after the
@@ -387,10 +528,11 @@ site/src/lib/legalTexts.ts, all in one commit.
 		</li>
 	</ul>
 	<p>
-		Some records stay after a practice or a login is deleted: the practice's own name and details, the
-		Credits it bought and spent, the record of what was done and by whom, with each client's details
-		made unreadable, and the record of when an Owner agreed to the Terms of Service and to this policy.
-		We keep them for our accounts and taxes, and because the record of an agreement is needed most
+		These records also stay after a practice or an account is deleted: the practice's own name and details,
+		with the label of the link it was started from, the Credits it bought and spent, the record of
+		what was done and by whom, with each client's details made unreadable and a person who deleted their account shown as “a former colleague”, and the record of when an
+		Owner agreed to the Terms of Service and to this policy. We keep them for our accounts and
+		taxes, to count where practices come from, and because the record of an agreement is needed most
 		after the person who agreed has gone.
 	</p>
 </PageSection>

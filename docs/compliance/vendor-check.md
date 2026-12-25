@@ -41,7 +41,7 @@ The only agreement DoulaCloud must still sign for the claims route is V-1. Googl
 - **BAA status:** Stripe signs none. Its Services Agreement section 4.5: "User must not provide Protected Health Information to Stripe as part of Third Party Data" (`docs/research/stripe-invoice-line-item-phi-risk.md`), and Stripe Invoicing, Billing, Tax and Revenue Recognition terms bar PHI for Connected Accounts (ADR-0076, quoting Stripe Service Terms, last modified 2025-11-18).
 - **Why none is needed:** card payment processing is a payment activity excepted from the business associate provisions by 42 U.S.C. 1320d-8 (HIPAA section 1179), 78 FR 5575 (ADR-0076, section 4; the research file read the statute as a summary only). The Practice BAA carries the processor clause so the Practice has agreed to it.
 - **Residual:** Dashboard stays `full`, so an Owner can raise a Stripe invoice by hand. The Terms forbid it for a Practice that bills a payer (#3409), and the Connect webhook acts only on PaymentIntent and Refund events (ADR-0076 section 3). That is a contract control, not a technical one.
-- **Owner action:** none, if the Terms of 2027-01-01 carry the clause (#3485 landed the BAA in the Terms). Before launch, confirm no Stripe field anywhere in the adapter takes free text (risk R-8).
+- **Owner action:** none, if the Terms of 2026-12-26 carry the clause (#3485 landed the BAA in the Terms). Before launch, confirm no Stripe field anywhere in the adapter takes free text (risk R-8).
 
 ## V-3. Google products outside Google's covered list
 

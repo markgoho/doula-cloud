@@ -4,12 +4,10 @@ import { render } from 'vitest-browser-svelte';
 import PrivacyPolicy20261217 from './PrivacyPolicy20261217.svelte';
 import PrivacyPolicy20261225 from './PrivacyPolicy20261225.svelte';
 import PrivacyPolicy20261226 from './PrivacyPolicy20261226.svelte';
-import PrivacyPolicy20270101 from './PrivacyPolicy20270101.svelte';
 
-describe('the Privacy Policy of 2027-01-01 (#1393)', () => {
+describe('the Privacy Policy of 2026-12-26 (#1393)', () => {
 	const sentences = [
 		'We keep it with your practice, to count where practices come from. We do not use it for anything else, and we do not give it to an ad company',
-		'Every page of doula.cloud runs a short script of ours that passes the label in a link you arrived by along to the next page and to signup. It stores nothing.',
 		'No page runs any other script.',
 		'what you have typed, never your password, and the label of the link you arrived by. Both are removed from it when the practice is created.',
 		'We do not use it to advertise to anyone',
@@ -37,7 +35,7 @@ describe('the Privacy Policy of 2027-01-01 (#1393)', () => {
 	];
 
 	it.each(sentences)('says: %s', async (sentence) => {
-		await render(PrivacyPolicy20270101, { effective: '2027-01-01' });
+		await render(PrivacyPolicy20261226, { effective: '2026-12-26' });
 
 		await expect.element(testPage.getByText(sentence, { exact: false })).toBeVisible();
 	});
@@ -57,8 +55,7 @@ describe('the Privacy Policy of 2026-12-17 (#3178)', () => {
 describe('what each version says Pirsch counts', () => {
 	it.each([
 		['2026-12-25', PrivacyPolicy20261225],
-		['2026-12-26', PrivacyPolicy20261226],
-		['2027-01-01', PrivacyPolicy20270101]
+		['2026-12-26', PrivacyPolicy20261226]
 	])('%s: every page, a Practice\'s own two included', async (effective, Text) => {
 		await render(Text, { effective });
 
@@ -72,8 +69,7 @@ describe('what each version says Pirsch counts', () => {
 
 describe('the business tools we use (#4632)', () => {
 	it.each([
-		['2026-12-26', PrivacyPolicy20261226],
-		['2027-01-01', PrivacyPolicy20270101]
+		['2026-12-26', PrivacyPolicy20261226]
 	])('%s: what they can handle, and no records about clients', async (effective, Text) => {
 		await render(Text, { effective });
 
