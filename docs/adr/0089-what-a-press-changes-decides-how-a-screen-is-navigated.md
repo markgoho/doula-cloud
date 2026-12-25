@@ -43,7 +43,8 @@ A dropdown hides every choice but one, so it is the last resort. The founder dec
 | A date or a month | Arrows, or the days typed | The same |
 
 - **Count the choices in one group.** A Practice's Doulas are one group; what a list shows is another. "Everything" is not a choice to count.
-- **No box on means everything**, so there is no "All" box. Several on in one group means any of them, and two groups together narrow by both.
+- **No box on means everything**, so there is no "All" box. Several on in one group means any of them, and two groups together narrow by both. A box that says one thing about a row (Needs you, Owes money) is a group of its own, so it narrows whatever else is on.
+- **Clients opens on the Clients in care**, not on everyone ever cared for. Past and No care yet, a group of two, replace that when one is on.
 - **The count is the Practice's own.** Two Doulas are two boxes, and eight are a dropdown, on the same screen.
 
 ## What this changes

@@ -45,7 +45,7 @@ func TestPracticeFeed_PlanStaysSmall(t *testing.T) {
 		"a later page":       {zone: planZone, after: after},
 		"one kind":           {zone: planZone, actions: []string{string(activity.ActionInvoicePaid)}},
 		"a kind with none":   {zone: planZone, actions: activity.ActionsWhere(func(k activity.Kind) bool { return k.Group == activity.GroupPractice })},
-		"one person":         {zone: planZone, actor: ownerID},
+		"one person":         {zone: planZone, people: []string{ownerID}},
 		"a Client's moments": {zone: planZone, subjects: []string{clientID, engagementID}, actions: clientPageActions},
 	} {
 		query, args := n.query(practiceID)
@@ -113,7 +113,7 @@ func TestPracticeFeedPlanAtScale(t *testing.T) {
 		"every kind":                 {zone: planZone},
 		"money":                      {zone: planZone, actions: []string{string(activity.ActionInvoicePaid)}},
 		"kind=practice, none at all": {zone: planZone, actions: activity.ActionsWhere(func(k activity.Kind) bool { return k.Group == activity.GroupPractice })},
-		"a quiet person's four":      {zone: planZone, actor: quietID},
+		"a quiet person's four":      {zone: planZone, people: []string{quietID}},
 		"a quiet Client's moments":   {zone: planZone, subjects: []string{quietClient, quietEngagement}, actions: clientPageActions},
 	} {
 		t.Logf("%s:", name)

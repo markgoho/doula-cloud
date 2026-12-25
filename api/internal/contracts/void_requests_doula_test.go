@@ -32,13 +32,14 @@ func TestVoidRequestsAwaitingHandler_NarrowsToADoulasCare(t *testing.T) {
 	_, mine := ask(fixture.WithDoula(e.Staff))
 
 	for query, want := range map[string][]string{
-		"":                                {hers, hersFinished, notHers, mine},
-		"?doula=" + priya.ID:              {hers, hersFinished},
-		mineQuery:                         {mine},
-		"?mine=true&doula=" + priya.ID:    {},
-		"?doula=" + joss.ID:               {},
-		"?mine=false&doula=" + e.Staff.ID: {mine},
-		"?mine=true&doula=" + e.Staff.ID:  {mine},
+		"":                                      {hers, hersFinished, notHers, mine},
+		"?doula=" + priya.ID:                    {hers, hersFinished},
+		mineQuery:                               {mine},
+		"?mine=true&doula=" + priya.ID:          {},
+		"?doula=" + joss.ID:                     {},
+		"?doula=" + priya.ID + "," + e.Staff.ID: {hers, hersFinished, mine},
+		"?mine=false&doula=" + e.Staff.ID:       {mine},
+		"?mine=true&doula=" + e.Staff.ID:        {mine},
 	} {
 		out := e.voidRequestsAwaiting(query)
 		got := make([]string, len(out.Items))

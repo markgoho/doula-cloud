@@ -53,6 +53,11 @@ func TestList_OldestFirstAndNarrowedToOneClientOrOneDoula(t *testing.T) {
 	if len(byDoula.Items) != 1 || byDoula.Items[0].ClientName != secondClient || byDoula.Items[0].Doulas[0].StaffID != owner.ID {
 		t.Fatalf("items = %+v, want the owner's one", byDoula.Items)
 	}
+	const nobody = "00000000-0000-0000-0000-000000000000"
+	either := reqtest.Expect[visitrequest.ListResponse](t, http.MethodGet, e.listURL("?staffId="+nobody+","+owner.ID), http.StatusOK, asOwner)
+	if len(either.Items) != 1 {
+		t.Fatalf("items = %+v, want the owner's one with several Doulas named", either.Items)
+	}
 }
 
 func TestList_AContractorSeesOnlyTheRequestsOfEngagementsShesGrantedOn(t *testing.T) {

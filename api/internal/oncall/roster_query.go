@@ -3,6 +3,7 @@ package oncall
 import (
 	"doula-cloud/api/internal/practicetimezone"
 	"net/http"
+	"strings"
 	"time"
 
 	"doula-cloud/api/internal/apierr"
@@ -42,7 +43,7 @@ type rosterQuery struct {
 	rng         Window
 	today       string
 	now         time.Time
-	staffID     string
+	staffIDs    []string
 	coverNeeded bool
 	byCover     bool
 }
@@ -61,7 +62,10 @@ func parseRosterQuery(w http.ResponseWriter, r *http.Request, clk practicetimezo
 	query := r.URL.Query()
 	now := clock.Now(r.Context())
 	today := string(clk.DayOf(now))
-	q := rosterQuery{rng: Window{Start: today}, today: today, now: now, staffID: query.Get(paramStaffID)}
+	q := rosterQuery{rng: Window{Start: today}, today: today, now: now}
+	if raw := query.Get(paramStaffID); raw != "" {
+		q.staffIDs = strings.Split(raw, ",")
+	}
 	details := map[string]string{}
 
 	fromOK, toOK := true, true

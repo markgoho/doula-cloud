@@ -328,6 +328,7 @@
 				{isRosterLanded}
 				{narrowing}
 				label="Which Contracts"
+				hrefOf={(chosenDoula) => narrowedAddress(basePath, chosenDoula)}
 				onChoose={(chosenDoula) => void goto(narrowedAddress(basePath, chosenDoula))}
 			/>
 			<p role="status" class="count" class:visually-hidden={entries.length === 0}>

@@ -17,12 +17,11 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
-	import Tabs from '#lib/components/molecules/Tabs.svelte';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 	import { formatActivityClock, formatActivityDay } from '#lib/dates.js';
 	import type { Properties } from './ActivityLog.types.js';
 
-	let { lines, timeZone, dayLevel = 3, kinds, more }: Properties = $props();
+	let { lines, timeZone, dayLevel = 3, more }: Properties = $props();
 
 	let log = $state<HTMLElement>();
 	let firstNewIndex = $state<number>();
@@ -67,17 +66,6 @@
 </script>
 
 <div class="log" bind:this={log}>
-	{#if kinds}
-		<Tabs
-			label="Show"
-			tabs={kinds.options.map((option) => ({
-				href: option.href,
-				label: option.label,
-				current: option.kind === kinds.current ? 'true' : false,
-				onClick: (event) => kinds.onPick?.(option.kind, event)
-			}))}
-		/>
-	{/if}
 	{#each days as group, index (index)}
 		<section>
 			<Heading level={dayLevel} text={group.day} />

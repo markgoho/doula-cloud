@@ -94,11 +94,12 @@ func TestListHandler_NoWorkYetHoldsClientsWithNoEngagementAndNoRequest(t *testin
 	waiting := testdb.SeedNamedClient(t, db, practiceID, "Waiting Request", "waiting@example.com")
 	seedPendingRequest(t, db, practiceID, waiting, ownerID, "birth")
 	testdb.SeedEngagementInStatus(t, db, practiceID, "In Care", "in-care@example.com", "active")
-	testdb.SeedEngagementInStatus(t, db, practiceID, "Care Ended", "ended@example.com", "completed")
+	ended, _ := testdb.SeedEngagementInStatus(t, db, practiceID, "Care Ended", "ended@example.com", "completed")
 
 	srv, session := newServer(t, db, ownerUID)
 	defer srv.Close()
 
+	wantExactly(t, "past and no work yet", listWith(t, srv.URL, session, practiceID, "?care=past,nowork"), bare, bareToo, ended)
 	wantExactly(t, "no work yet", listWith(t, srv.URL, session, practiceID, "?care=nowork"), bare, bareToo)
 	wantExactly(t, "no work yet by body", listByName(t, srv.URL, session, practiceID, client.ListRequest{Care: "nowork"}), bare, bareToo)
 	wantExactly(t, "no work yet, narrowed by a Doula who holds nobody", listWith(t, srv.URL, session, practiceID, "?care=nowork&doula=00000000-0000-0000-0000-000000000000"))

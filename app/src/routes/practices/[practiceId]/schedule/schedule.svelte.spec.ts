@@ -385,25 +385,26 @@ describe('narrowing', () => {
 		setAddress('?month=2027-01');
 		await setup({ data: { ...data, view: { ...data.view, month: '2027-01' }, filters: { ...data.filters, range: '2027-01' } } });
 
-		await testPage.getByRole('combobox', { name: 'Doula' }).selectOptions('staff-2');
+		await testPage.getByRole('checkbox', { name: 'Bo Ng', exact: true }).click();
 
 		expect(goto).toHaveBeenCalledWith(`${schedulePath}?month=2027-01&doula=staff-2`, expect.anything());
 	});
 
-	it('offers a Doula who is no Owner a Doula select of "Any Doula" and "You" and nobody else', async () => {
+	it('offers a Doula who is no Owner a Doula filter of "You" and nobody else', async () => {
 		asEmployedDoula();
 
 		await setup();
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Doula' }).getByRole('option')).toHaveLength(2);
+		await expect.element(testPage.getByRole('checkbox', { name: 'You', exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('checkbox', { name: 'Bo Ng', exact: true })).not.toBeInTheDocument();
 	});
 
-	it('offers no Doula select to a contractor Doula', async () => {
+	it('offers no Doula filter to a contractor Doula', async () => {
 		pageState.data = { session: { ...practiceSession(['doula']).session, isContractor: true, hasMultipleDoulas: true } };
 
 		await setup();
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('checkbox', { name: 'You', exact: true })).not.toBeInTheDocument();
 	});
 
 	it('offers the Type select where the month holds more than one, and narrows by it', async () => {
@@ -420,13 +421,11 @@ describe('narrowing', () => {
 		await expect.element(testPage.getByRole('combobox', { name: 'Type' })).not.toBeInTheDocument();
 	});
 
-	it('narrows to the reader through "You" in the Doula select, and back through "Any Doula"', async () => {
+	it('narrows to the reader through the "You" box', async () => {
 		asEmployedDoula();
 		await setup();
 
-		const doula = testPage.getByRole('combobox', { name: 'Doula' });
-		await expect.element(doula.getByRole('option')).toHaveLength(2);
-		await doula.selectOptions('staff-1');
+		await testPage.getByRole('checkbox', { name: 'You', exact: true }).click();
 
 		expect(goto).toHaveBeenCalledWith(`${schedulePath}?mine=true`, expect.anything());
 		await expect.element(testPage.getByRole('checkbox', { name: 'Mine' })).not.toBeInTheDocument();
@@ -437,8 +436,8 @@ describe('narrowing', () => {
 		setAddress('?mine=true');
 		await setup();
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).toHaveDisplayValue('You');
-		await testPage.getByRole('combobox', { name: 'Doula' }).selectOptions('');
+		await expect.element(testPage.getByRole('checkbox', { name: 'You', exact: true })).toBeChecked();
+		await testPage.getByRole('checkbox', { name: 'You', exact: true }).click();
 		expect(goto).toHaveBeenCalledWith(schedulePath, expect.anything());
 	});
 

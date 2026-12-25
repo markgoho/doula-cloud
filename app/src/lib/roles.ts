@@ -218,7 +218,7 @@ export function canNarrowToMine(session: RoleSession & { hasOtherDoulas?: boolea
 	return isDoula(session) && !isAmbientContractor(session) && session.hasOtherDoulas !== false;
 }
 
-const ANY_DOULA = 'Any Doula';
+export const ANY_DOULA = 'Any Doula';
 export const YOU = 'You';
 
 /**

@@ -1,6 +1,7 @@
 import { defined } from '#testing/defined.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
+	clientsCareOf,
 	createClient,
 	editClient,
 	loadClientCount,
@@ -62,6 +63,18 @@ const editFields: ClientEditFields = {
 	dateOfBirth: '',
 	fieldValues: { pronouns: 'she/her' }
 };
+
+describe('clientsCareOf', () => {
+	it.each([
+		[new URLSearchParams().get('care'), ''],
+		['past', 'past'],
+		['nowork', 'nowork'],
+		['nowork,past', 'past,nowork'],
+		['everyone', '']
+	])('reads %s from the address as "%s"', (text, care) => {
+		expect(clientsCareOf(text)).toBe(care);
+	});
+});
 
 describe('loadClientCount', () => {
 	it('reads the count path and returns the two numbers', async () => {
