@@ -95,6 +95,19 @@ describe('PortalShell, wide', () => {
 	});
 });
 
+describe('PortalShell, the footer', () => {
+	it('stands on the last line of the panel the page is in', async () => {
+		await setupShell();
+
+		const footer = page.getByRole('contentinfo').element();
+		const panel = page.getByRole('main').element().parentElement!;
+		expect(panel.contains(footer)).toBe(true);
+		expect(getComputedStyle(panel).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+		expect(getComputedStyle(footer).paddingInlineStart).toBe('20px');
+		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(footer.getBoundingClientRect().bottom, 0);
+	});
+});
+
 describe('PortalShell, with only what it is given', () => {
 	it('draws no name, account link or feedback row when none is given, wide and narrow', async () => {
 		for (const width of [1440, CONFORMANCE_COMMITMENT]) {

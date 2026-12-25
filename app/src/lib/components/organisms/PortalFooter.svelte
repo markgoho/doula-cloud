@@ -37,8 +37,9 @@
 		footer {
 			padding-block: var(--space-4);
 			padding-inline: var(--page-gutter);
-			border-block-start: var(--border-thin) solid var(--color-outline-variant);
 			font-size: var(--text-body-sm-size);
+			/* The links are quieter than anything on the page above them. */
+			--color-on-surface: var(--color-on-surface-muted);
 		}
 
 		/* Off the printed sheet (#2212), as the top bars are: a printed
