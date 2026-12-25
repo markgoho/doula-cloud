@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/stripemode"
 )
 
 // env is what a handler test in this package starts from: a Practice with
@@ -29,8 +30,10 @@ type env struct {
 type envSpec struct {
 	staff  []fixture.StaffOption
 	stripe *billing.FakeStripeClient
-	terms  legal.Document
-	at     time.Time
+	// sandbox is the client of a Practice for testing, the same one unless set.
+	sandbox *billing.FakeStripeClient
+	terms   legal.Document
+	at      time.Time
 }
 
 type envOption func(*envSpec)
@@ -68,8 +71,11 @@ func newEnv(t *testing.T, opts ...envOption) *env {
 	if spec.stripe == nil {
 		spec.stripe = billing.NewFakeStripeClient()
 	}
+	if spec.sandbox == nil {
+		spec.sandbox = spec.stripe
+	}
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, _ *sql.DB) {
-		billing.Mount(g, ir, spec.stripe, spec.terms)
+		billing.Mount(g, ir, stripemode.Pair[billing.StripeClient]{Main: spec.stripe, Testing: spec.sandbox}, spec.terms)
 	}
 	return &env{Scene: fixture.NewScene(t, mount, fixture.SignedInAs(spec.staff...), fixture.At(spec.at)), Stripe: spec.stripe}
 }

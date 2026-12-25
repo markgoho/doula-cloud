@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/opsapi"
+	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -36,7 +37,7 @@ const (
 func newRefundStack(t *testing.T) *refundStack {
 	t.Helper()
 	stripe := billing.NewFakeStripeClient()
-	s := &refundStack{opsStack: stackWith(t, Deps{Stripe: stripe}), stripe: stripe}
+	s := &refundStack{opsStack: stackWith(t, Deps{Stripe: stripemode.Same[billing.StripeClient](stripe)}), stripe: stripe}
 	s.practiceID = testdb.SeedPractice(t, s.db, refundPracticeName)
 	s.ownerID = testdb.SeedNamedStaffAtPractice(t, s.db, s.practiceID, "refund-owner", refundOwnerName, []string{ownerRole}, "employee")
 	if err := s.db.Admin.QueryRowContext(t.Context(),
@@ -75,6 +76,32 @@ func (s *refundStack) check(cookie, query string) *httptest.ResponseRecorder {
 func (s *refundStack) refund(cookie, key string, body any) *httptest.ResponseRecorder {
 	s.t.Helper()
 	return s.postKeyed("/api/practices/"+s.practiceID+"/refunds", cookie, key, body)
+}
+
+// #4710: a Practice for testing bought its Credits on the Sandbox.
+func TestRefund_GoesToTheAccountTheCreditsWereBoughtOn(t *testing.T) {
+	for _, forTesting := range []bool{true, false} {
+		s := newRefundStack(t)
+		sandbox := billing.NewFakeStripeClient()
+		s.handler, _ = routes(Deps{
+			DB: s.db.Ops, Now: func() time.Time { return s.now }, Verifier: tokens, Origins: []string{testOrigin},
+			Stripe: stripemode.Pair[billing.StripeClient]{Main: s.stripe, Testing: sandbox},
+		})
+		testdb.Exec(t, s.db, `UPDATE practices SET for_testing = $2 WHERE id = $1`, s.practiceID, forTesting)
+
+		w := s.refund(s.steppedUpCookie(), "refund-key", s.order(1))
+
+		if w.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body)
+		}
+		wantMain, wantSandbox := 1, 0
+		if forTesting {
+			wantMain, wantSandbox = 0, 1
+		}
+		if m, sb := len(s.stripe.RefundCalls()), len(sandbox.RefundCalls()); m != wantMain || sb != wantSandbox {
+			t.Errorf("for testing %v: %d refunds on the main account and %d on the Sandbox, want %d and %d", forTesting, m, sb, wantMain, wantSandbox)
+		}
+	}
 }
 
 // requireNothingRefundable asks for one Credit back and wants it refused, with

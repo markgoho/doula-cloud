@@ -113,16 +113,17 @@ func (o paymentIntentEventObject) failedMethodType() string {
 // outright (verified against the Sandbox, #247) -- so the v2 account
 // events go to PostAccountWebhookHandler on its own route, with its own
 // secret.
-func PostConnectWebhookHandler(db *sql.DB, client Client, webhookSecret string, mode stripemode.Mode, enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
+func PostConnectWebhookHandler(db *sql.DB, clients stripemode.Pair[Client], hook stripemode.Webhook, enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
 	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
-		event, ok := webhookarrival.OpenStripe(w, r, "payments: connect webhook", mode,
-			func(body []byte, sigHeader string) (WebhookEvent, error) {
-				return client.VerifyWebhookSignature(body, sigHeader, webhookSecret)
+		event, origin, ok := webhookarrival.OpenStripe(w, r, "payments: connect webhook", hook,
+			func(body []byte, sigHeader, webhookSecret string) (WebhookEvent, error) {
+				return clients.Main.VerifyWebhookSignature(body, sigHeader, webhookSecret)
 			},
 			func(e WebhookEvent) (string, bool) { return e.ID, e.Livemode })
 		if !ok {
 			return
 		}
+		event.Origin = origin
 
 		handle, ok := connectEventHandlers[event.Type]
 		if !ok {
@@ -131,7 +132,7 @@ func PostConnectWebhookHandler(db *sql.DB, client Client, webhookSecret string, 
 			w.WriteHeader(http.StatusOK)
 			return
 		}
-		handle(w, r, db, client, event, enq)
+		handle(w, r, db, clients.For(origin.Testing), event, enq)
 	})
 }
 
@@ -223,15 +224,19 @@ func commitAndAck(w http.ResponseWriter, tx *sql.Tx, committed *bool) {
 	w.WriteHeader(http.StatusOK)
 }
 
+// onEventsAccount keeps an event to the Practices on the Stripe account it
+// came from (#4710). $2 and $3 are its stripemode.Origin's Shared and Testing.
+const onEventsAccount = `($2 OR for_testing = $3)`
+
 // resolvePracticeForEvent resolves accountID to a Practice and scopes the
 // rest of tx to it (app.current_practice_id), so every later read and
 // write on invoices and payments is filtered by RLS too. Split out of
 // resolveInvoiceForEvent for #1009's refund.created, which reaches a
 // Payment by its PaymentIntent and has no Stripe invoice id to look up.
 // sql.ErrNoRows for an account no Practice holds.
-func resolvePracticeForEvent(ctx context.Context, tx *sql.Tx, accountID string) (practiceID string, err error) {
+func resolvePracticeForEvent(ctx context.Context, tx *sql.Tx, accountID string, origin stripemode.Origin) (practiceID string, err error) {
 	if err := tx.QueryRowContext(ctx,
-		`SELECT id FROM practices WHERE stripe_connect_account_id = $1`, accountID,
+		`SELECT id FROM practices WHERE stripe_connect_account_id = $1 AND `+onEventsAccount, accountID, origin.Shared, origin.Testing,
 	).Scan(&practiceID); err != nil {
 		// coverage:ignore reason: the sql.ErrNoRows branch (unrecognized account) is exercised by unit tests; a non-ErrNoRows DB failure here is not
 		return "", fmt.Errorf("payments: resolve practice for webhook event: %w", err)
@@ -258,8 +263,8 @@ func resolvePracticeForEvent(ctx context.Context, tx *sql.Tx, accountID string) 
 // the PaymentIntent id is unrecognized, so callers can log-and-drop
 // rather than error. Also returns practiceID -- handleInvoicePaid needs
 // it to queue a payment_received_outbox row (#344).
-func resolveInvoiceForEvent(ctx context.Context, tx *sql.Tx, paymentIntentID, accountID string) (invoiceID, practiceID string, err error) {
-	practiceID, err = resolvePracticeForEvent(ctx, tx, accountID)
+func resolveInvoiceForEvent(ctx context.Context, tx *sql.Tx, paymentIntentID, accountID string, origin stripemode.Origin) (invoiceID, practiceID string, err error) {
+	practiceID, err = resolvePracticeForEvent(ctx, tx, accountID, origin)
 	if err != nil {
 		return "", "", err
 	}
@@ -278,7 +283,7 @@ func resolveInvoiceForEvent(ctx context.Context, tx *sql.Tx, paymentIntentID, ac
 // -- committed and acknowledged, per #82's ticket body, not treated as an
 // error -- and ok is false; a database failure is a 500.
 func resolveEventInvoice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, committed *bool, event WebhookEvent, paymentIntentID string) (invoiceID, practiceID string, ok bool) {
-	invoiceID, practiceID, err := resolveInvoiceForEvent(r.Context(), tx, paymentIntentID, event.Account)
+	invoiceID, practiceID, err := resolveInvoiceForEvent(r.Context(), tx, paymentIntentID, event.Account, event.Origin)
 	if errors.Is(err, sql.ErrNoRows) {
 		webhookarrival.Mark(r.Context(), webhookarrival.Dropped)
 		log.Printf("payments: connect webhook: dropping %s for unresolved invoice of payment intent %q (account %q, event id %s)", event.Type, paymentIntentID, event.Account, event.ID)
@@ -722,16 +727,17 @@ func handlePaymentIntentProcessing(w http.ResponseWriter, r *http.Request, db *s
 // stripe_webhook_events so a retry is a no-op, and an unrecognized
 // account or unhandled type logged and dropped with a 200 rather than
 // erroring, because Stripe retries indefinitely on anything else.
-func PostAccountWebhookHandler(db *sql.DB, client Client, webhookSecret string, mode stripemode.Mode, enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
+func PostAccountWebhookHandler(db *sql.DB, clients stripemode.Pair[Client], hook stripemode.Webhook, enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
 	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
-		event, ok := webhookarrival.OpenStripe(w, r, "payments: account webhook", mode,
-			func(body []byte, sigHeader string) (AccountEvent, error) {
-				return client.ParseAccountEvent(body, sigHeader, webhookSecret)
+		event, origin, ok := webhookarrival.OpenStripe(w, r, "payments: account webhook", hook,
+			func(body []byte, sigHeader, webhookSecret string) (AccountEvent, error) {
+				return clients.Main.ParseAccountEvent(body, sigHeader, webhookSecret)
 			},
 			func(e AccountEvent) (string, bool) { return e.ID, e.Livemode })
 		if !ok {
 			return
 		}
+		event.Origin = origin
 
 		if event.Type != eventTypeMerchantCapabilityStatusUpdated {
 			// Stripe sends several other account events -- created,
@@ -743,7 +749,7 @@ func PostAccountWebhookHandler(db *sql.DB, client Client, webhookSecret string, 
 			return
 		}
 
-		handleCapabilityStatusUpdated(w, r, db, client, event, enq)
+		handleCapabilityStatusUpdated(w, r, db, clients.For(origin.Testing), event, enq)
 	})
 }
 
@@ -782,8 +788,8 @@ func handleCapabilityStatusUpdated(w http.ResponseWriter, r *http.Request, db *s
 	var practiceID string
 	var oldRequirementsCount int
 	err = tx.QueryRowContext(r.Context(),
-		`SELECT id, cardinality(stripe_connect_requirements_due) FROM practices WHERE stripe_connect_account_id = $1 FOR UPDATE`,
-		event.AccountID,
+		`SELECT id, cardinality(stripe_connect_requirements_due) FROM practices WHERE stripe_connect_account_id = $1 AND `+onEventsAccount+` FOR UPDATE`,
+		event.AccountID, event.Origin.Shared, event.Origin.Testing,
 	).Scan(&practiceID, &oldRequirementsCount)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

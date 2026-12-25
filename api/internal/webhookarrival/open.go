@@ -13,8 +13,9 @@ import (
 const MaxBodyBytes = 1 << 20
 
 // OpenStripe is how every Stripe webhook route opens: it reads the body,
-// has verify check the Stripe-Signature header against it, and refuses an
-// event whose livemode does not match the keys' mode. Each refusal marks
+// has verify check the Stripe-Signature header against each account's secret
+// in turn, and refuses an event whose livemode does not match the mode of the
+// account whose secret signed it. origin is that account. Each refusal marks
 // its outcome and answers 400, and reports ok=false, the caller's signal
 // to return. identify reads the event's id and livemode flag for the log
 // line a mode mismatch writes, which carries label.
@@ -22,30 +23,37 @@ func OpenStripe[E any](
 	w http.ResponseWriter,
 	r *http.Request,
 	label string,
-	mode stripemode.Mode,
-	verify func(body []byte, sigHeader string) (E, error),
+	hook stripemode.Webhook,
+	verify func(body []byte, sigHeader, secret string) (E, error),
 	identify func(E) (id string, livemode bool),
-) (event E, ok bool) {
+) (event E, origin stripemode.Origin, ok bool) {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBodyBytes))
 	if err != nil {
 		Mark(r.Context(), BodyRefused)
 		apierr.WriteError(w, "invalid request body", http.StatusBadRequest)
-		return event, false
+		return event, origin, false
 	}
 
-	event, err = verify(body, r.Header.Get("Stripe-Signature"))
+	origin.Shared = hook.Modes.Main == hook.Modes.Testing
+	signature := r.Header.Get("Stripe-Signature")
+	event, err = verify(body, signature, hook.Secrets.Main)
+	if err != nil && !origin.Shared {
+		if event, err = verify(body, signature, hook.Secrets.Testing); err == nil {
+			origin.Testing = true
+		}
+	}
 	if err != nil {
 		Mark(r.Context(), SignatureRefused)
 		apierr.WriteError(w, "invalid signature", http.StatusBadRequest)
-		return event, false
+		return event, origin, false
 	}
 
 	id, livemode := identify(event)
-	if !mode.Matches(livemode) {
+	if mode := hook.Modes.For(origin.Testing); !mode.Matches(livemode) {
 		log.Printf("%s: refusing event %s: livemode %v, keys are in %s mode", label, id, livemode, mode)
 		Mark(r.Context(), LivemodeRefused)
 		apierr.WriteError(w, "Event mode does not match the Stripe keys", http.StatusBadRequest)
-		return event, false
+		return event, origin, false
 	}
-	return event, true
+	return event, origin, true
 }

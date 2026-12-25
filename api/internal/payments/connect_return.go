@@ -1,7 +1,6 @@
 package payments
 
 import (
-	"database/sql"
 	"net/http"
 
 	"doula-cloud/api/internal/activity"
@@ -40,8 +39,8 @@ const MsgConnectReturnNoAccount = "You have not started connecting Stripe yet."
 // gives: only an Owner can open the form, so only an Owner comes back
 // from it. Must be mounted behind staffauth.Middleware.
 func PostConnectReturnHandler() apierr.Endpoint[apierr.NoBody] {
-	return apierr.Bind[apierr.NoBody](connectAccountHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, accountID sql.NullString) {
-		if !accountID.Valid {
+	return apierr.Bind[apierr.NoBody](connectAccountHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, account connectAccount) {
+		if !account.id.Valid {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgConnectReturnNoAccount, nil)
 			return
 		}

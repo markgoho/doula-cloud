@@ -58,7 +58,7 @@ func newWebhookEnvWith(t *testing.T, stripeClient billing.StripeClient) *webhook
 	t.Helper()
 	db := testdb.New(t)
 	mux := http.NewServeMux()
-	mux.Handle("POST /stripe/webhook", webhookarrival.Record(db.App, webhookarrival.StripePlatform, billing.PostPurchaseWebhookHandler(db.App, webhookTestSecret, stripemode.Test, stripeClient)))
+	mux.Handle("POST /stripe/webhook", webhookarrival.Record(db.App, webhookarrival.StripePlatform, billing.PostPurchaseWebhookHandler(db.App, stripemode.Webhook{Secrets: stripemode.Same(webhookTestSecret), Modes: stripemode.Same(stripemode.Test)}, stripemode.Same(stripeClient))))
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return &webhookEnv{T: t, DB: db, Srv: srv, Practice: testdb.SeedPractice(t, db, "Webhook Practice")}

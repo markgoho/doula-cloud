@@ -150,10 +150,10 @@ func main() {
 	clientip.SetLoadBalancerAddress(os.Getenv("LOAD_BALANCER_IP"))
 
 	// coverage:ignore reason: main's wiring; stripemode's own tests cover every refusal
-	stripeMode, err := stripemode.Load(os.Getenv)
+	stripeAccounts, err := stripemode.LoadAccounts(os.Getenv)
 	if err != nil {
 		// coverage:ignore reason: main's wiring; stripemode's own tests cover every refusal
-		log.Fatalf("stripe mode: %v", err)
+		log.Fatalf("stripe: %v", err)
 	}
 
 	// coverage:ignore reason: main's wiring; clearinghouse's own tests cover every refusal
@@ -238,11 +238,17 @@ func main() {
 	// coverage:ignore reason: constructs the real Web Push client, not exercised by unit tests
 	pusher := push.NewVAPIDPusher(os.Getenv("VAPID_PUBLIC_KEY"), os.Getenv("VAPID_PRIVATE_KEY"), os.Getenv("VAPID_SUBSCRIBER"))
 
-	// coverage:ignore reason: constructs the real Stripe client, not exercised by unit tests
-	stripeClient := billing.NewStripeAPIClient(os.Getenv("STRIPE_API_KEY"), os.Getenv("STRIPE_CREDIT_PRICE_ID"), os.Getenv("APP_BASE_URL"))
+	// coverage:ignore reason: constructs the real Stripe clients, not exercised by unit tests
+	stripeClient := stripemode.Pair[billing.StripeClient]{
+		Main:    billing.NewStripeAPIClient(stripeAccounts.APIKeys.Main, stripeAccounts.CreditPriceIDs.Main, os.Getenv("APP_BASE_URL")),
+		Testing: billing.NewStripeAPIClient(stripeAccounts.APIKeys.Testing, stripeAccounts.CreditPriceIDs.Testing, os.Getenv("APP_BASE_URL")),
+	}
 
-	// coverage:ignore reason: constructs the real Stripe client, not exercised by unit tests
-	paymentsClient := payments.NewStripeAPIClient(os.Getenv("STRIPE_API_KEY"), os.Getenv("APP_BASE_URL"))
+	// coverage:ignore reason: constructs the real Stripe clients, not exercised by unit tests
+	paymentsClient := stripemode.Pair[payments.Client]{
+		Main:    payments.NewStripeAPIClient(stripeAccounts.APIKeys.Main, os.Getenv("APP_BASE_URL")),
+		Testing: payments.NewStripeAPIClient(stripeAccounts.APIKeys.Testing, os.Getenv("APP_BASE_URL")),
+	}
 
 	// All eleven mail kinds (#733 counted them; this comment said eight)
 	// share one Mailgun domain/credential and one APP_BASE_URL, so they
@@ -406,14 +412,13 @@ func main() {
 		Store:          store,
 		Pusher:         pusher,
 
-		StripeClient:        stripeClient,
-		StripeWebhookSecret: os.Getenv("STRIPE_WEBHOOK_SECRET"),
-		StripeMode:          stripeMode,
+		StripeClient:  stripeClient,
+		StripeWebhook: stripemode.Webhook{Secrets: stripeAccounts.PurchaseSecrets, Modes: stripeAccounts.Modes},
 
-		PaymentsClient:               paymentsClient,
-		StripePublishableKey:         os.Getenv("STRIPE_PUBLISHABLE_KEY"),
-		PaymentsWebhookSecret:        os.Getenv("STRIPE_CONNECT_WEBHOOK_SECRET"),
-		PaymentsAccountWebhookSecret: os.Getenv("STRIPE_ACCOUNT_WEBHOOK_SECRET"),
+		PaymentsClient:         paymentsClient,
+		StripePublishableKeys:  stripeAccounts.PublishableKeys,
+		PaymentsWebhook:        stripemode.Webhook{Secrets: stripeAccounts.ConnectSecrets, Modes: stripeAccounts.Modes},
+		PaymentsAccountWebhook: stripemode.Webhook{Secrets: stripeAccounts.AccountSecrets, Modes: stripeAccounts.Modes},
 
 		MailgunWebhookSigningKey: os.Getenv("MAILGUN_WEBHOOK_SIGNING_KEY"),
 

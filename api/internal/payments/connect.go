@@ -8,6 +8,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/website"
 )
 
@@ -112,7 +113,7 @@ type ConnectStatusResponse struct {
 // staffauth.RequireOwner, because an Admin or a Doula is refused by the
 // gate before it runs. Widening or narrowing this route means editing
 // its ir.ExemptGated role list in mount.go.
-func PostConnectHandler(client Client) apierr.Endpoint[ConnectResponse] {
+func PostConnectHandler(clients stripemode.Pair[Client]) apierr.Endpoint[ConnectResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ConnectResponse], r *http.Request, c staffauth.Call) {
 		// Locks the Practice row for the rest of this transaction so two
 		// concurrent connect-initiation requests can't both see a null
@@ -127,9 +128,10 @@ func PostConnectHandler(client Client) apierr.Endpoint[ConnectResponse] {
 
 		var accountID sql.NullString
 		var practiceName string
+		var forTesting bool
 		if err := c.Tx.QueryRowContext(r.Context(),
-			`SELECT stripe_connect_account_id, name FROM practices WHERE id = $1`, c.PracticeID,
-		).Scan(&accountID, &practiceName); err != nil {
+			`SELECT stripe_connect_account_id, name, for_testing FROM practices WHERE id = $1`, c.PracticeID,
+		).Scan(&accountID, &practiceName, &forTesting); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -167,6 +169,7 @@ func PostConnectHandler(client Client) apierr.Endpoint[ConnectResponse] {
 			return
 		}
 
+		client := clients.For(forTesting)
 		if !accountID.Valid {
 			// practiceName travels with the id so the Client's invoice
 			// reads "From <the Practice>" rather than a statement
@@ -202,31 +205,37 @@ func PostConnectHandler(client Client) apierr.Endpoint[ConnectResponse] {
 	})
 }
 
-// readConnectAccountID reads the Stripe Connect account id stored for
-// practiceID; Valid is false while the Practice has not started connecting.
-func readConnectAccountID(ctx context.Context, tx *sql.Tx, practiceID string) (sql.NullString, error) {
-	var accountID sql.NullString
+// connectAccount is the Stripe Connect account id a Practice holds, if any,
+// and whether it is a Practice for testing, which is on the Sandbox.
+type connectAccount struct {
+	id         sql.NullString
+	forTesting bool
+}
+
+// readConnectAccount reads the Stripe Connect account stored for
+// practiceID; its id is not Valid while the Practice has not started connecting.
+func readConnectAccount(ctx context.Context, tx *sql.Tx, practiceID string) (connectAccount, error) {
+	var a connectAccount
 	if err := tx.QueryRowContext(ctx,
-		`SELECT stripe_connect_account_id FROM practices WHERE id = $1`, practiceID,
-	).Scan(&accountID); err != nil {
+		`SELECT stripe_connect_account_id, for_testing FROM practices WHERE id = $1`, practiceID,
+	).Scan(&a.id, &a.forTesting); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return sql.NullString{}, fmt.Errorf("payments: read connect account: %w", err)
+		return connectAccount{}, fmt.Errorf("payments: read connect account: %w", err)
 	}
-	return accountID, nil
+	return a, nil
 }
 
 // connectAccountHandler is staffauth.Handler for the two Connect routes
-// that read the stored account: fn receives the Stripe Connect account id
-// the Practice holds, if any.
-func connectAccountHandler(fn func(w http.ResponseWriter, r *http.Request, c staffauth.Call, accountID sql.NullString)) http.Handler {
+// that read the stored account.
+func connectAccountHandler(fn func(w http.ResponseWriter, r *http.Request, c staffauth.Call, account connectAccount)) http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
-		accountID, err := readConnectAccountID(r.Context(), c.Tx, c.PracticeID)
+		account, err := readConnectAccount(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		fn(w, r, c, accountID)
+		fn(w, r, c, account)
 	})
 }
 
@@ -240,16 +249,16 @@ func connectAccountHandler(fn func(w http.ResponseWriter, r *http.Request, c sta
 // via an on-demand Account retrieve (#79's ticket body: this is
 // deliberately not backed by the webhook-synced columns on practices).
 // Must be mounted behind staffauth.Middleware.
-func GetConnectStatusHandler(client Client) apierr.Endpoint[ConnectStatusResponse] {
-	return apierr.Bind[ConnectStatusResponse](connectAccountHandler(func(w http.ResponseWriter, r *http.Request, _ staffauth.Call, accountID sql.NullString) {
+func GetConnectStatusHandler(clients stripemode.Pair[Client]) apierr.Endpoint[ConnectStatusResponse] {
+	return apierr.Bind[ConnectStatusResponse](connectAccountHandler(func(w http.ResponseWriter, r *http.Request, _ staffauth.Call, account connectAccount) {
 		out := ConnectStatusResponse{
 			Status:             StatusNotConnected,
 			CardPaymentsStatus: CapabilityUnsupported,
 			PayoutsStatus:      CapabilityUnsupported,
 			RequirementsDue:    []string{},
 		}
-		if accountID.Valid {
-			status, err := client.RetrieveAccount(r.Context(), accountID.String)
+		if account.id.Valid {
+			status, err := clients.For(account.forTesting).RetrieveAccount(r.Context(), account.id.String)
 			if err != nil {
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 				return

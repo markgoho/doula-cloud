@@ -57,8 +57,8 @@
 		<form novalidate onsubmit={(event) => change(event, false)}>
 			<stack-l>
 				<p>
-					This Practice is for testing, so its pages are not on doula.cloud. Unmark it only if it is a real doula's
-					Practice. Its published pages return at the next site build.
+					This Practice is for testing, so its pages are not on doula.cloud and it pays in test money, on the Stripe
+					Sandbox. Unmark it only if it is a real doula's Practice. Its published pages return at the next site build.
 				</p>
 				<Button label="Unmark for testing" type="submit" loading={act.isSending} />
 			</stack-l>
@@ -69,8 +69,9 @@
 		<form novalidate onsubmit={(event) => change(event, true)}>
 			<stack-l>
 				<p>
-					A Practice for testing never appears on doula.cloud. Its pages leave at the next site build. Mark it only if you
-					or an agent made it to check DoulaCloud.
+					A Practice for testing never appears on doula.cloud, and it pays in test money, on the Stripe Sandbox. Its pages
+					leave at the next site build. Mark it before it buys Credits or connects to Stripe, and only if you or an agent
+					made it to check DoulaCloud.
 				</p>
 				<Button label="Mark for testing" type="submit" loading={act.isSending} />
 			</stack-l>
