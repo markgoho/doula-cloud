@@ -73,7 +73,7 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 		});
 	});
 
-	it("keeps the colors the Practice picked, and drops them when the next session has none", async () => {
+	it('keeps the colors the Practice picked, and drops them when the next session has none', async () => {
 		const body = { staffId: 'staff-9', practiceName: 'Riverside', roles: ['owner'], isContractor: false };
 		setup({ '/api/practices/practice-1/session': { status: 200, body: { ...body, colors: [{ staffId: 'staff-9', color: 'plum' }] } } });
 		await load(loadArguments);

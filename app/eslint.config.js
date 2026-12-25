@@ -203,10 +203,14 @@ export default defineConfig(
 			'src/lib/components/molecules/HourCards.svelte',
 			'src/lib/components/molecules/MenuButton.svelte',
 			'src/lib/components/molecules/RecordFacts.svelte',
+			'src/lib/components/atoms/Avatar.svelte',
 			'src/lib/components/organisms/DataTable.svelte',
 			'src/lib/components/organisms/OnCallBar.svelte',
 			'src/lib/components/organisms/StepRail.svelte',
 			'src/routes/practices/*/on-call/OnCallScreen.svelte',
+			'src/routes/practices/*/schedule/MonthCalendar.svelte',
+			'src/routes/practices/*/schedule/VisitChip.svelte',
+			'src/routes/practices/*/staff/*/color/+page.svelte',
 			'src/routes/style-guide/**'
 		],
 		rules: { 'svelte/no-inline-styles': 'off' }

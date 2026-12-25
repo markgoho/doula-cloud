@@ -731,14 +731,14 @@ describe('adding a Doula to a Client from the page', () => {
 	});
 });
 
-describe("a Doula's color (#4589)", () => {
-	const isTheRoster: Answer = (path) =>
-		isRosterRead(path)
-			? jsonResponse({ ...noNpiRoster, members: noNpiRoster.members.map((member) => (member.staffId === asBusyDoula.params!.staffId ? { ...member, color: 'bold-olive' } : member)) })
-			: undefined;
+const withAPickedColor: Answer = (path) =>
+	isRosterRead(path)
+		? jsonResponse({ ...noNpiRoster, members: noNpiRoster.members.map((member) => (member.staffId === asBusyDoula.params!.staffId ? { ...member, color: 'bold-olive' } : member)) })
+		: undefined;
 
+describe("a Doula's color (#4589)", () => {
 	it('is named, with a way to change it for an Admin too', async () => {
-		await setup({ variant: asBusyDoula, answer: isTheRoster, asAdmin: true });
+		await setup({ variant: asBusyDoula, answer: withAPickedColor, asAdmin: true });
 
 		await expect.element(testPage.getByText('Bold olive')).toBeVisible();
 		await expect

@@ -327,7 +327,8 @@ describe.each([
 	it.each(PERSON_HUES)('and a small mark in %s has an edge at 3:1 on the page (SC 1.4.11)', (hue) => {
 		const edge = palette.get(hueEdge(hue).slice('var('.length, -1))!;
 		for (const ground of ['--color-surface-bright', '--color-surface', '--color-surface-container']) {
-			expect(contrast(edge, palette.get(ground)!), ground).toBeGreaterThanOrEqual(3);
+			const ratio = contrast(edge, palette.get(ground)!);
+			expect(ratio, `${hue} on ${ground}`).toBeGreaterThanOrEqual(3);
 		}
 	});
 });
