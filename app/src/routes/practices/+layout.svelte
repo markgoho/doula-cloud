@@ -18,6 +18,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import ArrivalNotice from '#lib/components/molecules/ArrivalNotice.svelte';
 	import type { PracticeOption } from '#lib/components/molecules/PracticeSwitcher.svelte';
 	import StaffFeedback from '#lib/components/organisms/StaffFeedback.svelte';
 	import StaffShell, { type StaffNavItem } from '#lib/components/organisms/StaffShell.svelte';
@@ -273,6 +274,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 				</div>
 			</stack-l>
 		{/if}
+		<ArrivalNotice />
 	</div>
 	{#key practiceId}
 		{@render children()}

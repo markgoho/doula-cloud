@@ -27,6 +27,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { decideLanding, type SessionInfo } from '#lib/landing.js';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import SignOutButton from '#lib/components/molecules/SignOutButton.svelte';
+	import { takeArrival } from '#lib/outcome.js';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
 
 	/*
@@ -37,6 +38,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	 * `undefined` -- and those two are different people: the first belongs
 	 * here, the second belongs on the login screen.
 	 */
+	const outcome = takeArrival();
+
 	onMount(async () => {
 		let response: Response;
 		try {
@@ -90,4 +93,4 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	<SignOutButton signOut={() => signOutTo('/(signed-out)/login')} />
 {/snippet}
 
-<EntryPage title="Your account is not part of a Practice" {content} />
+<EntryPage title="Your account is not part of a Practice" {outcome} {content} />

@@ -37,6 +37,7 @@ vi.mock('$app/navigation', () => ({
 	goto,
 	invalidate,
 	invalidateAll,
+	beforeNavigate: vi.fn(),
 	afterNavigate: (callback: (navigation: { to: { url: URL } }) => void) => {
 		afterNavigateCallbacks.push(callback);
 	}

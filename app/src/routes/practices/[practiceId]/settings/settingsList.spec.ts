@@ -31,7 +31,7 @@ describe('settingGroups', () => {
 
 		expect(names).toContain('Activity');
 		expect(names).toEqual(expect.arrayContaining(['Practice name', 'Website', 'Request link']));
-		expect(names).not.toContain('Two-factor authentication');
+		expect(names).not.toContain('Two-factor authentication for all Staff');
 	});
 
 	it('gives a Doula the templates to read, Activity, and no group that would be empty', () => {

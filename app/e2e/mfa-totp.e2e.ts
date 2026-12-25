@@ -82,6 +82,12 @@ test('An Owner sets up an authenticator app and lands on the Practice she was se
 	await page.getByRole('button', { name: 'Confirm and turn on' }).click();
 
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}`));
+	// #1785: said once, focused, on the screen enrollment lands on.
+	const arrival = page.getByRole('status').filter({ hasText: 'Two-factor authentication is on.' });
+	await expect(arrival).toBeFocused();
+	await page.reload();
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(arrival).toHaveCount(0);
 });
 
 test('An enrolled Owner answers the code challenge at sign-in and is admitted', async ({ page, request }) => {

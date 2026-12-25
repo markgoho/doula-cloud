@@ -15,7 +15,7 @@
 	 * a Practice Owner her own role is the problem would be false.
 	 * `secondFactor` and `actSecondFactor` are the refusals here a reader
 	 * can clear herself, so they do not end by saying trying again is
-	 * pointless -- they name the step, and trying again after it works.
+	 * pointless -- they link to the step, which comes back to this page (#1784).
 	 * The first shuts the whole Practice; the second only one act (#1532).
 	 *
 	 * No chrome here, per ADR-0018 -- the nearest `+layout.svelte` above the
@@ -27,10 +27,13 @@
 	 * "Your work has ended" is the first. Same frame, same way out.
 	 */
 	import type { Snippet } from 'svelte';
+	import { resolve } from '$app/paths';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import PageTitle from '#lib/components/PageTitle.svelte';
+	import { page } from '#lib/appState.svelte.js';
+	import { withReturnTo } from '#lib/returnTo.js';
 	import type { ErrorKind } from '#lib/errorPage.js';
 
 	type Properties = {
@@ -57,12 +60,12 @@
 			body: 'Somebody has started deleting this Practice, so its screens are closed. A Practice Owner can restore it, or the deletion finishes on its own.'
 		},
 		secondFactor: {
-			title: 'Set up a second sign-in factor',
-			body: 'This Practice asks for a second sign-in factor before its screens open. Set one up from your Account screen, then try this page again.'
+			title: 'This Practice needs two-factor authentication',
+			body: "Its screens open once you've set it up. You'll come back to this page."
 		},
 		actSecondFactor: {
 			title: 'This needs two-factor authentication',
-			body: 'You can use this Practice, but this step needs two-factor authentication. Set it up from your Account screen, then try again.'
+			body: "The rest of this Practice is open to you. Once you've set it up, you'll come back to this page."
 		},
 		unavailable: {
 			title: 'DoulaCloud is unavailable',
@@ -80,6 +83,11 @@
 	};
 
 	const copy = $derived(kind ? copyByKind[kind] : undefined);
+	const enrollHref = $derived(
+		kind === 'secondFactor' || kind === 'actSecondFactor'
+			? withReturnTo(resolve('/(signed-out)/mfa/enroll'), `${page.url.pathname}${page.url.search}`)
+			: undefined
+	);
 	const heading = $derived(copy ? copy.title : title!);
 </script>
 
@@ -95,6 +103,9 @@
 				<Text text={copy.body} />
 			{:else}
 				{@render body?.()}
+			{/if}
+			{#if enrollHref}
+				<Link href={enrollHref} label="Set up two-factor authentication" variant="primary" />
 			{/if}
 			<Link href={wayOutHref} label={wayOutLabel} variant="primary" />
 		</stack-l>
