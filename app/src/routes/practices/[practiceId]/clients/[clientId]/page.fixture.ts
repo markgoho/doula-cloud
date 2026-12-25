@@ -202,7 +202,7 @@ export const typicalDetail: ClientDetail = {
 			overdueCents: 0
 		}
 	],
-	owed: { cents: 75_000, oldestOverdueDays: 0 },
+	owed: { cents: 75_000, overdueCents: 0, oldestOverdueDays: 0 },
 	requests: { waiting: [], refused: [] },
 	mergedFrom: []
 };

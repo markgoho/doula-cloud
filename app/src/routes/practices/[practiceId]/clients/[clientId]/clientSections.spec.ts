@@ -12,6 +12,7 @@ import {
 	detailsGiven,
 	mailHref,
 	mapsHref,
+	owedInAll,
 	pastCare,
 	pastLine,
 	requestRows
@@ -98,6 +99,7 @@ describe('the care card', () => {
 		expect(fact({ owedCents: 75_000, owedDueAt: '2026-12-21T15:00:00Z' }, 'Owed')?.value).toBe('$750.00, due Dec 21');
 		expect(fact({ owedCents: 5000, overdueCents: 5000, oldestOverdueDays: 1 }, 'Owed')).toMatchObject({ value: '$50.00, 1 day overdue', tone: 'overdue' });
 		expect(fact({ owedCents: 5000, overdueCents: 5000, oldestOverdueDays: 3 }, 'Owed')?.value).toBe('$50.00, 3 days overdue');
+		expect(fact({ owedCents: 145_000, overdueCents: 125_000, oldestOverdueDays: 34 }, 'Owed')?.value).toBe('$1,250.00, 34 days overdue');
 	});
 
 	it('opens Messages, with the new ones counted, and the plans the kind of care has', () => {
@@ -111,6 +113,26 @@ describe('the care card', () => {
 
 const ended = (over: Partial<RecordEngagement>) =>
 	piece({ status: 'completed', createdAt: '2026-07-10T15:00:00Z', endedAt: '2026-11-02T15:00:00Z', ...over });
+
+describe('what is owed in all (#4600)', () => {
+	const late = piece({ owedCents: 20_000, overdueCents: 20_000, oldestOverdueDays: 40 });
+
+	it('is said once some of it is late and some is not', () => {
+		expect(owedInAll({ owed: { cents: 145_000, overdueCents: 125_000, oldestOverdueDays: 34 }, engagements: [late] })).toEqual([{ label: 'Owed in all', value: '$1,450.00' }]);
+	});
+
+	it('adds up the late money of two pieces of care, as the Clients card does', () => {
+		expect(owedInAll({ owed: { cents: 40_000, overdueCents: 40_000, oldestOverdueDays: 40 }, engagements: [late, late] })).toEqual([
+			{ label: 'Late in all', value: '$400.00, 40 days overdue', tone: 'overdue' }
+		]);
+	});
+
+	it('says nothing where one piece says it all, nothing is late, or the reader sees no money', () => {
+		expect(owedInAll({ owed: { cents: 20_000, overdueCents: 20_000, oldestOverdueDays: 40 }, engagements: [late] })).toEqual([]);
+		expect(owedInAll({ owed: { cents: 20_000, overdueCents: 0, oldestOverdueDays: 0 }, engagements: [piece({ owedCents: 20_000 })] })).toEqual([]);
+		expect(owedInAll({ engagements: [piece({})] })).toEqual([]);
+	});
+});
 
 describe('a past piece of care', () => {
 	it('says the months it ran, across a year where it crossed one', () => {

@@ -64,13 +64,13 @@ const alma: Partial<ClientDetail> = {
 			newMessages: 0
 		}
 	],
-	owed: { cents: 25_000, oldestOverdueDays: 339 },
+	owed: { cents: 25_000, overdueCents: 25_000, oldestOverdueDays: 339 },
 	requests: { waiting: [], refused: [] }
 };
 
 const oneInGoodStanding: Partial<ClientDetail> = {
 	engagements: [{ ...defined(baseDetail.engagements[0]), overdueCents: 0, oldestOverdueDays: undefined }],
-	owed: { cents: 75_000, oldestOverdueDays: 0 },
+	owed: { cents: 75_000, overdueCents: 0, oldestOverdueDays: 0 },
 	requests: { waiting: [], refused: [] }
 };
 
@@ -178,6 +178,23 @@ describe("Alma's record, at 1280 by 800", () => {
 		await expect.element(past).toBeVisible();
 		expect(past.element().textContent).toContain('$250.00, 339 days overdue');
 		expect(past.element().textContent).not.toMatch(/weeks postpartum/);
+	});
+});
+
+describe('money that is part late (#4600)', () => {
+	it('says the late part with its days, and what is owed in all as its own labeled value', async () => {
+		await setupRecord();
+
+		await expect.element(cardNamed('Birth')).toHaveTextContent('$400.00, 12 days overdue');
+		await expect.element(testPage.getByText('Owed in all', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('definition').filter({ hasText: '$750.00' })).toHaveTextContent(/^\s*\$750\.00\s*$/);
+	});
+
+	it('leaves the total out where nothing is late', async () => {
+		await setupRecord({ overrides: oneInGoodStanding });
+
+		await expect.element(cardNamed('Birth')).toHaveTextContent('$750.00 owed');
+		await expect.element(testPage.getByText('Owed in all')).not.toBeInTheDocument();
 	});
 });
 

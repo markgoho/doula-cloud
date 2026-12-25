@@ -1323,6 +1323,7 @@ export interface ClientHeldFields {
 export interface ClientHeldSummary {
 	until?: string;
 	awaitingPayment: boolean;
+	openReason?: ClientOpenReason;
 	notice: string;
 }
 
@@ -1331,6 +1332,7 @@ export interface ClientHold {
 	heldAt?: string;
 	until?: string;
 	awaitingPayment: boolean;
+	openReason?: ClientOpenReason;
 	canFinish: boolean;
 	finishedAt?: string;
 	notice?: string;
@@ -1366,6 +1368,7 @@ export interface ClientListItem {
 	openEngagements?: ClientOpenEngagement[];
 	owedCents?: number;
 	owedInvoiceCount?: number;
+	overdueCents?: number;
 	oldestOverdueDays?: number;
 	careGroup: ClientCareGroup;
 	attention?: ClientAttention;
@@ -1481,8 +1484,11 @@ export interface ClientOpenEngagement {
 	feeCents?: number;
 }
 
+export type ClientOpenReason = 'mailing_unrecorded' | 'payer_undecided' | 'no_period';
+
 export interface ClientOwedTotal {
 	cents: number;
+	overdueCents: number;
 	oldestOverdueDays: number;
 }
 

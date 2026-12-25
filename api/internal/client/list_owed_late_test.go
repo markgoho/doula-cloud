@@ -51,12 +51,12 @@ func TestLateMoneyIsLateOnEveryScreenWhateverComesFirst(t *testing.T) {
 		if card.Attention != client.AttentionGap {
 			t.Errorf("attention = %q, want the gap to come first", card.Attention)
 		}
-		if deref(card.OwedCents) != wantCents || deref(card.OwedInvoiceCount) != wantCount || deref(card.OldestOverdueDays) != lateDays {
-			t.Errorf("card = %d over %d, %d days late, want %d over %d, %d days late",
-				deref(card.OwedCents), deref(card.OwedInvoiceCount), deref(card.OldestOverdueDays), wantCents, wantCount, lateDays)
+		if deref(card.OwedCents) != wantCents || deref(card.OwedInvoiceCount) != wantCount || deref(card.OverdueCents) != lateCents || deref(card.OldestOverdueDays) != lateDays {
+			t.Errorf("card = %d over %d, %d of it %d days late, want %d over %d, %d of it %d days late",
+				deref(card.OwedCents), deref(card.OwedInvoiceCount), deref(card.OverdueCents), deref(card.OldestOverdueDays), wantCents, wantCount, lateCents, lateDays)
 		}
 		record := reqtest.Expect[client.DetailResponse](t, http.MethodGet, url("/clients/"+clientID), http.StatusOK, as)
-		if record.Owed == nil || record.Owed.Cents != wantCents || record.Owed.OldestOverdueDays != lateDays {
+		if record.Owed == nil || record.Owed.Cents != wantCents || record.Owed.OverdueCents != lateCents || record.Owed.OldestOverdueDays != lateDays {
 			t.Errorf("Client record owed = %+v, want %d, %d days late", record.Owed, wantCents, lateDays)
 		}
 		rows := readExport(t, url("/clients/export"), as)
@@ -81,8 +81,8 @@ func TestLateMoneyIsLateOnEveryScreenWhateverComesFirst(t *testing.T) {
 
 	check(lateCents, 2)
 
-	// DESIGN.md, "Money is said once": the amount is everything owed, so a bill
-	// not yet due is in the card and the record alike, and not in the Overview.
+	// A bill not yet due adds to what is owed in all, and not to the late amount
+	// the card, the record and the Overview each say beside the days (#4600).
 	invoice(signed, 20000, 30)
 	check(lateCents+20000, 3)
 }

@@ -210,8 +210,8 @@ describe('the Clients page as cards', () => {
 	});
 
 	it('says late money once, with the days and in the late color, beside a gap in cover (#4523)', async () => {
-		const late = { ...clientAt(0), attention: 'gap' as const, owedCents: 150_000, owedInvoiceCount: 2, oldestOverdueDays: 34 };
-		const notLate = { ...late, clientId: 'client-not-late', name: 'Not Late', oldestOverdueDays: 0 };
+		const late = { ...clientAt(0), attention: 'gap' as const, owedCents: 170_000, overdueCents: 150_000, owedInvoiceCount: 3, oldestOverdueDays: 34 };
+		const notLate = { ...late, clientId: 'client-not-late', name: 'Not Late', owedCents: 150_000, overdueCents: 0, oldestOverdueDays: 0 };
 		await setup(jsonResponse({ items: [late, notLate], hasMore: false }));
 
 		await expect.element(cardLink(late.name)).toHaveAccessibleDescription(/\$1,500, 34 days overdue.*Nobody on call/);

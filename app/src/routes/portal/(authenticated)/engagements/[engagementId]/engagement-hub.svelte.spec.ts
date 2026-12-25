@@ -400,7 +400,7 @@ describe('the Activity disclosure (#486)', () => {
 
 		await vi.waitFor(() =>
 			expect(container.querySelector(':scope details')?.textContent ?? '').toContain(
-				'A payment recorded earlier was removed.'
+				'A payment recorded earlier was reversed.'
 			)
 		);
 	});

@@ -13,11 +13,31 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-const owedTotalsQueryTemplate = `SELECT ge.client_id, sum(gi.amount_cents)::bigint, count(*), min(gi.due_at)` + owedInvoicesFrom + `
-	 WHERE ge.client_id IN (%s) AND ` + owedInvoicesWhere + `
-	 GROUP BY ge.client_id`
+const owedTotalsQueryTemplate = `SELECT ge.client_id, gi.amount_cents, gi.due_at` + owedInvoicesFrom + `
+	 WHERE ge.client_id IN (%s) AND ` + owedInvoicesWhere
 
-// attachOwedTotals fills OwedCents and OwedInvoiceCount for every row of list
+// owedTally adds up open Invoices: what is owed, the part of it that is late,
+// and how late the oldest of that part is. The Clients list and the Client
+// record both count with it, so the late amount beside the days is one figure
+// on both (#4600).
+type owedTally struct {
+	cents, overdueCents int64
+	count, oldestDays   int
+}
+
+// add counts one Invoice and returns how many days late it is, 0 when it is not.
+func (o *owedTally) add(cents int64, dueAt, now time.Time, zone *time.Location) int {
+	late := overdue.Days(string(invoicestatus.Open), false, dueAt, now, zone)
+	o.cents += cents
+	o.count++
+	if late > 0 {
+		o.overdueCents += cents
+		o.oldestDays = max(o.oldestDays, late)
+	}
+	return late
+}
+
+// attachOwedTotals fills OwedCents, OverdueCents and OwedInvoiceCount for every row of list
 // in one query keyed on the page's Client ids (#2874): what the Client owes in
 // all, by the same Invoices the owed order sorts by (owedInvoicesFrom). A
 // contractor Doula is never told money (ADR-0008), so her rows carry neither.
@@ -42,35 +62,31 @@ func attachOwedTotals(ctx context.Context, tx *sql.Tx, list []ListItem, reader s
 	}
 	defer func() { _ = rows.Close() }()
 
-	type owed struct {
-		cents  int64
-		count  int
-		oldest time.Time
+	now := clock.Now(ctx)
+	byClient := map[string]*owedTally{}
+	for _, item := range list {
+		byClient[item.ClientID] = &owedTally{}
 	}
-	byClient := map[string]owed{}
 	for rows.Next() {
 		var clientID string
-		var o owed
-		if err := rows.Scan(&clientID, &o.cents, &o.count, &o.oldest); err != nil {
+		var cents int64
+		var dueAt time.Time
+		if err := rows.Scan(&clientID, &cents, &dueAt); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return fmt.Errorf("client: scan owed totals: %w", err)
 		}
-		byClient[clientID] = o
+		byClient[clientID].add(cents, dueAt, now, zone)
 	}
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: row iteration failure, not exercised by unit tests
 		return fmt.Errorf("client: iterate owed totals: %w", err)
 	}
-	now := clock.Now(ctx)
 	for i := range list {
 		o := byClient[list[i].ClientID]
-		late := 0
-		if o.count > 0 {
-			late = overdue.Days(string(invoicestatus.Open), false, o.oldest, now, zone)
-		}
 		list[i].OwedCents = &o.cents
+		list[i].OverdueCents = &o.overdueCents
 		list[i].OwedInvoiceCount = &o.count
-		list[i].OldestOverdueDays = &late
+		list[i].OldestOverdueDays = &o.oldestDays
 	}
 	return nil
 }

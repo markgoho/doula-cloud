@@ -94,6 +94,9 @@ type ListItem struct {
 	// Doula, who is never told money (ADR-0008).
 	OwedCents        *int64 `json:"owedCents,omitempty"`
 	OwedInvoiceCount *int   `json:"owedInvoiceCount,omitempty"`
+	// OverdueCents is the late part of OwedCents, which the card shows beside
+	// OldestOverdueDays (#4600). 0 when none is late, absent for a contractor.
+	OverdueCents *int64 `json:"overdueCents,omitempty"`
 
 	// OldestOverdueDays is how many whole Practice days late the oldest of
 	// those Invoices is (overdue.Days), 0 when none is late, absent for a
