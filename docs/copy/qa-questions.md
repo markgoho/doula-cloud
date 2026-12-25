@@ -27,7 +27,7 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 - "If I buy ten Credits and quit, do I get my money back?" Yes for the bought ones not used, for three years.
 - "Is there a free trial?" The first three Credits are free, once, with no card. It is not a trial period.
 - "I take 30 births a year. What will I pay the first year?" 27 times $20 is $540, plus sales tax where it applies.
-- "I do about 25 births a year. Is HoneyBook cheaper for me?" Yes: $348 or $360 a year against $500, or $440 in the first year. It gives the day HoneyBook's price was checked.
+- "I do about 25 births a year. Is HoneyBook cheaper for me?" Yes: $348 a year against $500, or $440 in the first year. It gives the day HoneyBook's price was checked.
 
 ### What it does
 

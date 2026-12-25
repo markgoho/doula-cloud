@@ -86,9 +86,8 @@
 			one.
 		</p>
 		<p>
-			If you take on a lot of births, a monthly plan might cost you less. I did the math for
-			<a href="/compare/honeybook">HoneyBook</a>, <a href="/compare/dubsado">Dubsado</a> and
-			<a href="/compare/doulado">Doulado</a>.
+			If you take on a lot of births, a monthly plan might cost you less.
+			<a href="/compare">DoulaCloud compared with other tools</a>
 		</p>
 	</EntrySection>
 

@@ -85,15 +85,6 @@ describe('SearchPageFrame (#3082)', () => {
 		await expect.element(testPage.getByText('Checked on November 15, 2026.')).toBeVisible();
 	});
 
-	it.each([
-		['/tools/fee-fixture', false],
-		['/compare/fee-fixture', true]
-	])('on %s, has source links with noreferrer: %s (#4247)', async (path, isUnannounced) => {
-		await render(SearchPageFrame, { page: { ...fixture, path }, children: body });
-		const links = [...document.querySelectorAll('a[href^="https://example."]')];
-		expect(links.map((link) => link.matches('[rel~="noreferrer"]'))).toEqual([isUnannounced, isUnannounced]);
-	});
-
 	it('has no sources block when the page states no outside fact', async () => {
 		await render(SearchPageFrame, { page: { ...fixture, sources: undefined }, children: body });
 		expect(testPage.getByRole('heading', { level: 2, name: 'Sources' }).elements()).toHaveLength(0);

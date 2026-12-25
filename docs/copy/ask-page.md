@@ -68,12 +68,12 @@ Three to a page. A link carries the name after `/ask#`, never the words. The pag
 | `twins` | /pricing | Do twins cost more than one baby? |
 | `postpartum-only` | /pricing | What does postpartum care cost on its own? |
 | `refund` | /pricing | Can I get a refund for Credits I haven't used? |
-| `honeybook-cheaper` | /compare/honeybook | When does HoneyBook cost less? |
-| `honeybook-booking` | /compare/honeybook | Can my client book a time on HoneyBook or DoulaCloud? |
-| `honeybook-team` | /compare/honeybook | Does adding a doula change the price on HoneyBook or DoulaCloud? |
-| `dubsado-cheaper` | /compare/dubsado | When does Dubsado cost less? |
-| `dubsado-booking` | /compare/dubsado | Can my client book a time on Dubsado or DoulaCloud? |
-| `dubsado-team` | /compare/dubsado | Does adding a doula change the price on Dubsado or DoulaCloud? |
-| `doulado-cheaper` | /compare/doulado | When does Doulado cost less? |
-| `doulado-team` | /compare/doulado | Does adding a doula change the price on Doulado or DoulaCloud? |
-| `doulado-booking` | /compare/doulado | Can my client book a time on Doulado or DoulaCloud? |
+| `honeybook-year` | /compare/honeybook | What would six births a year cost me? |
+| `honeybook-backup` | /compare/honeybook | What does my backup see? |
+| `honeybook-team` | /compare/honeybook | Does adding a doula change the price? |
+| `dubsado-year` | /compare/dubsado | What would six births a year cost me? |
+| `dubsado-backup` | /compare/dubsado | What does my backup see? |
+| `dubsado-team` | /compare/dubsado | Does adding a doula change the price? |
+| `doulado-year` | /compare/doulado | What would six births a year cost me? |
+| `doulado-team` | /compare/doulado | Does adding a doula change the price? |
+| `doulado-backup` | /compare/doulado | What does my backup see? |

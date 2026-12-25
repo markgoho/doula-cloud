@@ -1,13 +1,13 @@
 <!--
 @component
-One comparison page (#3085, ADR-0069): what another tool's own public pages
-say, what DoulaCloud does, who should pick that tool, and who should pick
-DoulaCloud, which comes first (ADR-0088). Each outside fact carries its source and the day it was
-read. Copy and the reason for each line: docs/copy/compare-<tool>.md.
+One comparison page (#3085, ADR-0069), written to a doula who searched for
+another tool by name (ADR-0088). It argues one thing, what a birth needs or
+what a quiet month costs, and says near the end when to pick the other tool.
+It links to no other tool. Copy, the reason for each line and where each
+outside fact was read: docs/copy/compare-<tool>.md.
 
 The price of a Credit is printed from the Terms in force (#1841), and so is
-the arithmetic that sets a flat price beside it, so a rise changes this page
-with no edit to it.
+the count of births at which the other tool costs less.
 -->
 <script lang="ts">
 	import EntrySection from '#lib/components/EntrySection.svelte';
@@ -17,18 +17,7 @@ with no edit to it.
 	import { formatUpdated } from '#lib/practicePage.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import type { SearchPage } from '#lib/searchPage.js';
-	import {
-		CHECKED,
-		DOULACLOUD_FACTS,
-		DOULACLOUD_LIMITS,
-		FIT_LINES,
-		RECHECK_DUE,
-		baaLine,
-		cheaperClients,
-		dollars,
-		usd,
-		type Comparison
-	} from './comparison.js';
+	import { CHECKED, cheaperClients, dollars, type Comparison } from './comparison.js';
 
 	interface Properties {
 		page: SearchPage;
@@ -39,126 +28,79 @@ with no edit to it.
 
 	const terms = versionInForce(TERMS, new Date());
 	const price = creditPriceForCopy(terms);
-	const credit = dollars(price);
 	const checked = formatUpdated(CHECKED);
-	const due = formatUpdated(RECHECK_DUE);
-	// Where the tool's lowest price starts to cost less than a Credit a birth.
-	const cheapestCount = cheaperClients(Math.min(...comparison.flatPrices.map(({ yearly }) => yearly)), credit);
-
-	function source(key: string) {
-		const found = comparison.sources[key];
-		if (found === undefined) throw new Error(`${comparison.tool}: no source "${key}"`);
-		return found;
-	}
+	// The first count of births a year at which the other tool costs less.
+	const breakEven = $derived(cheaperClients(comparison.yearly, dollars(price)) + 1);
 </script>
+
+{#snippet needs()}
+	<EntrySection heading={comparison.needs.heading}>
+		{#if comparison.needs.intro}<p>{comparison.needs.intro}</p>{/if}
+		<ul class="prose-list">
+			{#each comparison.needs.points as point (point.lead)}
+				<li>
+					<strong>{point.lead}</strong>
+					{point.text}
+					{#if point.more}<a href={point.more.href}>{point.more.text}</a>{/if}
+				</li>
+			{/each}
+		</ul>
+	</EntrySection>
+{/snippet}
 
 <SearchPageFrame {page}>
 	{#snippet pitch()}
-		<p class="lead">
-			{comparison.billing} {PRODUCT_NAME} is {price} for each birth you take on. Which one costs less depends on
-			how many births you take in a year.
-		</p>
-		<p class="lead">
-			I'm Mark, and I built {PRODUCT_NAME}, so check what I say. Everything here about {comparison.tool} is from
-			its own public pages, with a link to each.
-		</p>
+		{#each comparison.opening as line (line)}
+			<p class="lead">{line}</p>
+		{/each}
 		<p>{PRODUCT_NAME} is software for running a doula practice, and it opens in January 2027.</p>
 		<a class="start" href="#waitlist">Join the waitlist</a>
 	{/snippet}
 
-	<EntrySection heading={`Pick ${comparison.tool} if`}>
-		<ul class="prose-list">
-			<li>You take on {cheapestCount + 1} births a year or more, and price is what decides it. (In your first year, {cheapestCount + 4}, because three are free.)</li>
-			{#each comparison.better as line (line)}
-				<li>{line}</li>
-			{/each}
-			<li>You want to start today. {PRODUCT_NAME} opens in January 2027.</li>
-		</ul>
+	{#if !comparison.isPriceFirst}{@render needs()}{/if}
+
+	<EntrySection heading="You pay for births, not months">
+		<p>{PRODUCT_NAME} is {price} for each birth you take on. If you don't take on anyone in a month, you won't be charged.</p>
+		<p>
+			Six births is {creditPriceForCopy(terms, 6)} a year. In your first year it's {creditPriceForCopy(terms, 3)},
+			because your first three are free.
+		</p>
+		<p>{comparison.charges}</p>
+		<p>{comparison.team} On {PRODUCT_NAME}, adding another doula to your practice doesn't change what you pay.</p>
 	</EntrySection>
 
-	<EntrySection heading={`Pick ${PRODUCT_NAME} if`}>
-		<ul class="prose-list">
-			<li>There are months when you don't take on anyone. You won't be charged for those.</li>
-			{#each FIT_LINES as line (line.text)}
-				<li>
-					{line.text}
-					{#if line.more}<a href={line.more.href}>{line.more.text}</a>{/if}
-				</li>
-			{/each}
-		</ul>
-		<p>{comparison.team}</p>
+	{#if comparison.isPriceFirst}{@render needs()}{/if}
+
+	<EntrySection heading="Try it on your next client">
 		<p>
-			{comparison.tool} may do some of these too. I only read the pages linked here, so ask them about the one
-			you need.
+			You can't import clients from another tool. Let the births you have now finish where they are, and move over
+			with your next client.
+		</p>
+		{#if comparison.refund}<p>{comparison.refund}</p>{/if}
+		<p>
+			I'm Mark, and I built {PRODUCT_NAME}. You buy a Credit for each birth, and it's spent once you use it. I'll refund
+			any you've bought and haven't used, up to three years after the day you bought it.
+		</p>
+		<p>
+			You can download everything and delete your practice yourself, without a call. If you want a refund, ask before
+			you delete. <a href="/pay-per-birth">How paying by the birth works</a>
 		</p>
 	</EntrySection>
 
-	<EntrySection heading="What a year costs">
+	<EntrySection heading={`When to pick ${comparison.tool} instead`}>
 		<p>
-			Count the births you took on last year. At {price} each, six births is {creditPriceForCopy(terms, 6)} and
-			twelve is {creditPriceForCopy(terms, 12)}.
+			If you take on {breakEven} births a year or more, and price is what decides it, {comparison.tool} costs less.
+			In your first year it costs less from {breakEven + 3}, because your first three here are free. Postpartum care you
+			sell on its own counts as a birth.
 		</p>
-		<ul class="prose-list">
-			{#each comparison.flatPrices as flat (flat.label)}
-				{@const from = source(flat.source)}
-				{@const cheaper = cheaperClients(flat.yearly, credit)}
-				<li>
-					{flat.label}: {usd(flat.yearly)} a year. Up to {cheaper} births a year cost less on {PRODUCT_NAME}.
-					From {cheaper + 1} births a year {PRODUCT_NAME} costs the same or more.
-					<span class="source">
-						<a href={from.url} rel="noreferrer">{from.title}</a>, checked on
-						<time datetime={checked.datetime}>{checked.text}</time>.
-					</span>
-				</li>
-			{/each}
-		</ul>
+		<p>Also pick {comparison.tool} if {comparison.better}. {PRODUCT_NAME} doesn't have those.</p>
 		<p>
-			These are list prices before tax. Your first three births on {PRODUCT_NAME} are free, so in your first year take {creditPriceForCopy(terms, 3)} off the {PRODUCT_NAME} side.
+			{PRODUCT_NAME} also doesn't {comparison.missing}. It runs in the browser, on your phone or your computer.
 		</p>
-	</EntrySection>
-
-	<EntrySection heading={`What ${comparison.tool} says about itself`}>
-		<ul class="prose-list">
-			{#each comparison.facts as fact (fact.text)}
-				{@const from = source(fact.source)}
-				<li>
-					{fact.text}
-					<span class="source">
-						<a href={from.url} rel="noreferrer">{from.title}</a>, checked on
-						<time datetime={checked.datetime}>{checked.text}</time>.
-					</span>
-				</li>
-			{/each}
-		</ul>
-		<p>
-			I check these facts again every three months, next by
-			<time datetime={due.datetime}>{due.text}</time>.
-		</p>
-	</EntrySection>
-
-	<EntrySection heading={`What ${PRODUCT_NAME} does`}>
-		<ul class="prose-list">
-			{#each [...DOULACLOUD_FACTS, baaLine(terms)] as line (line)}				<li>{line}</li>
-			{/each}
-		</ul>
-	</EntrySection>
-
-	<EntrySection heading="What {PRODUCT_NAME} doesn't do">
-		<ul class="prose-list">
-			{#each DOULACLOUD_LIMITS as line (line)}
-				<li>{line}</li>
-			{/each}
-		</ul>
-	</EntrySection>
-
-	<EntrySection heading="If you change your mind">
-		<p>
-			I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it. Just
-			email me, you don't need a reason. A Credit is what pays for one birth.
-		</p>
-		<p>
-			You can download everything and delete your practice yourself, without a call. If you want a refund, ask before you delete.
-			<a href="/pay-per-birth">How paying by the birth works</a>
+		<p class="read">
+			What this page says about {comparison.tool} is from its own website, checked on
+			<time datetime={checked.datetime}>{checked.text}</time>. Prices are before tax. I check this page again every
+			three months.
 		</p>
 	</EntrySection>
 
@@ -173,17 +115,7 @@ with no edit to it.
 </SearchPageFrame>
 
 <style>
-	li {
-		overflow-wrap: anywhere;
-	}
-
-	li:has(> .source) + li {
-		margin-block-start: var(--space-4);
-	}
-
-	/* Each fact leads, and where it was read sits under it, quieter. */
-	.source {
-		display: block;
+	.read {
 		color: var(--color-on-surface-variant);
 		font-size: var(--text-meta-size);
 		line-height: var(--text-meta-leading);

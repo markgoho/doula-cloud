@@ -70,7 +70,7 @@ Six births is $120. Twelve is $240. In your first year, take $60 off, because th
 
 You buy Credits when you need them, one at a time or a few at once. I won't charge your card unless you buy one.
 
-If you take on a lot of births, a monthly plan might cost you less. I did the math for [HoneyBook](compare-honeybook.md), [Dubsado](compare-dubsado.md) and [Doulado](compare-doulado.md).
+If you take on a lot of births, a monthly plan might cost you less. [DoulaCloud compared with other tools](site-sections.md)
 
 ## What your clients pay goes to you
 

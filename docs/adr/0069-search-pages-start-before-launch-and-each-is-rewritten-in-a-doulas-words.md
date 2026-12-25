@@ -49,7 +49,7 @@ The founder decided it on 2026-12-09 ([#3070](https://github.com/markgoho/doula-
 - **A fact is sourced to the tool's own public page**, the page itself and not a review of it or a note of ours, with the date it was checked written beside the fact. A fact with no public page to point at is not on the comparison page.
 - **Facts are rechecked each quarter.** A fact that has changed is corrected, and one that can no longer be found is taken off the page.
 - **Every page has a section on where the other tool is the better pick**, said plainly, as item 2 above already requires.
-- **A link from a comparison page to a page it cites carries no `utm_*` value and has `rel="noreferrer"`** (added 2026-12-23, [#4247](https://github.com/markgoho/doula-cloud/issues/4247)). A tag or a referrer would tell the other tool's analytics that DoulaCloud's comparison pages send it readers. Every other outbound link on the site keeps its referral tags; `site/src/lib/outboundLinks.usage.spec.ts` checks both rules.
+- (Replaced by the amendment of 2026-12-25 below.) **A link from a comparison page to a page it cites carries no `utm_*` value and has `rel="noreferrer"`** (added 2026-12-23, [#4247](https://github.com/markgoho/doula-cloud/issues/4247)). A tag or a referrer would tell the other tool's analytics that DoulaCloud's comparison pages send it readers. Every other outbound link on the site keeps its referral tags; `site/src/lib/outboundLinks.usage.spec.ts` checks both rules.
 
 This squares with [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md)'s words, "says who else sells to doulas when asked". A comparison page is the answer to a question a doula typed into a search box, which is how the two tools differ, so it names the competition when asked and does not name it unasked. The rest of ADR-0048 holds on every page: no "the only", "the first" or "unlike every other tool".
 
@@ -82,3 +82,15 @@ The agent that built it chose the rest on the same ticket. The founder has not r
 - The weekly snapshot is committed to a `data/legislation` branch, not through a pull request, and a failed week opens a trunk-red issue.
 
 The rest of this ADR holds for these pages as it does for the other four kinds.
+
+## Amendment, 2026-12-25: a comparison page links to no other tool
+
+The founder read the comparison pages and asked for them to be overhauled: "I don't like how much we're sending our potential people to these other sites." Each fact had been printed with a link to the other tool's page, so one page carried up to eighteen links to a competitor.
+
+- **A comparison page links to no other tool.** This replaces the bullet above about `utm_*` and `rel="noreferrer"`, which has nothing left to govern. `site/src/lib/outboundLinks.usage.spec.ts` and `compare.svelte.spec.ts` check it.
+- **The page says once where its facts are from and the day they were checked**, in place of a date beside each. The address behind each fact stays in the page's document under `docs/copy/`, with its date.
+- **The page makes one argument and uses only the facts that argument needs.** A list of what the other tool does is for that tool's own site.
+- **The section on where the other tool is the better pick stays, near the end and short.** It holds the count of births at which the other tool costs less and what it has that DoulaCloud doesn't.
+- **A page that isn't a comparison names no other tool.** `/pricing` links to `/compare`.
+
+The rest of "A rival's name on a comparison page" stands: a fact comes from the tool's own public page, is rechecked each quarter, and is true and fair.

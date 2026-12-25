@@ -53,17 +53,17 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 	{ path: 'docs/copy/postpartum-doula-hours.md', sentences: [/on its own is (\$[\d,.]+), however/g], whole: true },
 	{
 		path: 'docs/copy/compare-honeybook.md',
-		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /At (\$[\d,.]+) each, six births/g],
+		sentences: [/(\$[\d,.]+) for each birth you take on\./g],
 		whole: true
 	},
 	{
 		path: 'docs/copy/compare-dubsado.md',
-		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /At (\$[\d,.]+) each, six births/g],
+		sentences: [/(\$[\d,.]+) for each birth you take on\./g],
 		whole: true
 	},
 	{
 		path: 'docs/copy/compare-doulado.md',
-		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /At (\$[\d,.]+) each, six births/g],
+		sentences: [/(\$[\d,.]+) for each birth you take on\./g],
 		whole: true
 	},
 	{

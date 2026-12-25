@@ -1,80 +1,30 @@
-import type { Comparison } from '../comparison.js';
+import {
+	BACKUP_SCREEN,
+	MISSING,
+	ONE_RECORD,
+	PAID_BY_THE_WEEK,
+	WHO_IS_ON_CALL,
+	type Comparison
+} from '../comparison.js';
 
-// What HoneyBook's own public pages say, read on 2026-12-25 (#3085). Copy
-// and where each line came from: docs/copy/compare-honeybook.md.
+// Copy, and where each fact about HoneyBook was read:
+// docs/copy/compare-honeybook.md.
 export const comparison: Comparison = {
 	tool: 'HoneyBook',
-	sources: {
-		pricing: { url: 'https://www.honeybook.com/pricing', title: 'HoneyBook pricing' },
-		doula: { url: 'https://www.honeybook.com/doula-business-software', title: 'HoneyBook for doulas' },
-		hipaa: {
-			url: 'https://help.honeybook.com/en/articles/8474713-hipaa-compliance-and-honeybook',
-			title: 'HIPAA compliance and HoneyBook'
-		}
+	opening: [
+		'HoneyBook works for all kinds of small businesses, such as wedding photographers, florists, consultants and doulas.',
+		"You're on call for weeks, for a day nobody can name, and sometimes your backup is the one who goes. DoulaCloud is built for that."
+	],
+	needs: {
+		heading: 'What a birth needs',
+		intro: "HoneyBook's page for doulas covers contracts, invoices and booking. It doesn't mention being on call or having a backup.",
+		points: [WHO_IS_ON_CALL, BACKUP_SCREEN, PAID_BY_THE_WEEK, ONE_RECORD]
 	},
-	facts: [
-		{
-			text: 'The Starter plan is $29 a month billed yearly. The same page also shows $30 a month for Starter, so it lists two figures.',
-			source: 'pricing'
-		},
-		{
-			text: 'The page says you can add as many clients and projects as you need with any of its plans, so the price follows the plan and not the number of clients.',
-			source: 'pricing'
-		},
-		{
-			text: 'HoneyBook offers a free trial of 30 days, with no credit card required.',
-			source: 'pricing'
-		},
-		{
-			text: 'Starter includes proposals and contracts, and invoices and payments. The page also lists eSignatures on contracts and forms, and invoices on one-time, recurring or custom schedules.',
-			source: 'pricing'
-		},
-		{
-			text: 'Its page for doulas says its contracts are "created by attorneys specifically for doulas", and it offers templates for doula invoices, contracts, proposals, questionnaires and emails.',
-			source: 'doula'
-		},
-		{
-			text: 'A scheduler is listed under the Essentials plan, described as "Set and share your availability so clients can book your time."',
-			source: 'pricing'
-		},
-		{
-			text: 'HoneyBook offers an intake form you can customize, embed on your site, or send to clients directly.',
-			source: 'doula'
-		},
-		{
-			text: 'Live lead forms are up to 2 on Starter, up to 10 on Essentials and unlimited on Premium.',
-			source: 'pricing'
-		},
-		{
-			text: 'The client portal is on Starter and is described as a dedicated page to access files and project details.',
-			source: 'pricing'
-		},
-		{
-			text: 'Essentials lists up to 2 team members and Premium lists unlimited. Starter lists none.',
-			source: 'pricing'
-		},
-		{
-			text: 'HoneyBook has an app for iOS and Android.',
-			source: 'doula'
-		},
-		{
-			text: 'The page gives two card rates, "Card fees start at 2.7% + 10¢" and "Fees starting at 2.9% + 25¢", and a bank transfer fee of 1.5%.',
-			source: 'pricing'
-		},
-		{
-			text: 'Its help article says, "Currently, HoneyBook itself isn\'t HIPAA-compliant."',
-			source: 'hipaa'
-		}
-	],
-	flatPrices: [
-		{ label: 'HoneyBook Starter at $29 a month billed yearly', yearly: 348, source: 'pricing' },
-		{ label: 'HoneyBook Starter at $30 a month, as listed on its pricing page', yearly: 360, source: 'pricing' }
-	],
-	billing: 'HoneyBook charges by the month, busy or not.',
-	better: [
-		'You want a client to book a time with you. Its scheduler starts on the Essentials plan.',
-		'You want a client to fill in an intake form online.',
-		'You want an app from an app store. It has one for iOS and Android.'
-	],
-	team: "HoneyBook lists up to 2 team members on Essentials and unlimited on Premium. On DoulaCloud, adding another doula to your practice doesn't change what you pay."
+	yearly: 348,
+	charges:
+		"HoneyBook's lowest price is $29 a month, billed yearly. That's $348 a year, whether you take on two births or twenty.",
+	team: "If there are two of you, HoneyBook's team members start on its Essentials plan, the next one up.",
+	better:
+		'you want clients to book a time with you or fill in an intake form online, or you want an app from an app store',
+	missing: MISSING
 };
