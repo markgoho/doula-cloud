@@ -46,7 +46,7 @@ func UpdateColorHandler() apierr.Endpoint[ColorResponse] {
 			return
 		}
 		if req.Color != "" && !req.Color.IsKnown() {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "unknown color",
+			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, MsgColorNeeded,
 				map[string]string{"color": MsgColorNeeded})
 			return
 		}
@@ -59,7 +59,7 @@ func UpdateColorHandler() apierr.Endpoint[ColorResponse] {
 			c.PracticeID, staffID,
 		).Scan(&roles, &previous)
 		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, "no membership found for that staff member at this practice", http.StatusNotFound)
+			apierr.WriteError(w, "That person is not on this Practice's Staff.", http.StatusNotFound)
 			return
 		}
 		if err != nil {
