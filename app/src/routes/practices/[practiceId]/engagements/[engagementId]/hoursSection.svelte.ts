@@ -3,6 +3,7 @@ import { saveVisitTiming } from '#lib/engagementDetail.js';
 import { loadHours, saveVisitHoursKind, type EngagementHours, type HoursKind } from '#lib/hours.js';
 import { refusingFetcher } from '#lib/refusalView.js';
 import { SectionState } from '#lib/sectionState.svelte.js';
+import { wasKept } from '#lib/unsentWrites.svelte.js';
 import type { EngagementFacts } from './engagementFacts.svelte.js';
 import { hoursLine, type LineState, type ReadStatus } from './sectionLines.js';
 
@@ -29,9 +30,15 @@ export class HoursSection {
 		await this.read.load(() => loadHours(apiFetchWithSession, this.#screen.reference()), "We couldn't load the Hours.", { hold: 'hours' });
 	};
 
-	recordLength = async (visitId: string, durationMinutes: number): Promise<void> => {
-		await saveVisitTiming(refusingFetcher(apiFetchWithSession), this.#screen.reference(), visitId, { durationMinutes });
-		await this.#screen.facts.changed('visitHoursChanged');
+	/**
+	Answers whether the device kept the length in place of the service having it: then it is read again once it is sent.
+	*/
+	recordLength = async (visitId: string, durationMinutes: number): Promise<boolean> => {
+		const isKept = await wasKept(() =>
+			saveVisitTiming(refusingFetcher(apiFetchWithSession), this.#screen.reference(), visitId, { durationMinutes })
+		);
+		if (!isKept) await this.#screen.facts.changed('visitHoursChanged');
+		return isKept;
 	};
 
 	setKind = async (visitId: string, kind: Exclude<HoursKind, 'any'>): Promise<void> => {

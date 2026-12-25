@@ -1,12 +1,14 @@
 import { page } from 'vitest/browser';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { noteWrite } from '#lib/heldReads.svelte.js';
 import type { EngagementHours } from '#lib/hours.js';
+import { forgetUnsentWrites, unsentState, type UnsentWrite } from '#lib/unsentWrites.svelte.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import { jsonResponse } from '#lib/testResponse.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { pageState } from '#testing/routePage.js';
 import { sent } from '#testing/sectionCalls.js';
 import { sectionFacts } from '#testing/sectionFacts.js';
 import { loadFailure } from '#testing/sectionPane.js';
@@ -16,6 +18,8 @@ import { detail, hours, hoursAtCareEnd } from './page.fixture.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 vi.mock('$app/state', () => import('#testing/routePage.js'));
+
+Object.assign(pageState, { params: { practiceId: 'practice-1', engagementId: 'engagement-1' } });
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -70,6 +74,81 @@ describe('the Hours pane', () => {
 		expect(sent()).toContainEqual(['PATCH', '/api/practices/practice-1/engagements/engagement-1/visits/visit-5/timing', { durationMinutes: 480, was: {} }]);
 		expect(changed).toHaveBeenCalledWith('visitHoursChanged');
 		expect(page.getByText('No length recorded').elements()).toHaveLength(1);
+	});
+
+	describe('on a slow connection (#4763)', () => {
+		const eight: UnsentWrite = {
+			practiceId: 'practice-1',
+			engagementId: 'engagement-1',
+			id: 'write:1',
+			kind: 'timing',
+			visitId: 'visit-5',
+			path: '',
+			method: 'PATCH',
+			body: JSON.stringify({ durationMinutes: 480 }),
+			at: '2027-03-10T12:00:00Z'
+		};
+
+		async function keepEight() {
+			const arranged = await setup({
+				answer: (_path, init) => {
+					if (init?.method !== 'PATCH') return;
+					unsentState.kept += 1;
+					unsentState.writes = [eight];
+					return jsonResponse({});
+				}
+			});
+			await field().fill('8');
+			await button(/^Save the length, Tue Mar 9/).first().click();
+			await expect.element(page.getByText('Kept on this device, not sent yet')).toBeVisible();
+			return arranged;
+		}
+
+		afterEach(forgetUnsentWrites);
+
+		it('shows the length as not sent, and the hours left as they were, until it is', async () => {
+			const { changed } = await keepEight();
+
+			await expect.element(page.getByText('Not sent yet', { exact: true })).toBeVisible();
+			await expect.element(page.getByText('8 hours', { exact: true })).toBeVisible();
+			await expect.element(page.getByText('9.5 hours left')).toBeVisible();
+			expect(changed).not.toHaveBeenCalled();
+
+			unsentState.writes = [{ ...eight, sent: { turn: 1, answer: {} } }];
+
+			await expect.element(page.getByText('Length saved: 8 hours')).toBeVisible();
+			await expect.element(page.getByText('Length saved', { exact: true })).toBeVisible();
+		});
+
+		it('says nothing over what was said since', async () => {
+			await keepEight();
+			await button(/^More acts/).first().click();
+			await button(/^Count as/).first().click();
+			await expect.element(page.getByText(/: (Daytime|Overnight)$/)).toBeVisible();
+
+			unsentState.writes = [{ ...eight, sent: { turn: 1, answer: {} } }];
+
+			await expect.element(page.getByText('Length saved', { exact: true })).toBeVisible();
+			expect(page.getByText('Length saved: 8 hours').elements()).toHaveLength(0);
+		});
+
+		it('gives the length back with why it was refused', async () => {
+			await keepEight();
+
+			unsentState.writes = [{ ...eight, problem: { kind: 'refused', words: 'That is too long.', canAllow: false } }];
+
+			await expect.element(page.getByText('That is too long.')).toBeVisible();
+			await expect.element(field()).toHaveValue('8');
+			expect(unsentState.writes).toEqual([]);
+		});
+
+		it('leads to the choice where somebody else changed it', async () => {
+			await keepEight();
+
+			unsentState.writes = [{ ...eight, problem: { kind: 'changed', now: { durationMinutes: 420 } } }];
+
+			await expect.element(page.getByRole('link', { name: 'Choose what to do' })).toHaveAttribute('href', '/practices/practice-1/not-sent');
+		});
 	});
 
 	it('refuses a length that cannot be read, with focus on the field', async () => {

@@ -20,6 +20,7 @@
 	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
 	import { dayIn, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import { KEPT_NOT_SENT, isUnsentId, wasKept } from '#lib/unsentWrites.svelte.js';
+	import { keptVisitChange } from '#lib/keptVisitChange.svelte.js';
 	import type { ShownVisit } from '#lib/unsentOverlay.js';
 	import { isDoula, isAttachedByOwnVisit } from '#lib/roles.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
@@ -285,6 +286,8 @@
 		return INPUT_WIDTHS.find((width) => width >= longest) ?? 30;
 	}
 
+	const keptChange = keptVisitChange();
+
 	// The sends, their order and what they make stale are the section's.
 	async function handleChangeVisit(event: SubmitEvent, visit: Visit) {
 		event.preventDefault();
@@ -320,6 +323,26 @@
 			const when = visit.scheduledAt ? `Visit saved: ${formatPlannedVisit(visit, timeZone)}.` : 'Visit saved. Not yet scheduled.';
 			const saved = isLengthMissing && duration.minutes === undefined ? `${when} No length recorded.` : when;
 			visitsActed.say(isKept ? KEPT_NOT_SENT : saved);
+			if (!isKept) return;
+			keptChange.follow({
+				visitId: visit.visitId,
+				onSent: () => {
+					// Said without taking focus: the person may be on to something else.
+					if (openVisitChange !== undefined || !['', KEPT_NOT_SENT].includes(visitsActed.message)) return;
+					isSavedMessageFocused = false;
+					visitsActed.say(saved);
+				},
+				canReopen: () => openVisitChange === undefined && !isAddOpen && !isMoveOpen,
+				onRefused: (words) => {
+					openVisitForm({ visit: loadedVisits.find((each) => each.visitId === visit.visitId) ?? visit, act: 'change' });
+					changeStartedAt = edit.startedAt;
+					changeDuration = splitLength(edit.durationMinutes);
+					changeType = edit.type;
+					changePlace = edit.place;
+					changeNotes = edit.notes;
+					changeForbidden = words;
+				}
+			});
 		}
 	}
 

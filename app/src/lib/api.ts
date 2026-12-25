@@ -259,10 +259,20 @@ export async function apiFetch(
 	const sendWithin = (limit: AbortSignal) => send(init.signal ? AbortSignal.any([init.signal, limit]) : limit);
 	const kept = isWrite ? undefined : keptRead(path);
 	const held = isWrite ? heldWrite(path, keyed.init) : undefined;
+	function noteAnswer(answered: Response): void {
+		noteSentAfter(signOutsBefore, answered);
+		// This read answers 200 for nobody too, so `probeSession` reads its body.
+		const isWhoIsSignedIn = !isWrite && path === routePath('GET /api/session', {});
+		if (!isWhoIsSignedIn && answered.ok && !isFromBeforeSignOut(answered)) noteSessionHeld();
+		if (isWrite && answered.ok) {
+			noteWrite(path);
+			if (!isChangingNoRead(path)) followWrite(path, (changed) => apiFetch(changed));
+		}
+	}
 	let response: Response;
 	try {
 		if (held) {
-			const answer = await held.ask(sendWithin);
+			const answer = await held.ask(sendWithin, noteAnswer);
 			response = answer.response;
 			if (answer.isKept) {
 				keyed.settle(response);
@@ -282,14 +292,7 @@ export async function apiFetch(
 		throw error;
 	}
 	keyed.settle(response);
-	noteSentAfter(signOutsBefore, response);
-	// This read answers 200 for nobody too, so `probeSession` reads its body.
-	const isWhoIsSignedIn = !isWrite && path === routePath('GET /api/session', {});
-	if (!isWhoIsSignedIn && response.ok && !isFromBeforeSignOut(response)) noteSessionHeld();
-	if (isWrite && response.ok) {
-		noteWrite(path);
-		if (!isChangingNoRead(path)) followWrite(path, (changed) => apiFetch(changed));
-	}
+	noteAnswer(response);
 	return response;
 }
 

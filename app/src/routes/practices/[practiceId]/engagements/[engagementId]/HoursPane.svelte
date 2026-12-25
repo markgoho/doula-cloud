@@ -18,6 +18,9 @@
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
+	import { keptVisitChange } from '#lib/keptVisitChange.svelte.js';
+	import { heldLength } from '#lib/unsentOverlay.js';
+	import { KEPT_NOT_SENT } from '#lib/unsentWrites.svelte.js';
 	import type { HoursSection } from './hoursSection.svelte.js';
 	import AddHours from './AddHours.svelte';
 	import MissingLength from './MissingLength.svelte';
@@ -38,6 +41,9 @@
 
 	const acted = actStatus();
 	let kindError = $state('');
+	let isStatusFocused = $state(true);
+	const keptLength = keptVisitChange();
+	let refused = $state.raw<{ visitId: string; words: string }>();
 
 	const hours = $derived(section.read.value);
 	const rows = $derived(
@@ -76,13 +82,31 @@
 
 	async function recordLength(visitId: string, minutes: number) {
 		acted.clear();
-		await section.recordLength(visitId, minutes);
-		acted.say(`Length saved: ${lengthWords(minutes)}`);
+		refused = undefined;
+		isStatusFocused = true;
+		const saved = `Length saved: ${lengthWords(minutes)}`;
+		const isKept = await section.recordLength(visitId, minutes);
+		acted.say(isKept ? KEPT_NOT_SENT : saved);
+		if (!isKept) return;
+		keptLength.follow({
+			visitId,
+			onSent: () => {
+				// Said without taking focus: the person may be on to the next length.
+				if (!['', KEPT_NOT_SENT].includes(acted.message)) return;
+				isStatusFocused = false;
+				acted.say(saved);
+			},
+			onRefused: (words) => {
+				acted.clear();
+				refused = { visitId, words };
+			}
+		});
 	}
 
 	async function changeKind(visit: HourVisit) {
 		const kind = visit.kind === 'overnight' ? 'daytime' : 'overnight';
 		acted.clear();
+		isStatusFocused = true;
 		kindError = '';
 		try {
 			await section.setKind(visit.visitId, kind);
@@ -113,7 +137,7 @@
 	<stack-l space="var(--space-6)">
 		<OutOfDateNotice what="Hours" isOutOfDate={section.read.isOutOfDate} onRetry={section.load} />
 		{#if acted.message}
-			<Notice variant="status" message={acted.message} isFocusedOnAppear />
+			<Notice variant="status" message={acted.message} isFocusedOnAppear={isStatusFocused} />
 		{/if}
 		{#if kindError}
 			<Notice variant="error" message={kindError} isFocusedOnAppear />
@@ -122,7 +146,14 @@
 		{#if hours.missing.length > 0}
 			<StatusCardList>
 				{#each hours.missing as visit (visit.visitId)}
-					<MissingLength {visit} {timeZone} canRecord={!isClientErased && !section.read.isOutOfDate} onRecord={recordLength} />
+					<MissingLength
+						{visit}
+						{timeZone}
+						held={heldLength(visit.visitId)}
+						refusal={refused?.visitId === visit.visitId ? refused.words : undefined}
+						canRecord={!isClientErased && !section.read.isOutOfDate}
+						onRecord={recordLength}
+					/>
 				{/each}
 			</StatusCardList>
 		{/if}
