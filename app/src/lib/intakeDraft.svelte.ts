@@ -12,18 +12,18 @@
  * `clients/new` layout owns, and every step reads and writes the same
  * draft.
  *
- * ## Why sessionStorage as well
+ * ## Why a mirror as well
  *
  * Module state survives a client-side navigation and nothing else. A
  * doula typing on a phone who pulls to refresh, or follows a link and
- * comes back, would otherwise lose a half-typed record. The mirror is
- * per-tab and per-Practice, is cleared on a successful save, and every
- * read of it is guarded: a browser with storage denied gets a draft
- * that works exactly as it did before, one navigation at a time.
+ * comes back, would otherwise lose a half-typed record. The mirror
+ * (`typedForms.ts`: encrypted, deleted at sign-out) is per-tab and
+ * per-Practice, and is cleared on a successful save.
  */
 
 import { blankClientFields } from './client.js';
 import type { ClientCreateFields, ClientMatch, ClientSearchFields } from './client.js';
+import { forgetTyped, keepTyped, typed } from './typedForms.js';
 import { carriedGivenName, searchedName, type IntakeOrigin } from './intakeJourney.js';
 
 /** One answer to a Practice-defined question. The three shapes cover
@@ -46,59 +46,9 @@ export function blankAnswers(): IntakeAnswers {
 	return blankClientFields() as IntakeAnswers;
 }
 
-/*
- * Storage is best-effort at every touch point. Private browsing, a
- * quota, and a browser configured to refuse site data all throw on
- * access rather than returning null, and none of them is a reason for
- * intake to stop working.
- */
-function readStored(key: string): IntakeAnswers | undefined {
-	try {
-		const raw = sessionStorage.getItem(key);
-		if (raw === null) return undefined;
-		return { ...blankAnswers(), ...(JSON.parse(raw) as Partial<IntakeAnswers>) };
-	} catch {
-		return undefined;
-	}
-}
-
-function readStoredSearch(key: string): ClientSearchFields | undefined {
-	try {
-		const raw = sessionStorage.getItem(key);
-		if (raw === null) return undefined;
-		const stored = JSON.parse(raw) as Partial<Record<keyof ClientSearchFields, unknown>>;
-		// The search fills its boxes from this, so a value that is not
-		// four strings (an older shape, a hand edit) is read as no search.
-		const { name, dateOfBirth, email, phone } = stored;
-		if ([name, dateOfBirth, email, phone].some((value) => typeof value !== 'string')) return undefined;
-		return stored as ClientSearchFields;
-	} catch {
-		return undefined;
-	}
-}
-
-function readStoredText(key: string): string | undefined {
-	try {
-		return sessionStorage.getItem(key) ?? undefined;
-	} catch {
-		return undefined;
-	}
-}
-
-function writeStored(key: string, value: IntakeAnswers | ClientSearchFields): void {
-	try {
-		sessionStorage.setItem(key, JSON.stringify(value));
-	} catch {
-		// Nothing to recover: the draft still lives in module state.
-	}
-}
-
-function clearStored(key: string): void {
-	try {
-		sessionStorage.removeItem(key);
-	} catch {
-		// As above.
-	}
+function readAnswers(key: string): IntakeAnswers | undefined {
+	const kept = typed<Partial<IntakeAnswers>>(key);
+	return kept && { ...blankAnswers(), ...kept };
 }
 
 export class IntakeDraft {
@@ -162,7 +112,7 @@ export class IntakeDraft {
 	}
 
 	get #storageKey(): string {
-		return `doula-cloud:${this.#namespace}:${this.scope}`;
+		return `${this.#namespace}:${this.scope}`;
 	}
 
 	get #searchedKey(): string {
@@ -172,11 +122,7 @@ export class IntakeDraft {
 	carryRequest(requestId: string | undefined): void {
 		if (!requestId) return;
 		this.requestId = requestId;
-		try {
-			sessionStorage.setItem(this.#requestKey, requestId);
-		} catch {
-			// The draft still lives in module state.
-		}
+		keepTyped(this.#requestKey, requestId);
 	}
 
 	/**
@@ -208,9 +154,9 @@ export class IntakeDraft {
 	start(scope: string, carried: Partial<IntakeAnswers> = {}): void {
 		if (this.scope !== scope) {
 			this.scope = scope;
-			this.answers = readStored(this.#storageKey) ?? blankAnswers();
-			this.searched = readStoredSearch(this.#searchedKey);
-			this.requestId = readStoredText(this.#requestKey);
+			this.answers = readAnswers(this.#storageKey) ?? blankAnswers();
+			this.searched = typed<ClientSearchFields>(this.#searchedKey);
+			this.requestId = typed<string>(this.#requestKey);
 			this.visitedSteps = [];
 			this.matches = [];
 		}
@@ -238,14 +184,14 @@ export class IntakeDraft {
 		}
 		this.update(seeded);
 		this.searched = { ...fields };
-		writeStored(this.#searchedKey, this.searched);
+		keepTyped(this.#searchedKey, this.searched);
 	}
 
 	/** Records an answer and mirrors the draft, so the next page and the
 	 * next page load both see it. */
 	update(changes: Partial<IntakeAnswers>): void {
 		this.answers = { ...this.answers, ...changes };
-		writeStored(this.#storageKey, this.answers);
+		keepTyped(this.#storageKey, this.answers);
 	}
 
 	setFieldValue(fieldId: string, value: FieldValue): void {
@@ -263,15 +209,23 @@ export class IntakeDraft {
 	/** Everything the draft holds, gone -- what a save that went through
 	 * leaves behind, so the next Client starts blank. */
 	clear(): void {
-		clearStored(this.#storageKey);
-		clearStored(this.#searchedKey);
-		clearStored(this.#requestKey);
+		forgetTyped(this.#storageKey);
+		forgetTyped(this.#searchedKey);
+		forgetTyped(this.#requestKey);
 		this.requestId = undefined;
 		this.answers = blankAnswers();
 		this.visitedSteps = [];
 		this.matches = [];
 		this.origin = undefined;
 		this.searched = undefined;
+	}
+
+	/**
+	The person signed out: nothing of the draft stays in memory.
+	*/
+	forget(): void {
+		this.clear();
+		this.scope = '';
 	}
 }
 

@@ -449,9 +449,14 @@ site/src/lib/legalTexts.ts, all in one commit.
 	</p>
 	<p>
 		When a person who owns or works at a practice signs in, Google's sign-in library keeps a record of
-		the sign-in in the browser's own storage until they sign out. The app also keeps a form you have
-		not sent yet, such as a new client's intake, in the browser tab's own storage until the tab is
-		closed.
+		the sign-in in the browser's own storage until they sign out.
+	</p>
+	<p>
+		While that person is typing in a form, such as a new client's intake, the app keeps what they
+		have typed encrypted on their device, so reloading the page does not lose it. It deletes this
+		when they send the form and when they sign out. If their session expires, only the same person
+		can open it again, by signing in. What is left from a tab that was closed is deleted the next
+		time they use the app after a day.
 	</p>
 	<p>
 		While you set up a practice, the tab's storage also keeps what you have typed, never your

@@ -1,3 +1,4 @@
+import { forgetTypedForms, typed } from '#lib/typedForms.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
@@ -47,9 +48,8 @@ beforeEach(() => {
 	goto.mockReset();
 	goto.mockResolvedValue(undefined);
 	apiFetchWithSession.mockReset();
-	draft.scope = '';
-	draft.clear();
-	sessionStorage.clear();
+	draft.forget();
+	forgetTypedForms();
 	answer();
 });
 
@@ -182,7 +182,7 @@ describe('when', () => {
 
 		expect(draft.answers).toMatchObject({ startsAt: '2026-11-21T22:00', endsAt: '2026-11-22T08:00', reason: "Sister's wedding" });
 		expect(goto).toHaveBeenCalledWith(`${base}/cover?back=days%3D7`);
-		expect(sessionStorage.getItem(`doula-cloud:cannot-be-reached:${practiceId}`)).toContain('Sister');
+		expect(typed(`cannot-be-reached:${practiceId}`)).toMatchObject({ reason: "Sister's wedding" });
 	});
 });
 

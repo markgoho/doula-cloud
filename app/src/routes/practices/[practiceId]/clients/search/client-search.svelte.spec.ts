@@ -1,3 +1,4 @@
+import { forgetTypedForms } from '#lib/typedForms.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -80,7 +81,7 @@ function answer({ search = { matches: [], moreCount: 0 }, detail = () => jsonRes
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
 	answer();
-	sessionStorage.clear();
+	forgetTypedForms();
 });
 
 async function setup(answers?: Answers) {

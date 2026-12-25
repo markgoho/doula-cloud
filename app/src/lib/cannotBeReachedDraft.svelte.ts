@@ -3,10 +3,12 @@
  * cannot be reached (#2934), across its per-step routes.
  *
  * Held as `intakeDraft` holds an intake: module state the journey's pages
- * share, mirrored to sessionStorage per tab and per Practice, and cleared on
+ * share, mirrored per tab and per Practice in `typedForms.ts`, and cleared on
  * save. The reason is free text about a person's evening and is held here
  * only, never in an address.
  */
+
+import { forgetTyped, keepTyped, typed } from './typedForms.js';
 
 interface Answers {
 	staffId: string;
@@ -22,48 +24,23 @@ function blank(): Answers {
 	return { staffId: '', staffName: '', startsAt: '', endsAt: '', reason: '', cover: {} };
 }
 
-function readStored(key: string): Answers | undefined {
-	try {
-		const raw = sessionStorage.getItem(key);
-		return raw === null ? undefined : { ...blank(), ...(JSON.parse(raw) as Partial<Answers>) };
-	} catch {
-		return undefined;
-	}
-}
-
-function writeStored(key: string, value: Answers): void {
-	try {
-		sessionStorage.setItem(key, JSON.stringify(value));
-	} catch {
-		// The draft still lives in module state.
-	}
-}
-
-function clearStored(key: string): void {
-	try {
-		sessionStorage.removeItem(key);
-	} catch {
-		// As above.
-	}
-}
-
 export class CannotBeReachedDraft {
 	scope = $state('');
 	answers = $state<Answers>(blank());
 
 	get #key(): string {
-		return `doula-cloud:cannot-be-reached:${this.scope}`;
+		return `cannot-be-reached:${this.scope}`;
 	}
 
 	start(scope: string): void {
 		if (this.scope === scope) return;
 		this.scope = scope;
-		this.answers = readStored(this.#key) ?? blank();
+		this.answers = { ...blank(), ...typed<Partial<Answers>>(this.#key) };
 	}
 
 	update(changes: Partial<Answers>): void {
 		this.answers = { ...this.answers, ...changes };
-		writeStored(this.#key, this.answers);
+		keepTyped(this.#key, this.answers);
 	}
 
 	setCover(engagementId: string, value: string): void {
@@ -79,8 +56,16 @@ export class CannotBeReachedDraft {
 	}
 
 	clear(): void {
-		clearStored(this.#key);
+		forgetTyped(this.#key);
 		this.answers = blank();
+	}
+
+	/**
+	The person signed out: nothing of the draft stays in memory.
+	*/
+	forget(): void {
+		this.clear();
+		this.scope = '';
 	}
 }
 
