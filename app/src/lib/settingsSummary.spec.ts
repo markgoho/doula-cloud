@@ -29,6 +29,9 @@ const unanswered: PracticeWebsite = {
 
 const emptyTimezone = () => Promise.resolve(jsonResponse({ timezone: '' }));
 
+const oneSuggestion = (path: string) =>
+	Promise.resolve(jsonResponse(path.endsWith('/suggestions') ? { items: [{}] } : { allowed: true, address: '', items: [] }));
+
 describe('the Settings index values', () => {
 	it('says where a Client finds the Practice, as a link only when there is an address', () => {
 		expect(websiteValue(unanswered)).toEqual({ text: 'Not answered yet' });
@@ -184,10 +187,7 @@ describe('loadSettingsSummary', () => {
 	});
 
 	it('says which AI assistants are connected and what waits, where they are on (#4636)', async () => {
-		const fetcher = (path: string) =>
-			Promise.resolve(jsonResponse(path.endsWith('/suggestions') ? { items: [{}] } : { allowed: true, address: '', items: [] }));
-
-		expect(await loadSettingValue(fetcher, 'practice-1', { roles: ['owner'] }, 'assistants')).toEqual({
+		expect(await loadSettingValue(oneSuggestion, 'practice-1', { roles: ['owner'] }, 'assistants')).toEqual({
 			text: 'None connected, 1 Suggestion waiting'
 		});
 		expect(shownSettings({ roles: ['admin'], flags: ['assistants'] })).toContain('assistants');

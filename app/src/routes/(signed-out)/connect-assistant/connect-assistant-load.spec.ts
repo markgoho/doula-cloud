@@ -13,9 +13,10 @@ const membership = (practiceId: string, roles: string[], flags?: string[]) => ({
 });
 
 function start(session: unknown, search = SEARCH) {
-	vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse(session))));
+	const fetcher = vi.fn(() => Promise.resolve(jsonResponse(session)));
+	vi.stubGlobal('fetch', fetcher);
 	const url = new URL(`https://example.test/connect-assistant${search}`);
-	return load({ url, fetch: globalThis.fetch } as Parameters<typeof load>[0]);
+	return load({ url, fetch: fetcher as typeof fetch } as Parameters<typeof load>[0]);
 }
 
 const staff = (...memberships: unknown[]) => ({ signedInAs: 'staff', staff: { memberships } });
@@ -52,8 +53,11 @@ describe('/connect-assistant load', () => {
 	});
 
 	it('says why there is no Practice to connect', async () => {
-		await expect(start(staff(membership('p1', ['doula'], ['assistants'])))).resolves.toMatchObject({ type: 'not-yours' });
-		await expect(start(staff(membership('p1', ['owner'])))).resolves.toMatchObject({ type: 'not-on' });
+		const doula = staff(membership('p1', ['doula'], ['assistants']));
+		const withoutTheFlag = staff(membership('p1', ['owner']));
+
+		await expect(start(doula)).resolves.toMatchObject({ type: 'not-yours' });
+		await expect(start(withoutTheFlag)).resolves.toMatchObject({ type: 'not-on' });
 	});
 
 	it('refuses a link that is missing a part, before anyone signs in', async () => {

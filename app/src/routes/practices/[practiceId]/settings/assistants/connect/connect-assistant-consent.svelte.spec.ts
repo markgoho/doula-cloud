@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-	history.replaceState(null, '', location.pathname + location.search);
+	history.replaceState({}, '', location.pathname + location.search);
 });
 
 describe('approving an AI assistant', () => {

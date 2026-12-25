@@ -42,7 +42,8 @@ function answering(body: unknown, status = 200) {
 	const fetcher = vi.fn((_path: string, _init?: RequestInit) => Promise.resolve(jsonResponse(body, status)));
 	const sent = () => {
 		const [path, init] = fetcher.mock.calls[0]!;
-		return { path, method: init?.method ?? 'GET', body: init?.body ? (JSON.parse(bodyText(init)) as unknown) : undefined };
+		const text = bodyText(init);
+		return { path, method: init?.method ?? 'GET', body: text ? (JSON.parse(text) as unknown) : undefined };
 	};
 	return { fetcher, sent };
 }

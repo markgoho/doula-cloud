@@ -33,7 +33,7 @@ async function setup({ subject = {}, refusal, after }: SetupOptions = {}) {
 	const sent = recordWrites(
 		apiFetchWithSession,
 		(path, writes) =>
-			writes.length > 0 && after !== undefined && path.endsWith('/assistants')
+			after !== undefined && writes.length > 0 && path.endsWith('/assistants')
 				? Promise.resolve(jsonResponse(after))
 				: read(path),
 		() => (refusal ? jsonResponse({ message: refusal }, 409) : jsonResponse('', 204))

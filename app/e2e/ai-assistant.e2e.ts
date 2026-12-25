@@ -11,10 +11,10 @@ const CLAUDE = {
 
 const NEW_TERMS = '## Photographs\nWe never share a photograph of you or your baby without asking.';
 
-function ask(request: APIRequestContext, token: string, name: string, args: Record<string, unknown> = {}) {
+function ask(request: APIRequestContext, token: string, name: string, toolArguments: Record<string, unknown> = {}) {
 	return request.post(bffUrl('POST /api/assistant', {}), {
 		headers: { Authorization: `Bearer ${token}`, Accept: 'application/json, text/event-stream' },
-		data: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }
+		data: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: toolArguments } }
 	});
 }
 
@@ -79,7 +79,8 @@ test('An Owner connects Claude, reads what it suggests, saves it, and disconnect
 	await press(page, page.getByRole('button', { name: 'Disconnect' }).filter({ visible: true }), 'Disconnect');
 	await press(page, page.getByRole('dialog').getByRole('button', { name: 'Disconnect' }), 'Disconnect in the question');
 	await expect(page.getByText('Claude disconnected.')).toBeVisible();
-	expect((await ask(request, token, 'read_contract_terms')).status()).toBe(401);
+	const afterwards = await ask(request, token, 'read_contract_terms');
+	expect(afterwards.status()).toBe(401);
 
 	await page.goto(`/practices/${practiceId}/settings/contract-template`);
 	await expect(page.getByLabel(/Photographs/).first()).toBeVisible();

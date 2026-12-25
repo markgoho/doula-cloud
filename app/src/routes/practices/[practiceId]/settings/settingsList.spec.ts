@@ -59,12 +59,12 @@ describe('settingGroups, by whether Medicaid billing is on (#4608)', () => {
 	});
 });
 
-describe('settingGroups, by whether AI assistants are on (#4636)', () => {
-	const security = (roles: string[], flags?: ['assistants']) =>
-		settingGroups('p', practiceSession(roles, { flags }).session)
-			.find((group) => group.heading === 'Security')
-			?.rows.map((row) => row.label);
+const security = (roles: string[], flags?: ['assistants']) =>
+	settingGroups('p', practiceSession(roles, { flags }).session)
+		.find((group) => group.heading === 'Security')
+		?.rows.map((row) => row.label);
 
+describe('settingGroups, by whether AI assistants are on (#4636)', () => {
 	it('has a row for an Owner and an Admin with them on, and none with them off', () => {
 		expect(security(['owner'], ['assistants'])).toContain('AI assistants');
 		expect(security(['admin'], ['assistants'])).toContain('AI assistants');
