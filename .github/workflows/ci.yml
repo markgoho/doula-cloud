@@ -199,6 +199,11 @@ jobs:
         working-directory: site
         run: bun run build
 
+      # Every page of Help, before it opens (#4664). Never deployed.
+      - name: Build with Help
+        working-directory: site
+        run: bun run build:help
+
   # The formatting AND typecheck gates for the repo's own tooling trees,
   # `.claude/hooks/` and `scripts/` (#1120, #1335). Which tree is gated by
   # what, and why these two needed a gate of their own, is in

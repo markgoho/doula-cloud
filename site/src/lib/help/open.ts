@@ -4,4 +4,4 @@
  * on once every section is finished: the build fails otherwise.
  */
 // eslint-disable-next-line unicorn-js/consistent-boolean-name -- the name the daily run's documents and the specs use
-export const HELP_IS_OPEN = false;
+export const HELP_IS_OPEN: boolean = false;

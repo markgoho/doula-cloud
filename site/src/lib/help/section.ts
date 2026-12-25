@@ -161,9 +161,12 @@ export interface HelpSectionPage {
 	under?: string;
 	// True where the app hides the section until the Practice has a Client.
 	startsWithFirstClient?: true;
+	// False for a page about no one screen, so it needs no picture of the whole of it.
+	hasScreen?: false;
 }
 
 export interface HelpSharedPage {
 	key: string;
 	name: string;
+	hasScreen?: false;
 }

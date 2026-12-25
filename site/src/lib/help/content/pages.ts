@@ -19,7 +19,7 @@ export const READERS = [
  * the section, except where `isHelpOnly` says the app's menu doesn't have it.
  */
 export const SECTIONS = [
-	{ key: 'getting-started', name: 'Getting started', isHelpOnly: true },
+	{ key: 'getting-started', name: 'Getting started', isHelpOnly: true, hasScreen: false },
 	{ key: 'overview', name: 'Overview' },
 	{ key: 'clients', name: 'Clients', startsWithFirstClient: true },
 	{ key: 'a-clients-page', name: "A Client's page", isHelpOnly: true, under: 'clients' },
@@ -36,7 +36,7 @@ export const SECTIONS = [
 // The pages that are the same for everyone, last in every reader's menu.
 export const SHARED_PAGES = [
 	{ key: 'your-account', name: 'Your account' },
-	{ key: 'signing-in', name: 'Signing in' }
+	{ key: 'signing-in', name: 'Signing in', hasScreen: false }
 ] as const satisfies readonly HelpSharedPage[];
 
 /**
