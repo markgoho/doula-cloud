@@ -22,7 +22,7 @@ const REFUSED = '/portal/login?sessionEnded=true&returnTo=%2Fportal%2Fengagement
 const ACTS = [
 	['Sign out', SIGN_OUT],
 	['Sign out of every device', SIGN_OUT_OF_EVERY_DEVICE],
-	['Delete your login', DELETE_LOGIN]
+	['Delete your account', DELETE_LOGIN]
 ] as const;
 
 const answer = (status: number, body?: string) => new Response(body, { status });
@@ -86,7 +86,7 @@ describe('the acts that end more than this session (#4416)', () => {
 			STAFF_DOOR,
 			'/api/staff/account',
 			{ method: 'DELETE', headers: { 'X-Confirmed': 'true' } },
-			'Login deleted'
+			'Account deleted'
 		]
 	] as const)('asks for it, and the sign-in page says so', async (act, door, path, init, message) => {
 		const { sent } = await setup();
@@ -117,7 +117,7 @@ describe('an act that fails', () => {
 	it.each([
 		['Sign out', SIGN_OUT, SIGN_OUT_FAILED_MESSAGE, SIGN_OUT_FAILED_MESSAGE],
 		['Sign out of every device', SIGN_OUT_OF_EVERY_DEVICE, SERVICE_PROBLEM, CONNECTION_PROBLEM],
-		['Delete your login', DELETE_LOGIN, SERVICE_PROBLEM, CONNECTION_PROBLEM]
+		['Delete your account', DELETE_LOGIN, SERVICE_PROBLEM, CONNECTION_PROBLEM]
 	] as const)('%s goes nowhere and says so', async (_name, act, refused, dropped) => {
 		await setup(async () => answer(503));
 		await expect(signOutTo(STAFF_DOOR, { act, isLoadStale: true })).resolves.toEqual({ ok: false, message: refused });

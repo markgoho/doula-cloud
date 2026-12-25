@@ -90,7 +90,7 @@ const STAFF_NOUN: Rule = {
 	id: 'a Staff member named as a noun on their own account screen',
 	pattern: /\bStaff members?\b/,
 	globs: ['src/routes/(person)/account/**/*.svelte'],
-	instead: 'say "you" and "your" ("your login", not "the Staff member\'s login")'
+	instead: 'say "you" and "your" ("your account", not "the Staff member\'s account")'
 };
 
 // #2221: "Invoicing is unavailable until Staff issues a new Contract", read

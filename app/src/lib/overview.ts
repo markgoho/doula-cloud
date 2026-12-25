@@ -150,7 +150,7 @@ export const NO_DOULA_REASONS: Record<NoDoulaItem['reason'], string> = {
 	offer_withdrawn: 'Offer withdrawn',
 	taken_off: 'Doula removed',
 	staff_removed: 'Staff member removed',
-	login_deleted: 'login deleted',
+	login_deleted: 'account deleted',
 	care_reopened: 'care reopened'
 };
 
@@ -167,7 +167,7 @@ export function noDoulaFact({ reason, name, at }: NoDoulaItem, timeZone: string)
 		offer_withdrawn: `Offer to ${name} withdrawn, ${when}`,
 		taken_off: `${name} was removed, ${when}`,
 		staff_removed: `${name} was removed from the Practice, ${when}`,
-		login_deleted: `Login deleted, ${when}`,
+		login_deleted: `Account deleted, ${when}`,
 		care_reopened: 'Care reopened'
 	}[reason];
 }

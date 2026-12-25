@@ -39,7 +39,7 @@ import { employmentTypeLabel, roleLabel } from './roles.js';
  * login deletion (#4290), and a name and email that changed together.
  */
 const OTHER_REASONS = [
-	{ value: 'login_deleted', label: 'Login deleted' },
+	{ value: 'login_deleted', label: 'Account deleted' },
 	{ value: 'name_and_email_changed', label: 'Name and email changed' }
 ];
 
@@ -179,8 +179,8 @@ const TITLES = {
 	contractor_fee_payment_reversed: 'Doula payment removed',
 
 	portal_invite_sent: 'Invited to sign in',
-	portal_account_provisioned: 'Login created',
-	portal_account_linked: 'Care added to login',
+	portal_account_provisioned: 'Client Account created',
+	portal_account_linked: 'Care added to Client Account',
 	portal_invite_refused: 'Invite refused',
 	portal_access_ended: 'Portal access ended',
 	push_notifications_enabled: 'Notifications on',

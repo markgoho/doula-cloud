@@ -51,7 +51,7 @@ const (
 	staffOwn      = "a Staff member's own details"
 	sealed        = "sealed under the Client's own key, which Erasure destroys (ADR-0027)"
 	heldForClaim  = "what a submitted Claim carried, held until the Owner finishes the Erasure (ADR-0031)"
-	loginOwn      = "the login's own, not tied to one Client record"
+	loginOwn      = "the account's own, not tied to one Client record"
 
 	notARecord = "a send queue, not a record the Practice owns (#288)"
 	credential = "a sign-in secret or session, never exported (#288)"
@@ -280,7 +280,7 @@ var dataTables = []DataTable{
 	},
 	{
 		Name:       "notification_preferences",
-		Kept:       map[string][]string{"keyed on the login, and left by Erasure (00067)": {"identity_uid"}},
+		Kept:       map[string][]string{"keyed on the account, and left by Erasure (00067)": {"identity_uid"}},
 		Stays:      followsEngagement,
 		ExportFile: "notification_preference.csv",
 		Omitted:    map[string][]string{"a sign-in identifier, the same at every Practice; the file names the Client instead": {"identity_uid"}},

@@ -8,6 +8,8 @@ Decided on [#892](https://github.com/markgoho/doula-cloud/issues/892), split fro
 
 ADR-0031 split the two words and this ADR holds the split. **Erasure** is what happens to a Client. **Deletion** is what happens to a Practice, and now to a Staff login. A Staff person is a natural person like a Client, so she gets ADR-0027's *mechanism*; she is not a Client, holds no Portal Account and is nobody's billing party, so she does not get ADR-0027's *word*.
 
+**Amended, 2026-12-25 ([#2148](https://github.com/markgoho/doula-cloud/issues/2148)):** the act is still "Login deletion" here, in the glossary and in code, and people read "Delete your account". The founder decided on 2026-10-26 that copy says "account", never "login". The reason for "login" above was that "account" might sound like the Practice or its Clients' records, and the screen answers that itself: it says what goes and names what stays.
+
 ## Deletion redacts the `staff` row; it never deletes it
 
 ADR-0027's redact-in-place template applies here for its own reason and for a second one this ADR adds.

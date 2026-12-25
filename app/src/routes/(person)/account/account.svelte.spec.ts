@@ -617,7 +617,7 @@ describe('removing a second factor (#606)', () => {
 // carry this label on purpose -- ConfirmDialog names the act rather than
 // saying "OK" -- so `.first()` is the one that opens and `.last()` the
 // one that commits.
-const deleteButton = () => testPage.getByRole('button', { name: 'Delete your login' });
+const deleteButton = () => testPage.getByRole('button', { name: 'Delete your account' });
 
 async function setupDeleteLogin(outcome: SignOutOutcome) {
 	signOutTo.mockReset();
@@ -654,7 +654,7 @@ describe('deleting your own login', () => {
 		await setupDeleteLogin({
 			ok: false,
 			message:
-				'cannot delete your login while you are the only Owner of Riverside Doula Collective: hand ownership to someone else, or delete the practice first'
+				'cannot delete your account while you are the only Owner of Riverside Doula Collective: hand ownership to someone else, or delete the practice first'
 		});
 
 		await deleteButton().first().click();
@@ -737,7 +737,7 @@ describe('recovery codes for a sole Owner (#615)', () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({ ...soleOwnerSession, secondFactor: false }));
 		await render(Page, {});
 
-		await expect.element(testPage.getByRole('heading', { name: 'Your account' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Your account', exact: true })).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Show my recovery codes' }).elements()).toHaveLength(0);
 		expect(testPage.getByText('Recovery codes').elements()).toHaveLength(0);
 	});

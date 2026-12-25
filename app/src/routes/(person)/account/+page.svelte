@@ -765,10 +765,10 @@ import { routeRequest } from '#lib/bffRoute.js';
 		is taking its record of her work with her, and she is not.
 	-->
 	<WarningText
-		message="Deleting your login ends your access to DoulaCloud everywhere, at once. It cannot be undone."
+		message="Deleting your account ends your access to DoulaCloud everywhere, at once. It cannot be undone."
 	/>
 	<Text
-		text="This deletes your login and your membership of every Practice you work at, and signs you out on every device."
+		text="This deletes your account and your membership of every Practice you work at, and signs you out on every device."
 		tone="variant"
 	/>
 	<Text
@@ -778,17 +778,17 @@ import { routeRequest } from '#lib/bffRoute.js';
 	<Button
 		type="button"
 		variant="destructive"
-		label="Delete your login"
+		label="Delete your account"
 		loading={isDeletingLogin}
 		onClick={askToDeleteLogin}
 	/>
 	<ConfirmDialog
 		bind:open={isDeleteLoginDialogOpen}
-		title="Delete your login"
+		title="Delete your account"
 		consequence={deleteLoginError
 			? undefined
-			: 'Your login, and your membership of every Practice you work at, are deleted immediately. You cannot sign in again. Everything you did stays with those Practices, and DoulaCloud keeps its own record that this account existed.'}
-		confirmLabel="Delete your login"
+			: 'Your account, and your membership of every Practice you work at, are deleted immediately. You cannot sign in again. Everything you did stays with those Practices, and DoulaCloud keeps its own record that this account existed.'}
+		confirmLabel="Delete your account"
 		error={deleteLoginError}
 		onConfirm={handleDeleteLogin}
 	/>
@@ -823,7 +823,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	sections={[
 		...(doulaPractices.length > 0 ? [{ heading: 'Program enrollments', content: programEnrollmentsSection }] : []),
 		...(isSoleOwner && hasSecondFactor ? [{ heading: 'Recovery codes', content: savedCodesSection }] : []),
-		{ heading: 'Delete your login', content: deleteLoginSection }
+		{ heading: 'Delete your account', content: deleteLoginSection }
 	]}
 	read={account.frame('Loading your account')}
 />

@@ -44,11 +44,11 @@ describe('ConfirmDialog', () => {
 		await page.viewport(width, height);
 		await render(ConfirmDialog, {
 			open: true,
-			title: 'Delete your login',
+			title: 'Delete your account',
 			consequence:
-				'Your login, and your membership of every Practice you work at, are deleted immediately. You cannot sign in again. Everything you did stays with those Practices, and DoulaCloud keeps its own record that this account existed.',
-			confirmLabel: 'Delete your login',
-			error: 'We could not delete your login. Check your connection and try again.',
+				'Your account, and your membership of every Practice you work at, are deleted immediately. You cannot sign in again. Everything you did stays with those Practices, and DoulaCloud keeps its own record that this account existed.',
+			confirmLabel: 'Delete your account',
+			error: 'We could not delete your account. Check your connection and try again.',
 			onConfirm: vi.fn()
 		});
 		await expect.element(page.getByRole('dialog')).toBeVisible();
