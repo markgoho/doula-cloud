@@ -1,4 +1,3 @@
-import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';

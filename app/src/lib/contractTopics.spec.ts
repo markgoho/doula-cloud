@@ -40,7 +40,8 @@ describe('topicsFor', () => {
 	});
 
 	it('names the birth in each rule that is only for one, where both are sold', () => {
-		for (const { text } of topicsFor('both').filter((each) => each.text.includes('weeks'))) {
+		const inWeeks = topicsFor('both').filter((each) => each.text.includes('weeks'));
+		for (const { text } of inWeeks) {
 			expect(text).toMatch(/for a birth, /i);
 		}
 	});
@@ -70,8 +71,10 @@ describe('careSold', () => {
 describe('draftTerms', () => {
 	it.each<CareSold>(['birth', 'postpartum', 'both'])('makes terms that can be saved from the usual topics where the Practice sells %s', (care) => {
 		const answers = Object.assign({}, ...usual(care).map((each) => exampleAnswers(each))) as Record<string, string>;
+		const prose = draftTerms(usual(care), answers);
+		const terms = readTerms(prose);
 
-		expect(termsProblems(readTerms(draftTerms(usual(care), answers)))).toEqual([]);
+		expect(termsProblems(terms)).toEqual([]);
 	});
 
 	it('puts the topics between the dates and the signing, with nothing left to settle', () => {

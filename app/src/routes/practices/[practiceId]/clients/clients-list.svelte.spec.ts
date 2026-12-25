@@ -402,7 +402,7 @@ describe('the pills', () => {
 		await choose();
 
 		expect(goto).toHaveBeenCalledOnce();
-		const [href, options] = goto.mock.calls[0]!;
+		const [href, options] = goto.mock.calls[0] as [string, unknown];
 		expect(options).toMatchObject({ state: { clientsName: 'Camille' } });
 		expect(href).not.toContain('Camille');
 		await expect.element(search()).toHaveValue('Camille');

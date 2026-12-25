@@ -1011,6 +1011,25 @@ function ledgerEntries(count: number, firstActor = 1) {
 	}));
 }
 
+async function withFurtherPage(next: Response) {
+	apiFetchWithSession.mockImplementation((path: string) => {
+		if (path.includes('/activity?engagement=engagement-1&cursor=next')) {
+			return Promise.resolve(next);
+		}
+		if (path.includes('/activity')) {
+			return Promise.resolve(jsonResponse({ items: ledgerEntries(9), hasMore: true, nextCursor: 'next' }));
+		}
+		return Promise.resolve(jsonResponse('not available', 403));
+	});
+	await testPage.viewport(3200, 900);
+	await render(Page, { data: { ...fixtureDetail, session: sessionFor() } });
+	await openSection('Activity');
+
+	await testPage.getByRole('button', { name: 'Load more' }).click();
+	await expect.element(testPage.getByText(/^Doula 9, today/)).toBeVisible();
+	await testPage.getByRole('button', { name: 'Load more' }).click();
+}
+
 // #486 AC4, #3624: the piece of care's own activity, read from the
 // Practice's activity narrowed to it (?engagement=), drawn as Moments.
 describe('the Activity ledger section (#486, #3624)', () => {
@@ -1221,25 +1240,6 @@ describe('the Activity ledger section (#486, #3624)', () => {
 		await expect.element(testPage.getByText(/^Doula 9, today/)).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
 	});
-
-	async function withFurtherPage(next: Response) {
-		apiFetchWithSession.mockImplementation((path: string) => {
-			if (path.includes('/activity?engagement=engagement-1&cursor=next')) {
-				return Promise.resolve(next);
-			}
-			if (path.includes('/activity')) {
-				return Promise.resolve(jsonResponse({ items: ledgerEntries(9), hasMore: true, nextCursor: 'next' }));
-			}
-			return Promise.resolve(jsonResponse('not available', 403));
-		});
-		await testPage.viewport(3200, 900);
-		await render(Page, { data: { ...fixtureDetail, session: sessionFor() } });
-		await openSection('Activity');
-
-		await testPage.getByRole('button', { name: 'Load more' }).click();
-		await expect.element(testPage.getByText(/^Doula 9, today/)).toBeVisible();
-		await testPage.getByRole('button', { name: 'Load more' }).click();
-	}
 
 	it('reads the next page once every entry already read is shown', async () => {
 		await withFurtherPage(jsonResponse({ items: ledgerEntries(1, 10), hasMore: false }));
