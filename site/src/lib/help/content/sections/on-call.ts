@@ -261,7 +261,7 @@ export default {
 					readers: ['run-a-team'],
 					text: "It also sets the hour when on call passes from one day to the next. That's 8 AM until you change it, so a 2 AM call still goes to last night's Doula."
 				},
-				"When you save a change, the days move for every birth. If you gave a birth its own start, it keeps that start and only the rest moves.",
+				'When you save a change, the days move for every birth. If you gave a birth its own start, it keeps that start and only the rest moves.',
 				"You'll find the rule in [Settings](settings) too."
 			],
 			pictures: [
