@@ -319,7 +319,7 @@ Three real tensions. Each is resolved here so no ticket has to relitigate it.
 The marketing site was out of scope for the map that produced this brief. Since [ADR-0051](../adr/0051-the-marketing-site-is-sveltekit-not-hugo.md) it is a SvelteKit package that imports the app's own `app.css`, so it already spends these tokens rather than a copy of them. What the brief still says about the site:
 
 - **The palette, the type scale and the spacing scale are stated as values, not as app components.** The site takes them from `tokens.css` by import, and `tokens.usage.spec.ts` holds its components to the same no-raw-values rule as the app's.
-- **Hanken Grotesk is self-hosted and open-licensed**, so the same font files serve both properties.
+- **Figtree is self-hosted and open-licensed**, so the same font files serve both properties.
 - **Where the two properties should differ, they may.** A marketing page is read once, at a distance, by somebody deciding; the app is read every day by somebody working. The marketing site may use the display step more freely and more generous vertical space. It must not introduce a second accent hue, a second family, or drop shadows.
 - Adoption happens through the same process this map established — a ticket, a decision, a written record — as a separate effort.
 
