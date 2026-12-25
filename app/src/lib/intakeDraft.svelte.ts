@@ -18,9 +18,12 @@
  * doula typing on a phone who pulls to refresh, or follows a link and
  * comes back, would otherwise lose a half-typed record. The mirror
  * (`typedForms.ts`: encrypted, deleted at sign-out) is per-tab and
- * per-Practice, and is cleared on a successful save.
+ * per-Practice, and is cleared on a successful save. A tab that closed, or
+ * another device, goes on from the service's own copy (`clientDrafts.ts`,
+ * #1715).
  */
 
+import type { ClientDraft } from './bff.generated.js';
 import { blankClientFields } from './client.js';
 import type { ClientCreateFields, ClientMatch, ClientSearchFields } from './client.js';
 import { forgetTyped, keepTyped, typed } from './typedForms.js';
@@ -58,6 +61,12 @@ export class IntakeDraft {
 	 * details added from her record (#1610).
 	 */
 	readonly #namespace: string;
+	/**
+	 * What the service calls this form while it is not saved as a Client
+	 * (#1715, `clientDrafts.ts`), from the first key typed, and whether it
+	 * holds all of it. Mirrored, so a reload goes on with the same draft.
+	 */
+	#kept = $state<{ id: string; isSaved: boolean } | undefined>();
 	/** What the draft is for: the Practice in intake, the Client in her
 	 * details journey. Half of the stored copy's key. */
 	scope = $state('');
@@ -115,8 +124,25 @@ export class IntakeDraft {
 		return `${this.#namespace}:${this.scope}`;
 	}
 
+	get #keptKey(): string {
+		return `${this.#storageKey}:draft`;
+	}
+
+	#keep(kept: { id: string; isSaved: boolean }): void {
+		this.#kept = kept;
+		keepTyped(this.#keptKey, kept);
+	}
+
 	get #searchedKey(): string {
 		return `${this.#storageKey}:searched`;
+	}
+
+	get id(): string | undefined {
+		return this.#kept?.id;
+	}
+
+	get isSaved(): boolean {
+		return this.#kept?.isSaved ?? false;
 	}
 
 	carryRequest(requestId: string | undefined): void {
@@ -157,6 +183,7 @@ export class IntakeDraft {
 			this.answers = readAnswers(this.#storageKey) ?? blankAnswers();
 			this.searched = typed<ClientSearchFields>(this.#searchedKey);
 			this.requestId = typed<string>(this.#requestKey);
+			this.#kept = typed(this.#keptKey);
 			this.visitedSteps = [];
 			this.matches = [];
 		}
@@ -194,6 +221,35 @@ export class IntakeDraft {
 		keepTyped(this.#storageKey, this.answers);
 	}
 
+	/**
+	Records what a person typed, as something the service has yet to keep.
+	*/
+	type(changes: Partial<IntakeAnswers>): void {
+		this.update(changes);
+		this.#keep({ id: this.id ?? crypto.randomUUID(), isSaved: false });
+	}
+
+	markSaved(): void {
+		if (this.#kept) this.#keep({ ...this.#kept, isSaved: true });
+	}
+
+	/**
+	 * Goes on with a draft the service kept. What this tab typed of it and
+	 * has not saved is newer, so it stays.
+	 */
+	resume(draft: ClientDraft): void {
+		if (this.id === draft.id && !this.isSaved) return;
+		const { id, givenName, familyName, preferredName, email, phone, consultationRequestId, requestName } = draft;
+		this.clear();
+		this.update({ givenName, familyName, preferredName, email, phone });
+		if (consultationRequestId) {
+			this.carryRequest(consultationRequestId);
+			this.searched = { name: requestName ?? '', dateOfBirth: '', email, phone };
+			keepTyped(this.#searchedKey, this.searched);
+		}
+		this.#keep({ id, isSaved: true });
+	}
+
 	setFieldValue(fieldId: string, value: FieldValue): void {
 		this.update({ fieldValues: { ...this.answers.fieldValues, [fieldId]: value } });
 	}
@@ -212,6 +268,8 @@ export class IntakeDraft {
 		forgetTyped(this.#storageKey);
 		forgetTyped(this.#searchedKey);
 		forgetTyped(this.#requestKey);
+		forgetTyped(this.#keptKey);
+		this.#kept = undefined;
 		this.requestId = undefined;
 		this.answers = blankAnswers();
 		this.visitedSteps = [];

@@ -54,7 +54,7 @@ You won't find DoulaCloud in the App Store or Play Store. You add it to your pho
 
 ## What we sell
 
-Practices buy **Credits**. One Credit covers one birth, with the visits before and after it. Postpartum care sold and started on its own uses a Credit too, even after a birth the practice took on.
+Practices buy **Credits**. One Credit covers one birth, with the visits before and after it. Postpartum care sold on its own uses a Credit too, even after a birth the practice took on.
 
 Credits do not expire. There is no subscription and no recurring charge: a practice buys Credits when it wants them, and is charged nothing in between.
 

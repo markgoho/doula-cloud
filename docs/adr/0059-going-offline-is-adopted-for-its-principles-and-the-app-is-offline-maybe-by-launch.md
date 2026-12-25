@@ -231,3 +231,12 @@ Rejected: a non-extractable key kept in IndexedDB, because it outlives the sessi
 - **At sign-out what can be sent is sent first**, and only what is left is asked about.
 - **"Saved 2:14pm" stands on a page the device answered.** The next page takes it away unless its own answers came from the device too; "No signal" stays.
 - **One more read is kept**: who a Visit can be given to, so an Owner or an Admin can add one with no signal.
+
+**Amended, 2026-12-25 ([#1715](https://github.com/markgoho/doula-cloud/issues/1715)):** position 6's server draft for the intake is built, in `api/internal/client/drafts.go` and `app/src/lib/clientDrafts.ts`.
+
+- **It belongs to one Staff member at one Practice.** The `client_drafts_own` policy hides it from everyone else, an Owner included, and it goes with the Membership.
+- **One person can have several**, each under an id its form made. "Add a Client" always opens a blank form, so with one draft each, starting Anne would have deleted Sarah.
+- **It is saved a second after the last key**, and at once when the page is left. A save that fails says nothing, since the tab's encrypted copy still holds what was typed.
+- **It is deleted by the save of the Client**, in the same transaction, or by "Discard" on the Clients list, where it stands under "Not saved yet" with the time it was started.
+- **A draft from a Consultation Request copies neither its email address nor its phone number**, and is deleted when that request stops waiting.
+- **It is not in the Practice's export**, because it is not the Practice's record until it is saved.

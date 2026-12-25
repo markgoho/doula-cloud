@@ -314,15 +314,15 @@ export async function createClient(
 	practiceId: string,
 	fields: ClientCreateFields,
 	shouldOverride: boolean,
-	consultationRequestId?: string
+	from: { consultationRequestId?: string | undefined; draftId?: string | undefined } = {}
 ): Promise<CreateClientResult> {
 	const response = await fetcher(
 		...routeRequest(CREATE, { practiceId }, {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({
 				...fields,
-				override: shouldOverride,
-				...(consultationRequestId && { consultationRequestId })
+				...from,
+				override: shouldOverride
 			})
 		})
 	);

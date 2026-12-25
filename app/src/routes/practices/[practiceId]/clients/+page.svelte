@@ -31,6 +31,8 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { startHref } from './new/intake.js';
+	import UnsavedClients from './UnsavedClients.svelte';
+	import type { ClientDraft } from '#lib/clientDrafts.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import { PaginatedList, type CursorPage } from '#lib/paginatedList.svelte.js';
 	import {
@@ -81,6 +83,18 @@
 	function holdGates(part: ClientsGates) {
 		hold(gatesKey, { ...heldRead<ClientsGates>(gatesKey)?.value, ...part }, gatesWrites);
 	}
+	// Waited for before the list draws, so it never moves down under a hand.
+	let drafts = $state.raw<ClientDraft[]>();
+	$effect(() => {
+		const read = data?.drafts ?? Promise.resolve([]);
+		let isCurrent = true;
+		void read.then((items) => {
+			if (isCurrent) drafts = items;
+		});
+		return () => {
+			isCurrent = false;
+		};
+	});
 	let hasMine = $state(heldGates.hasMine ?? false);
 	$effect(() => {
 		const gate = data?.hasMine ?? Promise.resolve(true);
@@ -477,7 +491,7 @@
 	// The matches of the typed name the rows on screen leave out.
 	let shownHidden = $state(0);
 	const isShownDoulaPending = $derived(!isRosterLanded && shown.doula !== '');
-	const isReady = $derived(isLoaded && (clients.items.length > 0 || (hasAnyClient !== undefined && !isShownDoulaPending)));
+	const isReady = $derived(isLoaded && drafts !== undefined && (clients.items.length > 0 || (hasAnyClient !== undefined && !isShownDoulaPending)));
 
 	const runs = $derived(careRuns(clients.items));
 	const timeZone = $derived(practiceTimeZone());
@@ -776,6 +790,7 @@
 
 {#snippet content()}
 	<stack-l space="var(--space-group)">
+		<UnsavedClients practiceId={page.params.practiceId ?? ''} drafts={drafts ?? []} {timeZone} />
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={downloadedWords} />
 		<stack-l space="var(--space-related)">
 			{@render searchField()}

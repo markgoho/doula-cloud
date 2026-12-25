@@ -47,7 +47,7 @@ DoulaCloud is software for running a doula practice, and it opens in January 202
 
 If you take on a few births a year, work alone and can find what you need, keep it. It's free, and you already know how it works.
 
-You can also add any column you want to it, and you can't do that in DoulaCloud.
+You can also set it up any way you like. In DoulaCloud, you can add your own questions to a client's record, but you can't rearrange the screens.
 
 ## Where it comes apart
 
