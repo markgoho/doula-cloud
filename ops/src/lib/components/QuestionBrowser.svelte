@@ -1,89 +1,55 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
-	import { resolve } from '$app/paths';
-	import { CheckRead } from '../checkRead.svelte.ts';
+	import { untrack } from 'svelte';
 	import { sentAt } from '../feedback.ts';
-	import { PagedList } from '../pagedList.svelte.ts';
-	import {
-		filterOf,
-		FILTERS,
-		MARK_LABELS,
-		outcomeLabel,
-		readQuestion,
-		searchQuestions,
-		spentLine,
-		withMarks,
-		type QuestionPage,
-		type QuestionSummary,
-		type QuestionView
-	} from '../questions.ts';
+	import type { QuestionList } from '../questionList.svelte.ts';
+	import { filterOf, FILTERS, listHref, MARK_LABELS, outcomeLabel, questionHref, SHOW, spentLine } from '../questions.ts';
 	import Button from '$ui/atoms/Button.svelte';
-	import Link from '$ui/atoms/Link.svelte';
+	import Heading from '$ui/atoms/Heading.svelte';
+	import Select from '$ui/atoms/Select.svelte';
 	import EmptyState from '$ui/molecules/EmptyState.svelte';
 	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
-	import JoinedChoices from '$ui/molecules/JoinedChoices.svelte';
+	import FilterRow from '$ui/molecules/FilterRow.svelte';
 	import ListRow from '$ui/molecules/ListRow.svelte';
 	import SearchField from '$ui/molecules/SearchField.svelte';
-	import TwoLayer from '$ui/templates/TwoLayer.svelte';
-	import QuestionPanel from './QuestionPanel.svelte';
 
 	let {
+		questions,
 		slug,
-		selectedId,
-		words = $bindable(''),
-		onsignedout,
-		fetcher = fetch
+		returnedFrom,
+		onfilter
 	}: {
-		slug?: string;
-		selectedId?: string;
+		questions: QuestionList;
 		/**
-		What was last searched for, kept as the filter changes and never in the address.
+		The filter in the address.
 		*/
-		words?: string;
-		onsignedout: () => void;
-		fetcher?: typeof fetch;
+		slug?: string;
+		/**
+		The question just left, whose row takes the focus back.
+		*/
+		returnedFrom?: string;
+		onfilter: (slug: string, isReplacing: boolean) => void;
 	} = $props();
 
-	const filter = untrack(() => filterOf(slug));
-
-	let typed = $state(untrack(() => words));
-	let spending = $state.raw<Pick<QuestionPage, 'spentNanoUsd' | 'limitNanoUsd'>>();
-
-	// Each search has a list of its own, so a slow answer to the one before can't replace it.
-	function listFor(searched: string) {
-		return new PagedList<QuestionSummary>(
-			async (cursor) => {
-				const page = await searchQuestions(filter, searched, cursor, fetcher);
-				if (page.kind === 'ok') spending = page.value;
-				return page;
-			},
-			() => onsignedout()
-		);
-	}
-
-	let questions = $state.raw(untrack(() => listFor(words)));
-	const open = new CheckRead<QuestionView>(() => onsignedout());
-
-	const items = $derived(questions.state.status === 'loaded' ? questions.state.items : []);
-	const hasMore = $derived(questions.state.status === 'loaded' && questions.state.nextCursor !== undefined);
-	const found = $derived.by(() => {
-		if (words === '' || questions.state.status !== 'loaded') return '';
-		if (items.length === 0) return 'No questions';
-		return `${items.length}${hasMore ? ' or more' : ''} ${!hasMore && items.length === 1 ? 'question' : 'questions'}`;
-	});
-	const isNoneAsked = $derived(filter === 'all' && words === '' && items.length === 0 && questions.state.status === 'loaded');
-
-	onMount(() => questions.load());
+	let typed = $state(untrack(() => questions.words));
+	let chosen = $derived(filterOf(slug) === 'all' ? '' : slug!);
+	let rows = $state<HTMLUListElement>();
 
 	$effect(() => {
-		const id = selectedId;
-		if (id) untrack(() => void open.load(() => readQuestion(id, fetcher)));
+		const next = slug;
+		untrack(() => void questions.show(next, questions.words));
 	});
 
-	function search(next: string) {
-		words = next.trim();
-		questions = listFor(words);
-		void questions.load();
+	const isNoneAsked = $derived(
+		questions.isLoaded && !questions.isReading && filterOf(slug) === 'all' && questions.words === '' && questions.items.length === 0
+	);
+	const count = $derived.by(() => {
+		const { length } = questions.items;
+		if (questions.hasMore) return `${length} or more questions`;
+		return length === 1 ? '1 question' : `${length} questions`;
+	});
+
+	function search(words: string) {
+		void questions.show(slug, words.trim());
 	}
 
 	function submit(event: SubmitEvent) {
@@ -91,113 +57,119 @@
 		search(typed);
 	}
 
-	function marked(question: QuestionView) {
-		open.set(question);
-		if (questions.state.status === 'loaded') questions.state.items = questions.state.items.map((row) => withMarks(row, question));
-	}
-
-	const listHref = resolve('/questions/(browse)/[[filter=questionFilter]]', { filter: untrack(() => slug) });
-	const listLabel = FILTERS.find((choice) => choice.slug === untrack(() => slug))!.label;
-
-	function rowHref(questionId: string): string {
-		return resolve('/questions/(browse)/[[filter=questionFilter]]/[questionId]', { filter: slug, questionId });
-	}
+	$effect(() => {
+		if (!returnedFrom) return;
+		const row = rows?.querySelector<HTMLElement>(`a[href="${CSS.escape(questionHref(returnedFrom))}"]`);
+		row?.focus({ preventScroll: true });
+		row?.scrollIntoView({ block: 'nearest' });
+	});
 </script>
 
-{#snippet intro()}
-	{#if spending}<p>Spent: {spentLine(spending)}</p>{/if}
+{#snippet show()}
+	<Select pill ariaLabel="Show" name={SHOW} options={FILTERS} bind:value={chosen} />
 {/snippet}
 
-{#snippet entries()}
-	<stack-l space="var(--space-group)">
-		{#if !isNoneAsked}
-			<JoinedChoices isRow label="Which questions">
-				{#each FILTERS as choice (choice.label)}
-					<Link
-						href={resolve('/questions/(browse)/[[filter=questionFilter]]', { filter: choice.slug })}
-						label={choice.label}
-						variant="part"
-						current={choice.slug === slug ? 'true' : false}
-					/>
-				{/each}
-			</JoinedChoices>
-			<SearchField
-				label="Search questions and answers"
-				size="page"
-				value={typed}
-				onInput={(next) => (typed = next)}
-				onSubmit={submit}
-				onClear={() => search('')}
-				result={found}
-			/>
-		{/if}
-		<ErrorSummary errors={questions.errors} />
-		{#if questions.state.status === 'loaded' && items.length === 0}
-			<EmptyState message={isNoneAsked ? 'No question has been asked yet.' : 'No questions found.'} />
-		{:else if items.length > 0}
-			<ul>
-				{#each items as question (question.id)}
-					<li>
-						<ListRow href={rowHref(question.id)} name={question.question} isCurrent={question.id === selectedId}>
-							{#snippet detail()}
-								<span class="line">{outcomeLabel(question)}</span>
-								<span class="line">{sentAt(question.askedAt)}</span>
-								{#if question.previousQuestion}<span class="line">After: {question.previousQuestion}</span>{/if}
-								{#if question.marks.length > 0}
-									<span class="line">Marked: {question.marks.map((mark) => MARK_LABELS[mark]).join(', ')}</span>
-								{/if}
-							{/snippet}
-						</ListRow>
-					</li>
-				{/each}
-			</ul>
-			{#if hasMore}
-				<Button label="Show more questions" loading={questions.isLoadingMore} onClick={() => questions.more()} />
-			{/if}
-		{/if}
+<stack-l space="var(--space-group)">
+	<stack-l>
+		<Heading level={1} text="Questions" />
+		{#if questions.spending}<p>Spent: {spentLine(questions.spending)}</p>{/if}
 	</stack-l>
-{/snippet}
-
-{#snippet detail()}
-	{#if open.state.status === 'loaded'}
-		{#key open.state.value.id}
-			<QuestionPanel question={open.state.value} {rowHref} onmarked={marked} {onsignedout} {fetcher} />
-		{/key}
-	{:else if open.state.status === 'failed'}
-		<ErrorSummary errors={open.errors} />
+	{#if !isNoneAsked}
+		<div class="narrowing">
+			<div class="search">
+				<SearchField
+					label="Search questions and answers"
+					size="page"
+					value={typed}
+					onInput={(next) => (typed = next)}
+					onSubmit={submit}
+					onClear={() => search('')}
+				/>
+			</div>
+			<div class="filter">
+				<FilterRow action={listHref()} label="Which questions" narrow={show} narrowControls={1} onChangeApply={({ replace }) => onfilter(chosen, replace)} />
+			</div>
+		</div>
 	{/if}
-{/snippet}
-
-{#snippet nothingChosen()}
-	<EmptyState message="Choose a question." />
-{/snippet}
-
-<TwoLayer
-	title="Questions"
-	serviceName="DoulaCloud operations"
-	{intro}
-	list={entries}
-	{detail}
-	{nothingChosen}
-	hasSelection={selectedId !== undefined}
-	isEmpty={isNoneAsked && selectedId === undefined}
-	{listHref}
-	{listLabel}
-/>
+	<ErrorSummary errors={questions.errors} />
+	{#if questions.isLoaded}
+		<div role="status">
+			{#if isNoneAsked}
+				<EmptyState message="No question has been asked yet." />
+			{:else if questions.items.length === 0}
+				<EmptyState message="No questions found." />
+			{:else}
+				<p class="count">{count}</p>
+			{/if}
+		</div>
+	{/if}
+	{#if questions.items.length > 0}
+		<ul bind:this={rows} aria-busy={questions.isReading}>
+			{#each questions.items as question (question.id)}
+				<li>
+					<ListRow href={questionHref(question.id)} name={question.question}>
+						{#snippet detail()}
+							<span class="facts">
+								<span>{outcomeLabel(question)}</span>
+								<span>{sentAt(question.askedAt)}</span>
+								{#if question.marks.length > 0}
+									<span>Marked: {question.marks.map((mark) => MARK_LABELS[mark]).join(', ')}</span>
+								{/if}
+								{#if question.previousQuestion}<span>After: {question.previousQuestion}</span>{/if}
+							</span>
+						{/snippet}
+					</ListRow>
+				</li>
+			{/each}
+		</ul>
+		{#if questions.hasMore}
+			<Button label="Show more questions" loading={questions.isLoadingMore} onClick={() => questions.more()} />
+		{/if}
+	{/if}
+</stack-l>
 
 <style>
 	@layer components {
+		.narrowing {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: end;
+			gap: var(--space-3) var(--space-6);
+		}
+
+		.search {
+			flex: 0 1 auto;
+			min-inline-size: 0;
+		}
+
+		.filter {
+			flex: 1 1 20rem;
+			min-inline-size: 0;
+		}
+
+		.count {
+			margin: 0;
+			color: var(--color-on-surface-muted);
+		}
+
 		ul {
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-1);
-			margin: 0;
+			/* A row's own padding, so its words line up with the title. */
+			margin: 0 calc(-1 * var(--space-3));
 			padding: 0;
 			list-style: none;
 		}
 
-		.line {
-			display: block;
+		.facts {
+			display: flex;
+			flex-wrap: wrap;
+			column-gap: var(--space-6);
+		}
+
+		.facts > span {
+			min-inline-size: 0;
 		}
 	}
 </style>
