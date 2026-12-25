@@ -12,6 +12,13 @@ import (
 // mailgun_test.go and fake_test.go rather than repeating the literal.
 const testAddr = "a@b.test"
 
+func senderTo(srv *httptest.Server) *mail.MailgunSender {
+	sender := mail.NewMailgunSender("key-test", "mg.doula.cloud")
+	sender.BaseURL = srv.URL
+	sender.HTTPClient = srv.Client()
+	return sender
+}
+
 func TestMailgunSender_Send(t *testing.T) {
 	var gotForm string
 	var gotAuthUser, gotAuthPass string
@@ -28,8 +35,7 @@ func TestMailgunSender_Send(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	sender := mail.NewMailgunSender("key-test", "mg.doula.cloud")
-	sender.BaseURL = srv.URL
+	sender := senderTo(srv)
 
 	err := sender.Send(t.Context(), mail.Message{
 		To:      "client@example.test",
@@ -59,8 +65,7 @@ func TestMailgunSender_Send_NonOKStatus(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	sender := mail.NewMailgunSender("key-test", "mg.doula.cloud")
-	sender.BaseURL = srv.URL
+	sender := senderTo(srv)
 
 	err := sender.Send(t.Context(), mail.Message{To: "client@example.test", From: testAddr, Subject: "s", Text: "t"})
 	if err == nil {

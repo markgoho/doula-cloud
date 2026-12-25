@@ -1,6 +1,6 @@
 <!--
 A Practice's request page (#3178), at doula.cloud/p/<slug>/request: the
-public form behind the link an Owner puts on her own website (ADR-0070).
+public form behind the link a Practice puts on its own website (ADR-0070).
 
 Indexable and self-canonical, and in the sitemap, on the founder's ruling
 of 2026-12-11: the link is the reason the feature exists, and a link that

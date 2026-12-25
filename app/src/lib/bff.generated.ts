@@ -3099,6 +3099,7 @@ export interface PaymentsInvoiceView {
 	medicaidOverrideActivityId?: string;
 	hoursCents?: number;
 	visits?: PaymentsInvoiceVisit[];
+	sent?: ActivitypageStamp;
 	voided?: ActivitypageStamp;
 	writtenOff?: ActivitypageStamp;
 	paymentRecorded?: ActivitypageStamp;
@@ -3163,6 +3164,7 @@ export interface PaymentsPracticeInvoiceView {
 	refundedCents: number;
 	doulaNames?: string[];
 	doulaIds?: string[];
+	sent?: ActivitypageStamp;
 	voided?: ActivitypageStamp;
 	writtenOff?: ActivitypageStamp;
 	paymentRecorded?: ActivitypageStamp;

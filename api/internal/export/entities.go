@@ -90,7 +90,9 @@ type entity struct {
 	description string
 	header      []string
 	query       string
-	read        func(ctx context.Context, tx *sql.Tx, practiceID string) ([][]string, error)
+	// finish fills in the cells the query left empty for it.
+	finish func(record []string)
+	read   func(ctx context.Context, tx *sql.Tx, practiceID string) ([][]string, error)
 }
 
 func clientNoteRows(ctx context.Context, tx *sql.Tx, practiceID string) ([][]string, error) {
@@ -872,9 +874,10 @@ func entities() []entity {
 			// through client.ExportNotes. A plaintext diff reads
 			// back as whatever JSON its own write site shaped.
 			file:        "activity.csv",
-			description: "This Practice's whole audit history. A diff reading {\"v\":1,\"enc\":\"...\"} is sealed under a Client's own key: it is not decrypted here, and once she is erased her key is shredded and it cannot be read anywhere.",
-			header:      []string{"id", "subject_kind", "subject_id", "action", "diff", "actor_kind", colActorStaffID, "actor_client_id", colCreatedAt, "operator", "actor_support_person_id"},
-			query: `SELECT id::text, subject_kind, subject_id::text, action, diff::text, actor_kind::text,
+			description: "This Practice's whole audit history. The title is what the Activity screen calls the entry; the action is its fixed code. A diff reading {\"v\":1,\"enc\":\"...\"} is sealed under a Client's own key: it is not decrypted here, and once she is erased her key is shredded and it cannot be read anywhere.",
+			header:      []string{"id", "subject_kind", "subject_id", "action", "title", "diff", "actor_kind", colActorStaffID, "actor_client_id", colCreatedAt, "operator", "actor_support_person_id"},
+			finish:      func(record []string) { record[4] = activity.Title(record[3], record[5]) },
+			query: `SELECT id::text, subject_kind, subject_id::text, action, '', diff::text, actor_kind::text,
 			               actor_staff_id::text, actor_client_id::text, created_at::text,
 			               operator_act_actor_name(actor_operator_act_id), actor_support_person_id::text
 			          FROM activity WHERE practice_id = $1

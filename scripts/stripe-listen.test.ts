@@ -87,6 +87,21 @@ describe('stripe-listen.sh', () => {
     );
   });
 
+  test("forwards to the BFF's own webhook routes, all three of them", () => {
+    const types = fs.readFileSync(
+      path.join(import.meta.dir, '../app/src/lib/bff.generated.ts'),
+      'utf8'
+    );
+    const routes = types.matchAll(/'POST (\/api\/stripe\/\S+)'/g);
+    const forwarded = run().flatMap((call) =>
+      Array.from(call.matchAll(/:18080(\S+)/g), ([, route]) => route)
+    );
+
+    expect(new Set(forwarded)).toEqual(
+      new Set(Array.from(routes, ([, route]) => route))
+    );
+  });
+
   test("forwards to the worktree's own BFF port", () => {
     fs.writeFileSync(path.join(directory, '.port-offset'), '3\n');
 
