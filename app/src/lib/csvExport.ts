@@ -2,7 +2,7 @@ import type { BffRoutes } from './bff.generated.js';
 import { routeRequest } from './bffRoute.js';
 import { isRoleRefusal } from './errorPage.js';
 import type { Fetcher } from './fetcher.js';
-import { refusalError } from './formErrors.js';
+import { connectionOr, refusalError, tryAgainIn } from './formErrors.js';
 import { sentPeriodWords } from './sentPeriod.js';
 
 type CsvExportRoute = Extract<keyof BffRoutes, `POST /api/practices/{practiceId}/${string}/export`>;
@@ -27,9 +27,7 @@ export function exportFailedWords(plural: string): string {
 }
 
 function tooManyDownloads(plural: string, retryAfter: string | null): string {
-	const minutes = Math.ceil(Number(retryAfter) / 60);
-	const wait = minutes > 0 ? `Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.` : 'Try again later.';
-	return `You have downloaded ${plural} too many times this hour. ${wait}`;
+	return `You have downloaded ${plural} too many times this hour. ${tryAgainIn(retryAfter)}`;
 }
 
 /**
@@ -75,8 +73,8 @@ export async function requestCsvExport(
 			filename: exportFilename(response.headers.get('Content-Disposition'), kind.fallbackName),
 			count: Number(response.headers.get(kind.countHeader))
 		};
-	} catch {
-		return { refusal: exportFailedWords(kind.plural) };
+	} catch (error) {
+		return { refusal: connectionOr(error, exportFailedWords(kind.plural)) };
 	}
 }
 

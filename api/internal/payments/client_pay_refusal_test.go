@@ -14,7 +14,7 @@ import (
 )
 
 // textNotWaiting is the refusal a paid, void or written-off Invoice reads.
-const textNotWaiting = "not waiting for a payment"
+const textNotWaiting = "isn't waiting for a payment"
 
 // payWorld is a Client at a Practice that can take a card, with the fake
 // Stripe the mounted route talks to and a session for her.
@@ -63,7 +63,7 @@ func TestClientGetPayment_RefusesWhatCannotBePaid(t *testing.T) {
 		invoiceStatusPaid:          {paid, http.StatusConflict, textNotWaiting},
 		invoiceStatusVoid:          {voided, http.StatusConflict, textNotWaiting},
 		invoiceStatusUncollectible: {written, http.StatusConflict, textNotWaiting},
-		"by hand":                  {byHand, http.StatusConflict, "Your Practice collects this Invoice directly."},
+		"by hand":                  {byHand, http.StatusConflict, "This invoice is paid directly, not online."},
 	}
 	for name, c := range cases {
 		status, body := w.get(t, c.id)
@@ -107,9 +107,9 @@ func TestClientGetPayment_RefusesWhileThePracticeCannotTakeACard(t *testing.T) {
 	invoiceID := seedInvoice(t, w.db, w.me.practiceID, w.me.contractID, "in_nc", invoiceStatusOpen, 100, time.Now())
 
 	status, body := w.get(t, invoiceID)
-	if status != http.StatusConflict || !strings.Contains(body, "cannot take this payment yet") ||
+	if status != http.StatusConflict || !strings.Contains(body, "isn't set up yet") ||
 		!strings.Contains(body, `"code":"CARD_PAYMENTS_NOT_SET_UP"`) {
-		t.Fatalf("status %d body %s, want 409 naming the Practice under its own code", status, body)
+		t.Fatalf("status %d body %s, want 409 under its own code", status, body)
 	}
 	if w.paymentIntentCalls() != 0 {
 		t.Fatal("a Practice that cannot take a card reached Stripe")

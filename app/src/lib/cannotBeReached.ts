@@ -17,7 +17,7 @@ import {
 } from './onCall.js';
 import { firstWord } from './nonEmpty.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
-import type { OncallGapPreview, OncallGapPreviewBirth, OncallStaffReference } from './bff.generated.js';
+import type { OncallGapTime, OncallGapPreview, OncallGapPreviewBirth, OncallStaffReference } from './bff.generated.js';
 
 /**
 The answer "Nobody on call" for a birth's cover, in a draft and a radio group.
@@ -25,8 +25,8 @@ The answer "Nobody on call" for a birth's cover, in a draft and a radio group.
 export const NOBODY_YET = 'nobody';
 
 export const BIRTHS_CHANGED = 'The births on call changed since you checked. Check them again.';
-export const NOT_ON_CALL_THEN = 'You are not on call for any birth then.';
-export const NOTHING_TO_RECORD = "There's nothing more to add.";
+export const NOTHING_TO_ADD = 'Nothing to add';
+export const ALL_ADDED = 'This time is already added.';
 
 export type CoverOption = OncallStaffReference;
 export type PreviewBirth = OncallGapPreviewBirth;
@@ -90,8 +90,16 @@ export function whenQuestion(isOwnerView: boolean, doulaName: string): string {
 	return isOwnerView && doulaName ? `When is ${firstWord(doulaName)} away?` : 'When are you away?';
 }
 
-export function birthLegend(birth: PreviewBirth, timeZone: string, now: Date): string {
-	return `${birth.clientName}, ${formatGapTimes(birth.startsAt, birth.endsAt, timeZone, now)}`;
+export function notOnCallThen(isAboutReader: boolean, doulaName: string): string {
+	return isAboutReader || !doulaName ? 'You are not on call for any birth then.' : `${firstWord(doulaName)} is not on call for any birth then.`;
+}
+
+export function timesWords(times: readonly OncallGapTime[], timeZone: string, now: Date): string {
+	return times.map(({ startsAt, endsAt }) => formatGapTimes(startsAt, endsAt, timeZone, now)).join(' and ');
+}
+
+export function birthLegend(clientName: string, times: readonly OncallGapTime[], timeZone: string, now: Date): string {
+	return `${clientName}, ${timesWords(times, timeZone, now)}`;
 }
 
 export function coverRequired(clientName: string): string {
@@ -137,14 +145,21 @@ export function recordedMessage(subject: string, births: number, uncovered: numb
 }
 
 /**
-Whether a birth takes an answer: another Doula is on it, and no gap of hers is there already.
+Whether a birth takes an answer: another Doula is on it, and there is time left on it to record.
 */
 export function isAsked(birth: PreviewBirth): boolean {
-	return birth.existingGap === undefined && birth.coverOptions.length > 0;
+	return isWritable(birth) && birth.coverOptions.length > 0;
 }
 
 export function isWritable(birth: PreviewBirth): boolean {
-	return birth.existingGap === undefined;
+	return birth.times.length > 0;
+}
+
+/**
+Whether gaps already there hold some of the time, so the act records only the rest.
+*/
+export function isPartlyAdded(birth: PreviewBirth): boolean {
+	return isWritable(birth) && birth.existingGaps.length > 0;
 }
 
 /**

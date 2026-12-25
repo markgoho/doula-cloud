@@ -11,13 +11,15 @@ import type { Fetcher } from './fetcher.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { PracticedeletionInitiateResponse, PracticedeletionStatusResponse } from './bff.generated.js';
 import { readRoute, routeRequest } from './bffRoute.js';
+import { refusalError } from './formErrors.js';
 
 /** What an Owner reads before deleting, and while the 30-day window is
  * open -- mirrors practicedeletion.StatusResponse. `pending` false and
  * `deletionRequestedAt` unset means nothing is running; `hasUnsettledInvoices`
  * names, ahead of time, exactly what InitiateHandler's own 409 would
  * otherwise be the only way to learn -- the same role
- * clientErasure.EraseEligibility plays ahead of #691's confirmation. */
+ * clientErasure.EraseEligibility plays ahead of #691's confirmation.
+ * `needsExport` does the same for the archive a deletion waits for (#1462). */
 export type DeletionStatus = PracticedeletionStatusResponse;
 
 /** What starting the window returns -- mirrors
@@ -44,13 +46,20 @@ export async function loadDeletionStatus(fetcher: Fetcher, practiceId: string): 
 /** Starts the 30-day window (practicedeletion.InitiateHandler). Sends
  * `X-Confirmed`, the same backstop staff.ts's removeMember and
  * endSessions send: this is one of the confirmed-destructive actions
- * this screen already gates behind a ConfirmDialog. Throws with the
- * response body text on a refusal -- already pending, already deleted,
- * or an unsettled Invoice. */
-export async function initiateDeletion(fetcher: Fetcher, practiceId: string): Promise<DeletionOutcome> {
-	const response = await fetcher(...routeRequest(INITIATE, { practiceId }, { headers: { 'X-Confirmed': 'true' } }));
+ * this screen already gates behind a ConfirmDialog. `movingTo` is the one
+ * optional answer that goes with it (#1401); blank is an answer. Throws a
+ * `RefusalError` on a refusal -- already pending, already deleted, an
+ * unsettled Invoice, no current archive, or an answer that is too long. */
+export async function initiateDeletion(fetcher: Fetcher, practiceId: string, movingTo: string): Promise<DeletionOutcome> {
+	const response = await fetcher(
+		...routeRequest(
+			INITIATE,
+			{ practiceId },
+			{ headers: { 'Content-Type': 'application/json', 'X-Confirmed': 'true' }, body: JSON.stringify({ movingTo }) }
+		)
+	);
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return readRoute(INITIATE, response);
 }

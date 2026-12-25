@@ -55,8 +55,10 @@
 	 * part itself.
 	 */
 	const urgentPhone = $derived(page.data.urgentCallPhone as string | undefined);
+	// A person the care is shared with has no doula of their own to call.
+	const urgentCallTo = $derived(page.data.supportAccess ? page.data.practiceName : 'your doula');
 	const sentConfirmation = $derived(
-		`Message sent to ${page.data.practiceName || 'your doula'}. A reply will show here.${urgentPhone ? '' : ' Do not rely on messages for anything urgent.'}`
+		`Message sent to ${page.data.practiceName || 'your doula'}. A reply will show here.${urgentPhone ? '' : ` If it's urgent, call ${urgentCallTo}.`}`
 	);
 
 	const zoneNote = $derived(

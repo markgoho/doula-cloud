@@ -6,7 +6,25 @@ A **message** is a sentence or a piece of copy written from the positioning for 
 
 **Reworded 2026-12-10.** The founder read the fixed sentences aloud, and the ones that sounded generated were rewritten in his own voice, on the model of `/pay-per-birth` ([`pay-per-birth-page.md`](../copy/pay-per-birth-page.md)): short sentences, the concrete event in place of an abstraction, contractions, and no sentence that says what he does not do. The facts did not change. Where a sentence below differs from the 2026-12-06 and 2026-12-07 wording, this is why.
 
-## What this file rests on
+**Changed 2026-12-25 ([ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md)).** Pages are being rewritten to start with one reader's problem. "How a page is written now" is the rule for every page written or rewritten from that day. The script below it is the older record, and a page keeps its words until it is rewritten.
+
+## How a page is written now
+
+1. **Name one reader** in the page's copy document. A solo birth doula, alone or with a backup, comes first. An owner who offers births to contractors is next, then postpartum care sold by the hour.
+2. **Say where the reader is when the page opens:** feels the problem, looks at tools, weighs DoulaCloud, or is ready to try it. Say where the page leads.
+3. **Open there.** Someone who feels the problem reads about the problem first, then the ways of solving it, then DoulaCloud.
+4. **Build it from words doulas share,** in our own sentences. Never a sentence one person wrote.
+5. **Make it a scene.** A time, a place and a thing: "It's 3 a.m., your client is in labor, and you're looking for the birth plan."
+6. **Answer the last worry beside the button:** no card, the first three births free, the refund, leaving with everything.
+7. **Say what it doesn't do.** Never let a problem on the page suggest a feature that isn't there. DoulaCloud sends no reminder about an unpaid invoice, so no page says a doula will stop chasing payments.
+
+**Words to use:** retainer, on call, backup, your births, your clients, paid by 36 weeks, a text, a contract, a shift, doula business. **Words to leave out:** deposit (for a retainer), caseload, coverage (to a solo doula), receivables, workflow, solution, streamline, practice management.
+
+**The offer has one name:** "your first three births free". "Three Credits" means nothing to someone who has never bought one.
+
+**The problem DoulaCloud answers, for a solo birth doula:** everything about a birth is somewhere, and none of it is in one place when it's needed. **The promise:** one place for every birth you take on. **The price beside it:** $20 for each birth you take on. Your first three are free.
+
+## What this file rested on before
 
 **Nobody has been heard.** On 2026-12-06 nobody has been interviewed, no Practice is on real Clients, and no Credit has been bought ([ADR-0045](../adr/0045-a-doula-is-heard-before-she-is-chosen.md), [ADR-0066](../adr/0066-positioning-proceeds-before-the-calls-and-no-primary-buyer-is-named.md)). So the message says three kinds of thing and no other:
 
@@ -78,13 +96,15 @@ The site prints the price from `creditPrice` in `site/src/lib/legal.ts` and neve
 
 ## Fixed word for word
 
-### The January site's headline
+### The home page's headline
 
-> I built software for running a doula practice. You pay for each birth, not each month.
+> One place for every birth you take on
+
+Fixed on 2026-12-25 (ADR-0088). It replaced "I built software for running a doula practice. You pay for each birth, not each month."
 
 **The price is above the fold.** ADR-0042 decided it: $20 is in the home page's first screen after this headline, because one number with no tiers is the simplest pricing story and hiding it would read as custom pricing that does not exist. The line under the headline:
 
-> $20 for each birth you take on. Your first three are free. I'll only ask for a credit card when you buy your first Credit.
+> The contract, the birth plan, your visit notes, the messages and the invoices. $20 for each birth you take on. Your first three are free.
 
 ### The waitlist broadcast's opening
 
@@ -132,7 +152,7 @@ The brand sheet's rule is "Say what is not ready". The category brings these thr
 ## What no sentence here may carry
 
 - **No adjective about the product.** "Easy", "simple", "secure" and "the best" appear nowhere outside a quoted doula's words (ADR-0047).
-- **No "the only", "the first", "unlike", "all in one" or "one place"** (ADR-0048).
+- **No "the first", "unlike" or "all in one"** (ADR-0048). "One place" is said only of the things that are in it, and "the only" only of one fact checked on a day the copy document gives (ADR-0088).
 - **Nothing shaped like a deadline or a limit** (ADR-0047).
 - **No HIPAA claim.** ADR-0047 lists "held under a HIPAA business associate agreement" among what the site states. Until December 31, 2026 the Terms of Service say DoulaCloud signs none. The Terms of 2027-01-01 carry one for a practice covered by HIPAA, and from that day a page may say so, in those words. No page says "HIPAA compliant": nobody certifies it, and it depends on what the practice does ([`terms-of-service-page.md`](../copy/terms-of-service-page.md), "HIPAA and insurance billing"). The Terms are the fact.
 - **No testimonial, no count, no trusted-by row** (ADR-0044).
@@ -141,7 +161,7 @@ The brand sheet's rule is "Say what is not ready". The category brings these thr
 ## What is retired
 
 - **"I'm building the thing you keep rebuilding in a spreadsheet."** The teaser's headline ([#362](https://github.com/markgoho/doula-cloud/issues/362)) says what a doula uses today. It was fixed before ADR-0045, and no doula has said it. It comes down with the teaser. `brand.md` keeps it as an example of the voice and of nothing else.
-- **"One place for all of it."** On the teaser. ADR-0048 bars it on every surface.
+- **"One place for all of it."** On the teaser. "All of it" is more than DoulaCloud has; "one place" itself is open again (ADR-0088).
 - **The offer in the confirmation email** and **the booth intro.** The founding grant is withdrawn (ADR-0067), and the booth spoke in the teaser's words ([#1373](https://github.com/markgoho/doula-cloud/issues/1373)).
 
 ## Unheard, and the signal that would show each wrong
@@ -151,7 +171,7 @@ The brand sheet's rule is "Say what is not ready". The category brings these thr
 | A doula calls a unit of her work "a client" | A call on [#994](https://github.com/markgoho/doula-cloud/issues/994) in which she uses another word: a family, a birth, a contract |
 | The price shape is the reason she starts | Practices are created and no Credit is spent; or a Practice asked how it heard names something else (ADR-0046) |
 | Saying what is missing costs fewer doulas than hiding it | A doula writes to `hello@doula.cloud` asking for one of the three, and says she would have started with it |
-| One message reaches a solo doula and a Practice owner | The naming signal in `positioning.md`, part 4, names one primary |
+| The problem on the page is the one that brings a doula here | What new signups and emails say when asked what brought them names something else |
 
 ## When this file changes
 

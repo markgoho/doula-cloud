@@ -4,7 +4,7 @@
  * says so in its own words.
  */
 import { readRoute, routeRequest } from './bffRoute.js';
-import { refusalMessage, SERVICE_PROBLEM } from './formErrors.js';
+import { failedAs, refusalMessage, SERVICE_PROBLEM } from './formErrors.js';
 
 /**
  * What the file chooser offers. A phone's Photos library hands over a HEIC
@@ -56,8 +56,8 @@ export async function savePicture(fetcher: Fetcher, file: File): Promise<string>
 	let response: Response;
 	try {
 		response = await fetcher(...routeRequest('PUT /api/staff/picture', {}, { body: form }));
-	} catch {
-		throw new Error(SERVICE_PROBLEM);
+	} catch (error) {
+		throw failedAs(error, SERVICE_PROBLEM);
 	}
 	if (!response.ok) throw new Error(await refusalMessage(response));
 	const saved = await readRoute('PUT /api/staff/picture', response);
@@ -72,8 +72,8 @@ export async function removePicture(fetcher: Fetcher): Promise<void> {
 	let response: Response;
 	try {
 		response = await fetcher(...routeRequest('DELETE /api/staff/picture', {}));
-	} catch {
-		throw new Error(SERVICE_PROBLEM);
+	} catch (error) {
+		throw failedAs(error, SERVICE_PROBLEM);
 	}
 	if (!response.ok) throw new Error(await refusalMessage(response));
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { tick } from 'svelte';
 	/**
 	 * Undoing a payment recorded by mistake (#945): a reason, then a check
@@ -30,8 +31,13 @@
 		confirmLabel,
 		hint,
 		onConfirm,
-		onCancel
+		onCancel,
+		keeps
 	}: {
+		/**
+		 * Which form this is, for `keepsTyped`; left out where nothing typed is kept on the device.
+		 */
+		keeps?: string;
 		/**
 		One line under the heading that says what reversing means here, for the Invoice's own dialog.
 		*/
@@ -102,7 +108,7 @@
 	}
 </script>
 
-<section aria-label={label} {@attach cancelOnEscape(cancel)}>
+<section aria-label={label} {@attach cancelOnEscape(cancel)} {@attach keepsTyped(() => keeps)}>
 	{#if heading}<Heading level={3} text={heading} />{/if}
 	{#if hint}
 		<Text text={hint} tone="variant" />
@@ -111,6 +117,7 @@
 		<ErrorSummary errors={submission.errors} />
 	{/if}
 	{#if step === 'form'}
+		<!-- typed-work:ignore: kept by the section around it, which holds the check step too. -->
 		<StackedForm onSubmit={review}>
 			<LabeledField id={reasonFieldId} label="Reason" error={submission.errorFor(reasonFieldId)}>
 				{#snippet children({ id, describedBy, invalid })}

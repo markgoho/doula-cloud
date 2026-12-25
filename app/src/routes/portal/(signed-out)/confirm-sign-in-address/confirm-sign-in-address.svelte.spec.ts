@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { page } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -66,7 +67,7 @@ describe('confirming a changed Client sign-in address', () => {
 
 		await continueButton().click();
 
-		await expect.element(page.getByText('Your sign-in address has changed')).toBeVisible();
+		await expect.element(page.getByText('The email you sign in with has changed')).toBeVisible();
 		await expect.element(page.getByText(/new@example.test/)).toBeVisible();
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
 	});
@@ -138,12 +139,12 @@ describe('confirming a changed Client sign-in address', () => {
 
 describe('the token the tab keeps for a reload (#4169)', () => {
 	it.each([
-		['dropped once the address has changed', confirmed, 'Your sign-in address has changed', false],
+		['dropped once the address has changed', confirmed, 'The email you sign in with has changed', false],
 		['dropped when the link is refused', jsonResponse({ code: 'LINK_UNUSABLE', message: 'used' }, 400), 'This link has expired or was already used.', false],
 		// The BFF rolls the spend back here, so the link still works.
 		['kept when the address is taken', jsonResponse({ code: 'CONFLICT', message: 'taken' }, 409), 'taken', true],
 		['kept after a server failure', jsonResponse({ code: 'INTERNAL', message: 'boom' }, 500), /problem with the service/, true],
-		['kept after a lost connection', new TypeError('offline'), /problem with the service/, true]
+		['kept after a lost connection', new TypeError('offline'), CONNECTION_PROBLEM, true]
 	])('is %s', async (_, spend, text, isKept) => {
 		keepLink(fixture.url);
 		await setup({ spend });

@@ -420,7 +420,7 @@ const DepartedStaffName = "a former colleague"
 // blanket redaction, portal/visits.go's listPortalVisits, and
 // message.ClientListHandler (#1198) -- and a Client must not meet a
 // second word for it.
-const StaffActorDisplayName = "Your practice"
+const StaffActorDisplayName = "Your doula's practice"
 
 // EngagementAction is one of the fixed action strings a write site
 // records against SubjectEngagement. Named in one place so a write site

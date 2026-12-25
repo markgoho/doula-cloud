@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetchWithSession } from '#testing/apiMock.js';
-import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
+import { SERVICE_PROBLEM, CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import type { EngagementSummary } from '#lib/engagementDetail.js';
 import { noteWrite } from '#lib/heldReads.svelte.js';
 import { fromDevice } from '#lib/signalState.svelte.js';
@@ -103,7 +103,7 @@ describe('MessagesSection reads', () => {
 		await section.load();
 
 		expect(section.isShown).toBe(false);
-		expect(section.error).toBe('the Messages are down');
+		expect(section.error).toBe(SERVICE_PROBLEM);
 		expect(section.isOutOfDate).toBe(false);
 	});
 
@@ -178,7 +178,7 @@ describe('MessagesSection shows earlier Messages', () => {
 	it('keeps the thread and says why when the older page cannot be read', async () => {
 		const { section } = await paged((path) => (olderAsked(path) ? jsonResponse('not today', 500) : undefined));
 
-		expect(section.threadError).toBe('not today');
+		expect(section.threadError).toBe(SERVICE_PROBLEM);
 		expect(bodies(section)).toEqual(['Thread message 3', 'Thread message 4']);
 		expect(section.isShown).toBe(true);
 	});

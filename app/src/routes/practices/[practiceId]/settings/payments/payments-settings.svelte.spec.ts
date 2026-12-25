@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -931,7 +932,7 @@ describe('payments settings screen: billing mode (#271, #2046)', () => {
 		);
 		await testPage.getByRole('button', { name: 'Save how Clients pay' }).click();
 
-		await expect.element(testPage.getByText('could not save billing mode')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 		await expect.element(testPage.getByRole('radio', { name: /Card or bank, through Stripe/ })).toBeVisible();
 	});
 

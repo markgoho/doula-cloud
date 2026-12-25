@@ -81,7 +81,7 @@
 	{:else if read.status === 'loading'}
 		<Skeleton variant="text" lines={4} label={read.label} />
 	{:else}
-		<StackedForm onSubmit={(event) => question.save(event)}>
+		<StackedForm onSubmit={(event) => question.save(event)} keeps="question">
 			<ErrorSummary errors={question.submission.errors} />
 			<QuestionFields {question} />
 			<FormActions>

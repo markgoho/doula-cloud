@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { READ_LIMIT_MS } from './api.js';
-import { AHEAD_MS, keepDeviceCopyCurrent, syncDeviceCopy, watchForSignal } from './deviceCopy.js';
+import { AHEAD_MS, holdDevice, keepDeviceCopyCurrent, syncDeviceCopy, watchForSignal } from './deviceCopy.js';
 import { PRACTICE_ROWS, deviceSecret, didKeepUnsent, practicesKept, readKept, readUnsent } from './deviceStore.js';
 import { forgetSignal, noteNoSignal, signalState } from './signalState.svelte.js';
 import {
@@ -70,6 +70,32 @@ afterEach(async () => {
 	vi.useRealTimers();
 	forgetSignal();
 	await emptyDevice();
+});
+
+describe('holdDevice', () => {
+	it('makes the live session the holder, and reads nothing ahead', async () => {
+		const ahead = vi.fn(() => jsonResponse({ answers: [] }));
+		giveSecret(SECRET);
+		bff({ [PRACTICE]: names('e-1') }, ahead);
+
+		await holdDevice(PRACTICE);
+
+		expect(await didKeepUnsent('draft-1', 'typed')).toBe(true);
+		expect(ahead).not.toHaveBeenCalled();
+	});
+
+	it('asks nothing with no session, and leaves a refusal or a lost signal to the next sync', async () => {
+		const asked = bff({ [PRACTICE]: refused(500) });
+		await holdDevice(PRACTICE);
+		expect(asked).toEqual([]);
+
+		giveSecret(SECRET);
+		await holdDevice(PRACTICE);
+		vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+		await holdDevice(PRACTICE);
+
+		expect(await rawRows('holder')).toEqual([]);
+	});
 });
 
 describe('syncDeviceCopy', () => {

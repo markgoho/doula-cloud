@@ -26,6 +26,7 @@
 	 * check-your-answers shape, and what she is about to do is put words
 	 * under our domain that Stripe reviews and Clients read.
 	 */
+	import { keepsAnswers } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
@@ -99,6 +100,7 @@
 	   screen reader the page changed (#2561): each move she makes puts focus
 	   on the new step's heading. The first arrival is not a move. */
 	let hasMoved = $state(false);
+	let isReady = $state(false);
 	function goTo(next: typeof step) {
 		hasMoved = true;
 		step = next;
@@ -143,6 +145,14 @@
 			   The BFF refuses her PUT whatever the screen draws. */
 			step = 'saved';
 		}
+		isReady = true;
+	});
+
+	// The saved step holds nothing typed, so going back to it drops what was.
+	const answersNow = $derived({ step, ...(step !== 'saved' && { typed: { editing, choice, ownUrl, serviceDescription, cancellationPolicy } }) });
+	keepsAnswers('website', () => (isReady && canChangeWebsite ? answersNow : undefined), (kept) => {
+		({ step } = kept);
+		if (kept.typed) ({ editing, choice, ownUrl, serviceDescription, cancellationPolicy } = kept.typed);
 	});
 
 	/*
@@ -565,6 +575,7 @@
 		<!-- `novalidate`: this page refuses the submit and says so once, at
 		     the top, rather than the browser stopping at the first empty
 		     field (#467). -->
+		<!-- typed-work:ignore: `keepsAnswers` keeps every step. -->
 		<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks each fieldset's content itself, so the `<form>` here owns the submit and arranges nothing; a `StackedForm` would put a second, empty stack around one child. -->
 		<form onsubmit={handleContinue} novalidate>
 			<FormPage

@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadEvent } from '#testing/loadEvent.js';
 import { jsonResponse, urlText } from '#lib/testResponse.js';
@@ -50,11 +51,11 @@ describe('/signup +page.ts load (#1824)', () => {
 		await expect(load()).rejects.toMatchObject({ status: 503 });
 	});
 
-	it('refuses the page as unavailable when the request does not leave the browser', async () => {
+	it('says the connection failed when the request does not leave the browser', async () => {
 		setup(async () => {
 			throw new TypeError('Failed to fetch');
 		});
 
-		await expect(load()).rejects.toMatchObject({ status: 503 });
+		await expect(load()).rejects.toThrow(CONNECTION_PROBLEM);
 	});
 });

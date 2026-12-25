@@ -18,7 +18,7 @@
  * runs that to preload a link the pointer rests on, before the click. A
  * link opened in a new tab gets an empty module, so intake there starts
  * blank. A reload of the form keeps the values because the layout wrote
- * them into the draft's own sessionStorage mirror (`intakeDraft.carry`),
+ * them into the draft's own mirror (`intakeDraft.carry`),
  * not because this module kept them.
  */
 import type { ClientSearchFields } from './client.js';

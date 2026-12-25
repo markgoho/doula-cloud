@@ -3,7 +3,7 @@ import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { mountInFrame, overflowReport, sweep } from '../../../routes/style-guide/continuum.js';
+import { mountInFrame, overflowReport, sweep } from '#lib/continuum.js';
 import SummaryList from './SummaryList.svelte';
 import type { SummaryListRow } from './SummaryList.types.js';
 // The continuum and cap tests below measure --measure, the container

@@ -90,14 +90,14 @@ scripts/doula-registers.ts writes. The page never calls the API.
 			)} of the organizations.
 		</p>
 		<p>
-			The New York State Medicaid fee-for-service doula directory is a second list. When I read it on
-			December 9, 2026, it said "Revised: December 2026" and had 463 rows and 460 different NPIs. I
-			read it by hand in a browser, because the state's site refused my script.
+			The New York State Medicaid fee-for-service doula directory is a second list. On December 25,
+			2026, it said "Revised: December 2026" and had 459 rows and 458 different NPIs. The state's site
+			refused my script, so these counts come from the page opened in my browser.
 		</p>
 		<p>
 			The directory is self-reported and lists only doulas enrolled in fee-for-service Medicaid, where
 			the state pays the doula directly, and not those who bill a managed care plan. The directory is a different
-			list from the register, so you can't subtract {n(ny.individuals.any)} and 460 to find the doulas
+			list from the register, so you can't subtract {n(ny.individuals.any)} and 458 to find the doulas
 			who aren't enrolled.
 		</p>
 	</PageSection>

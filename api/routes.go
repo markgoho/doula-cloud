@@ -33,6 +33,7 @@ import (
 	"doula-cloud/api/internal/portalinvite"
 	"doula-cloud/api/internal/practicedeletion"
 	"doula-cloud/api/internal/push"
+	"doula-cloud/api/internal/question"
 	"doula-cloud/api/internal/sessionnotice"
 	"doula-cloud/api/internal/sitebuild"
 	"doula-cloud/api/internal/staffauth"
@@ -167,9 +168,17 @@ type Deps struct {
 	// FeedbackIssueWorker is #1524's second worker that mails nobody: it
 	// opens a private GitHub issue for a piece of Feedback.
 	FeedbackIssueWorker feedback.IssueWorker
+	// QuestionFixWorker opens the issue behind a "Fix this" in ops, with the
+	// same issue client.
+	QuestionFixWorker question.FixWorker
 	// ClaimSubmissionWorker files a sent Claim version with the
 	// clearinghouse (#3474).
 	ClaimSubmissionWorker claim.Worker
+
+	// QuestionSources and QuestionModel are what the Q&A answers from and
+	// with (ADR-0085).
+	QuestionSources *question.Sources
+	QuestionModel   question.Model
 
 	NudgeEnqueuer   tasknudge.Enqueuer
 	ExpectedOrigins []string

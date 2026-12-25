@@ -24,7 +24,7 @@
 	import type { Fetcher } from '#lib/fetcher.js';
 	import { isRefusedRead } from '#lib/heldReads.svelte.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
-	import { SERVICE_PROBLEM, refusalError } from '#lib/formErrors.js';
+	import { connectionOr, SERVICE_PROBLEM, refusalError } from '#lib/formErrors.js';
 	import {
 		activityIcon,
 		clientActivityText,
@@ -238,7 +238,7 @@
 			]);
 			rememberDoulas(engagementId, detailRead);
 			return { detail: detailRead, activity: activityRead, visits: visitsRead, visitRequest: requestRead, visitList: listRead, hours: hoursRead };
-		}, () => SERVICE_PROBLEM);
+		}, (error) => connectionOr(error, SERVICE_PROBLEM));
 	});
 
 	const zone = $derived(page.data.practiceTimezone as string);
@@ -606,9 +606,9 @@
 			{#if activityError}
 				<Notice variant="error" message={activityError} />
 			{:else if !access}
-				<Details summary="Everything that has happened">
+				<Details summary="History">
 					{#if activity.items.length === 0}
-						<EmptyState message="Nothing has happened yet." />
+						<EmptyState message="No history yet." />
 					{:else}
 						<ActivityLog
 							timeZone={zone}

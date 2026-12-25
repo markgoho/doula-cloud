@@ -195,6 +195,12 @@ func TestResolve_AnErasedClientsEntriesOpenAndSayNothing(t *testing.T) {
 	}
 }
 
+const (
+	keyBefore  = "before"
+	keyAwayID  = "staffId"
+	keyCoverID = "coveringStaffId"
+)
+
 func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 	b := newBook(t)
 	sealed, _ := json.Marshal(map[string]any{"v": 1, "enc": "abc"})
@@ -212,7 +218,11 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		b.on(string(activity.ActionCarePhaseChanged), map[string]any{"statusBefore": "intake", "statusAfter": "active"}),
 		activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: string(activity.ActionPayerRecorded), Diff: sealed},
 		b.on(string(activity.ActionPayerRecorded), map[string]any{keyAfter: map[string]any{keyKind: "tricare", keyMemberID: "AB12345C"}}),
-		b.on(string(activity.ActionOnCallRuleChanged), map[string]any{"before": map[string]any{"startRule": nil, "startWeek": nil}, keyAfter: map[string]any{"startRule": "gestational_week", "startWeek": 39}}),
+		b.on(string(activity.ActionOnCallRuleChanged), map[string]any{keyBefore: map[string]any{"startRule": nil, "startWeek": nil}, keyAfter: map[string]any{"startRule": "gestational_week", "startWeek": 39}}),
+		b.on(string(activity.ActionCoverageGapUpdated), map[string]any{
+			keyBefore: map[string]any{keyAwayID: b.memberID, keyCoverID: nil, "startsAt": "2027-01-05T15:00:00Z"},
+			keyAfter:  map[string]any{keyAwayID: b.memberID, keyCoverID: unknownID, "startsAt": "2027-01-05T16:00:00Z"}}),
+		b.on(string(activity.ActionCoverageGapCreated), map[string]any{keyAfter: "not a gap"}),
 	)
 	want := []string{
 		`{"kind":"amount","values":{"amountCents":75000,"dueOn":"2027-01-14"}}`,
@@ -225,6 +235,9 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		`{"kind":"change","values":{"statusAfter":"active","statusBefore":"intake"}}`,
 		none, none,
 		`{"kind":"change","values":{"after":{"startRule":"gestational_week","startWeek":39},"before":{"startRule":null,"startWeek":null}}}`,
+		`{"kind":"gap","values":{"after":{"coveringStaffId":"` + unknownID + `","coveringStaffName":"` + departedName + `","staffId":"` + b.memberID + `","staffName":"Priya Raman","startsAt":"2027-01-05T16:00:00Z"},` +
+			`"before":{"coveringStaffId":null,"staffId":"` + b.memberID + `","staffName":"Priya Raman","startsAt":"2027-01-05T15:00:00Z"}}}`,
+		`{"kind":"gap","values":{"after":{}}}`,
 	}
 	for i, s := range said {
 		got, err := json.Marshal(s.Detail, json.Deterministic(true))

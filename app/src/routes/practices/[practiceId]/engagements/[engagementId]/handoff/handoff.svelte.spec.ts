@@ -210,13 +210,13 @@ describe('handoff notes', () => {
 		await expect.element(add()).toHaveFocus();
 	});
 
-	it('keeps what was typed when there is no signal, and says a connection is needed', async () => {
+	it('keeps what was typed when there is no signal, and says so', async () => {
 		await setup({ answers: { '/handoff-notes': (init) => (init?.method === 'POST' ? lost() : jsonResponse(notes)) } });
 
 		await add().click();
 		await field().fill('Room 6 now');
 		await save().click();
-		await expect.element(field()).toHaveAccessibleDescription(/Adding a note needs a connection\./);
+		await expect.element(field()).toHaveAccessibleDescription(/We could not reach the service\./);
 		await expect.element(field()).toHaveValue('Room 6 now');
 	});
 

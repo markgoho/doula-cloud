@@ -26,7 +26,7 @@
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
 	import { hasSecondFactor, isOwnerOrAdmin } from '#lib/roles.js';
 	import type { PracticeSession } from '../+layout.js';
-	import { RefusalError } from '#lib/formErrors.js';
+	import { connectionOr, failedAs, RefusalError } from '#lib/formErrors.js';
 	import { keepListReturn, pagesToRestore, putListBack, type ListReturn } from '#lib/listReturn.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
@@ -148,8 +148,8 @@
 		loadPage: async (cursor) => {
 			try {
 				return await loadClients(apiFetchWithSession, page.params.practiceId!, { cursor, ...shown });
-			} catch {
-				throw new Error(LOAD_MORE_FAILED);
+			} catch (error) {
+				throw failedAs(error, LOAD_MORE_FAILED);
 			}
 		},
 		failureMessage: LOAD_MORE_FAILED
@@ -665,7 +665,7 @@
 				isRefreshing = false;
 				return;
 			}
-			error = LOAD_FAILED;
+			error = connectionOr(error_, LOAD_FAILED);
 			isLoaded = false;
 			isRefreshing = false;
 		} finally {

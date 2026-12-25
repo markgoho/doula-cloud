@@ -34,6 +34,7 @@ import (
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/portalinvite"
 	"doula-cloud/api/internal/push"
+	"doula-cloud/api/internal/question"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/session"
 	"doula-cloud/api/internal/sessionnotice"
@@ -195,6 +196,9 @@ func testDeps() Deps {
 		ConsultationRequestWorker: testConsultationRequestOutboxWorker,
 		ClaimSubmissionWorker:     claim.Worker{Client: clearinghouse.NewFake(), Now: time.Now},
 		EngagementRequestWorker:   testEngagementRequestOutboxWorker,
+
+		QuestionSources: question.LoadSources(func(string) string { return "" }, nil),
+		QuestionModel:   &question.FakeModel{},
 
 		NudgeEnqueuer:   testNudgeEnqueuer,
 		ExpectedOrigins: []string{testExpectedOrigin},

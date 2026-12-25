@@ -3,6 +3,7 @@ import { page as testPage } from 'vitest/browser';
 import { expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { isLinkKept, keepLink } from '#lib/emailedLink.testing.js';
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
@@ -40,7 +41,7 @@ export function itKeepsTheLinkUntilSpent(Page: Component, url: string, spent: ob
 
 	it.each([
 		['a server failure', async () => jsonResponse({ code: 'INTERNAL', message: 'boom' }, 500), /problem with the service/],
-		['a lost connection', () => Promise.reject(new TypeError('offline')), /problem with the service/],
+		['a lost connection', () => Promise.reject(new TypeError('offline')), CONNECTION_PROBLEM],
 		['a warning to confirm', async () => jsonResponse({ code: 'SESSION_EVICTION_UNCONFIRMED', message: WARNING }, 409), WARNING]
 	])('keeps the token after %s', async (_, answer, text) => {
 		await continueWith(Page, url, answer);

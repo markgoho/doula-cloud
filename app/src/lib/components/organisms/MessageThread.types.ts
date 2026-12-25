@@ -111,4 +111,8 @@ export interface Properties {
 	 * is on every other screen.
 	 */
 	showsFaces?: boolean;
+	/**
+	 * Which form this is, for `keepsTyped`; left out where nothing typed is kept on the device.
+	 */
+	keeps?: string;
 }

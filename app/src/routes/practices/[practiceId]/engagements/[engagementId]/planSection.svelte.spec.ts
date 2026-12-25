@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { noteWrite } from '#lib/heldReads.svelte.js';
-import { RefusalError } from '#lib/formErrors.js';
+import { SERVICE_PROBLEM, RefusalError } from '#lib/formErrors.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import { defined } from '#testing/defined.js';
@@ -76,7 +76,7 @@ describe('PlanSection reads', () => {
 		await section.load();
 
 		expect(section.isUnread).toBe(true);
-		expect(section.error).toBe('plans are down');
+		expect(section.error).toBe(SERVICE_PROBLEM);
 		expect(JSON.stringify(section.line)).toMatch(/could not be read/i);
 
 		answer = retried.promise;

@@ -1,3 +1,4 @@
+import { forgetTypedForms } from '#lib/typedForms.js';
 import { isRedirect } from '@sveltejs/kit';
 import { loadEvent } from '#testing/loadEvent.js';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -21,8 +22,8 @@ async function enter(search = ''): Promise<string> {
 }
 
 beforeEach(() => {
-	sessionStorage.clear();
 	intakeDraft.clear();
+	forgetTypedForms();
 });
 
 describe('the intake door, clients/new/+page.ts', () => {

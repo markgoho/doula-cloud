@@ -1,10 +1,12 @@
 # `/pay-per-birth` — paying by the birth
 
-**Draft of 2026-12-10, written on [#3088](https://github.com/markgoho/doula-cloud/issues/3088), under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md). Rewritten in the founder's own voice after pass two, the same day.** It is a job page, one of the search pages: a doula or an agency owner who searches for how to pay for practice software without a monthly fee lands here. The page is in our words, not a doula's, because no doula has been heard ([ADR-0066](../adr/0066-positioning-proceeds-before-the-calls-and-no-primary-buyer-is-named.md)); it is rewritten in hers once an interview supplies them.
+**Rewritten 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md).** The first version was written on 2026-12-10 for [#3088](https://github.com/markgoho/doula-cloud/issues/3088) and reworded by the founder the same day. What he struck then still binds the words, and is kept at the end. He has not read this version aloud yet.
 
-**This page departs from [`docs/marketing/message.md`](../marketing/message.md) by the founder's read-aloud on 2026-12-10.** He read the first version aloud, struck lines that sounded generated, and ruled that this page does not carry the fixed sentences, "the one sentence", the agreement's two sentences and the refund sentence included. `message.md` itself is not changed here; whether its sentences change is a separate decision. The rewrite follows the voice drawn from his own email: short sentences joined by "and", "but" or "so", the concrete event in place of an abstraction, a price said flatly, contractions, and no sentence that says what he does not do.
+**The reader:** a solo birth doula, alone or with a backup, who has looked at a monthly plan or pieced free tools together. The search ad sends this reader here.
 
-The price is printed from `creditPrice` in `site/src/lib/legal.ts` ([#1841](https://github.com/markgoho/doula-cloud/issues/1841)), never typed, and shown as a whole-dollar price. "$20" and "$40" below stand for it and for twice it. `site/src/lib/creditPriceCopies.spec.ts` holds this document to the price of the newest version of the Terms.
+**Where the page starts:** looking at tools. **Where it ends:** ready to try it, at the waitlist until DoulaCloud opens and at signup from then.
+
+The price is printed from `creditPrice` in `site/src/lib/legal.ts` ([#1841](https://github.com/markgoho/doula-cloud/issues/1841)), never typed, and shown as a whole-dollar price. "$20", "$120" and "$240" below stand for it, six of it and twelve of it. `site/src/lib/creditPriceCopies.spec.ts` holds this document to the price of the newest version of the Terms.
 
 ## Why this address
 
@@ -18,63 +20,105 @@ Drawn as `/pricing` is, with the same receipt (`PriceBill`) beside the opening l
 
 | Where | Words |
 |---|---|
-| `<title>` | Doula software you pay for by the birth \| DoulaCloud |
+| `<title>` | Doula software you pay for by the birth — DoulaCloud |
 | Meta description | DoulaCloud is software for running a doula practice, and it opens in January 2027. $20 for each birth you take on. Your first three are free. |
 | Last line | Last updated, then the date the page changed (the search page frame's own) |
 
-The page has no sources block: every fact on it is DoulaCloud's own, so none is read from an outside page.
+The title stays plain, because it is what a search shows and what the ad's reader expects to find. The headline is the page's `headline` in `search.ts`.
+
+## On the day DoulaCloud opens
+
+| Here | From that day |
+|---|---|
+| "DoulaCloud opens in January 2027." in the first screen | Cut. The button above the fold becomes **Take my first three births free**, to signup |
+| The waitlist panel | Heading "Try it on your next three births". "You can set up your practice without a credit card. Add your next client and start there." The same button |
+| ", and it opens in January 2027" in the meta description | Cut |
 
 ---
 
-# Doula software you pay for by the birth
+# Stop paying for doula software in the months you don't take on a birth
 
-DoulaCloud is software for running a doula practice. $20 for each birth you take on. If you don't take on anyone that month, you won't be charged.
+A subscription charges you for August whether you worked in August or not.
+
+DoulaCloud is $20 for each birth you take on. If you don't take on anyone that month, you won't be charged. Your first three births are free.
 
 DoulaCloud opens in January 2027.
 
+**[Join the waitlist]**, to the form at the foot of the page.
+
+## Free tools work until you need one thing fast
+
+Maybe you skipped the subscription and pieced it together. The contract is in one app and the invoice is in another. The birth plan is a PDF in your email, and your notes are on paper.
+
+Then it's 3 a.m., your client is in labor, and you're looking for the birth plan.
+
+## Everything for one birth, together
+
+Each birth has one record, and you can open it on your phone. The contract, the birth plan, your visits and notes, the messages and the invoices are all on it.
+
+If another doula in your practice takes over, that doula has one screen to read: who's on call, new messages from your client, your notes from the last visit, and the birth plan.
+
 ## What $20 buys
 
-Each birth you take on uses one Credit, and a Credit is $20. One Credit covers that birth, with the visits before and after it.
+A Credit is $20. One Credit covers one birth, with the visits before and after it. Twins are one birth.
 
-You use the Credit the day you start work with a client. If a client comes back for another baby, that's a new Credit. Twins are one birth, so that's one Credit. Postpartum care you sell and start on its own is a new Credit too.
+You use the Credit the day you start work with a client. If a client comes back for another baby, that's a new Credit. Postpartum care you sell and start on its own is a new Credit too.
 
-Sales tax is added where it applies.
+It's $20 a birth whatever you charge. Adding another doula to your practice doesn't change what you pay, and every feature is included.
 
-## Buying Credits
+## Card fees and sales tax
 
-Buy Credits whenever you need them, one at a time or a few at once. I won't charge your card unless you buy one.
+When a client pays you by card, the card processor charges you [its fee](https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral). Sales tax is added to a Credit where it applies.
 
-Say you take on two births in a month once your first three are used. That's two Credits, $40.
+## Is it cheaper than a subscription?
 
-## The price is flat
+Count the births you took on last year and multiply by $20. Six births is $120. Twelve is $240.
 
-It's $20 a birth whatever you charge. The price isn't a percentage of your fee.
+If you take on a lot of births, a monthly plan might cost you less, so do the math before you switch. As far as I know, DoulaCloud is the only doula software that charges by the birth.
 
-## Card payments
+## What it doesn't do
 
-When a client pays you by card, the card processor charges you [its fee](https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral).
+DoulaCloud doesn't send texts, remind a client about a late invoice, or sync with your calendar. A client can't book a visit or fill in an intake form.
 
-## Adding doulas to your practice
-
-The price is for each birth, so adding another doula to your practice doesn't change what you pay. Every feature is included.
-
-## Your first three births are free
-
-Every new practice starts with three Credits. You can set up your practice without a credit card, and I'll only ask for one when you buy your first Credit.
+You can't import clients from a spreadsheet or another tool, so start with your next client. DoulaCloud runs in the browser on your phone or your computer. There's no app in an app store.
 
 ## If you change your mind
 
 I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it. Just email me, you don't need a reason.
 
-I'm Mark. If you email [hello@doula.cloud](mailto:hello@doula.cloud), you're emailing me.
-
 Credits never expire, and the three years only applies to refunds. Free Credits and Credits you've already used can't be refunded. The whole rule is on [the support page](support-page.md).
 
-Put your name down and I'll write to you when it opens.
+You can download everything and delete your practice yourself, without a call. If you want a refund, ask before you delete.
+
+## I'm Mark
+
+I built DoulaCloud in Rochester, New York. If you email [hello@doula.cloud](mailto:hello@doula.cloud), you're emailing me.
+
+Put your name down and I'll write to you when it opens. You can set up your practice without a credit card, and your first three births are free.
 
 [The waitlist card, headed "Join the waitlist": the home page's own, with its fields and its fine print. Its heading is the last section's heading.]
 
 ---
+
+## Why each part is there
+
+| Part | What it is doing | The record |
+|---|---|---|
+| The headline and the August line | The complaint this reader arrives with: a monthly charge in a month with no work. The thing at fault is the billing, never the reader | ADR-0088 |
+| "$20 for each birth you take on. If you don't take on anyone that month, you won't be charged. Your first three births are free." | The price in the first screen | [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md); the Terms |
+| Free tools work until you need one thing fast | The other way of solving it, and where it gives out. "Maybe", because not every reader did this | ADR-0088 |
+| Everything for one birth, together | One Engagement is one record: `GLOSSARY.md`, **Engagement**. The one screen is the handoff page | `app/src/routes/practices/[practiceId]/engagements/[engagementId]/handoff/` |
+| What $20 buys | What a Credit covers, when it is used and what makes a new one ([#4022](https://github.com/markgoho/doula-cloud/issues/4022)). The flat price ([#3945](https://github.com/markgoho/doula-cloud/issues/3945)), the seat question, the card processor's fee and sales tax are kept from the first version | `GLOSSARY.md`, **Credit**; ADR-0042; the Terms; `api/internal/billing/` |
+| "a monthly plan might cost you less" | True for a doula with many births, and a reader who does the math finds out anyway | Arithmetic |
+| "As far as I know, DoulaCloud is the only doula software that charges by the birth." | The one "only" on the page. **Checked 2026-12-25** by a web search for doula software with no monthly fee, which found no other; [#995](https://github.com/markgoho/doula-cloud/issues/995) found none on 2026-09-08. The founder knows of none | ADR-0088, which says when it is checked again |
+| What it doesn't do | What is missing, said before signup | `qa-facts.md`, "What it does not do today" |
+| If you change your mind | The refund in the founder's words, leaving with everything, and whose inbox it is | `support-page.md`; `api/internal/billing/refund.go`; [ADR-0031](../adr/0031-practice-deletion-is-a-thirty-day-window-then-the-erasure-cascade.md); [ADR-0044](../adr/0044-the-founder-goes-where-doulas-already-gather-and-the-site-is-arrived-at.md) |
+
+**Not on the page, and why.**
+
+- **Nothing about free Credits for each further doula.** It is decided and not built ([ADR-0067](../adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)).
+- **No other tool's name and no other tool's price.** The comparison pages do that.
+- **No promise that a doula stops chasing payments.** DoulaCloud sends no reminder about an unpaid invoice ([ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md)).
 
 ## What the founder struck on 2026-12-10, and what replaced it
 
@@ -89,33 +133,3 @@ Put your name down and I'll write to you when it opens.
 | "To ask, email me. I don't need a reason." | | "Just email me, you don't need a reason." |
 
 The rest of the page was swept against the voice profile's list of tells, and these also changed: the headline's "by the client, not by the month" pair, the heading "There's no subscription" (it defined the page by what it is not), the list of "the visits before the birth, the birth, and the visits after it", and "Only the refund has a three-year limit".
-
-## Why each part is there
-
-| Part | What it is doing | The record |
-|---|---|---|
-| The headline and title | Names the thing a doula is looking for, in plain words, as she would type it | [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md), item 1; `copy-review.md`, R13 |
-| "$20 for each birth you take on. If you don't take on anyone that month, you won't be charged." | The price said flatly, and that a month with no new client has no charge. No subscription, no minimum, no recurring charge | The Terms of Service, "What a Credit costs"; [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md), "One Credit per Engagement, and no recurring charge" |
-| "DoulaCloud opens in January 2027." | So nobody reads "$20 for each birth" as "you can start today". The site's teaser says the same | `docs/copy/home-page.md`; `site/src/routes/+page.svelte` |
-| "Each birth you take on uses one Credit, and a Credit is $20. One Credit covers that birth, with the visits before and after it." | What a Credit pays for, in plain words beside "Credit" the first time the page uses it. One Engagement is one Client and one birth, and a Visit's type is derived inside it | `GLOSSARY.md`, **Credit**, **Engagement**; `copy-review.md`, R14 |
-| "You use the Credit the day you start work with a client." | A Credit locks when the Engagement is created | `api/internal/billing/billing.go`, `ConsumeCredit`, which runs in the transaction that creates the Engagement |
-| "If a client comes back for another baby, that's a new Credit. Twins are one birth, so that's one Credit. Postpartum care you sell and start on its own is a new Credit too." | A Client who comes back for another baby starts a new Engagement, and so does postpartum care sold and started on its own | [#4022](https://github.com/markgoho/doula-cloud/issues/4022); `GLOSSARY.md`, **Engagement**; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md) |
-| "Sales tax is added where it applies." | A price page that left it out would show a total the checkout does not | The Terms, "plus sales tax where it applies"; `api/internal/billing/purchase.go` computes it |
-| "Buy Credits whenever you need them, one at a time or a few at once. I won't charge your card unless you buy one." | No subscription: the card is charged at a purchase and never in between | The Terms; ADR-0042; `api/internal/billing/purchase.go`, a Stripe Checkout Session |
-| "Say you take on two births in a month once your first three are used. That's two Credits, $40." | Arithmetic: two Credits. It says nothing about how many clients a doula has. The page prints $40 as twice the price | `pricing-page.md`, which carries the same arithmetic |
-| "It's $20 a birth whatever you charge. The price isn't a percentage of your fee." | The price does not move with what the doula charges ([#3945](https://github.com/markgoho/doula-cloud/issues/3945)). The denial is about the price, not about the founder | ADR-0042, "A Practice pays one flat price for each Engagement"; the Terms, "What a Credit costs" |
-| "When a client pays you by card, the card processor charges you its fee." | Its own section, straight after the flat price, so "flat" is not read as covering the card processor's fee. The rate is the processor's to change, so the page links to it and types none. The processor is not named in the words | The Terms, "Your practice is the merchant" and "Stripe"; `pricing-page.md`, which links the same page |
-| "The price is for each birth, so adding another doula to your practice doesn't change what you pay. Every feature is included." | Answers the seat question. A Credit belongs to the Practice, and the only price in the code is a Credit's: the purchase takes a count of Credits, and a count of Staff there only sets the tax share | The Terms: "That is the one price, and every feature is included in it"; ADR-0042, "One price, every feature, nothing sold beside it"; `GLOSSARY.md`, **Credit**; `purchase.go` |
-| "Every new practice starts with three Credits. You can set up your practice without a credit card, and I'll only ask for one when you buy your first Credit." | The signup bonus is three Credits granted with the Practice, and the card is taken at the first purchase, by Stripe Checkout | `api/internal/staffauth/signup.go` (the `signup_bonus` row, quantity 3); ADR-0042, "Three free Credits, and the card at the first purchase" |
-| "I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it. Just email me, you don't need a reason." | The refund rule, in the founder's words | `support-page.md`; `api/internal/billing/refund.go`, `RefundWindowYears = 3` |
-| "I'm Mark. If you email hello@doula.cloud, you're emailing me." | The founding fact, so the doula who reads "email me" knows whose inbox it is. The address is a mailto link, as in the Terms | `message.md`, "The guide"; ADR-0044 |
-| "Credits never expire, and the three years only applies to refunds. Free Credits and Credits you've already used can't be refunded." | The Credit entry's own facts and the support page's two limits | `GLOSSARY.md`, **Credit**; `support-page.md`; `refund.go`, `ErrNothingRefundable` |
-| "Put your name down and I'll write to you when it opens." | The site's one ask while the product has not opened. The card is the home page's | `site/src/routes/+page.svelte`; `WaitlistCard.svelte` |
-
-**Not on the page, and why.**
-
-- **Nothing about free Credits for each further doula.** It is decided and not built ([ADR-0067](../adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)). "Your first three births are free" is the Practice's grant.
-- **No other tool's name, no other tool's price, and no comparison** ([ADR-0048](../adr/0048-nothing-holds-a-practice-here-but-the-next-family.md)). The page says what DoulaCloud charges and stops.
-- **No "the only", "the first", "unlike" or "all in one"** (R4), and no adjective about the product (R3).
-- **No claim about how a doula feels about monthly fees** (R6). No doula has said it.
-- **No founding grant.** It is withdrawn, and there was no pilot (ADR-0067).

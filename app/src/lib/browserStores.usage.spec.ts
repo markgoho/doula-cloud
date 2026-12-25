@@ -14,8 +14,6 @@ const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const STORE = /\b(localStorage|sessionStorage|indexedDB|caches|cookieStore)\b|\bdocument\.(cookie)\b|\bnavigator\.(storage)\b/g;
 const STORE_LIBRARY = /from ['"](?:idb|idb-keyval|dexie|localforage)['"]/;
 
-const ONE_TAB = 'sessionStorage, for one tab until it closes; Client fields in it are #1934';
-
 const ALLOWED: Record<string, string> = {
 	'app/src/lib/deviceStore.ts: indexedDB': 'the one store of Client data',
 	'app/src/lib/deviceStore.ts: cookie': "reads and drops the device secret, the store's key",
@@ -29,10 +27,7 @@ const ALLOWED: Record<string, string> = {
 	'app/src/lib/emailedLink.testing.ts: sessionStorage': 'a spec helper',
 	'app/src/routes/(signed-out)/signup/signupJourney.svelte.ts: sessionStorage': 'what a person signing up typed about themselves',
 	'app/src/lib/engagementRequest.ts: sessionStorage': 'the address to come back to after buying Credits',
-	'app/src/lib/intakeDraft.svelte.ts: sessionStorage': ONE_TAB,
-	'app/src/lib/editMergeDraft.svelte.ts: sessionStorage': ONE_TAB,
-	'app/src/lib/cannotBeReachedDraft.svelte.ts: sessionStorage': ONE_TAB,
-	'app/src/routes/practices/[practiceId]/clients/[clientId]/engagement-requests/new/+page.svelte: sessionStorage': ONE_TAB
+	'app/src/lib/typedForms.ts: sessionStorage': 'one random name for the tab; what was typed is in deviceStore.ts'
 };
 
 const withoutComments = (source: string) =>
@@ -62,8 +57,11 @@ describe('Client data is kept on a device by one module', () => {
 		expect(new Set(found)).toEqual(new Set(Object.keys(ALLOWED)));
 	});
 
-	it('finds none in the Client portal', () => {
+	it('finds none in the Client portal, nor what keeps a Staff form for a reload', () => {
+		const portal = files.filter((file) => file.startsWith('app/src/routes/portal/'));
+
 		expect(found.filter((each) => each.startsWith('app/src/routes/portal/'))).toEqual([]);
+		expect(portal.filter((file) => /typedForms|Draft\.svelte|deviceStore/.test(sourceOf(file)))).toEqual([]);
 	});
 
 	it('finds no library that would keep it instead', () => {

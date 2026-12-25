@@ -23,7 +23,7 @@ describe('/tools (#3070)', () => {
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			'https://doula.cloud/tools'
 		);
-		expect(document.title).toBe('Free tools for doulas | DoulaCloud');
+		expect(document.title).toBe('Free tools for doulas — DoulaCloud');
 		await expectTheSiteFooter();
 	});
 });

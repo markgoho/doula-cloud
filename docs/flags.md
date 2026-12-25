@@ -46,6 +46,12 @@ Removing the Flag is part of finishing the feature. The pull request that closes
 
 `medicaid-billing` stays until the founder decides to remove it. That is a decision, not a cleanup: no other issue's close takes it out, and it is owned by [#335](https://github.com/markgoho/doula-cloud/issues/335).
 
+`qa` stays too ([#4568](https://github.com/markgoho/doula-cloud/issues/4568)). It is the Q&A's off switch, which turns the page's answers off with no deploy if they go wrong or cost too much.
+
+## The Q&A
+
+`qa` is read by one public endpoint, `POST /api/public/questions`, through `flag.EnabledForEveryone`: on for everyone or off, so turning it on for a Practice or a Segment does nothing. While it is off, the endpoint answers with the line that points to hello@doula.cloud, asks no model and keeps no question. The questions already kept stay readable in ops, and are still deleted at 24 months.
+
 ## Medicaid billing
 
 `medicaid-billing` ([#4608](https://github.com/markgoho/doula-cloud/issues/4608)) is off in production for every Practice until the founder turns it on, one Practice at a time and later for everyone. While it is off:

@@ -1,14 +1,20 @@
-# `/contractor-doulas`: working with contractor doulas
+# `/contractor-doulas`: an agency that works with contractor doulas
 
-**Draft of 2026-12-11, written on [#3090](https://github.com/markgoho/doula-cloud/issues/3090).** A job page under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md), written in our words until an interview supplies a doula's. The page is `site/src/routes/contractor-doulas/`. The founder's read-aloud is deferred to after deploy by his instruction of 2026-12-11 and is not done.
+**Rewritten 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md).** First written 2026-12-11 on [#3090](https://github.com/markgoho/doula-cloud/issues/3090). The founder has not read this version aloud yet.
 
-**Why this address.** `/contractor-doulas`. An agency owner who works with contracted doulas searches for "contractor doulas" or "1099 doulas", and "contractor" is the word the Employment type setting uses on its own form ("Contractor"). The address says the thing she is looking for and not the product's word, "Offer" or "Attachment", and it is a free top-level slug under the scheme in `site/src/lib/searchPage.ts` (it is not in `TAKEN_SLUGS`, and no route has it). It sits beside `/tools/contractor-doula-pay`, which is the tool for the same reader.
+**The reader:** the owner of an agency who offers births to contractor doulas, and may employ doulas too.
 
-**Who it is for.** The owner or admin of an agency who works with contractor doulas.
+**Where the page starts:** feels the problem, on a night with two clients in labor. **Where it ends:** ready to try it, at the waitlist until DoulaCloud opens and at signup from then.
 
-**The voice.** The founder's, in the first person, as he writes email to a stranger: short sentences joined by "and", "but" or "so", a concrete example, a limit stated flatly. No sentence opens with a bare "It". No pronoun stands for a doula or a Client, so the page says "the contractor". "DoulaCloud opens in January 2027" is said once in the body.
+**How sure this is.** The solo doula's pages rest on problems many doulas describe. This one rests on fewer owners, so the first call with an agency owner is expected to change it.
 
-## What the page may say, checked against trunk on 2026-12-11
+The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed. "$20" and "$100" below stand for it and five of it.
+
+**The voice.** The founder's, in the first person. No pronoun stands for a doula or a Client, so the page says "the contractor". A contractor works with the agency and not for it, so the page says "the doulas you work with" and not "your doulas" of a contractor.
+
+**Why this address.** An owner searches for "contractor doulas" or "1099 doulas", and "contractor" is the word on the app's own form. It sits beside `/tools/contractor-doula-pay`, the tool for the same reader.
+
+## What the page may say, checked against trunk on 2026-12-11, and the last six rows on 2026-12-25
 
 | The fact | Where it was read |
 |---|---|
@@ -31,92 +37,128 @@
 | The contractor reads the recorded payment as "Paid" on the Offers page, and "Not recorded yet" until then | `OfferInbox.svelte`, `offerFacts` |
 | DoulaCloud does not file or issue any tax form | A search of `app/`, `api/` and `GLOSSARY.md` for 1099 and W-9 finds none. The page says so as a limit, without naming a form it might later build |
 | DoulaCloud opens in January 2027 | `CLAUDE.md`; the home page |
+| One screen shows each birth with who is on call for it tonight, and says when nobody is | `app/src/routes/practices/[practiceId]/on-call/OnCallScreen.svelte`; `app/src/lib/onCallTimeline.ts`, `tonightOf` |
+| "Add a Doula" says of each employee whether that doula is free or on how many other births those days. A contractor is listed as "Contractor" with no such fact, is asked by an Offer, and an employee is put on call at once | `app/src/lib/availableDoulas.ts`; `AvailableDoulaRows.svelte` |
+| Nothing records who is at a birth now | `docs/journeys/practice-owner.md` |
+| The client list's card names the doulas, what the client owes, and one thing that needs someone: "Nobody on call", "No Doula", "Contract unsigned" and others | `app/src/lib/clientCard.ts` |
+| Clients can't be imported, and each birth started uses a Credit | `home-page.md`; [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md) |
+| Three free Credits come at signup. More for each further doula are decided and not built, so the page does not mention them | [ADR-0067](../adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md) and its amendment of 2026-12-23 |
 
 ## Other strings
 
 | Where | Words |
 |---|---|
-| `<title>` | Working with contractor doulas \| DoulaCloud |
-| Meta description | How an agency offers births to contractor doulas in DoulaCloud, what a contractor can and can't see, and how you record paying one. DoulaCloud doesn't pay your doulas and opens in January 2027. |
-| Last updated line | Printed by the frame from the page's date |
+| `<title>` | Software for agencies with contractor doulas — DoulaCloud |
+| Meta description | See who's on call tonight for every birth, offer a birth to a contractor with the fee in writing, and record what you paid. DoulaCloud is software for doula agencies and opens in January 2027. |
+
+## On the day DoulaCloud opens
+
+| Here | From that day |
+|---|---|
+| ", and it opens in January 2027" in the first screen | Cut. The button becomes **Take my first three births free**, to signup |
+| The waitlist panel | Heading "Try it on your next three births". "You can set up your agency without a credit card. Add your next client and start there." The same button |
+| "and opens in January 2027" in the meta description | Cut |
 
 ---
 
-# Working with contractor doulas
+# See who's on call tonight for every birth your agency has
 
-If some of your doulas are contractors, DoulaCloud lets you keep each contractor to the births you offered. You offer a birth and the contractor says yes or no. DoulaCloud then records the fee you agreed.
+It's Saturday night, two clients are in labor, and you're reading back through a group text to see who said yes to what.
 
-DoulaCloud doesn't pay your doulas, so you pay them yourself.
+In DoulaCloud, one screen shows each birth and who's on call for it tonight. If a birth has nobody, it says so.
 
-DoulaCloud opens in January 2027, so you can't try this yet.
+DoulaCloud is software for running a doula agency, and it opens in January 2027.
 
-## Contractor or employee
+**[Join the waitlist]**, to the form at the foot of the page.
 
-You choose whether someone you invite is an employee or a contractor. You can change it later.
+## When a birth has nobody on call
 
-An employee doula can see every client in your practice. A contractor can see only the work you offered and the contractor accepted. A contractor who is also an owner or an admin can see the whole practice, because those roles do.
+An owner or an admin presses Add a Doula. For each employee, you see whether that doula is free that day or on call for other births. Contractors are on the list too, but DoulaCloud doesn't know when a contractor is free, so ask.
 
-I can't tell you whether a doula is a contractor. DoulaCloud doesn't check.
+An employee goes on call right away. A contractor gets an offer first, and can say no.
 
-## Offering a birth
+DoulaCloud shows who's on call. It can't tell you who's already at a birth, so you'd still call.
 
-You send an offer from the birth. Pick a doula who's already in your practice, or type an email address and DoulaCloud emails an invitation along with the offer. A doula who joins that way joins as a contractor.
+## Every client your agency has
 
-An offer says the client's first initial, the general area, the due date, the fee, and any terms you write. An offer doesn't say the client's name, so a doula who says no never learns who the client was.
+The client list shows who each client's doula is, what the client owes, and what needs you first: nobody on call, no doula yet, or an unsigned contract.
 
-The contractor has seven days to accept or decline. Accepting puts that contractor on the birth. If the contractor declines, that offer is over, and you can send another one.
+## Put the fee in writing before the yes
 
-You can offer the same birth to more than one doula at once. Whoever says yes first takes it, and the other offers show as taken by someone else.
+Maybe you agreed on the fee in a text, and now it's three months later and you're scrolling for the number.
+
+In DoulaCloud, you send an offer. The contractor sees the due date, the general area, the fee, and any terms you write, like how many prenatal visits you expect. It gives your client's first initial, and no name.
+
+The contractor has seven days to answer. After that the offer closes, and you can send another.
+
+You can offer the same birth to more than one doula. Whoever says yes first takes it.
+
+If you haven't settled on a fee, the [contractor doula pay calculator](/tools/contractor-doula-pay) shows what you'd pay and what your agency keeps.
 
 ## What a contractor can see
 
-Before saying yes, the contractor sees only the offer. After saying yes, the contractor can open that one birth and work in it.
+After saying yes, a contractor can open that one birth and work in it. Your other births stay closed.
 
-A contractor can't open your other births or see the balance of credits you've bought. A contractor can't see the price on the client's contract either. The contractor sees the agreed fee. On that birth's invoices, the contractor sees the dates and the status (open, overdue, paid or void), but not the amounts.
+A contractor sees the agreed fee, not what the client pays you. Invoices on that birth show the dates and whether they're paid, without amounts.
 
-When the work ends, the birth page says so. The fee, the terms and what you paid stay on the contractor's list of offers.
+When you mark the care complete, the birth closes to the contractor. The fee, the terms and what you paid stay on the contractor's list of offers.
 
-## The agreed fee
-
-An offer to a contractor carries a fee, one dollar amount for the whole job. The contractor sees it on the offer, and again on the birth after accepting, with the terms you wrote.
-
-DoulaCloud keeps the amount and doesn't work it out. If you're deciding what to offer, the [contractor doula pay calculator](/tools/contractor-doula-pay) shows what you'd pay and what your agency keeps.
+An employee doula can see every client your agency has. You choose employee or contractor when you invite each person, and you can change it later.
 
 ## Paying a contractor
 
-DoulaCloud sends no money to a doula. You pay each contractor the way you do now, by check, bank transfer, cash or something else.
+DoulaCloud doesn't pay the doulas you work with. You pay them the way you do now, then mark the fee paid, with the day and how you paid.
 
-Once you've paid, you can record it. On the birth, choose to mark the fee paid, then say how you paid and on what day. You can add a note. The contractor sees what was paid, how and when, next to the fee. Until you record it, the contractor sees "Not recorded yet".
+The contractor sees that too, next to the fee. Until you record it, it says "Not recorded yet".
 
-If you record one by mistake, you remove it and give a reason. DoulaCloud keeps both.
+## What each doula has to do
 
-DoulaCloud doesn't prepare tax forms for contractors.
+Each doula opens an email and sets up a sign-in. DoulaCloud runs in the browser on a phone, so there's no app to install.
 
-## Get an email when DoulaCloud opens
+## What it costs
 
-Put your name down and I'll write when it's open.
+A Credit is $20, and one Credit covers one birth. Your first three births are free, and after that five births is $100.
 
-[the home page's waitlist card, unchanged]
+You buy Credits when you need them, and there's no monthly fee. The price is the same with two doulas or fourteen. Sales tax is added where it applies.
+
+I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it.
+
+## If you have births under way now
+
+You can't import clients from a spreadsheet or another tool. The simplest start is to add each new birth and let the ones under way finish where they are.
+
+Until they're all in, the On call screen shows only the births you've added. If you'd rather move everyone, you'd add each client yourself, and each birth uses a Credit.
+
+## What it doesn't do
+
+DoulaCloud doesn't prepare tax forms for contractors, and I can't tell you whether a doula is a contractor or an employee.
+
+It doesn't send texts or sync with your calendar. On call is for births, so postpartum care doesn't show there.
+
+## Who built DoulaCloud
+
+I'm Mark. I built DoulaCloud in Rochester, New York. If you run an agency and something here doesn't fit how you work, email me at [hello@doula.cloud](mailto:hello@doula.cloud).
+
+Put your name down and I'll write to you when it opens. Joining the waitlist doesn't sign your agency up for anything, and you can set up later without a credit card.
+
+[The waitlist card, headed "Join the waitlist", as on `/pay-per-birth`.]
 
 ---
 
 ## Why each part is there
 
-| Part | What it is doing | The record |
-|---|---|---|
-| The headline | The words an agency owner searches: "contractor doulas" | ADR-0069; R13 |
-| The first paragraph | The three things DoulaCloud does for a contractor: show only the offered births, take a yes or no, write the fee down | The facts table; R7 |
-| "DoulaCloud doesn't pay your doulas. You pay them yourself" | The limit, said flatly and early, so nobody reads on expecting a payout. It is said as a concrete fact and not as a slogan, with how a Practice pays today beside it, and it comes back under "Paying a contractor" with what DoulaCloud does record | `GLOSSARY.md`, **Fee Payment**; R7 |
-| Contractor or employee | What the setting is and what it changes, with the exception for an Owner or Admin. The sentence on what the setting is not says that the page gives no advice on classification | ADR-0008; `roles.ts` |
-| Offering a birth | The mechanism, in plain order. The other offers show as "Taken by someone else", the screen's own label | The facts table |
-| What a contractor can see | The permission boundary, stated as what the contractor sees and does not see, including the price the contractor never reads | ADR-0008, the read table and the #2094 amendment |
-| The agreed fee | One amount, where it appears, and a link to the free calculator for the same reader | `/tools/contractor-doula-pay` |
-| Paying a contractor | What the record is and what it is not. The Fee Payment is a record of the Practice's own payment | `doulaFee.ts`; `GLOSSARY.md`, **Fee Payment** |
-| Get an email when DoulaCloud opens | The home page's waitlist card, reused | `site/src/lib/components/WaitlistCard.svelte` |
+| Part | What it is doing |
+|---|---|
+| The headline and the Saturday night | The owner's worry is which doula is covering, tonight. The promise is what the On call screen shows, and no more |
+| When a birth has nobody on call | What to press, and two limits said at once: a contractor's free days and who is already at a birth are not known |
+| Put the fee in writing before the yes | A fee agreed in a text is the common way it goes missing |
+| What a contractor can see | The owner's worry about the client's price and the rest of the agency's clients |
+| Paying a contractor | The limit first, then the record |
+| If you have births under way now | The largest cost and effort for an agency, said before signup and not found after |
 
 **Not on the page, and why.**
 
-- **No tax, legal or employment-classification advice.** The page says that DoulaCloud does not check whether a doula is a contractor, and sends no one to a rule. It names no tax form and no test.
-- **No count of users, no competitor, no adjective about the product, and no claim about how agencies feel about contractors.** None is recorded (ADR-0047).
-- **No "Attachment", "Engagement" or "Membership".** They are the model's words. The page says "birth", "the contractor is on the birth" and "your practice".
-- **No claim about a contractor's phone number or a coworker's.** Doulas who share a birth do read each other's phone numbers (ADR-0008), and the page does not need the fact.
+- **No tax, legal or employment advice.** It names no tax form and no test.
+- **No claim that DoulaCloud shows who is at a birth.** It does not.
+- **No free Credits for further doulas** until they are built.
+- **A contractor who is also an owner or admin sees the whole practice.** True and rare, so it is left to the app.

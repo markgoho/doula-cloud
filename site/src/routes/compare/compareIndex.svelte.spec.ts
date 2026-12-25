@@ -22,7 +22,7 @@ describe('/compare (#3070)', () => {
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			'https://doula.cloud/compare'
 		);
-		expect(document.title).toBe('DoulaCloud compared with other tools | DoulaCloud');
+		expect(document.title).toBe('DoulaCloud compared with other tools — DoulaCloud');
 		await expectTheSiteFooter();
 	});
 });

@@ -14,7 +14,7 @@ The Refunds section says what /support says in substance (ADR-0054).
 <script lang="ts">
 	import LegalPage from '#lib/components/LegalPage.svelte';
 	import { TERMS, versionInForce } from '#lib/legal.js';
-	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
+	import { formatPageTitle, PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
 
 	// The moment of the build: the site ships no JavaScript and has no
 	// clock of its own (versionInForce says why that is enough).
@@ -22,7 +22,7 @@ The Refunds section says what /support says in substance (ADR-0054).
 </script>
 
 <svelte:head>
-	<title>{TERMS.name} | {PRODUCT_NAME}</title>
+	<title>{formatPageTitle(TERMS.name)}</title>
 	<meta
 		name="description"
 		content="The agreement between a practice and Elephantine LLC, which operates {PRODUCT_NAME}: what a Credit costs, refunds, leaving, and how the terms change."

@@ -78,11 +78,15 @@ The Voice section of `docs/design/brief.md` is the rule for every line a person 
 
 ### Copy review
 
-Every line a person reads on the marketing site, and the copy documents it is transcribed from, goes through two passes: a reviewer agent that did not write it, before it merges, then the founder reading it aloud, after. The pull request auto-merges like any other and never waits for the read-aloud. See `docs/agents/copy-review.md` for what is covered, the checks, the list of tells, and the record a pull request carries.
+How a site page is written, before any line of it: one reader, that reader's problem first, and what the product does last. The rule is `docs/adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md`, and "How a page is written now" in `docs/marketing/message.md` is the working version, for ads, emails, captions and listings too. Every line a person reads on the marketing site, and the copy documents it is transcribed from, goes through two passes: a reviewer agent that did not write it, before it merges, then the founder reading it aloud, after. The pull request auto-merges like any other and never waits for the read-aloud. See `docs/agents/copy-review.md` for what is covered, the checks, the list of tells, and the record a pull request carries.
 
 ### Help
 
 The public guide to the Staff app at `doula.cloud/help`, decided and not built yet. Until its pages are on trunk, a change to the app owes it nothing. After that, a daily run brings Help in line with trunk, so do not edit Help in the pull request that changes the app; but once the app links to Help, a new Staff screen names its Help page in the app's one table of them, and a test fails until it does. To write, review or correct a page of Help, a line the founder struck included, follow `docs/agents/help-writing.md`. See `docs/adr/0087-help-explains-the-staff-app-to-one-reader-at-a-time-and-a-daily-run-keeps-it-true.md`.
+
+### The Q&A's answers
+
+A change to what the Q&A at `/ask` is told, the models it asks, its Facts file or its test set runs the answer check before it merges. See `docs/agents/answer-check.md`, and `docs/agents/qa-daily-check.md` for the scheduled task that keeps the Facts file true.
 
 ### Testing
 

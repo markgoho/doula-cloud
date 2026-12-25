@@ -7,7 +7,7 @@
 	import { soleOf } from '#lib/nonEmpty.js';
 	import { formatCalendarDayNear, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
 	import { instantFromWall } from '#lib/zonedTime.js';
-	import { reasonHint } from '#lib/cannotBeReached.js';
+	import { reasonHint, timesWords } from '#lib/cannotBeReached.js';
 	import { hasOtherOwnerOrAdmin, hasOtherStaff, isOwnerOrAdmin } from '#lib/roles.js';
 	import { describeNoWindow, type CoverageGap } from '#lib/onCall.js';
 	import { onCallClockOf } from '#lib/onCallClock.js';
@@ -72,9 +72,9 @@
 	let gapStaffId = $state('');
 	const gapFieldIds = {
 		staffId: 'coverage-gap-staff',
+		coveringStaffId: 'coverage-gap-cover',
 		startsAt: 'coverage-gap-starts',
 		endsAt: 'coverage-gap-ends',
-		coveringStaffId: 'coverage-gap-cover',
 		reason: 'coverage-gap-reason'
 	};
 	const gapFieldOrder: string[] = Object.values(gapFieldIds);
@@ -171,6 +171,18 @@
 		return local === '' || Number.isNaN(instant.getTime()) ? undefined : instant;
 	}
 
+	const doulaName = (staffId: string) => onCall?.doulas.find((doula) => doula.staffId === staffId)?.name;
+
+	const overlapWords = $derived.by(() => {
+		const startsAt = toInstant(gapStartsAt);
+		const endsAt = toInstant(gapEndsAt);
+		if (!startsAt || !endsAt) return '';
+		const held = (onCall?.gaps ?? []).filter(
+			(gap) => gap.staffId === gapStaffId && gap.id !== gapBeingChangedId && new Date(gap.startsAt) < endsAt && new Date(gap.endsAt) > startsAt
+		);
+		return held.length > 0 ? `Already added: ${timesWords(held, timeZone, now)}` : '';
+	});
+
 	/*
 	 * The page's own check, in the BFF's words, in field order.
 	 */
@@ -212,11 +224,12 @@
 					},
 					gapBeingChangedId
 				);
-				const name = onCall?.doulas.find((doula) => doula.staffId === gapStaffId)?.name ?? 'the Doula';
+				const name = doulaName(gapStaffId) ?? 'the Doula';
+				const cover = gapCoveringStaffId === gapStaffId ? undefined : doulaName(gapCoveringStaffId);
 				const verb = gapBeingChangedId ? 'changed' : 'added';
 				closeAway();
 				await section.changed();
-				onCallActed.say(`${name}'s time away is ${verb}.`);
+				onCallActed.say(`${name}'s time away is ${verb}. ${cover ?? 'Nobody'} is covering.`);
 			},
 			async (refusal) => inFieldOrder(await orThrownErrors(gapFieldIds)(refusal))
 		);
@@ -294,7 +307,7 @@
 </script>
 
 {#snippet gapForm()}
-	<StackedForm onSubmit={submitCoverageGap} onCancel={cancelGapForm}>
+	<StackedForm onSubmit={submitCoverageGap} onCancel={cancelGapForm} keeps="time-away:{gapBeingChangedId ?? 'new'}">
 		<Heading
 			level={3}
 			text={gapBeingChangedId ? 'Change time away' : 'Add time away'}
@@ -309,16 +322,6 @@
 				{/snippet}
 			</LabeledField>
 		{/if}
-		<LabeledField id={gapFieldIds.startsAt} label="From" error={gapSubmission.errorFor(gapFieldIds.startsAt)}>
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput {id} {describedBy} {invalid} type="datetime-local" value={gapStartsAt} onInput={(value) => (gapStartsAt = value)} />
-			{/snippet}
-		</LabeledField>
-		<LabeledField id={gapFieldIds.endsAt} label="Until" error={gapSubmission.errorFor(gapFieldIds.endsAt)}>
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput {id} {describedBy} {invalid} type="datetime-local" value={gapEndsAt} onInput={(value) => (gapEndsAt = value)} />
-			{/snippet}
-		</LabeledField>
 		{#if gapStaffId === ''}
 			<LabeledField id={gapFieldIds.coveringStaffId} label="Who is covering" hint={coverHint}>
 				{#snippet children({ id, describedBy, invalid })}
@@ -346,6 +349,19 @@
 					<Select {id} {describedBy} {invalid} options={[{ value: '', label: 'Nobody on call' }, ...gapCoveringOptions]} bind:value={gapCoveringStaffId} />
 				{/snippet}
 			</LabeledField>
+		{/if}
+		<LabeledField id={gapFieldIds.startsAt} label="From" error={gapSubmission.errorFor(gapFieldIds.startsAt)}>
+			{#snippet children({ id, describedBy, invalid })}
+				<TextInput {id} {describedBy} {invalid} type="datetime-local" value={gapStartsAt} onInput={(value) => (gapStartsAt = value)} />
+			{/snippet}
+		</LabeledField>
+		<LabeledField id={gapFieldIds.endsAt} label="Until" error={gapSubmission.errorFor(gapFieldIds.endsAt)}>
+			{#snippet children({ id, describedBy, invalid })}
+				<TextInput {id} {describedBy} {invalid} type="datetime-local" value={gapEndsAt} onInput={(value) => (gapEndsAt = value)} />
+			{/snippet}
+		</LabeledField>
+		{#if overlapWords}
+			<Notice variant="info" message={overlapWords} />
 		{/if}
 		<LabeledField id={gapFieldIds.reason} label="Reason" hint={reasonHint('this birth', hasOtherStaff(session))} error={gapSubmission.errorFor(gapFieldIds.reason)}>
 			{#snippet children({ id, describedBy, invalid })}

@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -123,7 +124,7 @@ describe('Client-portal Birth Plan PDF download (#306)', () => {
 		await setupDownload(new Response('no birth plan found for this engagement', { status: 500 }));
 		await page.getByRole('button', { name: 'Download birth plan (PDF)' }).click();
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('no birth plan found for this engagement');
+		await expect.element(page.getByRole('alert')).toHaveTextContent(SERVICE_PROBLEM);
 	});
 });
 
@@ -176,6 +177,11 @@ describe('Client-portal Birth Plan ends with "I\'ve read this" (#2036)', () => {
 	});
 });
 
+async function namesTheScreen(): Promise<void> {
+	const headings = page.getByRole('heading', { level: 1 });
+	await expect.element(headings).toHaveTextContent('Birth plan');
+}
+
 // #1574: the page sits in DocumentPage's frame in every state, and each
 // state has exactly one <h1> naming the screen -- not only the loaded one.
 describe('Client-portal Birth Plan names the screen in every state (#1574)', () => {
@@ -183,16 +189,14 @@ describe('Client-portal Birth Plan names the screen in every state (#1574)', () 
 		await setup({ respond: () => new Promise<Response>(() => {}) });
 
 		await expect.element(page.getByRole('status', { name: 'Loading birth plan' })).toBeVisible();
-		await expect.element(page.getByRole('heading', { level: 1, name: 'Birth plan' })).toBeVisible();
-		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
+		await namesTheScreen();
 	});
 
 	it('when it cannot be read', async () => {
 		await setup({ respond: () => new Response('the plan could not be read', { status: 500 }) });
 
-		await expect.element(page.getByText('the plan could not be read')).toBeVisible();
-		await expect.element(page.getByRole('heading', { level: 1, name: 'Birth plan' })).toBeVisible();
-		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
+		await expect.element(page.getByText(SERVICE_PROBLEM)).toBeVisible();
+		await namesTheScreen();
 	});
 
 	it('falls back to a generic sentence when the failure is not an Error', async () => {
@@ -206,8 +210,7 @@ describe('Client-portal Birth Plan names the screen in every state (#1574)', () 
 		await setup({ respond: () => new Response('none', { status: 404 }) });
 
 		await expect.element(page.getByText('No birth plan yet.')).toBeVisible();
-		await expect.element(page.getByRole('heading', { level: 1, name: 'Birth plan' })).toBeVisible();
-		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
+		await namesTheScreen();
 	});
 });
 

@@ -79,7 +79,7 @@
 		{@render loadFailure('the Contract', () => section.load())}
 	{:else if section.isFormOpen}
 		<!-- #2004: a Draft's merge fields, only when asked. -->
-		<StackedForm onSubmit={section.save} onCancel={section.cancelForm}>
+		<StackedForm onSubmit={section.save} onCancel={section.cancelForm} keeps="contract:{reference.engagementId}">
 			<Heading level={3} text={section.isStarting ? 'Make a Contract' : 'Change the Draft Contract'} focusOnAppearing />
 			{#if section.formErrors.length > 0}
 				<ErrorSummary errors={section.formErrors} />

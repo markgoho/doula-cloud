@@ -60,7 +60,7 @@ Vendor names are on #173 and are left out of this file. The founder names the co
 
 **The attribute that is not a feature.** ADR-0048 holds that what a rival cannot copy without undoing its own business is the model, "DoulaCloud paid when the doula is", and that the feature list follows from the Engagement. This file follows that: the first row of the table is the one the positioning leans on, and the rest are what the model produces.
 
-**What the table may never become.** No surface says "the only", "the first" or "unlike every other tool" (ADR-0048). "One place" is no claim. The third column is for choosing what to say, and none of it is said in those words.
+**What the table may never become.** No surface says "the first" or "unlike every other tool" (ADR-0048). "The only" is said of one fact with the day it was checked, and "one place" of the things in it ([ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md)). The third column is for choosing what to say, and none of it is said in those words.
 
 **Not checked here.** #173 lists what nearly every tool has: a Client record, scheduling with a booking page, intake forms, invoicing by card, document templates, a Client portal, a mobile app and messaging. A category brings those expectations with it (part 5). This draft did not check each against trunk.
 
@@ -86,7 +86,7 @@ Vendor names are on #173 and are left out of this file. The founder names the co
 
 ## 4. Who cares most
 
-*Two candidates. Neither is primary (ADR-0066).*
+*Two candidates. Neither is primary (ADR-0066). Since 2026-12-25 the site's pages are written to one reader each, a solo birth doula first ([ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md)). That is an order of writing and names no primary.*
 
 | | Solo doula | Practice owner |
 |---|---|---|
@@ -161,7 +161,7 @@ So the position is: inside the known category, with one of its assumptions refus
 
 - **A new category**, for the reasons above.
 - **"CRM", "EHR" or "practice management" as the word on the page.** Unheard either way. The evaluator doula persona expects the words "doula" and "birth plan" before anything else, and that is a hypothesis.
-- **"All in one" or "one place".** ADR-0048: no claim on any surface.
+- **"All in one".** ADR-0048: no claim on any surface. "One place" is open since ADR-0088.
 
 **Signals that would show this wrong.**
 

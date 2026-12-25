@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from './formErrors.js';
 import { defined } from '#testing/defined.js';
 import { describe, expect, it, vi } from 'vitest';
 import { loadUrgentCalls, saveUrgentCalls } from './urgentCalls.js';
@@ -29,7 +30,7 @@ describe('urgent calls', () => {
 
 	it('throws the refusal, reading or saving', async () => {
 
-		await expect(loadUrgentCalls(refused, 'practice-1')).rejects.toThrow('internal error');
-		await expect(saveUrgentCalls(refused, 'practice-1', setting)).rejects.toThrow('internal error');
+		await expect(loadUrgentCalls(refused, 'practice-1')).rejects.toThrow(SERVICE_PROBLEM);
+		await expect(saveUrgentCalls(refused, 'practice-1', setting)).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });

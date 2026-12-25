@@ -40,7 +40,7 @@ const fieldEmail = "email"
 // (ADR-0021): start with the field's noun, say what to do about it, and
 // never write "please", "valid", "invalid" or "required".
 const (
-	MsgAddressRequired  = "Enter your new sign-in address"
+	MsgAddressRequired  = "Enter your new email address"
 	MsgAddressMalformed = "Enter an email address in the correct format, like name@example.com"
 )
 

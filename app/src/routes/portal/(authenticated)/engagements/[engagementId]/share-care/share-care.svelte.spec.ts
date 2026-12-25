@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -225,5 +226,5 @@ it('says the page could not be read', async () => {
 	apiFetchWithSession.mockResolvedValue(jsonResponse({ code: 'INTERNAL', message: 'Something broke' }, 500));
 	await render(Page);
 
-	await expect.element(page.getByText('Something broke')).toBeVisible();
+	await expect.element(page.getByText(SERVICE_PROBLEM)).toBeVisible();
 });

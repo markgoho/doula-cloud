@@ -13,6 +13,7 @@
 	 * draws at once. A new narrowing keeps the rows drawn until its own land,
 	 * so nothing moves when a pill is pressed.
 	 */
+	import { connectionOr } from '#lib/formErrors.js';
 	import { goto } from '$app/navigation';
 	import { untrack } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
@@ -91,8 +92,8 @@
 		try {
 			const next = await loadActivityPage(apiFetchWithSession, practiceId, narrowing, current.nextCursor);
 			read.set({ items: [...current.items, ...next.items], hasMore: next.hasMore, nextCursor: next.nextCursor });
-		} catch {
-			loadMoreError = 'We could not load more activity.';
+		} catch (error) {
+			loadMoreError = connectionOr(error, 'We could not load more activity.');
 		} finally {
 			isLoadingMore = false;
 		}

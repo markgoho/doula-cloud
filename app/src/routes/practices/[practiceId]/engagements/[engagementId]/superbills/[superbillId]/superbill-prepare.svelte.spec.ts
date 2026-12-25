@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { defined } from '#testing/defined.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { page, userEvent } from 'vitest/browser';
@@ -422,6 +423,6 @@ describe('The Superbill prepare screen (#3392)', () => {
 	it('reports a failed load in words', async () => {
 		await setup(() => jsonResponse({ code: 'INTERNAL', message: 'draft read failed' }, 500));
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('draft read failed');
+		await expect.element(page.getByRole('alert')).toHaveTextContent(SERVICE_PROBLEM);
 	});
 });

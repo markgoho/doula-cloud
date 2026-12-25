@@ -396,7 +396,7 @@
 						<p class="note">{request.note}</p>
 					{/if}
 					<ErrorSummary errors={submission.errors} />
-					<StackedForm onSubmit={save} onCancel={cancel}>
+					<StackedForm onSubmit={save} onCancel={cancel} keeps="add-visit:{care.engagementId}">
 						<VisitWhenFields
 							dayId={ids.day}
 							timeId={ids.time}

@@ -36,6 +36,7 @@
 		"src/**/[Tt]est[A-Z]*.{ts,svelte}",
 		// Test support with a name of its own.
 		"src/lib/clientRead.ts",
+		"src/lib/continuum.ts",
 		"src/lib/duplicateIds.ts",
 		"src/lib/globFiles.ts",
 		"src/lib/prose.ts",
@@ -43,6 +44,6 @@
 		"src/lib/readFailureSpec.ts",
 		"src/lib/styles/styleLines.ts",
 		"src/routes/practices/[[]practiceId[]]/doulaFilterReaders.ts",
-		"src/routes/style-guide/{continuum,demoStates,floor}.ts"
+		"src/routes/style-guide/{demoStates,floor}.ts"
 	]
 }

@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -95,7 +96,7 @@ describe('Claim charges settings screen (#3705)', () => {
 	it('says the charges could not be loaded, with no form to fill', async () => {
 		await setup({ load: () => jsonResponse({ message: 'could not load the charges' }, 500) });
 
-		await expect.element(testPage.getByText('could not load the charges')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).not.toBeInTheDocument();
 	});
 });

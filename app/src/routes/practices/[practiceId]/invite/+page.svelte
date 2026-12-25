@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 import { routeRequest } from '#lib/bffRoute.js';
@@ -181,7 +182,7 @@ import { routeRequest } from '#lib/bffRoute.js';
      once, rather than the browser stopping at the first empty field (#467). -->
 {#if canInvite}
 	<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks each fieldset's content itself, so the `<form>` here owns the submit and arranges nothing; a `StackedForm` would put a second, empty stack around one child. -->
-	<form onsubmit={handleSubmit} novalidate>
+	<form onsubmit={handleSubmit} novalidate {@attach keepsTyped(() => 'invite')}>
 		<FormPage
 			{title}
 			fieldsets={[{ content: who }, { content: membership }]}

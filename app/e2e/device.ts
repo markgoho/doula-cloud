@@ -48,3 +48,24 @@ export const engagementsOnDevice = async (page: Page) => {
 	const device = await readDevice(page);
 	return device?.engagementIds.toSorted((a, b) => a.localeCompare(b));
 };
+
+/**
+How many things a person wrote and has not sent the device holds.
+*/
+export const typedCopies = (page: Page): Promise<number> =>
+	page.evaluate(async () => {
+		// Opening a database that is not there yet would make it, with nothing in it.
+		const databases = await indexedDB.databases();
+		if (databases.every(({ name }) => name !== 'doulacloud-device')) return 0;
+		return new Promise<number>((resolve, reject) => {
+			const opening = indexedDB.open('doulacloud-device');
+			opening.addEventListener('error', () => reject(new Error('IndexedDB refused')));
+			opening.addEventListener('success', () => {
+				const counting = opening.result.transaction('unsent').objectStore('unsent').count();
+				counting.addEventListener('success', () => {
+					opening.result.close();
+					resolve(counting.result);
+				});
+			});
+		});
+	});

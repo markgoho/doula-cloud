@@ -1,4 +1,5 @@
 // jscpd:ignore-start -- the imports and the two vi.mock lines every route spec opens with, as the svelte-tests rule prescribes
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -87,7 +88,7 @@ describe('request link settings screen', () => {
 
 		await testPage.getByRole('switch', { name: 'Request link' }).click();
 
-		await expect.element(testPage.getByText('Could not save the request link')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 
 	it('gives an Admin the state, the link and the switch (#4435)', async () => {
@@ -141,6 +142,6 @@ describe('request link settings screen', () => {
 	it('says so when the link cannot be read', async () => {
 		await setup({ readStatus: 500 });
 
-		await expect.element(testPage.getByText('The request link could not be read')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 });

@@ -5,6 +5,7 @@
 	 * no placeholder, and autofill is off, since what a browser would offer
 	 * is the signed-in person's own.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
@@ -155,7 +156,7 @@
 {/snippet}
 
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template, which stacks its own fieldsets. -->
-<form onsubmit={save} novalidate>
+<form onsubmit={save} novalidate {@attach keepsTyped(() => 'urgent-calls')}>
 	<FormPage
 		title="Urgent calls"
 		intro={settingRead.value?.lastChanged ? intro : undefined}

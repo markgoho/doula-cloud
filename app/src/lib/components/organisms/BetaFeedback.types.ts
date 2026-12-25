@@ -16,5 +16,9 @@ export interface Properties {
 	The line in the disclosure naming the sender's role and Practice.
 	*/
 	roleAndPractice?: string;
+	/**
+	Which form this is, for `keepsTyped`; left out where nothing typed is kept on the device.
+	*/
+	keeps?: string;
 	onSend: (input: ClientInput) => Promise<void>;
 }

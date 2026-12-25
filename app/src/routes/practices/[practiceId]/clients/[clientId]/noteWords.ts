@@ -8,12 +8,6 @@ export type NoteAct = 'add' | 'change' | 'remove';
 
 export const NOTE_COUNT_SHOWN_FROM = Math.floor(NOTE_BODY_MAX_CHARS * 0.9);
 
-const OFFLINE: Record<NoteAct, string> = {
-	add: 'Adding a note needs a connection. Check your connection, then try again.',
-	change: 'Changing a note needs a connection. Check your connection, then try again.',
-	remove: 'Removing a note needs a connection. Check your connection, then try again.'
-};
-
 const FAILED: Record<NoteAct, string> = {
 	add: 'We could not add the note. Try again.',
 	change: 'We could not save the change. Try again.',
@@ -52,7 +46,7 @@ export function noteWrittenBy(authorWords: string, day: string): string {
 What a refused or failed note act says: the sentence the BFF wrote for a refusal a person can act on, otherwise what to do.
 */
 export function noteFailureWords(error: unknown, act: NoteAct): string {
-	if (isOffline(error)) return OFFLINE[act];
+	if (isOffline(error)) return CONNECTION_PROBLEM;
 	if (error instanceof ClientReadError) {
 		if (error.status === 404) return NOTE_GONE;
 		if (error.status < 500 && !isRawBody(error.message)) return error.message;

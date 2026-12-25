@@ -86,8 +86,14 @@ make each of them ambiguous to a screen reader.
 		initial-value: none;
 	}
 
+	/* A word longer than the column breaks rather than widening the page:
+	   what a Practice typed, a pasted address. `anywhere` and not the
+	   reset's `break-word`, which leaves the word's whole length in the
+	   least width a flex item asks for. A table takes the reset's back, or
+	   its columns would squeeze ordinary words apart. */
 	.page {
 		--page-measure: var(--measure);
+		overflow-wrap: anywhere;
 		padding-block: var(--space-10) var(--space-12);
 		padding-inline: max(var(--page-gutter), (100% - var(--page-wide)) / 2);
 	}
@@ -107,7 +113,12 @@ make each of them ambiguous to a screen reader.
 		margin-inline: auto;
 	}
 
+	:global(:where(.reading-page) :where(p, h1, h2, h3)) {
+		overflow-wrap: inherit;
+	}
+
 	:global(:where(.reading-page) :where(table)) {
+		overflow-wrap: break-word;
 		margin-inline: auto;
 	}
 

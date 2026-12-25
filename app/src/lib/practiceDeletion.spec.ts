@@ -4,7 +4,7 @@ import { jsonResponse as response } from './testResponse.js';
 
 describe('loadDeletionStatus', () => {
 	it('reads the status for a Practice with nothing pending', async () => {
-		const body = { pending: false, hasUnsettledInvoices: false };
+		const body = { pending: false, hasUnsettledInvoices: false, needsExport: true };
 		const fetcher = vi.fn().mockResolvedValue(response(body));
 
 		const result = await loadDeletionStatus(fetcher, 'practice-1');
@@ -14,7 +14,7 @@ describe('loadDeletionStatus', () => {
 	});
 
 	it('names an unsettled Invoice standing in the way', async () => {
-		const body = { pending: false, hasUnsettledInvoices: true };
+		const body = { pending: false, hasUnsettledInvoices: true, needsExport: true };
 		const fetcher = vi.fn().mockResolvedValue(response(body));
 
 		const result = await loadDeletionStatus(fetcher, 'practice-1');
@@ -27,7 +27,8 @@ describe('loadDeletionStatus', () => {
 			pending: true,
 			deletionRequestedAt: '2027-01-01T00:00:00Z',
 			finalizeAt: '2027-01-31T00:00:00Z',
-			hasUnsettledInvoices: false
+			hasUnsettledInvoices: false,
+			needsExport: false
 		};
 		const fetcher = vi.fn().mockResolvedValue(response(body));
 
@@ -46,25 +47,25 @@ describe('loadDeletionStatus', () => {
 });
 
 describe('initiateDeletion', () => {
-	it('posts to the deletion path with X-Confirmed and returns the window', async () => {
+	it('posts the answer to the deletion path with X-Confirmed and returns the window', async () => {
 		const outcome = { deletionRequestedAt: '2027-01-01T00:00:00Z', finalizeAt: '2027-01-31T00:00:00Z' };
 		const fetcher = vi.fn().mockResolvedValue(response(outcome));
 
-		const result = await initiateDeletion(fetcher, 'practice-1');
+		const result = await initiateDeletion(fetcher, 'practice-1', 'A spreadsheet');
 
 		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/deletion', {
 			method: 'POST',
-			headers: { 'X-Confirmed': 'true' }
+			headers: { 'Content-Type': 'application/json', 'X-Confirmed': 'true' },
+			body: '{"movingTo":"A spreadsheet"}'
 		});
 		expect(result).toEqual(outcome);
 	});
 
-	it('throws with the response body text on a 409 -- already pending, already deleted, or an unsettled invoice', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response("this practice's deletion is already pending", 409));
+	it('throws the refusal with its code, so the screen can tell which it was', async () => {
+		const refusal = { code: 'EXPORT_REQUIRED', message: 'Download first' };
+		const fetcher = vi.fn().mockResolvedValue(response(refusal, 409));
 
-		await expect(initiateDeletion(fetcher, 'practice-1')).rejects.toThrow(
-			"this practice's deletion is already pending"
-		);
+		await expect(initiateDeletion(fetcher, 'practice-1', '')).rejects.toMatchObject(refusal);
 	});
 });
 

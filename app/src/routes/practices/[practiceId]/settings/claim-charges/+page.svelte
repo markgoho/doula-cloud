@@ -104,7 +104,7 @@
 	{#if savedMessage}
 		<Notice variant="status" message={savedMessage} isFocusedOnAppear />
 	{/if}
-	<StackedForm onSubmit={save}>
+	<StackedForm onSubmit={save} keeps="claim-charges">
 		{#each rows as row, index (fieldId(index))}
 			<LabeledField
 				id={fieldId(index)}

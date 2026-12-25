@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -110,12 +111,20 @@ describe('the Client portal Notifications settings screen', () => {
 		expect(page.getByText('Home Screen', { exact: false }).elements()).toHaveLength(0);
 	});
 
+	it('names the Practice to call for a person the care is shared with', async () => {
+		const data = pageState.data;
+		pageState.data = { ...data, practiceName: 'Riverside Doula Collective', supportAccess: { id: 'support-1', seesMessages: true } };
+		await setup({ respond: toApiResponder(fixture) });
+		await expect.element(page.getByText(/If it's urgent, call Riverside Doula Collective/)).toBeVisible();
+		pageState.data = data;
+	});
+
 	it('explains what a notification is and is not, before any action', async () => {
 		// This screen's happy path (GET only, no toggle clicked) is exactly
 		// the fixture's own response.
 		await setup({ respond: toApiResponder(fixture) });
 
-		await expect.element(page.getByText(/Do not rely on it for anything urgent/)).toBeVisible();
+		await expect.element(page.getByText(/If it's urgent, call your doula/)).toBeVisible();
 		await page.getByText('What a notification shows').click();
 		await expect.element(page.getByText(/Never who sent the message or what it says/)).toBeVisible();
 	});
@@ -267,7 +276,7 @@ describe('the Client portal Notifications settings screen', () => {
 
 		await expect
 			.element(page.getByRole('alert'))
-			.toHaveTextContent('There is a problem with the service. Try again in a few minutes.');
+			.toHaveTextContent(CONNECTION_PROBLEM);
 		expect(page.getByRole('status', { name: 'Loading your notification settings' }).query()).toBeNull();
 	});
 });

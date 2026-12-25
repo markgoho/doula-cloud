@@ -172,7 +172,11 @@ func lockGapFor(w http.ResponseWriter, r *http.Request, c gapWrite, gapID string
 // finish records the write and, where the saved gap has nobody covering
 // it, queues the Notification and nudges the worker.
 func (c gapWrite) finish(w http.ResponseWriter, r *http.Request, enq tasknudge.Enqueuer, gapID string, action activity.EngagementAction, diff gapDiff, saved gapFacts) bool {
-	queued, err := c.recordSaved(r.Context(), gapID, action, diff, saved)
+	err := c.record(r.Context(), action, diff)
+	queued := false
+	if err == nil {
+		queued, err = c.tellNobodyCovers(r.Context(), gapID, saved)
+	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -200,16 +204,19 @@ func (c gapWrite) insertGap(ctx context.Context, facts gapFacts) (string, error)
 	return gapID, nil
 }
 
-// recordSaved writes the gap action to the Engagement's Activity and,
-// where the saved gap is on its Doula's own days with nobody covering it,
-// queues the Notification.
-// It reports whether one was queued, which is when a handler nudges the
-// worker.
-func (c gapWrite) recordSaved(ctx context.Context, gapID string, action activity.EngagementAction, diff gapDiff, saved gapFacts) (bool, error) {
+// record writes the gap action to the Engagement's Activity.
+func (c gapWrite) record(ctx context.Context, action activity.EngagementAction, diff gapDiff) error {
 	if err := activity.RecordOnEngagement(ctx, c.tx, c.practiceID, c.engagementID, activity.StaffActor(c.actorID), action, diff); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return false, fmt.Errorf("oncall: record coverage gap: %w", err)
+		return fmt.Errorf("oncall: record coverage gap: %w", err)
 	}
+	return nil
+}
+
+// tellNobodyCovers queues the Notification where the saved gap is on its
+// Doula's own days with nobody covering it. It reports whether one was queued,
+// which is when a handler nudges the worker.
+func (c gapWrite) tellNobodyCovers(ctx context.Context, gapID string, saved gapFacts) (bool, error) {
 	if saved.CoveringStaffID != nil || !c.isHersToHold(saved) {
 		return false, nil
 	}

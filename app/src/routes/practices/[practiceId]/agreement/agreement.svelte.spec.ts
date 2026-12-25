@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -105,7 +106,7 @@ describe('The agreement screen (#1549)', () => {
 
 		await testPage.getByRole('button', { name: 'Agree and continue' }).click();
 
-		await expect.element(testPage.getByText('Your agreement could not be saved. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
 	});
 
 	// ADR-0048: export, deletion and sign out are one press away.

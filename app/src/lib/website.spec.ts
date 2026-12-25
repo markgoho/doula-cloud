@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from './formErrors.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	loadWebsite,
@@ -41,7 +42,7 @@ describe('loadWebsite', () => {
 			)
 		);
 
-		await expect(loadWebsite(fetcher, 'practice-1')).rejects.toThrow('internal error');
+		await expect(loadWebsite(fetcher, 'practice-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 

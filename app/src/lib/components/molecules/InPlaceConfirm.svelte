@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
@@ -57,7 +58,7 @@
 	}
 </script>
 
-<div class="confirm" {@attach bringIntoView} {@attach cancelOnEscape(() => onCancel(), { isStep: true })}>
+<div class="confirm" {@attach bringIntoView} {@attach cancelOnEscape(() => onCancel(), { isStep: true })} {@attach keepsTyped(() => (reason ? `confirm:${confirmLabel}` : undefined))}>
 	<Heading level={headingLevel} text={heading} focusOnAppearing />
 	{#if consequence}
 		<p class="consequence">{consequence}</p>

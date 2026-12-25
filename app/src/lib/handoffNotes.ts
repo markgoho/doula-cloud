@@ -2,7 +2,7 @@ import type { Fetcher } from './fetcher.js';
 import type { HandoffListResponse, HandoffNote } from './bff.generated.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import type { EngagementReference } from './engagementDetail.js';
-import { RefusalError, refusalError } from './formErrors.js';
+import { CONNECTION_PROBLEM, RefusalError, refusalError } from './formErrors.js';
 import { isOffline, isRawBody } from './readWords.js';
 
 export type { HandoffNote } from './bff.generated.js';
@@ -55,6 +55,6 @@ export function handoffFailureWords(error: unknown): string {
 		return (error.status ?? 500) < 500 && !isRawBody(error.message) ? error.message : 'We could not add the note. Try again.';
 	}
 	return isOffline(error)
-		? 'Adding a note needs a connection. Check your connection, then try again.'
+		? CONNECTION_PROBLEM
 		: 'We could not add the note. Try again.';
 }

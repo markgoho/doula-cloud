@@ -293,7 +293,7 @@
 	     is the page's whole width, and the reason box ran 1,300px wide at
 	     1440 (F-B-11). -->
 	<div class="decide">
-		<StackedForm onSubmit={handleDecide}>
+		<StackedForm onSubmit={handleDecide} keeps="decide-request:{page.params.requestId}">
 			<RadioGroup
 				legend="Do you approve this work?"
 				name={decisionName}

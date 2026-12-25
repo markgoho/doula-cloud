@@ -2,7 +2,9 @@ package oncall
 
 import (
 	"cmp"
+	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -19,19 +21,27 @@ const (
 	MsgBirthsChanged        = "The births on call changed since you checked. Check them again."
 	MsgNoBirthsChosen       = "There are no births to record this time on."
 	MsgIdempotencyKeyNeeded = "Send an Idempotency-Key header with the request."
+	MsgStartsAtMalformed    = "The From day and time is not a real one. Enter it again."
+	MsgEndsAtMalformed      = "The Until day and time is not a real one. Enter it again."
 	fieldBirths             = "births"
 )
 
-// GapPreviewBirth is one birth a time of a Doula's meets, cut to her own
-// days on it, with who else on the birth can cover it and the gap of hers
-// already in force there, if any.
+// GapTime is a run of time, from StartsAt until EndsAt.
+type GapTime struct {
+	StartsAt time.Time `json:"startsAt"`
+	EndsAt   time.Time `json:"endsAt"`
+}
+
+// GapPreviewBirth is one birth a time of a Doula's meets, with who else on the
+// birth can cover it. Times is what the act would record there: her own days
+// on the birth, less what ExistingGaps already hold. It is empty where they
+// hold all of it, and more than one run where they sit in its middle.
 type GapPreviewBirth struct {
 	EngagementID string           `json:"engagementId"`
 	ClientName   string           `json:"clientName"`
-	StartsAt     time.Time        `json:"startsAt"`
-	EndsAt       time.Time        `json:"endsAt"`
+	Times        []GapTime        `json:"times"`
 	CoverOptions []StaffReference `json:"coverOptions"`
-	ExistingGap  *Gap             `json:"existingGap,omitempty"`
+	ExistingGaps []Gap            `json:"existingGaps"`
 }
 
 // GapPreview is every birth a time meets for one Doula.
@@ -55,19 +65,38 @@ type BulkGapBirth struct {
 	CoveringStaffID *string `json:"coveringStaffId"`
 }
 
-// BulkGapResponse is the gaps the act wrote, one per birth.
+// BulkGapResponse is the gaps the act wrote, in the request's order: one per
+// birth, or one per run of time where a gap already there splits it.
 type BulkGapResponse struct {
 	Gaps []Gap `json:"gaps"`
 }
 
 // gapHit is a birth a time meets: the Engagement, the time cut to the
-// Doula's own days on it, and her gap already in force over that cut. A time
-// that meets several of her stretches is one gap, from the first to the last.
+// Doula's own days on it, her gaps already in force over that cut, and the
+// runs of it they leave. A time that meets several of her stretches is one
+// run, from the first to the last.
 type gapHit struct {
 	engagement engagementOnCall
-	startsAt   time.Time
-	endsAt     time.Time
-	existing   *Gap
+	cut        GapTime
+	existing   []Gap
+	times      []GapTime
+}
+
+// timesLeft is the runs of whole that no gap in taken holds. taken is in order
+// of its start, as liveGapsSelect reads it.
+func timesLeft(whole GapTime, taken []Gap) []GapTime {
+	left := []GapTime{}
+	from := whole.StartsAt
+	for _, g := range taken {
+		if g.StartsAt.After(from) {
+			left = append(left, GapTime{StartsAt: from, EndsAt: g.StartsAt})
+		}
+		from = later(from, g.EndsAt)
+	}
+	if from.Before(whole.EndsAt) {
+		left = append(left, GapTime{StartsAt: from, EndsAt: whole.EndsAt})
+	}
+	return left
 }
 
 // hitBirths finds the live births staffID holds a granted Attachment on
@@ -95,7 +124,7 @@ func hitBirths(call staffauth.Call, r *http.Request, settings practiceSettings, 
 		}
 		from, to := Window{Start: met[0].Start, End: met[len(met)-1].End}.Bounds(settings.clock)
 		cutStart, cutEnd := later(startsAt, from), earlier(endsAt, to)
-		hits = append(hits, gapHit{engagement: e, startsAt: cutStart, endsAt: cutEnd})
+		hits = append(hits, gapHit{engagement: e, cut: GapTime{StartsAt: cutStart, EndsAt: cutEnd}, existing: []Gap{}})
 		ids = append(ids, e.id)
 	}
 	if len(hits) == 0 {
@@ -107,12 +136,13 @@ func hitBirths(call staffauth.Call, r *http.Request, settings practiceSettings, 
 		return nil, err
 	}
 	for i := range hits {
-		for _, g := range live[hits[i].engagement.id] {
-			if g.StaffID == staffID && g.StartsAt.Before(hits[i].endsAt) && g.EndsAt.After(hits[i].startsAt) {
-				hits[i].existing = &g
-				break
+		hit := &hits[i]
+		for _, g := range live[hit.engagement.id] {
+			if g.StaffID == staffID && g.StartsAt.Before(hit.cut.EndsAt) && g.EndsAt.After(hit.cut.StartsAt) {
+				hit.existing = append(hit.existing, g)
 			}
 		}
+		hit.times = timesLeft(hit.cut, hit.existing)
 	}
 	slices.SortFunc(hits, func(a, b gapHit) int {
 		return cmp.Or(strings.Compare(a.engagement.clientName, b.engagement.clientName), strings.Compare(a.engagement.id, b.engagement.id))
@@ -188,8 +218,19 @@ func PreviewGapsHandler() apierr.Endpoint[GapPreview] {
 	return staffauth.HandlerOf(func(w apierr.Reply[GapPreview], r *http.Request, call staffauth.Call) {
 		query := r.URL.Query()
 		staffID := query.Get("staffId")
-		startsAt := parseInstant(query.Get("startsAt"))
-		endsAt := parseInstant(query.Get("endsAt"))
+		malformed := map[string]string{}
+		startsAt, ok := parseInstant(query.Get(fieldStartsAt))
+		if !ok {
+			malformed[fieldStartsAt] = MsgStartsAtMalformed
+		}
+		endsAt, ok := parseInstant(query.Get(fieldEndsAt))
+		if !ok {
+			malformed[fieldEndsAt] = MsgEndsAtMalformed
+		}
+		if len(malformed) > 0 {
+			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "This time could not be read.", malformed)
+			return
+		}
 		if refuseBulkAsk(w, call, staffID, startsAt, endsAt) {
 			return
 		}
@@ -209,34 +250,54 @@ func PreviewGapsHandler() apierr.Endpoint[GapPreview] {
 			out.Births = append(out.Births, GapPreviewBirth{
 				EngagementID: h.engagement.id,
 				ClientName:   h.engagement.clientName,
-				StartsAt:     h.startsAt,
-				EndsAt:       h.endsAt,
+				Times:        h.times,
 				CoverOptions: options,
-				ExistingGap:  h.existing,
+				ExistingGaps: h.existing,
 			})
 		}
 		w.JSON(http.StatusOK, out)
 	})
 }
 
-// parseInstant reads an RFC 3339 instant, or nil where there is none.
-func parseInstant(s string) *time.Time {
+// parseInstant reads an RFC 3339 instant, or nil where there is none. ok is
+// false where there is something and it is not one.
+func parseInstant(s string) (at *time.Time, ok bool) {
+	if s == "" {
+		return nil, true
+	}
 	t, err := time.Parse(time.RFC3339, s)
 	if err != nil {
-		return nil
+		return nil, false
 	}
-	return &t
+	return &t, true
+}
+
+// lockDoula holds back a second act about the same Doula at this Practice
+// until the first commits: it locks her granted Attachments, so the second
+// reads the gaps the first wrote.
+func lockDoula(ctx context.Context, call staffauth.Call, staffID string) error {
+	if _, err := call.Tx.ExecContext(ctx,
+		`SELECT 1 FROM engagement_attachments ea
+		   JOIN engagements e ON e.id = ea.engagement_id
+		  WHERE ea.staff_id = $1 AND e.practice_id = $2 AND ea.state = 'granted'
+		  ORDER BY ea.id
+		  FOR UPDATE OF ea`,
+		staffID, call.PracticeID,
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("oncall: lock the Doula's attachments: %w", err)
+	}
+	return nil
 }
 
 // RecordGapsHandler records one time a Doula cannot be reached on every
 // birth it meets, in one transaction: a Coverage gap on each birth, cut to
-// her own days there, through the same checks, ledger entry and
-// Notification a single gap takes. Every birth left with nobody covering
-// queues its own Notification, as it does one at a time, and the worker is
-// nudged once.
+// her own days there less what she already has there, through the same checks
+// and ledger entry a single gap takes. Every birth left with nobody covering
+// queues one Notification, and the worker is nudged once.
 //
 // The births in the body must be exactly the births the time meets now
-// with no gap of hers already over it; anything else is a 409, so the
+// that her gaps do not already hold whole; anything else is a 409, so the
 // person never records on a set she did not see. Nothing is written when
 // any birth is refused.
 //
@@ -255,8 +316,13 @@ func RecordGapsHandler(enq tasknudge.Enqueuer) apierr.Endpoint[BulkGapResponse] 
 			return
 		}
 		if len(req.Births) == 0 {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "This time could not be saved.",
+			apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, "This time could not be saved.",
 				map[string]string{fieldBirths: MsgNoBirthsChosen})
+			return
+		}
+		if err := lockDoula(r.Context(), call, req.StaffID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 		settings, hits, ok := hitsOrRefuse(w, r, call, req.StaffID, *req.StartsAt, *req.EndsAt)
@@ -274,7 +340,7 @@ func RecordGapsHandler(enq tasknudge.Enqueuer) apierr.Endpoint[BulkGapResponse] 
 		details := map[string]string{}
 		for i, h := range writes {
 			f, refused := newGapWrite(call, settings, h.engagement).check(GapRequest{
-				StaffID: req.StaffID, StartsAt: &h.startsAt, EndsAt: &h.endsAt,
+				StaffID: req.StaffID, StartsAt: &h.time.StartsAt, EndsAt: &h.time.EndsAt,
 				Reason: req.Reason, CoveringStaffID: req.Births[h.index].CoveringStaffID,
 			})
 			for field, message := range refused {
@@ -291,15 +357,16 @@ func RecordGapsHandler(enq tasknudge.Enqueuer) apierr.Endpoint[BulkGapResponse] 
 		}
 
 		out := BulkGapResponse{Gaps: []Gap{}}
-		anyQueued := false
+		told := map[string]bool{}
 		covers := map[string]*coverWrite{}
 		for i, h := range writes {
 			c := newGapWrite(call, settings, h.engagement)
 			gapID, err := c.insertGap(r.Context(), facts[i])
 			if err == nil {
-				var queued bool
-				queued, err = c.recordSaved(r.Context(), gapID, activity.ActionCoverageGapCreated, gapDiff{GapID: gapID, After: &facts[i]}, facts[i])
-				anyQueued = anyQueued || queued
+				err = c.record(r.Context(), activity.ActionCoverageGapCreated, gapDiff{GapID: gapID, After: &facts[i]})
+			}
+			if err == nil && !told[c.engagementID] {
+				told[c.engagementID], err = c.tellNobodyCovers(r.Context(), gapID, facts[i])
 			}
 			var g Gap
 			if err == nil {
@@ -325,7 +392,7 @@ func RecordGapsHandler(enq tasknudge.Enqueuer) apierr.Endpoint[BulkGapResponse] 
 				return
 			}
 		}
-		if anyQueued {
+		if slices.Contains(slices.Collect(maps.Values(told)), true) {
 			tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.CoverageGap))
 		}
 		w.JSON(http.StatusCreated, out)
@@ -337,21 +404,22 @@ type coverWrite struct {
 	gapIDs []string
 }
 
-// gapWriteAt is a hit the act writes on, with the place of its birth in
-// the request body.
+// gapWriteAt is one gap the act writes: the hit it is on, its run of time, and
+// the place of its birth in the request body.
 type gapWriteAt struct {
 	gapHit
+	time  GapTime
 	index int
 }
 
 // matchWrites pairs the request's births with the hits still to write on,
 // in the request's order. ok is false unless the two are the same set: a
-// birth named twice, a birth the time no longer meets, a gap that now
-// covers it, or a hit the request left out.
+// birth named twice, a birth the time no longer meets, gaps that now hold all
+// of it, or a hit the request left out.
 func matchWrites(hits []gapHit, births []BulkGapBirth) ([]gapWriteAt, bool) {
 	writable := map[string]gapHit{}
 	for _, h := range hits {
-		if h.existing == nil {
+		if len(h.times) > 0 {
 			writable[h.engagement.id] = h
 		}
 	}
@@ -365,7 +433,9 @@ func matchWrites(hits []gapHit, births []BulkGapBirth) ([]gapWriteAt, bool) {
 			return nil, false
 		}
 		delete(writable, b.EngagementID)
-		out = append(out, gapWriteAt{gapHit: h, index: i})
+		for _, t := range h.times {
+			out = append(out, gapWriteAt{gapHit: h, time: t, index: i})
+		}
 	}
 	return out, true
 }

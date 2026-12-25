@@ -1,11 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	describeOnCallEffect,
 	describeSavedOnCall,
-	isTypedRuleSavable,
+	GRACE_DAYS_RANGE,
+	START_WEEK_RANGE,
 	loadOnCallEffect,
 	loadOnCallSettings,
-	saveOnCallSettings
+	saveOnCallSettings,
+	typedRuleProblems
 } from './onCallRule.js';
 import { jsonResponse } from './testResponse.js';
 
@@ -70,22 +73,29 @@ describe('what the preview says', () => {
 	});
 });
 
-describe('which typed rules the preview asks about', () => {
-	it('accepts whole numbers inside the bounds', () => {
-		expect(isTypedRuleSavable('gestational_week', '20', '0')).toBe(true);
-		expect(isTypedRuleSavable('gestational_week', '42', '42')).toBe(true);
+describe('what is wrong with a typed rule', () => {
+	it('finds nothing in whole numbers inside the bounds', () => {
+		expect(typedRuleProblems('gestational_week', '20', '0')).toEqual({});
+		expect(typedRuleProblems('gestational_week', '42', '42')).toEqual({});
 	});
 
-	it('refuses a week or days outside them, or not a whole number', () => {
-		expect(isTypedRuleSavable('gestational_week', '19', '14')).toBe(false);
-		expect(isTypedRuleSavable('gestational_week', '43', '14')).toBe(false);
-		expect(isTypedRuleSavable('gestational_week', '37', '43')).toBe(false);
-		expect(isTypedRuleSavable('gestational_week', '3x', '14')).toBe(false);
-		expect(isTypedRuleSavable('gestational_week', '', '14')).toBe(false);
+	it.each(['19', '43', '3x', ''])('refuses the week "%s"', (week) => {
+		expect(typedRuleProblems('gestational_week', week, '14')).toEqual({ startWeek: START_WEEK_RANGE });
+	});
+
+	it('refuses days outside the bounds', () => {
+		expect(typedRuleProblems('gestational_week', '50', '43')).toEqual({ startWeek: START_WEEK_RANGE, graceDays: GRACE_DAYS_RANGE });
 	});
 
 	it('does not look at the week under the rule that has none', () => {
-		expect(isTypedRuleSavable('attachment_granted', '', '14')).toBe(true);
+		expect(typedRuleProblems('attachment_granted', '', '14')).toEqual({});
+	});
+
+	it('says both in the words the BFF refuses them with', () => {
+		const bff = readFileSync(new URL('../../../api/internal/oncall/settings.go', import.meta.url), 'utf8');
+
+		expect(bff).toMatch(new RegExp(String.raw`MsgStartWeekRange\s+= "${START_WEEK_RANGE}"`));
+		expect(bff).toMatch(new RegExp(String.raw`MsgGraceDaysRange\s+= "${GRACE_DAYS_RANGE}"`));
 	});
 });
 

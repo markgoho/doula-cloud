@@ -14,6 +14,7 @@
 	 * email only). What the screen does not stand in front of -- export,
 	 * deletion and sign out -- is one press away under it (ADR-0048).
 	 */
+	import { connectionOr } from '#lib/formErrors.js';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -78,8 +79,8 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 				resolve('/practices/[practiceId]', { practiceId }),
 				`You agreed to ${changed.names} for ${session.practiceName}.`
 			);
-		} catch {
-			failure = 'Your agreement could not be saved. Try again.';
+		} catch (error) {
+			failure = connectionOr(error, 'Your agreement could not be saved. Try again.');
 		} finally {
 			isSubmitting = false;
 		}
@@ -93,6 +94,7 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 </script>
 
 {#snippet content()}
+	<!-- typed-work:ignore: one checkbox that agrees to the terms, given again each time the page is read. -->
 	<StackedForm onSubmit={agree}>
 		{#if failure}
 			<Notice variant="error" message={failure} />

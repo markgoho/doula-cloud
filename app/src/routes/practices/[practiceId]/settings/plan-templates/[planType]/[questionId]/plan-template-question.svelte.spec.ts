@@ -3,6 +3,7 @@
  * saves the whole template with this one question changed, added or
  * removed, and lands on the list of its own plan with #2194's words.
  */
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -221,6 +222,6 @@ describe('a Plan Template question that cannot be opened (#2193)', () => {
 	it('says so when the template cannot be read', async () => {
 		await setup({ ...fixture, respond: () => jsonResponse({ message: 'The Plan Template could not be read.' }, 500) });
 
-		await expect.element(testPage.getByText('The Plan Template could not be read.')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 });

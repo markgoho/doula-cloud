@@ -32,6 +32,7 @@
 		destination,
 		sentBy,
 		roleAndPractice,
+		keeps,
 		onSend
 	}: Properties = $props();
 
@@ -72,6 +73,7 @@
 		{destination}
 		detailsSummary="What else we send with your feedback"
 		{roleAndPractice}
+		keeps={isOpen ? keeps : undefined}
 		{onSend}
 		onSent={handleSent}
 	/>

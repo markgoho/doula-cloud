@@ -41,6 +41,12 @@ variable "credit_prices" {
   description = "Each credit Price, keyed by its unit_amount in cents, with whether it is active. A rise in the price of a Credit adds one before its date and archives the old one after it (docs/environment.md)."
 }
 
+variable "snapshot_api_versions" {
+  type        = map(string)
+  description = "A snapshot_api_version for a route that destinations.json leaves unpinned. The live account's platform destination is created with one; the Sandbox's was made without, and setting it now would replace the destination and its signing secret (#2463)."
+  default     = {}
+}
+
 locals {
   destinations = jsondecode(file("${path.module}/destinations.json"))
 }
@@ -86,7 +92,7 @@ resource "stripe_v2_core_event_destination" "route" {
   description          = each.value.description
   event_payload        = each.value.event_payload
   events_from          = each.value.events_from
-  snapshot_api_version = each.value.snapshot_api_version
+  snapshot_api_version = try(coalesce(each.value.snapshot_api_version, lookup(var.snapshot_api_versions, each.key, null)), null)
   enabled_events       = each.value.enabled_events
   include              = ["webhook_endpoint.url"]
 

@@ -132,7 +132,7 @@ func TestVisitsHandler_KeepsAVisitWhoseDoulaLeft(t *testing.T) {
 		wantName     string
 	}{
 		{"she left the Practice", false, "Maya Okonkwo"},
-		{"she also deleted her login", true, "Your practice"},
+		{"she also deleted her login", true, "Your doula's practice"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

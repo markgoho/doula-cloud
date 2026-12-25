@@ -4,6 +4,7 @@
  * else reads it. A save returns to Getting paid with a message saying
  * what was saved.
  */
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -124,6 +125,6 @@ describe('the payment terms question (#2046)', () => {
 	it('says the terms could not be loaded', async () => {
 		await setup({ ...fixture, respond: () => jsonResponse({ message: 'could not load payment terms' }, 500) });
 
-		await expect.element(testPage.getByText('could not load payment terms')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 });

@@ -68,7 +68,8 @@
 	 * An approver sent here by an empty balance mid-decision (#502) is
 	 * given the way back to the Request she was deciding. Stripe's return
 	 * URLs point at this page and nothing else, so the approval screen
-	 * leaves its own address in sessionStorage on the way out and this
+	 * leaves its own address, which holds no Client field and so is outside
+	 * ADR-0059's guard (#1934), in sessionStorage on the way out and this
 	 * page reads it -- read once on mount rather than derived, because
 	 * nothing on this page changes it.
 	 */
@@ -167,7 +168,7 @@
 		</stack-l>
 	{/if}
 
-	<StackedForm onSubmit={handlePurchase}>
+	<StackedForm onSubmit={handlePurchase} keeps="buy-credits">
 		{#if purchaseSubmission.errors.length > 0}
 			<ErrorSummary errors={purchaseSubmission.errors} />
 		{/if}

@@ -5,6 +5,7 @@ import (
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/outbox"
+	"doula-cloud/api/internal/question"
 	"doula-cloud/api/internal/sealedread"
 	"doula-cloud/api/internal/storedobject"
 	"doula-cloud/api/internal/tasknudge"
@@ -68,6 +69,11 @@ const (
 	// sweep of the endpoint's rate-limit rows, neither nudged.
 	consultationRequestExpiryPath = "/api/internal/consultation-requests/expire-waiting"
 	consultationRequestBucketPath = "/api/internal/consultation-requests/sweep-rate-limits"
+	// #4581: opens and closes the issue behind a "Fix this", not nudged.
+	questionFixOutboxPath = "/api/internal/questions/process-fix-outbox"
+	// #4575 and #4576: the Q&A's sweep of questions past 24 months and of
+	// its rate-limit rows, not nudged.
+	questionSweepPath = "/api/internal/questions/sweep"
 	// #3471: the 60- and 14-day reminders for dates the law sets, not nudged:
 	// the dates are weeks out and nobody waits on the scan.
 	billingDateReminderPath = "/api/internal/billing/queue-date-reminders"
@@ -376,6 +382,21 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Path:   consultationRequestBucketPath,
 			Door:   outbox.NotificationDoor,
 			Worker: consultationrequest.BucketSweeper{},
+		},
+		{
+			// The issue behind a "Fix this" in ops (#4581). ops queues it, and
+			// it is read once a day, so the drain is soon enough.
+			Path:   questionFixOutboxPath,
+			Door:   outbox.NotificationDoor,
+			Worker: d.QuestionFixWorker,
+		},
+		{
+			// #4576's and #4575's sweeps: questions after 24 months, and
+			// the endpoint's rate-limit rows, which hold a raw IP address,
+			// after a day.
+			Path:   questionSweepPath,
+			Door:   outbox.NotificationDoor,
+			Worker: question.Sweeper{},
 		},
 		{
 			// #3471: queues the 60- and 14-day reminders (ADR-0043) for each

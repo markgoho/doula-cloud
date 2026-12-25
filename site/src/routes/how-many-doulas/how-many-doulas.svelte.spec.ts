@@ -17,7 +17,7 @@ describe('/how-many-doulas (#3093)', () => {
 
 	it('is indexable, with its own canonical', async () => {
 		await render(Page);
-		expect(document.title).toBe(`${definition.title} | DoulaCloud`);
+		expect(document.title).toBe(`${definition.title} — DoulaCloud`);
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			'https://doula.cloud/how-many-doulas'
@@ -58,11 +58,11 @@ describe('/how-many-doulas (#3093)', () => {
 		expect(document.body.textContent).not.toContain('github.com/markgoho');
 	});
 
-	it('says the Medicaid directory reading was by hand, self-reported and fee-for-service only', async () => {
+	it('says the Medicaid directory reading was in a browser, self-reported and fee-for-service only', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText('463 rows and 460 different NPIs', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('459 rows and 458 different NPIs', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('self-reported', { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText('read it by hand', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('these counts come from the page opened in my browser', { exact: false })).toBeVisible();
 	});
 
 	it('links each source with the date it was read', async () => {

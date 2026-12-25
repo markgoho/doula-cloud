@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import LengthFields from '#lib/components/molecules/LengthFields.svelte';
 	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
@@ -34,7 +35,7 @@
 
 {#snippet length()}
 	<!-- stacked-form:ignore: one length and its Save on one line. -->
-	<form onsubmit={record} novalidate>
+	<form onsubmit={record} novalidate {@attach keepsTyped(() => `visit-length:${visit.visitId}`)}>
 		<LengthFields {name} legend="How long it lasted" parts={typed} error={submission.errors[0]?.message} onChange={(parts) => (typed = parts)} />
 		<Button label="Save" ariaLabel="Save the length, {when}" type="submit" loading={submission.isSubmitting} />
 	</form>

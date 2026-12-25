@@ -143,7 +143,7 @@
 
 <Drawer bind:open={isAdding} heading="Add hours" description={clientName} initialFocus="first-field">
 	{#if isAdding && terms}
-		<StackedForm onSubmit={send} onCancel={() => (isAdding = false)}>
+		<StackedForm onSubmit={send} onCancel={() => (isAdding = false)} keeps="add-hours">
 			{#if submission.errors.length > 0}
 				<ErrorSummary errors={submission.errors} />
 			{/if}

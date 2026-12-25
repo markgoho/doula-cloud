@@ -4,7 +4,8 @@
 	 * covering each birth the time meets. Only a Doula on the same birth can
 	 * cover it, so the options are asked of the BFF after the time is known,
 	 * and nothing is chosen when a birth's question opens. A birth that
-	 * already holds a gap of hers over the time is left as it is and said so.
+	 * already holds a gap of hers over the time takes only the rest of it, or is
+	 * left as it is, and says which.
 	 */
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -14,8 +15,8 @@
 	import { cannotBeReachedDraft as draft } from '#lib/cannotBeReachedDraft.svelte.js';
 	import {
 		NOBODY_YET,
-		NOT_ON_CALL_THEN,
-		NOTHING_TO_RECORD,
+		ALL_ADDED,
+		NOTHING_TO_ADD,
 		birthLegend,
 		coverFor,
 		coverHint,
@@ -23,6 +24,7 @@
 		isAsked,
 		isWritable,
 		nobodyElse,
+		notOnCallThen,
 		previewGaps,
 		BIRTHS_CHANGED,
 		type GapPreview
@@ -52,7 +54,8 @@
 	const timeZone = $derived(journey.session.timezone);
 	const births = $derived(preview?.births ?? []);
 	const writable = $derived(births.filter(isWritable));
-	const recorded = $derived(births.filter((birth) => !isWritable(birth)));
+	const recorded = $derived(births.filter((birth) => birth.existingGaps.length > 0));
+	const isNothingToAdd = $derived(preview !== undefined && writable.length === 0);
 	const nameId = (engagementId: string) => `cover-${engagementId}`;
 
 	$effect(() => {
@@ -99,14 +102,15 @@
 	<ErrorSummary {errors} />
 {/snippet}
 
+<!-- typed-work:ignore: `cannotBeReachedDraft` keeps every step. -->
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` renders the controls and the actions as two separate regions of one column and stacks each itself, so the `<form>` here exists to put the submit button inside the form that owns the inputs, not to arrange anything. -->
 <form onsubmit={next} novalidate>
 	<QuestionPage
 		journey={JOURNEY_NAME}
 		steps={journey.steps('cover')}
 		backHref={journey.backFrom('cover')}
-		question={{ as: 'legend', text: 'Who is covering?' }}
-		hint={coverHint(journey.isTold)}
+		question={{ as: 'legend', text: isNothingToAdd ? NOTHING_TO_ADD : 'Who is covering?' }}
+		hint={isNothingToAdd ? undefined : coverHint(journey.isTold)}
 		errorSummary={errors.length > 0 ? errorSummary : undefined}
 	>
 		{#snippet content()}
@@ -118,44 +122,48 @@
 			{:else if !preview}
 				<Skeleton variant="row" lines={2} label="Loading the births" />
 			{:else}
-				{#each writable as birth (birth.engagementId)}
-					{#if isAsked(birth)}
-						<RadioGroup
-							legend={birthLegend(birth, timeZone, now)}
-							name={nameId(birth.engagementId)}
-							options={[
-								...birth.coverOptions.map((option) => ({ value: option.staffId, label: option.name })),
-								{ value: NOBODY_YET, label: 'Nobody on call' }
-							]}
-							value={draft.answers.cover[birth.engagementId]}
-							onChange={(value) => draft.setCover(birth.engagementId, value)}
-							error={errorOf(birth.engagementId)}
-						/>
-					{:else}
-						<div>
-							<Text text={birthLegend(birth, timeZone, now)} step="label" />
-							<Text text={nobodyElse(birth.clientName)} tone="variant" />
-						</div>
-					{/if}
-				{/each}
-				{#if births.length === 0}
-					<Text text={NOT_ON_CALL_THEN} />
-					<Link href={journey.href('when')} label="Change the time" />
-				{:else if writable.length === 0}
-					<Text text={NOTHING_TO_RECORD} />
-				{/if}
-				{#if recorded.length > 0}
-					<section>
-						<Heading level={2} text="Already added" />
-						{#each recorded as birth (birth.engagementId)}
+				<stack-l space="var(--space-group)">
+					{#each writable as birth (birth.engagementId)}
+						{#if isAsked(birth)}
+							<RadioGroup
+								legend={birthLegend(birth.clientName, birth.times, timeZone, now)}
+								name={nameId(birth.engagementId)}
+								options={[
+									...birth.coverOptions.map((option) => ({ value: option.staffId, label: option.name })),
+									{ value: NOBODY_YET, label: 'Nobody on call' }
+								]}
+								value={draft.answers.cover[birth.engagementId]}
+								onChange={(value) => draft.setCover(birth.engagementId, value)}
+								error={errorOf(birth.engagementId)}
+							/>
+						{:else}
 							<div>
-								<Text text={birthLegend(birth.existingGap ? { ...birth, startsAt: birth.existingGap.startsAt, endsAt: birth.existingGap.endsAt } : birth, timeZone, now)} step="label" />
-								<Text text="This birth is left as it is." tone="variant" />
-								<Link href={engagementHref(birth.engagementId)} label={`Change it on ${birth.clientName}'s birth`} />
+								<Text text={birthLegend(birth.clientName, birth.times, timeZone, now)} step="label" />
+								<Text text={nobodyElse(birth.clientName)} tone="variant" />
 							</div>
-						{/each}
-					</section>
-				{/if}
+						{/if}
+					{/each}
+					{#if births.length === 0}
+						<Text text={notOnCallThen(journey.isAboutReader, draft.answers.staffName)} />
+						<Link href={journey.href('when')} label="Change the time" />
+					{:else if writable.length === 0}
+						<Text text={ALL_ADDED} />
+					{/if}
+					{#if recorded.length > 0}
+						<section>
+							<stack-l space="var(--space-4)">
+								<Heading level={2} text="Already added" />
+								{#each recorded as birth (birth.engagementId)}
+									<div>
+										<Text text={birthLegend(birth.clientName, birth.existingGaps, timeZone, now)} step="label" />
+										<Text text={isWritable(birth) ? 'Only the rest of the time is added.' : 'This birth is left as it is.'} tone="variant" />
+										<Link href={engagementHref(birth.engagementId)} label={`Change it on ${birth.clientName}'s birth`} />
+									</div>
+								{/each}
+							</stack-l>
+						</section>
+					{/if}
+				</stack-l>
 			{/if}
 		{/snippet}
 		{#snippet actions()}

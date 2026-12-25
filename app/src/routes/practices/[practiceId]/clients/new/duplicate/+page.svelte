@@ -26,6 +26,7 @@
 	 * Nothing has been saved when this page appears, which is why the
 	 * first line says so.
 	 */
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { portalEnd } from '#lib/portalEndConsent.svelte.js';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import { onMount } from 'svelte';
@@ -217,7 +218,7 @@
 	</QuestionPage>
 {:else if intakeDraft.matches.length > 0}
 	<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` renders the controls and the actions as two separate regions of one column and stacks each itself, so the `<form>` here exists to put the submit button inside the form that owns the inputs, not to arrange anything. -->
-	<form onsubmit={handleContinue} novalidate>
+	<form onsubmit={handleContinue} novalidate {@attach keepsTyped(() => 'intake-duplicate')}>
 		<QuestionPage
 			journey={JOURNEY}
 			{steps}

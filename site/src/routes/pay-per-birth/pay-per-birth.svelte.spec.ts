@@ -19,7 +19,7 @@ describe('/pay-per-birth (#3088)', () => {
 
 	it('is indexable, with its own canonical and a description that prints the price', async () => {
 		await render(Page);
-		expect(document.title).toBe(`${definition.title} | DoulaCloud`);
+		expect(document.title).toBe(`${definition.title} — DoulaCloud`);
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			'https://doula.cloud/pay-per-birth'
@@ -27,47 +27,54 @@ describe('/pay-per-birth (#3088)', () => {
 		expect(definition.description).toContain(`${price} for each birth you take on.`);
 	});
 
+	it('opens on the reader, and keeps the plain title for search (ADR-0088)', async () => {
+		await render(Page);
+		await expect.element(testPage.getByRole('heading', { level: 1, name: definition.headline })).toBeVisible();
+		expect(definition.title).toBe('Doula software you pay for by the birth');
+		await expect.element(testPage.getByText("you're looking for the birth plan", { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('DoulaCloud opens in January 2027.', { exact: true })).toBeVisible();
+	});
+
 	// The price is the one the Terms in force state, so a rise changes this
 	// page with no edit to it (#1841).
-	it('prints the price of a Credit from the Terms in force, and two Credits as twice it', async () => {
+	it('prints every amount from the Terms in force', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText(`a Credit is ${price}. One Credit covers that birth`)).toBeVisible();
+		await expect.element(testPage.getByText(`A Credit is ${price}. One Credit covers one birth`, { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText(`${price} for each birth you take on.`, { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText(`That's two Credits, ${creditPriceForCopy(version, 2)}.`)).toBeVisible();
+		await expect
+			.element(
+				testPage.getByText(
+					`Six births is ${creditPriceForCopy(version, 6)}. Twelve is ${creditPriceForCopy(version, 12)}.`,
+					{ exact: false }
+				)
+			)
+			.toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: `What ${price} buys` })).toBeVisible();
 	});
 
 	it('says the price is the same whatever the doula charges, and what a card payment costs (#3945)', async () => {
 		await render(Page);
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'The price is flat' })).toBeVisible();
+		await expect.element(testPage.getByText(`It's ${price} a birth whatever you charge.`, { exact: false })).toBeVisible();
 		await expect
-			.element(
-				testPage.getByText(`It's ${price} a birth whatever you charge. The price isn't a percentage of your fee.`)
-			)
-			.toBeVisible();
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Card payments' })).toBeVisible();
-		await expect
-			.element(testPage.getByText('When a client pays you by card, the card processor charges you its fee.'))
+			.element(testPage.getByText('When a client pays you by card, the card processor charges you its fee.', { exact: false }))
 			.toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'its fee' }))
 			.toHaveAttribute('href', 'https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral');
 	});
 
-	it('says what a Credit covers', async () => {
+	it('says who a monthly plan suits better, and what is missing', async () => {
 		await render(Page);
-		await expect.element(testPage.getByRole('heading', { level: 1, name: definition.title })).toBeVisible();
-		await expect.element(testPage.getByText('One Credit covers that birth, with the visits before and after it.', { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText('DoulaCloud opens in January 2027.', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Buying Credits' })).toBeVisible();
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Your first three births are free' })).toBeVisible();
+		await expect.element(testPage.getByText('a monthly plan might cost you less', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('remind a client about a late invoice', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText("You can't import clients", { exact: false })).toBeVisible();
 	});
 
 	it('states the refund and links the support page for the whole rule', async () => {
 		await render(Page);
 		await expect.element(testPage.getByText("I'll refund any Credit you've bought and haven't used", { exact: false })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'the support page' })).toHaveAttribute('href', '/support');
-		await expect.element(testPage.getByText("I'm Mark. If you email")).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: "I'm Mark" })).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'hello@doula.cloud' }))
 			.toHaveAttribute('href', 'mailto:hello@doula.cloud');
@@ -76,14 +83,16 @@ describe('/pay-per-birth (#3088)', () => {
 
 	it('asks for one thing, a name on the waitlist', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText("Put your name down and I'll write to you when it opens.")).toBeVisible();
+		await expect.element(testPage.getByText("Put your name down and I'll write to you when it opens.", { exact: false })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Join the waitlist' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Join the waitlist' })).toHaveAttribute('href', '#waitlist');
+		expect(document.querySelectorAll('#waitlist form')).toHaveLength(1);
 	});
 
-	it('says nothing about other tools, free Credits for each further doula, or a limit', async () => {
+	it('says nothing about free Credits for each further doula, or a limit', async () => {
 		await render(Page);
 		const text = document.body.textContent;
-		expect(text).not.toMatch(/\b(the only|unlike|all in one|one place)\b/i);
+		expect(text).not.toMatch(/\b(the first|unlike|all in one)\b/i);
 		expect(text).not.toMatch(/each further doula|each additional doula/i);
 		expect(text).not.toMatch(/costs nothing|charged nothing|adds no charge|nothing in a month|I don't (need|ask)/i);
 	});

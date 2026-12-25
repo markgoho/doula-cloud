@@ -1,3 +1,5 @@
+import { forgetTypedForms, keepTyped, typed } from '#lib/typedForms.js';
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -57,7 +59,7 @@ const liveEngagement: RecordEngagement = {
 	newMessages: 0
 };
 
-const draftKey = `engagement-request-draft:${clientId}`;
+const draftKey = `engagement-request:${clientId}`;
 
 // The person at the form in every fixture session: the first entry of
 // each of the fixture's Doula lists, and `practiceSession`'s own staffId.
@@ -67,7 +69,7 @@ const selfLabel = `${self.name} (you)`;
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
 	goto.mockReset();
-	sessionStorage.clear();
+	forgetTypedForms();
 });
 
 interface MockOptions {
@@ -199,7 +201,7 @@ describe('a record that cannot be read', () => {
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({ error: 'boom' }, 503)));
 		await render(Page, {});
 
-		await expect.element(testPage.getByText('We could not load this page. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 		await expect.element(testPage.getByText('boom')).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});
@@ -279,7 +281,7 @@ describe('the Engagement Request screen', () => {
 		await testPage.getByLabelText('Birth').click();
 		await testPage.getByLabelText('Due date').fill('2027-03-01');
 
-		await expect.poll(() => sessionStorage.getItem(draftKey)).toContain('2027-03-01');
+		await expect.poll(() => typed(draftKey)).toMatchObject({ dueDate: '2027-03-01' });
 	});
 
 	// #1512: an Owner or an Admin approves her own request in the same act,
@@ -463,7 +465,7 @@ describe('the Engagement Request screen', () => {
 			await expect.element(testPage.getByLabelText('Due date')).toHaveValue('2027-03-01');
 			await expect.element(testPage.getByLabelText('Birth')).toBeChecked();
 			expect(goto).not.toHaveBeenCalled();
-			expect(sessionStorage.getItem(draftKey)).toContain('2027-03-01');
+			expect(typed(draftKey)).toMatchObject({ dueDate: '2027-03-01' });
 		});
 
 		it('lists the refusal beside the questions still unanswered, so one press says everything', async () => {
@@ -496,7 +498,7 @@ describe('the Engagement Request screen', () => {
 
 		await expect.element(testPage.getByText(`Verify your email address to start new work with ${clientName}.`)).toBeVisible();
 		await expect.element(testPage.getByLabelText('Due date')).toHaveValue('2027-03-01');
-		expect(sessionStorage.getItem(draftKey)).toContain('2027-03-01');
+		expect(typed(draftKey)).toMatchObject({ dueDate: '2027-03-01' });
 		expect(goto).not.toHaveBeenCalled();
 
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({}, 202));
@@ -519,7 +521,7 @@ describe('the Engagement Request screen', () => {
 	});
 
 	it('restores a saved draft on mount, the far side of the Buy Credits round trip', async () => {
-		sessionStorage.setItem(draftKey, JSON.stringify({ kind: 'postpartum', dueDate: '2027-06-15', note: 'Twins' }));
+		keepTyped(draftKey, { kind: 'postpartum', dueDate: '2027-06-15', note: 'Twins', doula: '' });
 
 		await setup();
 
@@ -695,10 +697,7 @@ describe('the Engagement Request screen', () => {
 		});
 
 		it('restores the answer a saved draft holds', async () => {
-			sessionStorage.setItem(
-				draftKey,
-				JSON.stringify({ kind: 'postpartum', dueDate: '', note: '', doula: 'staff-7' })
-			);
+			keepTyped(draftKey, { kind: 'postpartum', dueDate: '', note: '', doula: 'staff-7' });
 
 			await setup({ roles: ['owner', 'admin', 'doula'], doulas: teamRoster });
 
@@ -706,10 +705,7 @@ describe('the Engagement Request screen', () => {
 		});
 
 		it('drops a saved answer the list no longer offers, and opens as it would with no draft', async () => {
-			sessionStorage.setItem(
-				draftKey,
-				JSON.stringify({ kind: 'postpartum', dueDate: '', note: '', doula: 'staff-gone' })
-			);
+			keepTyped(draftKey, { kind: 'postpartum', dueDate: '', note: '', doula: 'staff-gone' });
 
 			await setup({ roles: ['owner', 'admin', 'doula'], doulas: soloRoster });
 

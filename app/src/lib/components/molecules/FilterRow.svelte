@@ -98,6 +98,7 @@
 <svelte:window onpopstate={changes.handlePopstate} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<!-- typed-work:ignore: a filter, kept in the address. -->
 <!-- stacked-form:ignore: the one GET narrowing form: pills, a search and a fold of filters, not a stack of questions -->
 <form
 	method="get"

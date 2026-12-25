@@ -19,13 +19,13 @@ the "#_" if this redirect is ever set again.
 -->
 <script lang="ts">
 	import SignedNote from '#lib/components/SignedNote.svelte';
-	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
+	import { formatPageTitle, SITE_ORIGIN } from '#lib/product.js';
 
 	const title = 'Check your inbox';
 </script>
 
 <svelte:head>
-	<title>{title} | {PRODUCT_NAME}</title>
+	<title>{formatPageTitle(title)}</title>
 	<meta name="robots" content="noindex, nofollow" />
 	<link rel="canonical" href="{SITE_ORIGIN}/check-your-inbox" />
 </svelte:head>

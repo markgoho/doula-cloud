@@ -232,7 +232,7 @@ func TestClientListHandler_NamesASenderWhoHasLeftThePractice(t *testing.T) {
 // portal thread's LEFT JOIN finds no row for that sender at all -- unlike
 // TestClientListHandler_NamesASenderWhoHasLeftThePractice above, where
 // the row is still reachable through the Message itself. The Visits
-// screen already stands in with "Your practice" for this same gap
+// screen already stands in with "Your doula's practice" for this same gap
 // (TestVisitsHandler_StandsInForADoulaWhoDeletedHerLogin); the Message
 // thread must not disagree by showing an empty name instead.
 func TestClientListHandler_StandsInForASenderWhoDeletedHerLogin(t *testing.T) {
@@ -247,7 +247,7 @@ func TestClientListHandler_StandsInForASenderWhoDeletedHerLogin(t *testing.T) {
 	if len(thread.Items) != 1 {
 		t.Fatalf("thread = %+v, want the one Message she was sent", thread.Items)
 	}
-	if thread.Items[0].SenderName != "Your practice" {
+	if thread.Items[0].SenderName != "Your doula's practice" {
 		t.Fatalf("senderName = %q, want the Practice standing in for a name that no longer exists", thread.Items[0].SenderName)
 	}
 }

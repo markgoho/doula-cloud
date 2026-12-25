@@ -139,6 +139,10 @@ func feedbackSubject(id string) *actSubject {
 	return &actSubject{Kind: opsapi.SubjectFeedback, ID: id}
 }
 
+func questionSubject(id string) *actSubject {
+	return &actSubject{Kind: opsapi.SubjectQuestion, ID: id}
+}
+
 func recordAct(ctx context.Context, q rowQuerier, op operator, subject *actSubject, details opsapi.ActDetails, stepUpAt *time.Time, at time.Time) (string, error) {
 	action := details.Action()
 	raw, _ := json.Marshal(details)

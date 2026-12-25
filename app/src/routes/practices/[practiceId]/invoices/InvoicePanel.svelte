@@ -188,6 +188,7 @@
 >
 	{#if isRecording}
 		<RecordPaymentForm
+			keeps="record-payment:{invoice.id}"
 			label="Record payment"
 			amountCents={invoice.amountCents}
 			dateLabel="Date received"

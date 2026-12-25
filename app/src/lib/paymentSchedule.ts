@@ -16,6 +16,7 @@ import {
 	type InvoiceDueChoice
 } from './invoice.js';
 import { dollarsToCents } from './rates.js';
+import { forgetTyped, keepTyped, typed } from './typedForms.js';
 
 const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/payment-schedule' as const;
 
@@ -44,18 +45,19 @@ export interface ScheduledInvoice {
 
 export const blankPart = (): SchedulePart => ({ amount: '', dueWay: 'date', dueOn: '', week: '' });
 
-const held: { draft?: ScheduleDraft } = {};
+const HELD = 'payment-schedule-draft';
 
 export function holdSchedule(draft: ScheduleDraft): void {
-	held.draft = draft;
+	keepTyped(HELD, draft);
 }
 
 export function heldSchedule(engagementId: string): ScheduleDraft | undefined {
-	return held.draft?.engagementId === engagementId ? held.draft : undefined;
+	const draft = typed<ScheduleDraft>(HELD);
+	return draft?.engagementId === engagementId ? draft : undefined;
 }
 
 export function dropSchedule(): void {
-	held.draft = undefined;
+	forgetTyped(HELD);
 }
 
 export function equalParts(totalCents: number, count: number): number[] {

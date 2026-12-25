@@ -1,13 +1,17 @@
 import { forgetAccountRead } from './accountRead.svelte.js';
+import { cannotBeReachedDraft } from './cannotBeReachedDraft.svelte.js';
 import { forgetWaiting } from './deviceReads.js';
 import { forgetRoster } from './doulaRoster.js';
+import { editMergeDraft } from './editMergeDraft.svelte.js';
 import { forgetHeldReads } from './heldReads.svelte.js';
+import { intakeDraft } from './intakeDraft.svelte.js';
 import { forgetIntakeHandoff } from './intakeHandoff.js';
 import { forgetColors } from './personHue.js';
 import { forgetPictures } from './personPictures.svelte.js';
 import { forgetSessionRead } from './practiceSession.js';
 import { forgetRecordNames } from './recordNames.svelte.js';
 import { forgetSignal } from './signalState.svelte.js';
+import { forgetTypedForms } from './typedForms.js';
 
 /**
  * Forgets everything read for the signed-in person that this tab holds in
@@ -26,4 +30,8 @@ export function forgetPerson(): void {
 	forgetSignal();
 	forgetRoster();
 	forgetIntakeHandoff();
+	intakeDraft.forget();
+	editMergeDraft.clear();
+	cannotBeReachedDraft.forget();
+	forgetTypedForms();
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { onMount } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -290,7 +291,7 @@
 
 		{#if mode === 'record'}
 			<!-- stacked-form:ignore: #1108 -- an in-place form inside the Payer section, which stacks its own fields. -->
-			<form onsubmit={submitRecord} novalidate {@attach cancelOnEscape(close)}>
+			<form onsubmit={submitRecord} novalidate {@attach cancelOnEscape(close)} {@attach keepsTyped(() => `payer:${engagementId}`)}>
 				<stack-l space="var(--space-3)">
 					<Heading level={3} text={hasOpenPeriod ? 'Change who pays' : 'Record who pays'} focusOnAppearing />
 					<ErrorSummary errors={submission.errors} />
@@ -355,7 +356,7 @@
 			</form>
 		{:else if mode === 'end'}
 			<!-- stacked-form:ignore: #1108 -- an in-place form inside the Payer section, which stacks its own fields. -->
-			<form onsubmit={submitEnd} novalidate {@attach cancelOnEscape(close)}>
+			<form onsubmit={submitEnd} novalidate {@attach cancelOnEscape(close)} {@attach keepsTyped(() => `payer-end:${engagementId}`)}>
 				<stack-l space="var(--space-3)">
 					<Heading level={3} text="End {endingLabel}" focusOnAppearing />
 					<ErrorSummary errors={submission.errors} />

@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -159,9 +160,7 @@ describe('the join page', () => {
 		await testPage.getByLabelText('Yes, join the two records into one').click();
 		await continueButton().click();
 
-		await expect
-			.element(testPage.getByText('We could not join the two records. Check your connection, then try again.'))
-			.toBeVisible();
+		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
 	});
 
 	it('keeps the other record when it is kept, and says so', async () => {
