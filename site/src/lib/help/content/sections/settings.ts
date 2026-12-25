@@ -37,7 +37,7 @@ export default {
 			words: [
 				'Press a setting to open it. Under most names, you can see what it is set to now.',
 				'Most changes wait until you press **Save**. If you leave before that, the app asks first.',
-				'On a phone, the list fills the screen. **All settings** takes you back to it.'
+				'Each setting opens on its own page. Press **All Settings** at the top to go back.'
 			],
 			notes: [
 				{
