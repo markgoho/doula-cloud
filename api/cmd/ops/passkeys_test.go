@@ -11,9 +11,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
-	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/authn"
@@ -26,7 +27,7 @@ const (
 	touchStepUpPath        = "/api/session/step-up/passkey"
 	passkeysPath           = "/api/passkeys"
 	newTouchChallengesPath = "/api/passkeys/challenges"
-	laptop                 = "Work laptop"
+	keptIn                 = "Google Password Manager"
 
 	// The lengths the hand-written CBOR states.
 	passkeyIDLen    = 16
@@ -48,6 +49,7 @@ type testPasskey struct {
 	handle []byte
 	origin string
 	flags  byte
+	aaguid uuid.UUID
 	count  uint32
 }
 
@@ -59,7 +61,7 @@ func newTestPasskey(t *testing.T) *testPasskey {
 	}
 	id := make([]byte, passkeyIDLen)
 	_, _ = rand.Read(id)
-	return &testPasskey{t: t, id: id, key: key, origin: testOrigin, flags: verified}
+	return &testPasskey{t: t, id: id, key: key, origin: testOrigin, flags: verified, aaguid: uuid.MustParse("ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4")}
 }
 
 func b64(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
@@ -119,7 +121,7 @@ func (p *testPasskey) create(o passkeyOptions) map[string]any {
 		p.t.Fatalf("public key: %v", err)
 	}
 	cose := slices.Concat([]byte{0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 32}, point[1:33], []byte{0x22, 0x58, 32}, point[33:])
-	data := slices.Concat(p.authData(p.flags|flagAttested), make([]byte, 16), []byte{0, passkeyIDLen}, p.id, cose)
+	data := slices.Concat(p.authData(p.flags|flagAttested), p.aaguid[:], []byte{0, passkeyIDLen}, p.id, cose)
 	object := slices.Concat([]byte{0xa3}, []byte("\x63fmt\x64none\x67attStmt\xa0\x68authData\x58"), []byte{attestedDataLen}, data)
 	return p.credential(map[string]string{
 		"clientDataJSON": b64(p.clientData("webauthn.create", o.Challenge)), "attestationObject": b64(object),
@@ -157,11 +159,11 @@ func (s *opsStack) newChallenge(cookie string) opsapi.PasskeyChallenge {
 	return bodyOf[opsapi.PasskeyChallenge](s.t, s.send(http.MethodPost, newTouchChallengesPath, cookie, http.Header{}, nil))
 }
 
-func (s *opsStack) addPasskey(cookie, key, name string, p *testPasskey) *httptest.ResponseRecorder {
+func (s *opsStack) addPasskey(cookie, key string, p *testPasskey) *httptest.ResponseRecorder {
 	s.t.Helper()
 	c := s.newChallenge(cookie)
 	return s.postKeyed(passkeysPath, cookie, key, map[string]any{
-		fieldChallengeID: c.ID, fieldCredential: p.create(optionsOf(s.t, c)), fieldName: name,
+		fieldChallengeID: c.ID, fieldCredential: p.create(optionsOf(s.t, c)),
 	})
 }
 
@@ -169,7 +171,7 @@ func (s *opsStack) addPasskey(cookie, key, name string, p *testPasskey) *httptes
 func (s *opsStack) withPasskey() *testPasskey {
 	s.t.Helper()
 	p := newTestPasskey(s.t)
-	bodyOf[opsapi.PasskeyList](s.t, s.addPasskey(s.steppedUpCookie(), "add-first", laptop, p))
+	bodyOf[opsapi.PasskeyList](s.t, s.addPasskey(s.steppedUpCookie(), "add-first", p))
 	return p
 }
 
@@ -187,12 +189,12 @@ func TestPasskeyAdd_SavesItAndRecordsTheAct(t *testing.T) {
 	s := newOpsStack(t, false)
 	cookie := s.steppedUpCookie()
 
-	list := bodyOf[opsapi.PasskeyList](t, s.addPasskey(cookie, "add", "  "+laptop+" ", newTestPasskey(t)))
+	list := bodyOf[opsapi.PasskeyList](t, s.addPasskey(cookie, "add", newTestPasskey(t)))
 
-	if len(list.Passkeys) != 1 || list.Passkeys[0].Name != laptop || !list.Passkeys[0].AddedAt.Equal(opsStart) || list.Passkeys[0].LastUsedAt != nil {
+	if len(list.Passkeys) != 1 || list.Passkeys[0].Name != keptIn || !list.Passkeys[0].AddedAt.Equal(opsStart) || list.Passkeys[0].LastUsedAt != nil {
 		t.Errorf("passkeys = %+v", list.Passkeys)
 	}
-	s.requireAct("passkey_added", wantAct{steppedUp: opsStart, at: opsStart, details: `{"name": "Work laptop", "requestKey": "add"}`})
+	s.requireAct("passkey_added", wantAct{steppedUp: opsStart, at: opsStart, details: `{"name": "Google Password Manager", "requestKey": "add"}`})
 	if s.stepUpAt(cookie) != nil {
 		t.Error("the step-up was not spent")
 	}
@@ -228,9 +230,9 @@ func TestPasskeyAdd_ARepeatOfTheSameKeyAddsNothing(t *testing.T) {
 	s := newOpsStack(t, false)
 	s.withPasskey()
 
-	list := bodyOf[opsapi.PasskeyList](t, s.addPasskey(s.steppedUpCookie(), "add-first", "Phone", newTestPasskey(t)))
+	list := bodyOf[opsapi.PasskeyList](t, s.addPasskey(s.steppedUpCookie(), "add-first", newTestPasskey(t)))
 
-	if len(list.Passkeys) != 1 || list.Passkeys[0].Name != laptop {
+	if len(list.Passkeys) != 1 || list.Passkeys[0].Name != keptIn {
 		t.Errorf("passkeys = %+v, want the first alone", list.Passkeys)
 	}
 }
@@ -243,13 +245,11 @@ func TestPasskeyAdd_Refusals(t *testing.T) {
 	unverified.flags = flagPresent
 	cookie := s.steppedUpCookie()
 
-	requireStatus(t, s.addPasskey(cookie, "a", " ", newTestPasskey(t)), http.StatusBadRequest, "")
-	requireStatus(t, s.addPasskey(cookie, "b", strings.Repeat("é", 61), newTestPasskey(t)), http.StatusBadRequest, "")
-	requireStatus(t, s.addPasskey(cookie, "c", laptop, elsewhere), http.StatusConflict, msgPasskeyNotSaved)
-	requireStatus(t, s.addPasskey(cookie, "d", laptop, unverified), http.StatusConflict, msgPasskeyNotSaved)
-	requireStatus(t, s.addPasskey(cookie, "e", laptop, held), http.StatusConflict, msgPasskeyNotSaved)
+	requireStatus(t, s.addPasskey(cookie, "c", elsewhere), http.StatusConflict, msgPasskeyNotSaved)
+	requireStatus(t, s.addPasskey(cookie, "d", unverified), http.StatusConflict, msgPasskeyNotSaved)
+	requireStatus(t, s.addPasskey(cookie, "e", held), http.StatusConflict, msgPasskeyNotSaved)
 	for id, credential := range map[string]any{s.newChallenge(cookie).ID: map[string]any{}, nonsense: map[string]any{}} {
-		requireStatus(t, s.postKeyed(passkeysPath, cookie, "f", map[string]any{fieldChallengeID: id, fieldCredential: credential, fieldName: laptop}),
+		requireStatus(t, s.postKeyed(passkeysPath, cookie, "f", map[string]any{fieldChallengeID: id, fieldCredential: credential}),
 			http.StatusConflict, msgPasskeyNotSaved)
 	}
 	requireStatus(t, s.postKeyed(passkeysPath, cookie, "", map[string]any{}), http.StatusBadRequest, "")
@@ -276,7 +276,7 @@ func TestPasskeySignIn_MintsASessionAndRecordsWhichPasskey(t *testing.T) {
 	if len(list.Passkeys) != 1 || list.Passkeys[0].LastUsedAt == nil || !list.Passkeys[0].LastUsedAt.Equal(s.now) {
 		t.Errorf("passkeys = %+v, want one last used at %s", list.Passkeys, s.now)
 	}
-	if n := s.count(`SELECT count(*) FROM operator_acts WHERE action = 'sign_in' AND details->>'passkey' = $1 AND created_at = $2`, laptop, s.now); n != 1 {
+	if n := s.count(`SELECT count(*) FROM operator_acts WHERE action = 'sign_in' AND details->>'passkey' = $1 AND created_at = $2`, keptIn, s.now); n != 1 {
 		t.Errorf("sign-ins recorded with the passkey = %d, want 1", n)
 	}
 }
@@ -386,7 +386,7 @@ func TestPasskeyRemove_StopsItWorkingAndRecordsTheAct(t *testing.T) {
 	if len(list.Passkeys) != 0 {
 		t.Errorf("passkeys = %+v, want none", list.Passkeys)
 	}
-	s.requireAct("passkey_removed", wantAct{steppedUp: opsStart, at: opsStart, details: `{"name": "Work laptop", "requestKey": "remove"}`})
+	s.requireAct("passkey_removed", wantAct{steppedUp: opsStart, at: opsStart, details: `{"name": "Google Password Manager", "requestKey": "remove"}`})
 	requireStatus(t, s.answerWith(touchSignInPath, "", p), http.StatusUnauthorized, msgPasskeySignInRefused)
 }
 
@@ -425,5 +425,17 @@ func TestPasskeyChallenge_IsLimitedByAddress(t *testing.T) {
 	requireStatus(t, w, http.StatusTooManyRequests, "")
 	if n := s.count(`SELECT count(*) FROM rate_limit_refusals WHERE endpoint = 'ops_passkey_challenge'`); n != 1 {
 		t.Errorf("refusals recorded = %d, want 1", n)
+	}
+}
+
+func TestPasskeyAdd_NamesOneFromAnUnknownMakerPlainly(t *testing.T) {
+	s := newOpsStack(t, false)
+	p := newTestPasskey(t)
+	p.aaguid = uuid.Nil
+
+	list := bodyOf[opsapi.PasskeyList](t, s.addPasskey(s.steppedUpCookie(), "add", p))
+
+	if list.Passkeys[0].Name != "Passkey" {
+		t.Errorf("name = %q, want Passkey", list.Passkeys[0].Name)
 	}
 }

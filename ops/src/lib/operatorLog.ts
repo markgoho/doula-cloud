@@ -61,6 +61,9 @@ const CONTACT_LISTS: Record<ContactList, string> = { practices: 'The Practices l
 
 const SUBJECT_LABELS: Record<SubjectKind, string> = { practice: 'Practice', staff: 'Staff member', feedback: 'Feedback', question: 'Question' };
 
+// What doula-ops calls a passkey when it cannot tell where it is kept.
+const UNNAMED_PASSKEY = 'Passkey';
+
 function count(n: number, one: string, many: string): string {
 	return `${n} ${n === 1 ? one : many}`;
 }
@@ -122,7 +125,9 @@ export function logDetail(row: LogRow): string | undefined {
 			return `${d.flag}, ${d.segmentName} ${d.on ? 'added' : 'removed'}`;
 		}
 		case 'sign_in': {
-			return row.details.passkey === undefined ? undefined : `With the passkey ${row.details.passkey}`;
+			const kept = row.details.passkey;
+			if (kept === undefined) return undefined;
+			return kept === UNNAMED_PASSKEY ? 'With a passkey' : `With a passkey from ${kept}`;
 		}
 		case 'passkey_added':
 		case 'passkey_removed':
