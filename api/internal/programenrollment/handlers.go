@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -59,9 +58,9 @@ type Record struct {
 	Biller Biller `json:"biller"`
 	// NPI is the doula's own, empty before it is entered.
 	NPI string `json:"npi"`
-	// CertificationRequired is true when a program she can enroll with
-	// asks for the Certification Statement (New York fee-for-service).
-	CertificationRequired bool `json:"certificationRequired"`
+	// CertificationAsked is the statement a program she can enroll with asks
+	// for, absent where none asks for one.
+	CertificationAsked *StatementAsked `json:"certificationAsked,omitempty"`
 }
 
 // PutRequest is the whole body of a save: it replaces the enrollment.
@@ -145,17 +144,14 @@ func record(ctx context.Context, tx *sql.Tx, f payerrates.File, practiceID, staf
 	}
 	programs := Programs(f)
 	return Record{
-		StaffID:       staffID,
-		Name:          m.name,
-		Biller:        m.biller,
-		NPI:           m.npi,
-		Programs:      programs,
-		Enrollments:   list,
-		Certification: m.statements.certification(),
-		CertificationRequired: slices.ContainsFunc(programs, func(p Program) bool {
-			payer, _ := f.Payer(p.PayerID)
-			return payer.CertificationStatement != nil
-		}),
+		StaffID:            staffID,
+		Name:               m.name,
+		Biller:             m.biller,
+		NPI:                m.npi,
+		Programs:           programs,
+		Enrollments:        list,
+		Certification:      m.statements.certification(),
+		CertificationAsked: statementAsked(f),
 	}, nil
 }
 

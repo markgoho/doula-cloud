@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { clientFieldTargetId } from '#lib/components/organisms/ClientFieldAnswers.svelte';
+	import { clientFieldTargetId } from '#lib/components/organisms/ClientFieldAnswers.types.js';
 	import type { FormError } from '#lib/formErrors.js';
 	import type { AnswerConflict } from './planSection.svelte.js';
 

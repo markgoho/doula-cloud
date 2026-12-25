@@ -4820,6 +4820,28 @@ describe('Compose and the payment check step return focus (#2755, round 3)', () 
 		await expect.element(messagesSection().getByRole('textbox')).toHaveFocus();
 		expect(messagesSection().getByRole('button', { name: 'Write a message' }).elements()).toHaveLength(0);
 	});
+
+	it.each([0, 12])('has the reply box and Send on a phone screen after Message, with %i Messages in the thread (#3750)', async (count) => {
+		const thread = Array.from({ length: count }, (_, index) => ({
+			messageId: `message-${index}`,
+			senderType: 'client',
+			senderId: 'client-1',
+			senderName: 'Amara Osei',
+			body: `Message ${index}, long enough to take a line or two once it is drawn, so the thread is taller than the screen.`,
+			createdAt: `2026-10-23T15:${String(index).padStart(2, '0')}:00Z`
+		}));
+		await renderWithFixtureResponder(
+			(path) => (path.includes('/messages') ? Promise.resolve(jsonResponse({ items: thread, hasMore: false })) : undefined),
+			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
+		);
+		await testPage.viewport(390, 844);
+
+		await testPage.getByRole('link', { name: 'Message the Client' }).click();
+
+		await expect.element(messagesSection().getByRole('textbox')).toHaveFocus();
+		await expect.element(messagesSection().getByRole('textbox')).toBeInViewport({ ratio: 0.99 });
+		await expect.element(messagesSection().getByRole('button', { name: 'Send', exact: true })).toBeInViewport({ ratio: 0.99 });
+	});
 });
 
 describe('the record after round 3 (#2991)', () => {

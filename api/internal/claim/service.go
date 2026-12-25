@@ -22,10 +22,10 @@ import (
 const MsgOtherPayer = "Another Payer covers this Visit now, so it goes on a Claim to that Payer"
 
 type billed struct {
-	service   ServiceID
-	date      string
-	diagnosis string
-	place     visit.Place
+	service      ServiceID
+	date         string
+	isPostpartum bool
+	place        visit.Place
 }
 
 func typeOf(f engagementFacts, m visit.Moment) visit.Type {
@@ -40,10 +40,7 @@ func settle(f engagementFacts, v visitRow) (billed, ReasonCode) {
 		return billed{date: m.StartDay(f.zone)}, ReasonNoStart
 	}
 	t := typeOf(f, m)
-	b := billed{service: serviceVisit, date: m.ServiceDay(t, f.endedOn, f.zone), diagnosis: diagnosisPrenatal}
-	if t == visit.TypePostpartum {
-		b.diagnosis = diagnosisPostpartum
-	}
+	b := billed{service: serviceVisit, date: m.ServiceDay(t, f.endedOn, f.zone), isPostpartum: t == visit.TypePostpartum}
 	if v.place != nil {
 		b.place = *v.place
 	}
@@ -106,7 +103,7 @@ func fillLine(ctx context.Context, tx *sql.Tx, f engagementFacts, engagementID s
 	}
 	line, ok := newLine(f, payer, period, v, b)
 	if !ok {
-		// coverage:ignore reason: a payer with a clearinghouse id (New York) lists both services, so only a rates-file edit reaches this
+		// coverage:ignore reason: File.Billable holds a billable payer to a code for both services and its diagnosis codes, and TestEveryPayerAClaimReachesTakesEveryPlace to every place
 		return Line{}, MsgPayerNotBillable, nil
 	}
 	return line, "", nil
@@ -160,7 +157,7 @@ func checkVisit(res *Result, f engagementFacts, all []visitFound, row visitRow, 
 	payer, _ := payerrates.Must().Payer(l.PayerID)
 	fresh, ok := newLine(f, payer, periodRow{}, row, now)
 	if !ok {
-		// coverage:ignore reason: a line's payer lists both services and every place, so only a rates-file edit reaches this
+		// coverage:ignore reason: File.Billable held the payer to all of this when the line was drafted, and TestNewLine_NeedsWhatThePayerTakes covers the refusal
 		return
 	}
 	agrees := isCorrection || (fresh.DiagnosisCode == l.DiagnosisCode && fresh.PlaceOfService == l.PlaceOfService && slices.Equal(fresh.Modifiers, l.Modifiers))

@@ -91,8 +91,6 @@ export function placeOfServiceOptions(codes: readonly string[]): { value: string
 	return codes.map((value) => ({ value, label: [value, PLACE_OF_SERVICE_NAMES[value]].filter(Boolean).join(', ') }));
 }
 
-export const diagnoses = ['Z32.2', 'Z32.3'];
-
 export interface ClaimProblemLink {
 	href: string;
 	label: string;
@@ -338,7 +336,7 @@ The form that brings the answers to paper Claims into DoulaCloud, which a Practi
 export function paperRemittanceRows({ answer }: ClaimLatePaper): { label: string; value: string }[] {
 	return [
 		{ label: 'Form, sent once', value: answer.form },
-		{ label: 'Default ETIN on the form', value: answer.names },
+		{ label: answer.namesLabel, value: answer.names },
 		...answer.sendTo.map((address, index) => ({ label: index === 0 ? 'Send to' : 'Or', value: address }))
 	];
 }

@@ -63,6 +63,7 @@
 	import { isUnverifiedRefusal } from '#lib/emailVerification.js';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import { FormSubmission, orThrownMessage, type FormError } from '#lib/formSubmission.svelte.js';
 
@@ -305,7 +306,9 @@
 				onChange={(value) => (decision = value)}
 				error={submission.errorFor(decisionFieldId)}
 			/>
-			<Button type="submit" label="Continue" loading={submission.isSubmitting} />
+			<FormActions>
+				<Button type="submit" label="Continue" loading={submission.isSubmitting} />
+			</FormActions>
 		</StackedForm>
 	</div>
 {/snippet}

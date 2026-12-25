@@ -5,6 +5,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import { FormSubmission, type FormError } from '#lib/formSubmission.svelte.js';
 	import { PASSWORD_TOO_SHORT } from '#lib/passwordRule.js';
@@ -144,6 +145,8 @@
 				/>
 			{/snippet}
 		</LabeledField>
-		<Button type="submit" label="Continue to your Practice details" />
+		<FormActions>
+			<Button type="submit" label="Continue to your Practice details" />
+		</FormActions>
 	</StackedForm>
 </stack-l>

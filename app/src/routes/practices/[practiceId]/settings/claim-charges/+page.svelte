@@ -18,6 +18,7 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RuleSources from '#lib/components/molecules/RuleSources.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import MoneyInput from '#lib/components/atoms/MoneyInput.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -129,9 +130,9 @@
 			</LabeledField>
 		{/each}
 		<!-- jscpd:ignore-start -- the Save row and the frame every settings form closes with -->
-		<cluster-l space="var(--space-3)" align="center">
+		<FormActions>
 			<Button type="submit" label="Save" loading={submission.isSubmitting} />
-		</cluster-l>
+		</FormActions>
 	</StackedForm>
 	<RuleSources summary="Rule and source for a charge" {rules} />
 {/snippet}

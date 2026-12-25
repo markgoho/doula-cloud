@@ -49,6 +49,7 @@
 	import SignOutConfirmation from '#lib/components/molecules/SignOutConfirmation.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StaffNameFields from '#lib/components/molecules/StaffNameFields.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import WorkStateField from '#lib/components/molecules/WorkStateField.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -375,7 +376,9 @@
 				about you.
 			</p>
 
-			<Button type="submit" label="Accept invite" loading={submission.isSubmitting} />
+			<FormActions>
+				<Button type="submit" label="Accept invite" loading={submission.isSubmitting} />
+			</FormActions>
 		</StackedForm>
 	{/if}
 {/snippet}

@@ -584,6 +584,7 @@ export interface ClaimCorrection {
 	namedField?: ClaimNamedField;
 	namedBecause?: string;
 	placesOfService: string[];
+	diagnoses: string[];
 	withdrawForDoula?: boolean;
 }
 
@@ -681,6 +682,7 @@ export interface ClaimLine {
 	expectedCents?: number;
 	rateEffectiveFrom?: string;
 	limits: PayerratesLimit[];
+	asksAttestation?: boolean;
 	practitionerAttestedAt?: string;
 	practitionerAttestedByName?: string;
 	exceptionOptions?: PayerratesException[];
@@ -820,6 +822,7 @@ export interface ClaimReview {
 	days: number;
 	requestBy?: string;
 	sendTo: string[];
+	askBy: ClaimReviewChannel[];
 	form: string;
 	formUrl: string;
 	canRecordRequest?: boolean;
@@ -2957,6 +2960,7 @@ export interface PayerratesPaperNumber {
 export interface PayerratesPaperRemittance {
 	form: string;
 	formUrl: string;
+	namesLabel: string;
 	names: string;
 	sendTo: string[];
 	source: string;
@@ -3452,6 +3456,7 @@ export interface ProgramenrollmentGrid {
 	columns: ProgramenrollmentProgram[];
 	rows: ProgramenrollmentGridRow[];
 	groupCertification?: ProgramenrollmentCertification;
+	certificationAsked?: ProgramenrollmentStatementAsked;
 }
 
 export interface ProgramenrollmentGridRow {
@@ -3481,7 +3486,12 @@ export interface ProgramenrollmentRecord {
 	certification: ProgramenrollmentCertification;
 	biller: ProgramenrollmentBiller;
 	npi: string;
-	certificationRequired: boolean;
+	certificationAsked?: ProgramenrollmentStatementAsked;
+}
+
+export interface ProgramenrollmentStatementAsked {
+	name: string;
+	asks: string;
 }
 
 export type ProgramenrollmentStatus = 'applied' | 'active' | 'ended';

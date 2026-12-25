@@ -155,6 +155,7 @@
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
@@ -1512,14 +1513,14 @@
 					{#if dueTooFar}
 						<WarningText message={dueTooFar.message} />
 					{/if}
-					<cluster-l space="var(--space-3)">
+					<FormActions>
 						{#if dueTooFar}
 							<Button label="Save this date anyway" type="button" size="sm" variant="destructive" loading={dueSubmission.isSubmitting} onClick={() => saveDueDate(true)} />
 						{:else}
 							<Button label="Save due date" type="submit" size="sm" loading={dueSubmission.isSubmitting} />
 						{/if}
 						<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('due')} />
-					</cluster-l>
+					</FormActions>
 				</StackedForm>
 			</stack-l>
 		{/if}
@@ -1564,10 +1565,10 @@
 								<Textarea {id} {describedBy} value={completeNoteValue} onInput={(value) => (completeNoteValue = value)} />
 							{/snippet}
 						</LabeledField>
-						<cluster-l space="var(--space-3)">
+						<FormActions>
 							<Button label="End care" type="submit" size="sm" variant="destructive" loading={completeSubmission.isSubmitting} />
 							<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('carePhase')} />
-						</cluster-l>
+						</FormActions>
 					</StackedForm>
 				{/if}
 			</stack-l>
@@ -1656,10 +1657,10 @@
 								error={attachSubmission.errorFor(attachFieldId())}
 							/>
 						{/if}
-						<cluster-l space="var(--space-3)">
+						<FormActions>
 							<Button label={attachWords.button} type="submit" size="sm" loading={attachSubmission.isSubmitting} />
 							<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('doula')} />
-						</cluster-l>
+						</FormActions>
 					</StackedForm>
 				{/if}
 				{#if isPutOnByPress}

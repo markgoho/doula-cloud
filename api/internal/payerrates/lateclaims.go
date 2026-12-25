@@ -112,11 +112,13 @@ func (n PaperNumber) Fits(number string) bool {
 // PaperRemittance is the form that sends the answers to paper claims to one
 // electronic address, filed once.
 type PaperRemittance struct {
-	Form    string   `json:"form"`
-	FormURL string   `json:"formUrl"`
-	Names   string   `json:"names"`
-	SendTo  []string `json:"sendTo"`
-	Source  string   `json:"source"`
+	Form    string `json:"form"`
+	FormURL string `json:"formUrl"`
+	// NamesLabel is the box on the form that Names goes in.
+	NamesLabel string   `json:"namesLabel"`
+	Names      string   `json:"names"`
+	SendTo     []string `json:"sendTo"`
+	Source     string   `json:"source"`
 }
 
 // LateReview is where a person asks a payer to pay a claim past its final
@@ -129,6 +131,8 @@ type LateReview struct {
 	Needs  string   `json:"needs"`
 	Days   int      `json:"days"`
 	SendTo []string `json:"sendTo"`
+	// AskBy is the ways the payer takes a request, each one of ReviewChannels.
+	AskBy []string `json:"askBy"`
 	// Form is what goes with the request, and FormURL where the payer keeps it.
 	Form    string `json:"form"`
 	FormURL string `json:"formUrl"`
@@ -142,6 +146,10 @@ type LateReview struct {
 	SendDays int         `json:"sendDays"`
 	Source   string      `json:"source"`
 }
+
+// ReviewChannels are the ways a request for a review can be recorded, the
+// ones claim_review_steps.sent_by holds.
+var ReviewChannels = []string{"fax", "email", "mail"}
 
 // LateCause is a cause of delay a payer's review considers, and what its date
 // is the date of.
@@ -170,8 +178,9 @@ func (r *LateReview) SendBy(on string) (string, bool) {
 }
 
 func (r *LateReview) valid() bool {
-	return r.Name != "" && r.For != "" && r.Needs != "" && r.Days > 0 && len(r.SendTo) > 0 && r.Form != "" && r.FormURL != "" && r.PaperDenial != "" && r.SendDays > 0 && len(r.Causes) > 0 &&
-		!slices.ContainsFunc(r.Causes, func(c LateCause) bool { return c.Code == "" || c.Label == "" || c.DateLabel == "" })
+	return r.Name != "" && r.For != "" && r.Needs != "" && r.Days > 0 && len(r.SendTo) > 0 && len(r.AskBy) > 0 && r.Form != "" && r.FormURL != "" && r.PaperDenial != "" && r.SendDays > 0 && len(r.Causes) > 0 &&
+		!slices.ContainsFunc(r.Causes, func(c LateCause) bool { return c.Code == "" || c.Label == "" || c.DateLabel == "" }) &&
+		!slices.ContainsFunc(r.AskBy, func(by string) bool { return !slices.Contains(ReviewChannels, by) })
 }
 
 // EndsOn is the last day a claim may be sent with the reason, counted from the
@@ -210,7 +219,7 @@ func (l *LateClaims) OnPaper(code string, isCorrection bool) (DelayReason, bool)
 
 func (p *PaperClaim) valid() bool {
 	return p != nil && p.Form != "" && p.OrderFrom != "" && p.Cover != "" && p.CoverURL != "" && p.AccountField != "" && len(p.MailTo) > 0 &&
-		p.Answer.Form != "" && p.Answer.FormURL != "" && p.Answer.Names != "" && len(p.Answer.SendTo) > 0 && p.Again.Form != "" &&
+		p.Answer.Form != "" && p.Answer.FormURL != "" && p.Answer.NamesLabel != "" && p.Answer.Names != "" && len(p.Answer.SendTo) > 0 && p.Again.Form != "" &&
 		p.ClaimNumber.Name != "" && p.ClaimNumber.Digits > 0
 }
 
@@ -241,7 +250,7 @@ func (p Payer) validateLateClaims(listed func(string) bool) string {
 		}
 	}
 	if r := p.LateReview; r != nil && (!r.valid() || !listed(r.Source)) {
-		return "lateReview needs a name, what it is for, what comes first, its days, where it goes, its causes, the days to send and a source the payer lists"
+		return "lateReview needs a name, what it is for, what comes first, its days, where it goes and how, its causes, the days to send and a source the payer lists"
 	}
 	return ""
 }

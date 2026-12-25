@@ -128,17 +128,14 @@ switcher-l > :nth-last-child(n + 5) ~ * {
 }
 
 /*
- * Cover -- `gap` for the sibling spacing, like Stack (ADR-0039), and one
- * auto margin for the centering (ADR-0052, #1220).
+ * Cover -- `gap` for the sibling spacing, like Stack (ADR-0039), and two
+ * growing spacers for the centering (ADR-0052, #1482). Neither is a margin
+ * on a child, which a component's own `margin: 0` in `@layer components`
+ * would cancel.
  *
- * The two are different jobs. Spacing moved to the container because a
- * child's own `margin: 0` in `@layer components` canceled the child
- * margins this used to write. The centered child's `margin-block: auto`
- * stays: it is alignment, not spacing -- the auto margins share the free
- * space equally, so the centered child sits midway between its neighbors
- * with one gap on each side. The step between two adjacent non-centered
- * children is one `space`, as on every other primitive; the 2x-space the
- * old margins gave was flex margins not collapsing, not a choice.
+ * `order` puts the spacers on each side of the centered child, and they
+ * share the free space, so it sits midway between its neighbors at its own
+ * size. A cover with no centered child has no spacers.
  */
 cover-l {
 	display: flex;
@@ -150,8 +147,22 @@ cover-l {
 cover-l[no-pad] {
 	padding: 0;
 }
+cover-l:has(> h1)::before,
+cover-l:has(> h1)::after {
+	content: '';
+	flex-grow: 1;
+}
+cover-l > :has(~ h1) {
+	order: -1;
+}
 cover-l > h1 {
-	margin-block: auto;
+	order: 1;
+}
+cover-l:has(> h1)::after {
+	order: 2;
+}
+cover-l > h1 ~ * {
+	order: 3;
 }
 
 /* Grid */

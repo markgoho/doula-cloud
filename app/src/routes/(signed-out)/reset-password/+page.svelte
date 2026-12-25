@@ -17,6 +17,7 @@
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import UnusableLink from '#lib/components/molecules/UnusableLink.svelte';
@@ -149,7 +150,9 @@
 					/>
 				{/snippet}
 			</LabeledField>
-			<Button type="submit" label="Reset password" loading={submission.isSubmitting} />
+			<FormActions>
+				<Button type="submit" label="Reset password" loading={submission.isSubmitting} />
+			</FormActions>
 		</StackedForm>
 	{/if}
 {/snippet}

@@ -281,7 +281,7 @@ func TestARecordLists_ThePrograms_TheEnrollments_AndTheCertification(t *testing.
 
 	rec := reqtest.Expect[programenrollment.Record](t, http.MethodGet, e.recordURL(e.doula.ID), http.StatusOK, e.As(e.doula))
 
-	if rec.Name != doulaName || len(rec.Enrollments) != 1 || !rec.CertificationRequired {
+	if rec.Name != doulaName || len(rec.Enrollments) != 1 || rec.CertificationAsked == nil {
 		t.Fatalf("record = %+v, want her name, one enrollment, the certification required", rec)
 	}
 	if rec.Certification.SignedOn != "2027-01-15" || rec.Certification.DueOn != lastGoodDay {
@@ -378,7 +378,7 @@ func TestAnIndividualsOwnNPIAsTheBillingNPINeedsNoGroup(t *testing.T) {
 			if want := (programenrollment.Biller{BillsAs: programenrollment.BillsAsIndividual, NPI: doulaNPI, Name: doulaName}); rec.Biller != want || rec.NPI != doulaNPI {
 				t.Fatalf("biller = %+v, npi %q, want %+v", rec.Biller, rec.NPI, want)
 			}
-			if !rec.CertificationRequired {
+			if rec.CertificationAsked == nil {
 				t.Fatal("an individual signs the Certification Statement too")
 			}
 			if got := e.ready(payerID, "2027-03-10"); !got.Ready {

@@ -10,14 +10,14 @@ import (
 	"doula-cloud/api/internal/payerrates"
 )
 
-// expiresOn is the day eMedNY stops taking a Certification Statement signed on
+// expiresOn is the day a payer stops taking a Certification Statement signed on
 // signedOn: one year on, and February 28 for one signed on February 29.
 func expiresOn(signedOn string) string {
 	t, err := time.Parse(dateLayout, signedOn)
 	if err != nil {
 		return ""
 	}
-	expires := t.AddDate(1, 0, 0)
+	expires := t.AddDate(payerrates.CertificationYears, 0, 0)
 	if expires.Day() != t.Day() {
 		expires = expires.AddDate(0, 0, -1)
 	}

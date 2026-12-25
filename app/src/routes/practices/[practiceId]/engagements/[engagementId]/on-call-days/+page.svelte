@@ -37,6 +37,7 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
@@ -205,7 +206,7 @@
 				<TextInput {id} {describedBy} {invalid} type="date" value={from} onInput={(value) => (from = value)} required />
 			{/snippet}
 		</LabeledField>
-		<div><Button type="submit" label="Fill in days" variant="secondary" /></div>
+		<FormActions><Button type="submit" label="Fill in days" variant="secondary" /></FormActions>
 		{#if filled}
 			<Notice variant="status" message={filled} />
 		{/if}

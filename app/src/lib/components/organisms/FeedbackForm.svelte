@@ -33,6 +33,7 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import type { Properties } from './FeedbackForm.types.js';
 
@@ -148,7 +149,9 @@
 				{/each}
 			</ul>
 		</Details>
-		<Button type="submit" variant={submitVariant} label={submitLabel} loading={isSending} />
+		<FormActions>
+			<Button type="submit" variant={submitVariant} label={submitLabel} loading={isSending} />
+		</FormActions>
 	</StackedForm>
 </div>
 

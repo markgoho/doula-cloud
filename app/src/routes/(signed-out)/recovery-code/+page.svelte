@@ -33,6 +33,7 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import EmailAddressField from '#lib/components/molecules/EmailAddressField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
 
@@ -108,7 +109,9 @@
 				/>
 			{/snippet}
 		</LabeledField>
-		<Button type="submit" label="Continue" loading={submission.isSubmitting} />
+		<FormActions>
+			<Button type="submit" label="Continue" loading={submission.isSubmitting} />
+		</FormActions>
 	</StackedForm>
 
 	<stack-l space="var(--space-related)">

@@ -465,10 +465,10 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a fact sourced from a page the payer does not list":   withFact(standingOrders(`"from":"2024-06-10","to":"2025-06-09","source":"https://elsewhere.example"`)),
 		"a billing provider rule with no rule":                 withFact(`"billingProvider":{"source":"https://s.example"}`),
 		"a billing provider rule from an unlisted page":        withFact(`"billingProvider":{"groupAffiliation":true,"source":"https://elsewhere.example"}`),
-		"a statement rule from an unlisted page":               withFact(`"certificationStatement":{"source":"https://elsewhere.example"}`),
-		"a part of the statement rule from an unlisted page":   withFact(`"certificationStatement":{"source":"https://s.example","group":{"source":"https://elsewhere.example"}}`),
+		"a statement rule from an unlisted page":               withFact(`"certificationStatement":{"name":"N","asks":"A","years":1,"source":"https://elsewhere.example"}`),
+		"a part of the statement rule from an unlisted page":   withFact(`"certificationStatement":{"name":"N","asks":"A","years":1,"source":"https://s.example","group":{"source":"https://elsewhere.example"}}`),
 		"a standing order dated badly":                         withFact(standingOrders(`"from":"June","to":"2025-06-09","source":"https://s.example"`)),
-		"consent to telehealth at a place the file lacks":      withFact(`"telehealthConsent":{"places":["video_home"],"tell":["a"],"source":"https://s.example"}`),
+		"consent to telehealth at a place the file lacks":      withFact(`"telehealthConsent":{"places":["video_home"],"tell":["a"],"by":"first-visit","minors":"alone","source":"https://s.example"}`),
 		"a standing order with no last day":                    withFact(standingOrders(`"from":"2024-06-10","source":"https://s.example"`)),
 		"a standing order that ends before it starts":          withFact(standingOrders(`"from":"2024-06-10","to":"2024-06-09","source":"https://s.example"`)),
 		"a standing order with nothing it stands in for":       withFact(`"standingOrders":[{"from":"2024-06-10","to":"2025-06-09","source":"https://s.example"}]`),
@@ -484,8 +484,8 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a rule for a denied claim from an unlisted page": withFact(`"afterDenial":{"send":"original","source":"https://elsewhere.example"}`),
 		"a rule for a wrong doula from an unlisted page":  withFact(`"withdrawToChangeDoula":{"source":"https://elsewhere.example"}`),
 		"a filing window of no days":                      withFact(`"filing":{"timelyDays":0,"correctionDays":0,"correctionTries":0,"finalMonths":0,"source":"https://s.example"}`),
-		"a payer's limit no higher than ours":             withFact(`"filing":{"correctionTries":2,"payerAccepts":{"corrections":2,"source":"https://s.example"},"source":"https://s.example"}`),
-		"a payer's limit from an unlisted page":           withFact(`"filing":{"correctionTries":2,"payerAccepts":{"corrections":4,"source":"https://elsewhere.example"},"source":"https://s.example"}`),
+		"a payer's limit no higher than ours":             withFact(`"filing":{"correctionTries":2,"triesCount":"every-resend","payerAccepts":{"corrections":2,"source":"https://s.example"},"source":"https://s.example"}`),
+		"a payer's limit from an unlisted page":           withFact(`"filing":{"correctionTries":2,"triesCount":"every-resend","payerAccepts":{"corrections":4,"source":"https://elsewhere.example"},"source":"https://s.example"}`),
 		"late claims with no reason":                      withFact(`"lateClaims":{"timelinessCode":"29","recordsYears":6,"source":"https://s.example","reasons":[]}`),
 		"a delay reason with no words":                    withFact(lateReason(`"code":"8","send":"electronic","fits":["first"],"show":"S","dateLabel":"D","days":30`)),
 		"a delay reason for an unknown sending":           withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["second"],"show":"S","dateLabel":"D","days":30`)),
@@ -493,8 +493,8 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a paper delay reason with no form or address":    withFact(lateReason(`"code":"2","label":"L","send":"paper","fits":["first"],"show":"S","dateLabel":"D","days":30`)),
 		"an electronic delay reason with no days":         withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["first"],"show":"S","dateLabel":"D"`)),
 		"a delay reason that counts from nothing":         withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["first"],"show":"S","days":30`)),
-		"a review cause with no date":                     withFact(`"lateReview":{"name":"R","for":"F","needs":"N","days":60,"sendTo":["A"],"form":"F","formUrl":"https://s.example/f","paperDenial":"D","sendDays":60,"causes":[{"code":"c","label":"L","dateLabel":""}],"source":"https://s.example"}`),
-		"a review with no address":                        withFact(`"lateReview":{"name":"R","for":"F","needs":"N","days":60,"sendTo":[],"form":"F","formUrl":"https://s.example/f","paperDenial":"D","sendDays":60,"causes":[{"code":"c","label":"L","dateLabel":"D"}],"source":"https://s.example"}`),
+		"a review cause with no date":                     withFact(`"lateReview":{"name":"R","for":"F","needs":"N","days":60,"sendTo":["A"],"askBy":["fax"],"form":"F","formUrl":"https://s.example/f","paperDenial":"D","sendDays":60,"causes":[{"code":"c","label":"L","dateLabel":""}],"source":"https://s.example"}`),
+		"a review with no address":                        withFact(`"lateReview":{"name":"R","for":"F","needs":"N","days":60,"sendTo":[],"askBy":["fax"],"form":"F","formUrl":"https://s.example/f","paperDenial":"D","sendDays":60,"causes":[{"code":"c","label":"L","dateLabel":"D"}],"source":"https://s.example"}`),
 		"a clearinghouse with no claims id":               withFact(`"clearinghouse":{"eligibility":"X","claims":"","source":"https://s.example"}`),
 		"a transaction support Stedi does not use":        withFact(`"clearinghouse":{"eligibility":"X","claims":"X","source":"https://s.example","transactionSupport":{"claimStatus":"MAYBE"}}`),
 		"a claims id at a payer that takes no claims":     withFact(`"clearinghouse":{"eligibility":"X","claims":"X","source":"https://s.example","transactionSupport":{"professionalClaimSubmission":"NOT_SUPPORTED"}}`),
@@ -520,6 +520,65 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		if _, err := payerrates.Parse([]byte(data)); err == nil {
 			t.Errorf("%s: Parse accepted it", name)
 		}
+	}
+}
+
+func TestParse_TakesOnlyARuleTheCodeFollows(t *testing.T) {
+	const (
+		s         = `"source":"https://s.example"}`
+		attested  = `"birthAttestation":{` + s
+		first     = `"billedFirst":{` + s
+		diagnoses = `"diagnoses":{"pregnancy":"Z32.2","postpartum":"Z39.2",` + s
+		statement = `"certificationStatement":{"name":"N","asks":"A","years":1,` + s
+		consent   = `"placesOfService":[{"visit":"video_home","code":"10",` + s + `],"telehealthConsent":{"places":["video_home"],"tell":["a"],"by":"first-visit","minors":"alone",` + s
+		filing    = `"filing":{"correctionTries":2,"triesCount":"every-resend",` + s
+		review    = `"lateReview":{"name":"R","for":"F","needs":"N","days":60,"sendTo":["A"],"askBy":["mail"],"form":"F","formUrl":"https://s.example/f","paperDenial":"D","sendDays":60,"causes":[{"code":"c","label":"L","dateLabel":"D"}],` + s
+	)
+	written := standingOrders(`"from":"2024-06-10","to":"2025-06-09","source":"https://s.example"`)
+	elsewhere := [2]string{"https://s.example", "https://elsewhere.example"}
+	for name, c := range map[string]struct {
+		fact    string
+		refused [][2]string
+	}{
+		"birthAttestation":       {attested, [][2]string{elsewhere}},
+		"billedFirst":            {first, [][2]string{elsewhere}},
+		"diagnoses":              {diagnoses, [][2]string{elsewhere, {"Z32.2", "prenatal"}, {"Z39.2", ""}}},
+		"certificationStatement": {statement, [][2]string{{`"years":1`, `"years":2`}, {`"name":"N"`, `"name":""`}, {`"asks":"A"`, `"asks":""`}}},
+		"telehealthConsent":      {consent, [][2]string{{`"by":"first-visit"`, `"by":"each-visit"`}, {`"minors":"alone"`, `"minors":"with-parent"`}}},
+		"filing":                 {filing, [][2]string{{`"triesCount":"every-resend",`, ""}, {"every-resend", "denials"}, {`"correctionTries":2`, `"timelyDays":90`}}},
+		"lateReview":             {review, [][2]string{{`"askBy":["mail"]`, `"askBy":[]`}, {`"askBy":["mail"]`, `"askBy":["mail","portal"]`}}},
+		"writtenRecommendation":  {written, [][2]string{{`"signedBy":"first-visit"`, `"signedBy":"birth"`}, {`"daysAfter":365`, `"daysAfter":0`}}},
+	} {
+		if _, err := payerrates.Parse([]byte(withFact(c.fact))); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+		for _, change := range c.refused {
+			_, err := payerrates.Parse([]byte(withFact(strings.Replace(c.fact, change[0], change[1], 1))))
+			if err == nil || !strings.Contains(err.Error(), name) {
+				t.Errorf("%s with %q for %q: err = %v, want one about it", name, change[1], change[0], err)
+			}
+		}
+	}
+}
+
+func TestParse_TakesOnePayerThatAsksForAStatement(t *testing.T) {
+	one := strings.TrimSuffix(strings.TrimPrefix(withFact(`"certificationStatement":{"name":"N","asks":"A","years":1,"source":"https://s.example"}`), `{"payers":[`), `]}`)
+	two := strings.Replace(one, `"id":"a"`, `"id":"b"`, 1)
+	if _, err := payerrates.Parse([]byte(`{"payers":[` + one + `,` + two + `]}`)); err == nil || !strings.Contains(err.Error(), "a and b each ask") {
+		t.Errorf("err = %v, want both payers named", err)
+	}
+}
+
+func TestAPlanTakesTheProgramsRulesForALine(t *testing.T) {
+	program, fidelis := newYork(t), mustPayer(t, "mmc-ny-fidelis")
+	if fidelis.BirthAttestation == nil || fidelis.BilledFirst == nil || fidelis.Diagnoses == nil {
+		t.Fatalf("the plan has %v, %v and %v, want the program's", fidelis.BirthAttestation, fidelis.BilledFirst, fidelis.Diagnoses)
+	}
+	if got := program.Diagnoses.For(false) + " " + program.Diagnoses.For(true); got != "Z32.2 Z32.3" || strings.Join(fidelis.Diagnoses.Codes(), " ") != got {
+		t.Errorf("diagnoses = %s, and the plan's %v", got, fidelis.Diagnoses.Codes())
+	}
+	if newJersey := mustPayer(t, "medicaid-nj"); newJersey.BirthAttestation != nil || newJersey.BilledFirst != nil || newJersey.Diagnoses != nil || newJersey.CertificationStatement != nil {
+		t.Errorf("New Jersey has a rule only New York states: %+v", newJersey)
 	}
 }
 
@@ -560,7 +619,7 @@ func TestParseAcceptsAFactThatNamesASourceTheFileLists(t *testing.T) {
 	}
 }
 
-const aWrittenOne = `"writtenRecommendation":{"holds":["a"],"source":"https://s.example"}`
+const aWrittenOne = `"writtenRecommendation":{"holds":["a"],"signedBy":"first-visit","daysAfter":365,"source":"https://s.example"}`
 
 const sourceList = `"claimSources":[{"url":"https://s.example","title":"t","checked":"2026-12-15"}]`
 

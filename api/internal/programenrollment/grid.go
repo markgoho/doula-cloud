@@ -40,6 +40,8 @@ type Grid struct {
 	// GroupCertification is the group's own Certification Statement, there only
 	// where the Practice bills as a group a program that asks for one.
 	GroupCertification *Certification `json:"groupCertification,omitempty"`
+	// CertificationAsked is there with GroupCertification.
+	CertificationAsked *StatementAsked `json:"certificationAsked,omitempty"`
 }
 
 type doulaFacts struct {
@@ -149,7 +151,7 @@ func BuildGrid(ctx context.Context, tx *sql.Tx, practiceID string) (Grid, error)
 	grid := Grid{Today: on, Biller: biller, Columns: columns(f, doulas), Rows: []GridRow{}}
 	if asksGroupStatement(f, biller) {
 		c := group.certification()
-		grid.GroupCertification = &c
+		grid.GroupCertification, grid.CertificationAsked = &c, statementAsked(f)
 	}
 	for _, d := range doulas {
 		row := GridRow{
