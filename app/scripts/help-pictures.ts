@@ -68,7 +68,10 @@ const wanted = all.filter((picture) => isWanted(picture));
 
 // Every scenario any list or menu uses, whichever pages were asked for: ids are handed out in order, so leaving one out would change the colors in the next.
 const signIns = [...all.map((picture) => signInOf(picture)), ...MENU_SIGN_INS.map(({ signIn }) => signIn)];
-const scenarios = new Set([...signIns, ...all.flatMap(({ shot }) => shot.typedBy ?? [])].flatMap((signIn) => (signIn === 'nobody' || signIn.practice === 'demo' ? [] : [signIn.practice])));
+const invitedBy = all.flatMap(({ shot }) => shot.invitedBy ?? []);
+const typedBy = all.flatMap(({ shot }) => shot.typedBy ?? []);
+const signedInTo = [...signIns, ...typedBy].flatMap((signIn) => (signIn === 'nobody' || signIn.practice === 'demo' ? [] : [signIn.practice]));
+const scenarios = new Set([...signedInTo, ...invitedBy]);
 
 preparePublicSeed();
 await rm(output, { recursive: true, force: true });

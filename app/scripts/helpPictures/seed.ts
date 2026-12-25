@@ -44,6 +44,10 @@ export interface Stack {
 	*/
 	credentialsOf: (signIn: SignIn) => { email: string; password: string };
 	/**
+	The one in the link of the Invitation a scenario left to accept.
+	*/
+	inviteTokenOf: (scenario: string) => string;
+	/**
 	The ids a Client's screens have in their addresses, by the name this person's Clients list shows.
 	*/
 	clientIds: (session: Session, name: string) => Promise<{ client: string; engagement: string | undefined }>;
@@ -220,6 +224,7 @@ export async function startSeededStack(scenarios: ReadonlySet<string>, lap: (nam
 			return session;
 		},
 		credentialsOf: (who) => ({ email: emailOf(who), password: DEMO_PASSWORD }),
+		inviteTokenOf: (scenario) => defined(scenarioOf(scenario).inviteToken, `an Invitation to accept in ${scenario}`),
 		async clientIds({ practiceId, cookie }, name) {
 			const headers = { Cookie: `__session=${cookie}` };
 			const clients = await clientIdsByName(context, practiceId, headers);
