@@ -37,7 +37,7 @@ The line for a mixed question is the fixed line of the part that was turned away
 | `footer-link` | Ask a question |
 | `menu-link` | Ask |
 
-Where each one goes: `heading` stands over the box, and a screen reader hears `label` as the box's name. Under them stand the questions to press, whose list a screen reader hears as `starters`. An answer takes the list's place, and `more` brings the list back. `asked` is the heading over the questions already asked, once there is more than one, or while the list is open over the only one. `key-enter`, `key-down` and `key-escape` stand under the box, each after a picture of its key (a screen reader hears the arrow as `key-down-name`), and are left out on a touch screen. `lead` stands at the foot until the first question, and `notice` stays there. `writing` is on the screen, and a screen reader hears `writing`, then `ready` and the answer. `source` stands under each answer, before the links to its pages, and is left out when the answer names no page. The character count is the app's own ("You have 99 characters remaining") and shows only within 100 characters of the limit. `ways-in` is the heading over the three questions near the foot of home, pricing, every guide, tool, comparison and legislation page, and each list of them, and `own-question` is the link under them. `footer-link` is on every page, and `menu-link` is last in the top menu. The first screen of the home page and the page for an address that doesn't exist link here in their own words.
+Where each one goes: `heading` stands over the box, and a screen reader hears `label` as the box's name. Under them stand the questions to press, whose list a screen reader hears as `starters`. An answer takes the list's place, and `more` brings the list back. `asked` is the heading over the questions already asked, once there is more than one, or while the list is open over the only one. `key-enter`, `key-down` and `key-escape` stand under the box, each after a picture of its key (a screen reader hears the arrow as `key-down-name`), and are left out on a touch screen. `lead` stands at the foot until the first question, and `notice` stays there. `writing` is on the screen, and a screen reader hears `writing`, then `ready` and the answer. `source` stands under each answer, before the links to its pages, and is left out when the answer names no page. The character count is the app's own ("You have 99 characters remaining") and shows only within 100 characters of the limit. `ways-in` is the heading over the three questions near the foot of home, pricing, every guide, tool, comparison and legislation page, and each list of them, and `own-question` is the link under them. `footer-link` is on every page, and `menu-link` is last in the top menu, which a Practice's own page doesn't have. The first screen of the home page and the page for an address that doesn't exist link here in their own words.
 
 ## Fixed lines
 
@@ -62,7 +62,7 @@ The box goes away at `limit-hour`, `limit-day`, `unavailable` and `no-script`, a
 
 ## Questions to press
 
-Three to a page. A page with none in this table borrows three of them, which `WAYS_IN` in `site/src/lib/ask.ts` names. `/ask` lists its own three, then `twins`, `book-visit` and `client-side`, which `site/src/lib/ask.ts` names. A link carries the name after `/ask#`, never the words. The page a question stands on answers it. The three on `/ask` are answered by `/pricing`, `/doula-on-call-schedule` and `/`.
+Three to a page. A page without three of its own in this table shows three that fit it, which `WAYS_IN` in `site/src/lib/ask.ts` names. `/ask` lists its own three, then `twins`, `book-visit` and `client-side`, which `site/src/lib/ask.ts` names. A link carries the name after `/ask#`, never the words. The page beside a question here answers it. The three on `/ask` are answered by `/pricing`, `/doula-on-call-schedule` and `/`.
 
 | Name | Page | Question |
 |---|---|---|
@@ -75,6 +75,8 @@ Three to a page. A page with none in this table borrows three of them, which `WA
 | `twins` | /pricing | Do twins cost more than one baby? |
 | `postpartum-only` | /pricing | What does postpartum care cost on its own? |
 | `refund` | /pricing | Can I get a refund for Credits I bought and haven't used? |
+| `contractor-sees` | /contractor-doulas | What can a contractor see? |
+| `bill-medicaid` | /doula-medicaid-billing | Can I bill Medicaid with DoulaCloud? |
 | `honeybook-year` | /compare/honeybook | What would six births a year cost me? |
 | `honeybook-backup` | /compare/honeybook | What does my backup see? |
 | `honeybook-team` | /compare/honeybook | Does adding a doula change the price? |

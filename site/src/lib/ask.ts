@@ -24,21 +24,28 @@ export function listedQuestions(questions: PressQuestion[]): PressQuestion[] {
 	];
 }
 
-// The questions on a page that has none of its own in the copy document.
-const WAYS_IN: Record<string, string[]> = {
-	'/compare/spreadsheets': ['honeybook-year', 'data-out', 'client-side'],
-	'/contractor-doulas': ['honeybook-team', 'share-on-call', 'cost'],
-	'/doula-on-call-schedule': ['share-on-call', 'honeybook-backup', 'honeybook-team'],
-	'/doula-payment-schedule': ['cost', 'client-side', 'data-out'],
-	'/pay-per-birth': ['quiet-month', 'twins', 'refund'],
-	'/postpartum-doula-hours': ['postpartum-only', 'client-side', 'data-out']
-};
+// The questions on a page that doesn't have three of its own in the copy
+// document, by where its path starts. The first that fits is used.
+const WAYS_IN: [start: string, names: string[]][] = [
+	['/compare/spreadsheets', ['honeybook-year', 'data-out', 'client-side']],
+	['/contractor-doulas', ['contractor-sees', 'honeybook-team', 'cost']],
+	['/tools/contractor-doula-pay', ['contractor-sees', 'honeybook-team', 'cost']],
+	['/doula-medicaid-billing', ['bill-medicaid', 'cost', 'data-out']],
+	['/doula-reimbursement', ['bill-medicaid', 'cost', 'client-side']],
+	['/tools/medicaid-doula-fees', ['bill-medicaid', 'cost', 'client-side']],
+	['/doula-legislation', ['cost', 'client-side', 'quiet-month']],
+	['/how-many-doulas', ['cost', 'client-side', 'quiet-month']],
+	['/doula-on-call-schedule', ['share-on-call', 'honeybook-backup', 'honeybook-team']],
+	['/pay-per-birth', ['quiet-month', 'twins', 'refund']],
+	['/postpartum-doula-hours', ['postpartum-only', 'client-side', 'data-out']]
+];
 const ANY_PAGE = ['cost', 'client-side', 'data-out'];
 
 export function waysInQuestions(path: string, questions: PressQuestion[]): PressQuestion[] {
 	const own = questions.filter(({ page }) => page === path);
-	if (own.length > 0) return own;
-	return (WAYS_IN[path] ?? ANY_PAGE).flatMap((name) => questions.find((question) => question.name === name) ?? []);
+	if (own.length === 3) return own;
+	const names = WAYS_IN.find(([start]) => path.startsWith(start))?.[1] ?? ANY_PAGE;
+	return names.flatMap((name) => questions.find((question) => question.name === name) ?? []);
 }
 
 // Words that say nothing about which question is meant.

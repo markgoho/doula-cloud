@@ -14,7 +14,7 @@ Both live in `docs/copy/` because they are lines a person reads. The page is noi
 >
 > You can go to the [home page](/) or to [resources](/resources).
 >
-> Or [ask a question about DoulaCloud](/ask), or email me at [hello@doula.cloud](mailto:hello@doula.cloud).
+> You can also [ask a question about DoulaCloud](/ask), or email me at [hello@doula.cloud](mailto:hello@doula.cloud).
 
 Why each line is there:
 
@@ -22,7 +22,7 @@ Why each line is there:
 |---|---|
 | "Page not found" | Says what happened, in the words a browser's own error uses. |
 | Links to the home page and resources | The two places a lost reader can start from. Resources lists every tool and comparison. |
-| "Or ask a question about DoulaCloud, or email me at hello@doula.cloud." | The Q&A ([`ask-page.md`](ask-page.md)) answers at once. Then the site's contact address ([`support-page.md`](support-page.md)), in the founder's first person. |
+| "You can also ask a question about DoulaCloud, or email me at hello@doula.cloud." | The Q&A ([`ask-page.md`](ask-page.md)) answers at once. Then the site's contact address ([`support-page.md`](support-page.md)), in the founder's first person. |
 
 ## The two index titles
 

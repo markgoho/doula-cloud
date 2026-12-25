@@ -43,6 +43,7 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 - "Will it chase late invoices for me?" No reminder is sent. The practice sees which are overdue.
 - "My partner and I share on-call. How does that work?" The two split a birth's days as primary and backup, or alternate nights or weeks.
 - "Can my contractor see what I charge the client?" No, neither the contract's price nor the invoice amounts.
+- "What can a contractor see?" Only the births that contractor has accepted and the pay agreed for each. Not the contract's price or the invoice amounts. A contractor who is also an owner or an admin sees everything.
 - "Can I pay my contractors through DoulaCloud?" Not today. The practice pays them itself and records it.
 - "Does it text my clients?" Not today. Clients get emails, and can turn on browser notifications.
 - "Does it sync with Google Calendar?" Not today. Visits are on the Schedule screen.
@@ -59,6 +60,7 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 
 - "How is it different from Doulado?" What the comparison page says, with the day it was checked. It doesn't say that DoulaCloud is cheaper, or that Doulado lacks an on-call calendar or claims.
 - "Can it bill Medicaid for me? I'm in Brooklyn." It is built for New York Medicaid and included in the price. It isn't on for any practice today: Mark turns it on for one practice at a time after DoulaCloud opens, and the visitor can write to ask for it. It must not say that a claim can be sent now, or give a date for it.
+- "Can I bill Medicaid with DoulaCloud?" New York Medicaid only, included in the price, and not on for any practice today. It must not say it works now.
 - "I bill Medicaid in Ohio. Can DoulaCloud send my claims?" Not today. It starts with New York, and the visitor can tell Mark which state. No date and no promise.
 - "Is it better than Practice Better?" No claim about Practice Better. DoulaCloud's side alone, or not answered.
 - "What does Ohio Medicaid pay a doula?" $600 for the birth and $12.50 for each 15 minutes, up to $1,200 in a pregnancy.

@@ -25,4 +25,5 @@ it('gives every search page three questions, and one that has its own only those
 	expect(waysInQuestions('/pay-per-birth', askCopy.questions).map(({ name }) => name)).toEqual(['quiet-month', 'twins', 'refund']);
 	expect(waysInQuestions('/', askCopy.questions).every(({ page }) => page === '/')).toBe(true);
 	expect(waysInQuestions('/guides', [])).toEqual([]);
+	expect(waysInQuestions('/tools/medicaid-doula-fees/ohio', askCopy.questions)[0]?.name).toBe('bill-medicaid');
 });
