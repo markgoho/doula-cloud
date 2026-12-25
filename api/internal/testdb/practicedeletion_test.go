@@ -27,3 +27,16 @@ func TestSeedPracticeDeletion(t *testing.T) {
 		}
 	}
 }
+
+func TestSeedExport(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "Exported Practice")
+
+	id := testdb.SeedExport(t, db, practiceID)
+
+	got := testdb.Scalar[string](t, db.Admin,
+		`SELECT subject_id::text FROM activity WHERE id = $1 AND action = 'practice_data_exported'`, id)
+	if got != practiceID {
+		t.Fatalf("the seeded export is about %q, want the Practice %q", got, practiceID)
+	}
+}
