@@ -46,6 +46,7 @@ describe('defineSearchPage', () => {
 		'/compare/spreadsheets',
 		'/doula-legislation/new-york',
 		'/doula-legislation/new-york/s8622-2025',
+		'/doula-reimbursement/new-york',
 		'/birth-doula-contract',
 		'/a1'
 	])(
@@ -60,6 +61,7 @@ describe('defineSearchPage', () => {
 		'/tools/',
 		'/tools/a/b/c',
 		'/compare/a/b',
+		'/doula-reimbursement/new-york/2025',
 		'/doula-legislation/new-york/s1/extra',
 		'/Tools/x',
 		'/terms',

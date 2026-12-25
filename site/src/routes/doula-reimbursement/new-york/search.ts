@@ -1,11 +1,11 @@
 import { defineSearchPage } from '#lib/searchPage.js';
 
 export default defineSearchPage({
-	path: '/new-york-doula-medicaid-history',
+	path: '/doula-reimbursement/new-york',
 	related: ['/tools/medicaid-doula-fees', '/how-many-doulas'],
-	title: 'How New York Medicaid came to pay doulas',
+	title: 'Doula reimbursement in New York: who pays, and since when',
 	description:
-		'New York Medicaid went from a pilot in one county to 473 enrolled doulas in December 2026. What changed each year, what it pays, and a graph of the counts the state published.',
+		"New York Medicaid pays doulas up to $1,500 a pregnancy. Private insurance doesn't have to pay. What changed each year since 2018, and a graph of the doulas enrolled.",
 	updated: '2026-12-25',
 	sources: [
 		{
@@ -41,6 +41,21 @@ export default defineSearchPage({
 		{
 			url: 'https://www.nyc.gov/assets/doh/downloads/pdf/csi/doula-report-2026.pdf?utm_source=doula.cloud&utm_medium=referral',
 			title: 'The State of Doula Care in NYC 2026',
+			checked: '2026-12-25'
+		},
+		{
+			url: 'https://www.nyc.gov/health/doula?utm_source=doula.cloud&utm_medium=referral',
+			title: 'Doula care, New York City Health Department',
+			checked: '2026-12-25'
+		},
+		{
+			url: 'https://www.nysenate.gov/legislation/bills/2025/S6494?utm_source=doula.cloud&utm_medium=referral',
+			title: 'New York Senate Bill S6494, 2025-2026 session',
+			checked: '2026-12-25'
+		},
+		{
+			url: 'https://tricare.mil/FAQs/General/GEN_Doula?utm_source=doula.cloud&utm_medium=referral',
+			title: 'TRICARE, questions about doulas',
 			checked: '2026-12-25'
 		}
 	]

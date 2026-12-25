@@ -92,7 +92,7 @@ export default defineConfig(
 	},
 	{
 		// A graph places each mark from its own number, which no class can hold.
-		files: ['src/routes/new-york-doula-medicaid-history/EnrolledGraph.svelte'],
+		files: ['src/routes/doula-reimbursement/new-york/EnrolledGraph.svelte'],
 		rules: { 'svelte/no-inline-styles': 'off' }
 	},
 	{

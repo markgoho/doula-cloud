@@ -7,7 +7,8 @@ import { SITE_ORIGIN } from '#lib/product.js';
  *
  * A page's URL is `/tools/<name>` or a state under a tool's own
  * `/tools/<name>/<state>` (#3326), `/compare/<name>`, a jurisdiction's
- * `/doula-legislation/<place>` (#3242), or a plain top-level slug for a job
+ * `/doula-legislation/<place>` (#3242), a state's
+ * `/doula-reimbursement/<state>`, or a plain top-level slug for a job
  * page or a data page.
  */
 export interface SearchPageSource {
@@ -94,7 +95,7 @@ const TAKEN_SLUGS = new Set([
 ]);
 
 const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
-const PREFIXED_PATH = new RegExp(`^/(?:compare/${SLUG}|(?:tools|doula-legislation)/${SLUG}(?:/${SLUG})?)$`);
+const PREFIXED_PATH = new RegExp(`^/(?:(?:compare|doula-reimbursement)/${SLUG}|(?:tools|doula-legislation)/${SLUG}(?:/${SLUG})?)$`);
 const TOP_LEVEL_PATH = new RegExp(`^/(${SLUG})$`);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -113,7 +114,7 @@ export function defineSearchPage(page: SearchPage): SearchPage {
 	const isInScheme = PREFIXED_PATH.test(page.path) || (topLevel !== undefined && !TAKEN_SLUGS.has(topLevel));
 	if (!isInScheme) {
 		throw new Error(
-			`Search page path "${page.path}" is outside the scheme: /tools/<name>[/<state>], /compare/<name>, /doula-legislation/<place>[/<bill>], or a free top-level /<slug>.`
+			`Search page path "${page.path}" is outside the scheme: /tools/<name>[/<state>], /compare/<name>, /doula-legislation/<place>[/<bill>], /doula-reimbursement/<state>, or a free top-level /<slug>.`
 		);
 	}
 	if (page.title.trim() === '' || page.description.trim() === '') {
