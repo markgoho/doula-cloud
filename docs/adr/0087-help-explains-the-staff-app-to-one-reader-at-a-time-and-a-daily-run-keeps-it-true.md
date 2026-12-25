@@ -48,7 +48,7 @@ Decided on [#4305](https://github.com/markgoho/doula-cloud/issues/4305), with Yo
 
 A page takes the exact name of its nav item. The five names that aren't in the nav are the ones in the table.
 
-**Every page has the same parts in the same order:** how the reader works, the title, one line on what the section is for, the whole screen with numbered markers, a numbered part for each marker, notes on what may be missing beside the part they belong to ("No Add a Doula button?"), up to three links to read next, and a line with `hello@doula.cloud`. Signing in and Your account are the same for everyone, so there is nothing to choose. Signing in and Getting started need no whole screen.
+**Every page has the same parts in the same order:** how the reader works, the title, one line on what the section is for, the whole screen with numbered markers, a numbered part for each marker, notes on what may be missing beside the part they belong to ("No Add a Doula button?"), up to three related pages, the pages before and after it in the side menu, and a line with `hello@doula.cloud`. Signing in and Your account are the same for everyone, so there is nothing to choose. Signing in and Getting started need no whole screen.
 
 - **One source file holds a section for all four readers.** A part names the readers who have it. A line two readers share is written, reviewed and changed once.
 - **A thing is explained in full once**, and other pages link to it.

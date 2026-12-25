@@ -182,5 +182,5 @@ export default {
 			]
 		}
 	],
-	next: [{ to: 'a-clients-care' }, { to: 'on-call' }, { to: 'offers', readers: ['run-a-team', 'contractor'] }, { to: 'invoices', readers: ['work-alone', 'on-a-team'] }]
+	related: [{ to: 'a-clients-care' }, { to: 'on-call' }, { to: 'offers', readers: ['run-a-team', 'contractor'] }, { to: 'invoices', readers: ['work-alone', 'on-a-team'] }]
 } satisfies HelpSection;

@@ -199,5 +199,5 @@ export default {
 				"A birth that's yours moves to **Your work**, with its terms and a link to the Client's care. The ones you can't answer any more go under **Closed**, and each one says why."
 		}
 	],
-	next: [{ to: 'on-call' }, { to: 'a-clients-care' }, { to: 'staff', readers: ['run-a-team'] }, { to: 'schedule', readers: ['on-a-team', 'contractor'] }]
+	related: [{ to: 'on-call' }, { to: 'a-clients-care' }, { to: 'staff', readers: ['run-a-team'] }, { to: 'schedule', readers: ['on-a-team', 'contractor'] }]
 } satisfies HelpSection;

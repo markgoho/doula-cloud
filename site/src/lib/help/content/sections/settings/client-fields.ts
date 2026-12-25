@@ -41,6 +41,6 @@ export default {
 			]
 		}
 	],
-	next: [{ to: 'a-clients-page' }, { to: 'settings/care-plan' }],
+	related: [{ to: 'a-clients-page' }, { to: 'settings/care-plan' }],
 	notInMenu: "This isn't in your Settings. An Owner or an Admin looks after it, so ask one of them."
 } satisfies HelpSection;

@@ -144,5 +144,5 @@ export default {
 			]
 		}
 	],
-	next: [{ to: 'contracts' }, { to: 'a-clients-care' }, { to: 'settings', readers: ['work-alone', 'run-a-team'] }]
+	related: [{ to: 'contracts' }, { to: 'a-clients-care' }, { to: 'settings', readers: ['work-alone', 'run-a-team'] }]
 } satisfies HelpSection;

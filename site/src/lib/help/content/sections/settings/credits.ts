@@ -29,6 +29,6 @@ export default {
 			]
 		}
 	],
-	next: [{ to: 'a-clients-page' }],
+	related: [{ to: 'a-clients-page' }],
 	notInMenu: "This isn't in your Settings. An Owner or an Admin looks after it, so ask one of them."
 } satisfies HelpSection;

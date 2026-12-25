@@ -22,6 +22,6 @@ export default {
 			words: "A signed one keeps its price. One that isn't signed yet moves to the new rate, unless you typed its price yourself."
 		}
 	],
-	next: [{ to: 'contracts' }, { to: 'settings/payments' }],
+	related: [{ to: 'contracts' }, { to: 'settings/payments' }],
 	notInMenu: "This isn't in your Settings. An Owner or an Admin looks after it, so ask one of them."
 } satisfies HelpSection;

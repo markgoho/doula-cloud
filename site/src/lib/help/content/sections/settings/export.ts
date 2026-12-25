@@ -15,6 +15,6 @@ export default {
 			]
 		}
 	],
-	next: [{ to: 'settings/delete' }],
+	related: [{ to: 'settings/delete' }],
 	notInMenu: "This isn't in your Settings. Only an Owner has it, so ask one."
 } satisfies HelpSection;

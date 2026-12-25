@@ -40,11 +40,11 @@ command wrote beside it, and each is a link to its part.
 
 		{#if body.foot}<div class="foot"><HelpNotes notes={[body.foot]} /></div>{/if}
 
-		{#if body.next.length > 0}
-			<nav aria-labelledby="read-next"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-				<h2 id="read-next">Read next</h2>
+		{#if body.related.length > 0}
+			<nav aria-labelledby="related-pages"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+				<h2 id="related-pages">Related pages</h2>
 				<ul>
-					{#each body.next as link (link.href)}
+					{#each body.related as link (link.href)}
 						<li><a href={link.href}>{link.name}</a></li>
 					{/each}
 				</ul>
@@ -141,6 +141,11 @@ command wrote beside it, and each is a link to its part.
 		gap: 0 var(--space-6);
 		padding: 0;
 		list-style: none;
+	}
+
+	nav h2 {
+		font-size: var(--text-subheading-size);
+		font-weight: var(--text-subheading-weight);
 	}
 
 	nav a {

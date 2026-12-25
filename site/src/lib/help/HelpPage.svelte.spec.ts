@@ -24,7 +24,7 @@ const box = (element: Element) => element.getBoundingClientRect();
 const head = (selector: string) => document.head.querySelector(selector);
 
 describe('a section in one reader’s version', () => {
-	it('has the reader, the title, its line, the screen, a part for each marker, then what to read next', async () => {
+	it('has the reader, the title, its line, the screen, a part for each marker, then the related pages', async () => {
 		await testPage.viewport(1280, 900);
 		await open('/help/run-a-team/clients');
 		const headings = testPage.getByRole('main').getByRole('heading').elements();
@@ -34,12 +34,12 @@ describe('a section in one reader’s version', () => {
 			['H3', 'Past Clients'],
 			['H3', '1 A card'],
 			['H2', '2 Add a Client'],
-			['H2', 'Read next']
+			['H2', 'Related pages']
 		]);
 		await expect.element(testPage.getByText('See everyone in one list.')).toBeVisible();
 		await expect.element(testPage.getByText('No Add a Client button?')).toBeVisible();
 		await expect.element(testPage.getByText("Clients isn't in your menu?")).toBeVisible();
-		expect(links('Read next')).toEqual(['/help/run-a-team/staff', '/help/signing-in']);
+		expect(links('Related pages')).toEqual(['/help/run-a-team/staff', '/help/signing-in']);
 		await expect.element(testPage.getByRole('main').getByRole('link', { name: 'hello@doula.cloud' })).toHaveAttribute('href', 'mailto:hello@doula.cloud');
 	});
 
@@ -53,6 +53,25 @@ describe('a section in one reader’s version', () => {
 		await expect.element(reader.getByRole('link', { name: "I'm a contractor" })).toBeVisible();
 		expect(links('How I work')).toEqual(['/help/contractor/clients']);
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
+	});
+
+	it.each([1280, 320])('ends with the pages before and after it in the menu, at %ipx', async (width) => {
+		await testPage.viewport(width, 900);
+		await open('/help/run-a-team/clients');
+		const beside = testPage.getByRole('navigation', { name: 'Previous and next page' });
+		await expect.element(beside.getByRole('link', { name: 'Previous Getting started' })).toHaveAttribute('href', '/help/run-a-team/getting-started');
+		await expect.element(beside.getByRole('link', { name: "Next A Client's page" })).toHaveAttribute('href', '/help/run-a-team/a-clients-page');
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
+	});
+
+	it('has no previous page on the first', async () => {
+		await open('/help/run-a-team/getting-started');
+		expect(links('Previous and next page')).toEqual(['/help/run-a-team/clients']);
+	});
+
+	it('has neither on a page with no menu', async () => {
+		await open('/help/signing-in');
+		expect(testPage.getByRole('navigation', { name: 'Previous and next page' }).elements()).toEqual([]);
 	});
 
 	it('keeps the screen beside its parts on a wide window, and lines of words short', async () => {
@@ -150,9 +169,9 @@ describe('the other pages', () => {
 			)
 		});
 		await render(PageInLayout, { page: HelpPage, pageProperties: { page: folded.find(({ path }) => path === '/help/contractor/a-clients-page') } } as never);
-		await expect.element(testPage.getByRole('main').getByRole('link', { name: 'Clients' })).toHaveAttribute('href', '/help/contractor/clients');
+		await expect.element(testPage.getByRole('main').getByRole('link', { name: 'Clients', exact: true })).toHaveAttribute('href', '/help/contractor/clients');
 		await render(PageInLayout, { page: HelpPage, pageProperties: { page: folded.find(({ path }) => path === '/help/contractor/clients') } } as never);
-		await expect.element(testPage.getByRole('main').getByRole('link', { name: "A Client's page" })).toHaveAttribute('href', '/help/contractor/a-clients-page');
+		await expect.element(testPage.getByRole('main').getByRole('link', { name: "A Client's page", exact: true })).toHaveAttribute('href', '/help/contractor/a-clients-page');
 	});
 
 	it('lists a reader’s pages', async () => {

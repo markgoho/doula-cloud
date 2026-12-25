@@ -26,6 +26,6 @@ export default {
 			]
 		}
 	],
-	next: [{ to: 'on-call' }],
+	related: [{ to: 'on-call' }],
 	notInMenu: "This isn't in your Settings. An Owner or an Admin looks after it, so ask one of them."
 } satisfies HelpSection;

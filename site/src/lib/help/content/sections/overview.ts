@@ -168,7 +168,7 @@ export default {
 				"When you ask to start care with a Client, it's here until an Owner or an Admin answers. You see the answer once, the next time you open Overview. After that, look on the [Client's page](a-clients-page#care)."
 		}
 	],
-	next: [
+	related: [
 		{ to: 'clients' },
 		{ to: 'on-call' },
 		{ to: 'schedule', readers: ['work-alone', 'run-a-team', 'on-a-team'] },

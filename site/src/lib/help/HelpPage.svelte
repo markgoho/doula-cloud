@@ -15,6 +15,7 @@ script.
 	import { helpStructuredData, structuredDataTag } from '#lib/structuredData.js';
 	import HelpChoices from './HelpChoices.svelte';
 	import HelpList from './HelpList.svelte';
+	import HelpBeside from './HelpBeside.svelte';
 	import HelpMenu from './HelpMenu.svelte';
 	import HelpReader from './HelpReader.svelte';
 	import HelpSectionBody from './HelpSectionBody.svelte';
@@ -77,6 +78,7 @@ script.
 			{:else}
 				{#each page.body.words as line, index (index)}<p class="purpose"><Runs runs={line} /></p>{/each}
 			{/if}
+			<HelpBeside previous={page.previous} next={page.next} />
 			<p class="stuck">Still stuck? Write to <a href="mailto:hello@doula.cloud">hello@doula.cloud</a> and I'll help.</p>
 		</main>
 	</div>

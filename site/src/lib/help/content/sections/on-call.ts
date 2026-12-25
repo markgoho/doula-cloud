@@ -260,5 +260,5 @@ export default {
 			words: "This decides when on call starts and how long it goes on, for every birth. It's one of your settings, and [On-call rule](settings/on-call) goes through it."
 		}
 	],
-	next: [{ to: 'schedule' }, { to: 'clients' }, { to: 'offers', readers: ['run-a-team', 'contractor'] }, { to: 'settings', readers: ['work-alone'] }]
+	related: [{ to: 'schedule' }, { to: 'clients' }, { to: 'offers', readers: ['run-a-team', 'contractor'] }, { to: 'settings', readers: ['work-alone'] }]
 } satisfies HelpSection;

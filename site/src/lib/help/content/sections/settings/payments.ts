@@ -50,6 +50,6 @@ export default {
 			words: 'It starts at 30 days. If you change it, only new Invoices get the new time.'
 		}
 	],
-	next: [{ to: 'invoices' }, { to: 'settings/rates' }],
+	related: [{ to: 'invoices' }, { to: 'settings/rates' }],
 	notInMenu: "This isn't in your Settings. An Owner or an Admin looks after it, so ask one of them."
 } satisfies HelpSection;

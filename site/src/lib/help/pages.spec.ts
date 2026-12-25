@@ -84,6 +84,8 @@ describe('pages the menu folds away', () => {
 	});
 });
 
+const besideAt = (path: string) => [at(path).previous?.name, at(path).next?.name];
+
 describe('one reader’s version', () => {
 	it('gives each reader the parts, lines, notes and picture words that are theirs', () => {
 		expect(textOf(at('/help/run-a-team/clients').purpose)).toBe('See everyone in one list.');
@@ -117,13 +119,13 @@ describe('one reader’s version', () => {
 		]);
 	});
 
-	it('keeps the reader on every tab, menu item, next page and link in the words, but for the shared pages', () => {
+	it('keeps the reader on every tab, menu item, related page and link in the words, but for the shared pages', () => {
 		const page = at('/help/contractor/clients');
 		const others = new Set(page.tabs.map(({ href }) => href));
 		const links = hrefsOf({ menu: page.menu, body: page.body }).filter((href) => !href.startsWith('#') && !others.has(href));
 		expect(new Set(links.filter((href) => !href.startsWith('/help/contractor/')))).toEqual(new Set(['/help/signing-in', '/pricing']));
 		expect(hrefsOf(partsAt('/help/run-a-team/clients')[2])).toEqual(['/help/run-a-team/staff#roles']);
-		expect(bodyAt('/help/run-a-team/clients', 'section').next.map(({ href }) => href)).toEqual(['/help/run-a-team/staff', '/help/signing-in']);
+		expect(bodyAt('/help/run-a-team/clients', 'section').related.map(({ href }) => href)).toEqual(['/help/run-a-team/staff', '/help/signing-in']);
 	});
 
 	it('keeps the page when the reader changes, a section that reader lacks included', () => {
@@ -141,6 +143,22 @@ describe('one reader’s version', () => {
 			["A Client's page", false, true],
 			['Signing in', false, false]
 		]);
+	});
+
+	it('has the pages either side of it in that menu', () => {
+		expect(besideAt('/help/run-a-team/getting-started')).toEqual([undefined, 'Clients']);
+		expect(besideAt('/help/run-a-team/staff')).toEqual(["A Client's page", 'Signing in']);
+		expect(besideAt('/help/contractor/a-clients-page')).toEqual(['Clients', 'Signing in']);
+		expect(besideAt('/help/contractor/staff')).toEqual([undefined, undefined]);
+		expect(besideAt('/help/signing-in')).toEqual([undefined, undefined]);
+	});
+
+	it('leaves a related page out where it is already beside it', () => {
+		const written = madeUpHelp.written.map((section) =>
+			section.page === 'staff' ? { ...section, related: [{ to: 'a-clients-page' }, { to: 'clients' }, { to: 'signing-in' }] as const } : section
+		);
+		const body = helpPages({ ...madeUpHelp, written }).find(({ path }) => path === '/help/run-a-team/staff')?.body;
+		expect(body?.kind === 'section' && body.related.map(({ name }) => name)).toEqual(['Clients']);
 	});
 
 	it('says a section comes with the first Client only where it does', () => {

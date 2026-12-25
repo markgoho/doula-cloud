@@ -194,5 +194,5 @@ export default {
 			]
 		}
 	],
-	next: [{ to: 'signing-in' }, { to: 'settings' }]
+	related: [{ to: 'signing-in' }, { to: 'settings' }]
 } satisfies HelpSection;

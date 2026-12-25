@@ -23,7 +23,7 @@ import type { MENUS, READERS, SECTIONS, SHARED_PAGES } from './content/pages.js'
  *         ]
  *       }
  *     ],
- *     next: [{ to: 'schedule' }]
+ *     related: [{ to: 'schedule' }]
  *   } satisfies HelpSection;
  *
  * One rule runs through it: `readers` says who gets a thing, and leaving it
@@ -72,8 +72,9 @@ export interface HelpSection {
 	screens?: readonly Picture[];
 	// In the order a person looks: what the screen shows, from the top down, then the buttons beside its title.
 	parts: readonly Part[];
-	// Up to three pages to read next, for each reader.
-	next?: readonly NextPage[];
+	// Up to three pages about the same thing, for each reader. The page before and
+	// the page after come from the menu.
+	related?: readonly RelatedPage[];
 	// For the readers whose menu doesn't have the section: that it isn't there, why, and who to ask.
 	notInMenu?: Words;
 }
@@ -118,7 +119,7 @@ export interface Note {
 	answer: Words;
 }
 
-export interface NextPage {
+export interface RelatedPage {
 	to: PageKey;
 	readers?: readonly ReaderKey[];
 }

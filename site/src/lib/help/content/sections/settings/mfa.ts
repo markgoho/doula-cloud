@@ -24,6 +24,6 @@ export default {
 			]
 		}
 	],
-	next: [{ to: 'your-account' }, { to: 'signing-in' }],
+	related: [{ to: 'your-account' }, { to: 'signing-in' }],
 	notInMenu: "This isn't in your Settings. Only an Owner has it, so ask one."
 } satisfies HelpSection;
