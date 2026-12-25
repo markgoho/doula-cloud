@@ -14,7 +14,7 @@ Hosting.
 -->
 <script lang="ts">
 	import SignedNote from '#lib/components/SignedNote.svelte';
-	import { formatPageTitle, SITE_ORIGIN } from '#lib/product.js';
+	import { PRODUCT_NAME, formatPageTitle, SITE_ORIGIN } from '#lib/product.js';
 
 	const title = "You're on the list";
 </script>

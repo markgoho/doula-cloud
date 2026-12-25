@@ -46,6 +46,7 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /It's (\$[\d,.]+) a birth whatever/g, /A Credit is (\$[\d,.]+)\./g],
 		whole: true
 	},
+	{ path: 'docs/copy/contractor-doulas-page.md', sentences: [/A Credit is (\$[\d,.]+), and/g], whole: true },
 	{
 		path: 'docs/copy/compare-honeybook.md',
 		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /arithmetic at (\$[\d,.]+) a Credit\./g],

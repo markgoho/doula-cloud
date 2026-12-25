@@ -1,6 +1,7 @@
 import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 import { searchPages } from '#lib/searchPages.js';
 import PageInLayout from '../PageInLayout.svelte';
 import { expectTheSiteFooter } from '../siteFooter.expect.js';
@@ -15,7 +16,7 @@ describe('/contractor-doulas (#3090)', () => {
 
 	it('is indexable at its own address, with one h1 and the site footer', async () => {
 		await render(PageInLayout, { page: Page });
-		await expect.element(testPage.getByRole('heading', { level: 1, name: definition.title })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: definition.headline })).toBeVisible();
 		expect(document.title).toBe(`${definition.title} — DoulaCloud`);
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
@@ -27,26 +28,38 @@ describe('/contractor-doulas (#3090)', () => {
 	it('says what is built, with a heading for each part', async () => {
 		await render(Page);
 		for (const name of [
-			'Contractor or employee',
-			'Offering a birth',
+			'When a birth has nobody on call',
+			'Every client your agency has',
+			'Put the fee in writing before the yes',
 			'What a contractor can see',
-			'The agreed fee',
 			'Paying a contractor',
-			'Get an email when DoulaCloud opens'
+			'What each doula has to do',
+			'What it costs',
+			'If you have births under way now',
+			"What it doesn't do",
+			'Who built DoulaCloud',
+			'Join the waitlist'
 		]) {
 			await expect.element(testPage.getByRole('heading', { level: 2, name })).toBeVisible();
 		}
-		await expect.element(testPage.getByText('The contractor has seven days to accept or decline.')).toBeVisible();
-		await expect.element(testPage.getByText("A contractor can't see the price on the client's contract either.", { exact: false })).toBeVisible();
 	});
 
-	it('says plainly that DoulaCloud does not pay a doula, in the description and the body', async () => {
+	it('says what it cannot do beside what it can', async () => {
 		await render(Page);
-		expect(definition.description).toContain("DoulaCloud doesn't pay your doulas");
-		await expect.element(testPage.getByText("DoulaCloud doesn't pay your doulas", { exact: false })).toBeVisible();
-		await expect
-			.element(testPage.getByText('DoulaCloud sends no money to a doula.', { exact: false }))
-			.toBeVisible();
+		for (const line of [
+			"It can't tell you who's already at a birth",
+			"DoulaCloud doesn't pay the doulas you work with.",
+			"You can't import clients from a spreadsheet or another tool."
+		]) {
+			await expect.element(testPage.getByText(line, { exact: false })).toBeVisible();
+		}
+	});
+
+	it('prints the price from the Terms', async () => {
+		await render(Page);
+		const version = versionInForce(TERMS, new Date());
+		await expect.element(testPage.getByText(`A Credit is ${creditPriceForCopy(version)}, and`, { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText(`five births is ${creditPriceForCopy(version, 5)}`, { exact: false })).toBeVisible();
 	});
 
 	it('links the contractor pay calculator', async () => {
@@ -66,6 +79,9 @@ describe('/contractor-doulas (#3090)', () => {
 
 	it('asks for one thing, a name on the waitlist', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText("Put your name down and I'll write when it's open.")).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Join the waitlist', exact: true }))
+			.toHaveAttribute('href', '#waitlist');
+		await expect.element(testPage.getByText("Put your name down and I'll write to you when it opens.", { exact: false })).toBeVisible();
 	});
 });

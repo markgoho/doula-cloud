@@ -106,6 +106,8 @@ Subject: **DoulaCloud is open**
 >
 > DoulaCloud is a beta. Things will change as I hear from doulas, so if something doesn't work the way you'd expect, email me.
 >
+> One question, if you have a minute: what was going on when you went looking for something like DoulaCloud? Just reply, and please leave out your clients' names.
+>
 > Start here: `https://app.doula.cloud/signup?utm_source=waitlist&utm_medium=email&utm_campaign=launch`
 >
 > Mark
