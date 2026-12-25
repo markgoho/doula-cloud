@@ -2,10 +2,10 @@ package payments_test
 
 import (
 	"cmp"
+	"fmt"
 	"net/http"
 	"reflect"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -19,12 +19,13 @@ import (
 // seededInvoice is one Invoice the order tests seeded, with the three keys
 // the list can be ordered by.
 type seededInvoice struct {
-	id     string
-	status string
-	sent   time.Time
-	due    time.Time
-	amount int64
-	isOpen bool
+	id        string
+	reference string
+	status    string
+	sent      time.Time
+	due       time.Time
+	amount    int64
+	isOpen    bool
 }
 
 // seedOrderBook seeds 40 Invoices whose sent, due and amount values each
@@ -42,20 +43,21 @@ func (e *env) seedOrderBook() []seededInvoice {
 			status = invoiceStatusPaid
 		}
 		row := seededInvoice{
-			status: status,
-			sent:   now.Add(-time.Duration(i/4) * 24 * time.Hour),
-			due:    now.Add(-60*24*time.Hour + time.Duration((i*7)%9/3)*24*time.Hour),
-			amount: int64(1000 + (i*5)%7*250),
-			isOpen: status == invoiceStatusOpen,
+			reference: fmt.Sprintf("INV-%04d", 40-i),
+			status:    status,
+			sent:      now.Add(-time.Duration(i/4) * 24 * time.Hour),
+			due:       now.Add(-60*24*time.Hour + time.Duration((i*7)%9/3)*24*time.Hour),
+			amount:    int64(1000 + (i*5)%7*250),
+			isOpen:    status == invoiceStatusOpen,
 		}
-		row.id = seedInvoiceDue(e.T, e.DB, e.Practice.ID, contractID, "in_order_"+strconv.Itoa(i), status, row.amount, row.sent, row.due)
+		row.id = seedInvoiceDue(e.T, e.DB, e.Practice.ID, contractID, row.reference, status, row.amount, row.sent, row.due)
 		book = append(book, row)
 	}
 	return book
 }
 
 // orderedBy sorts the seeded rows a view holds the way an order says, ties
-// by id in the key's direction.
+// by reference in the key's direction.
 func orderedBy(book []seededInvoice, view, order string) []string {
 	var rows []seededInvoice
 	for _, row := range book {
@@ -76,7 +78,7 @@ func orderedBy(book []seededInvoice, view, order string) []string {
 	slices.SortFunc(rows, func(a, b seededInvoice) int {
 		c := compare(a, b)
 		if c == 0 {
-			c = strings.Compare(a.id, b.id)
+			c = strings.Compare(a.reference, b.reference)
 		}
 		if desc {
 			return -c
@@ -104,8 +106,9 @@ var viewQueries = map[string]string{viewWhole: "", unpaidView: unpaidView + "=tr
 // TestGetPracticeInvoicesHandler_EveryOrderPagesWithoutSkipOrRepeat walks
 // each order across the page boundary on each view, from the GET's first page
 // and from the POST's, and requires the rows in the order's own sequence: sorted by the
-// key, then by id in the key's direction, with the first page full so a run
-// of ties straddles the cursor.
+// key, then by reference in the key's direction (#4661), with the first page
+// full so a run of ties straddles the cursor. Ids are random and references
+// are not, so a list that broke its ties by id would fail here.
 func TestGetPracticeInvoicesHandler_EveryOrderPagesWithoutSkipOrRepeat(t *testing.T) {
 	e := newEnv(t)
 	book := e.seedOrderBook()
@@ -165,13 +168,15 @@ func TestGetPracticeInvoicesHandler_PaidOpensByTheDayPaid(t *testing.T) {
 	_, contractID := e.contractWithStatus("draft")
 	first := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 	type paid struct {
-		id  string
-		day int
+		id        string
+		reference string
+		day       int
 	}
 	var rows []paid
 	for i := range 40 {
 		day := (i * 7) % 13
-		id := seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_day_"+strconv.Itoa(i), invoiceStatusPaid, 1000, first.Add(time.Duration(i-100)*24*time.Hour))
+		reference := fmt.Sprintf("INV-%04d", i)
+		id := seedInvoice(t, e.DB, e.Practice.ID, contractID, reference, invoiceStatusPaid, 1000, first.Add(time.Duration(i-100)*24*time.Hour))
 		paidAt := first.AddDate(0, 0, day)
 		if i%2 == 0 {
 			seedManualPayment(t, e.DB, id, methodCheck, "")
@@ -179,9 +184,9 @@ func TestGetPracticeInvoicesHandler_PaidOpensByTheDayPaid(t *testing.T) {
 			paidAt = paidAt.Add(26 * time.Hour)
 		}
 		e.Exec(`UPDATE invoices SET paid_at = $2 WHERE id = $1`, id, paidAt)
-		rows = append(rows, paid{id, day})
+		rows = append(rows, paid{id, reference, day})
 	}
-	slices.SortFunc(rows, func(a, b paid) int { return cmp.Or(b.day-a.day, strings.Compare(b.id, a.id)) })
+	slices.SortFunc(rows, func(a, b paid) int { return cmp.Or(b.day-a.day, strings.Compare(b.reference, a.reference)) })
 	want := make([]string, len(rows))
 	for i, row := range rows {
 		want[i] = row.id
@@ -193,7 +198,7 @@ func TestGetPracticeInvoicesHandler_PaidOpensByTheDayPaid(t *testing.T) {
 	if got := rowIDs(e.walkSearch(payments.PracticeInvoicesListRequest{View: viewPaid})); !slices.Equal(got, want) {
 		t.Fatalf("POST rows = %v, want %v", got, want)
 	}
-	e.refusesCursor(pagecursor.EncodeKeyed(viewPaid+":", []string{"yesterday"}, rows[0].id), "paid=true")
+	e.refusesCursor(pagecursor.EncodeKeyed(viewPaid+":", []string{"yesterday", firstInvoiceReference}, rows[0].id), "paid=true")
 }
 
 // TestGetPracticeInvoicesHandler_TotalsDoNotDependOnTheOrder proves the
@@ -263,8 +268,9 @@ func TestGetPracticeInvoicesHandler_AMalformedKeyedCursorReturns400(t *testing.T
 	e := newEnv(t)
 	for name, cursor := range map[string]string{
 		"no keys":             pagecursor.EncodeKeyed("all:amount-largest", nil, "id"),
-		"amount not a number": pagecursor.EncodeKeyed("all:amount-largest", []string{"lots"}, "id"),
-		"time not a time":     pagecursor.EncodeKeyed("all:sent-oldest", []string{"soon"}, "id"),
+		"no reference":        pagecursor.EncodeKeyed("all:amount-largest", []string{"1000"}, "id"),
+		"amount not a number": pagecursor.EncodeKeyed("all:amount-largest", []string{"lots", firstInvoiceReference}, "id"),
+		"time not a time":     pagecursor.EncodeKeyed("all:sent-oldest", []string{"soon", firstInvoiceReference}, "id"),
 	} {
 		t.Run(name, func(*testing.T) {
 			order := orderLarge
@@ -277,11 +283,11 @@ func TestGetPracticeInvoicesHandler_AMalformedKeyedCursorReturns400(t *testing.T
 }
 
 // TestPracticeInvoices_NoSortKeyIsNull records why no order has a rule for
-// where missing values sort: sent, payment due and amount are NOT NULL, so
-// every row has all three.
+// where missing values sort: sent, payment due, amount and the reference that
+// breaks a tie are NOT NULL, so every row has all four.
 func TestPracticeInvoices_NoSortKeyIsNull(t *testing.T) {
 	e := newEnv(t)
-	for _, column := range []string{"created_at", "due_at", "amount_cents"} {
+	for _, column := range []string{"created_at", "due_at", "amount_cents", "reference"} {
 		nullable := testdb.Scalar[string](t, e.DB.Admin,
 			`SELECT is_nullable FROM information_schema.columns WHERE table_name = 'invoices' AND column_name = $1`, column)
 		if nullable != "NO" {

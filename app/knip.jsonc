@@ -26,6 +26,9 @@
 		"src/lib/components/atoms/Icon/generated/*.ts",
 		// vite.config.ts names it as the browser specs' setup file.
 		"src/vitest.browser.setup.ts",
+		// The copy rules the copy specs hold app's screens to, shared with Help on
+		// the site (#4665), so no page of app's own imports it.
+		"src/copy/rules.ts",
 		// Test support, by the names scripts/dupes.ts knows it by.
 		"src/**/harness/**",
 		"src/**/*.testing.ts",

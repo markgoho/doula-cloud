@@ -1,3 +1,6 @@
+import { HELP_IS_SHOWN } from '#lib/help/shown.js';
+import { sitemapPaths } from '#lib/help/pages.js';
+import { pages as helpPages } from '#lib/help/written.js';
 import { PRIVACY, TERMS } from '#lib/legal.js';
 import type { PracticePage } from '#lib/practicePage.js';
 import { SITE_ORIGIN } from '#lib/product.js';
@@ -33,13 +36,18 @@ import { searchPages } from '#lib/searchPages.js';
  * page and the three outcome pages are noindexed and stay out, as the
  * waitlist's pages do.
  *
+ * Help (ADR-0087) lists nothing until it opens, and then its question, the
+ * two pages that are the same for everyone, and one reader's version of the
+ * rest, which is the canonical one.
+ *
  * A Practice page's `lastmod` is when she last published it, which is the
  * honest date for a page that changes only when she republishes.
  */
 export function renderSitemap(
 	pages: PracticePage[],
 	searchList: SearchPage[] = searchPages,
-	links: RequestLink[] = []
+	links: RequestLink[] = [],
+	helpPaths: string[] = sitemapPaths(helpPages, HELP_IS_SHOWN)
 ): string {
 	const urls = [
 		`<url><loc>${SITE_ORIGIN}/</loc></url>`,
@@ -51,6 +59,7 @@ export function renderSitemap(
 				`<url><loc>${SITE_ORIGIN}/p/${encodeURIComponent(page.slug)}</loc><lastmod>${new Date(page.publishedAt).toISOString()}</lastmod></url>`
 		),
 		...links.map((link) => `<url><loc>${SITE_ORIGIN}${requestPagePath(link.slug)}</loc></url>`),
+		...helpPaths.map((path) => `<url><loc>${SITE_ORIGIN}${path}</loc></url>`),
 		...searchUrls(searchList)
 	];
 	return [

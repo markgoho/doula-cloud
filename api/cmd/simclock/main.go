@@ -7,6 +7,7 @@
 // Usage:
 //
 //	simclock install <role>                      # before `go run ./cmd/migrate`
+//	simclock repeat-ids                          # after install, still before migrate
 //	simclock grant <role>                        # after that role's CREATE ROLE
 //	simclock advance <duration>                  # move the offset row forward
 package main
@@ -32,12 +33,13 @@ import (
 const connectTimeout = 30 * time.Second
 
 const (
-	modeInstall = "install"
-	modeGrant   = "grant"
-	modeAdvance = "advance"
+	modeInstall   = "install"
+	modeRepeatIDs = "repeat-ids"
+	modeGrant     = "grant"
+	modeAdvance   = "advance"
 )
 
-const usage = "simclock: usage: simclock install|grant <role> | advance <duration>"
+const usage = "simclock: usage: simclock install|grant <role> | repeat-ids | advance <duration>"
 
 // roleName is checked here too, not only inside simclock.Install/Grant:
 // os.Args is this binary's own boundary with the outside world, and the
@@ -63,6 +65,8 @@ func run(args []string) error {
 	switch args[0] {
 	case modeInstall, modeGrant:
 		return runRoleMode(args)
+	case modeRepeatIDs:
+		return runRepeatIDs(args)
 	case modeAdvance:
 		return runAdvance(args)
 	default:
@@ -107,6 +111,29 @@ func runRoleMode(args []string) error {
 	}
 	// coverage:ignore reason: requires a real DB connection, not exercised by unit tests
 	log.Printf("simclock: granted to %s", role) //nolint:gosec // role already matched roleName above; gosec's taint analysis doesn't see that guard
+	// coverage:ignore reason: requires a real DB connection, not exercised by unit tests
+	return nil
+}
+
+// runRepeatIDs makes the database's own ids repeatable.
+func runRepeatIDs(args []string) error {
+	if len(args) != 1 {
+		return errors.New(usage)
+	}
+	db, err := openDB()
+	if err != nil {
+		return err
+	}
+	// coverage:ignore reason: requires a real DB connection, not exercised by unit tests
+	defer func() { _ = db.Close() }()
+
+	// coverage:ignore reason: requires a real DB connection, not exercised by unit tests
+	if err := simclock.RepeatIDs(context.Background(), db); err != nil {
+		// coverage:ignore reason: requires a real DB connection, not exercised by unit tests
+		return fmt.Errorf("simclock: repeat-ids: %w", err)
+	}
+	// coverage:ignore reason: requires a real DB connection, not exercised by unit tests
+	log.Print("simclock: the database's ids repeat")
 	// coverage:ignore reason: requires a real DB connection, not exercised by unit tests
 	return nil
 }

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { globFiles } from './globFiles';
 import { copyCandidates, NOT_COPY } from './quotedCopy';
+import { pronounsIn } from '../copy/rules';
 import { defined } from '#testing/defined.js';
 
 /*
@@ -49,7 +50,7 @@ import { defined } from '#testing/defined.js';
  *    indistinguishable from the ordinary plural by a word-boundary regex --
  *    a trial run in #2198 flagged 37 lines, nearly all plurals of things
  *    ("reorder them", "pay their invoices"). What is checked is "them" as
- *    the person something is sent or told to (`SINGULAR_THEM`):
+ *    the person something is sent or told to (`SINGULAR_THEM`, in `src/copy/rules.ts`):
  *    "An email has been sent to them" was the line #2198 found, and in
  *    that shape "them" is a person every time. Every other "they", "them"
  *    and "their" is still the reviewer's to read for.
@@ -73,21 +74,6 @@ import { defined } from '#testing/defined.js';
  * token -- carries `voice:ignore` and the reason on the same line, the
  * marker the other two copy specs read.
  */
-
-const PRONOUNS = ['she', 'her', 'hers', 'herself', 'he', 'him', 'his', 'himself'];
-
-// "them" as the one a message or a reminder goes to: a person, never a
-// plural of things (limit 1 above, #2198). Not "ask": "asks them" is
-// how a Plan Template says it asks its questions.
-const SINGULAR_THEM =
-	/\b(?:sends?|sent|emails?|emailed|tells?|told|invites?|invited|reminds?|reminded|messages?|messaged|notify|notifies|notified|lets?)\s+(?:to\s+)?them\b/i;
-
-// "their" before one thing a person has, in the singular: "lists you as their
-// Doula", "their name". A singular noun after "their" is one person's, where
-// "their invoices" is a plural of things and is left alone (limit 1 above).
-// "they" stays out: only a verb that is singular-only could tell it apart.
-const SINGULAR_THEIR =
-	/\btheir\s+(?:doula|client|owner|admin|staff member|practice|name|email|phone|contract|invoice|birth plan|due date|engagement)\b(?!s)/i;
 
 const MARKER = 'voice:ignore';
 
@@ -119,23 +105,11 @@ interface Offense {
 	text: string;
 }
 
-function offensesIn(text: string): Pick<Offense, 'found' | 'text'>[] {
-	const found: Pick<Offense, 'found' | 'text'>[] = [];
-	for (const word of PRONOUNS) {
-		if (new RegExp(String.raw`\b` + word + String.raw`\b`, 'i').test(text)) {
-			found.push({ found: word, text });
-		}
-	}
-	if (SINGULAR_THEM.test(text)) found.push({ found: 'them', text });
-	if (SINGULAR_THEIR.test(text)) found.push({ found: 'their', text });
-	return found;
-}
-
 function findOffensesInSource(file: string, source: string): Offense[] {
 	const raw = source.split('\n');
 	return copyCandidates(file, source)
 		.filter(({ line }) => !MARKER_WITH_REASON.test(defined(raw[line - 1])))
-		.flatMap(({ line, text }) => offensesIn(text).map((offense) => ({ file, line, ...offense })));
+		.flatMap(({ line, text }) => pronounsIn(text).map((found) => ({ file, line, found, text })));
 }
 
 function findOffenses(file: string): Offense[] {
