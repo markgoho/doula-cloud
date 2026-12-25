@@ -23,8 +23,7 @@ func TestMailgunSender_DeleteBounce(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	sender := mail.NewMailgunSender("key-test", "mg.doula.cloud")
-	sender.BaseURL = srv.URL
+	sender := senderTo(srv)
 
 	// A '+' in the local part is legal and common; it must reach Mailgun
 	// as part of the address rather than as a path separator or a space.
@@ -54,8 +53,7 @@ func TestMailgunSender_DeleteBounce_404IsSuccess(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	sender := mail.NewMailgunSender("key-test", "mg.doula.cloud")
-	sender.BaseURL = srv.URL
+	sender := senderTo(srv)
 
 	if err := sender.DeleteBounce(t.Context(), testAddr); err != nil {
 		t.Fatalf("DeleteBounce on an unlisted address = %v, want nil", err)
@@ -69,8 +67,7 @@ func TestMailgunSender_DeleteBounce_ServerErrorSurfaces(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	sender := mail.NewMailgunSender("key-test", "mg.doula.cloud")
-	sender.BaseURL = srv.URL
+	sender := senderTo(srv)
 
 	err := sender.DeleteBounce(t.Context(), testAddr)
 	if err == nil {
