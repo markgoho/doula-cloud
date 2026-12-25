@@ -31,7 +31,7 @@ Fetch `trunk`, and work between the commit on the standing issue and the newest 
 - a date for anything unbuilt
 - the pages about bills and Medicaid fees, which have their own checks
 
-When a fact changes, look for the same claim on the home page, pricing, `/support` and the comparison pages, and draft both together with each page's copy document.
+When a fact changes, look for the same claim in the saved answers ([`docs/copy/ask-page.md`](../copy/ask-page.md)), which are shown with no model to notice, and on the home page, pricing, `/support` and the comparison pages, and draft both together with each page's copy document.
 
 ## 3. Draft it, in one pull request
 

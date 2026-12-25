@@ -9,6 +9,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -32,6 +33,8 @@ type Source struct {
 	Lines map[string]string `json:"lines"`
 	// Questions is the questions to press.
 	Questions []PressQuestion `json:"questions"`
+	// Saved is each answer that needs no model.
+	Saved []SavedAnswer `json:"saved"`
 }
 
 // SourcePage is one page's address, title and words.
@@ -54,6 +57,15 @@ type PressQuestion struct {
 	Name     string `json:"name"`
 	Page     string `json:"page"`
 	Question string `json:"question"`
+}
+
+// SavedAnswer is an answer written ahead, to a question to press or to one
+// that is often typed.
+type SavedAnswer struct {
+	Name     string `json:"name"`
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+	Pages    []Page `json:"pages"`
 }
 
 // The names of the fixed lines the BFF shows (docs/copy/ask-page.md). The page
@@ -111,6 +123,28 @@ func (s *Source) pressed(name string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// savedNamed is the saved answer with this name, or nil.
+func (s *Source) savedNamed(name string) *SavedAnswer {
+	return s.saved(func(a SavedAnswer) bool { return a.Name == name })
+}
+
+// savedPress is the saved answer to the question to press with this name, or
+// nil.
+func (s *Source) savedPress(name string) *SavedAnswer {
+	words, ok := s.pressed(name)
+	if !ok {
+		return nil
+	}
+	return s.saved(func(a SavedAnswer) bool { return a.Question == words })
+}
+
+func (s *Source) saved(is func(SavedAnswer) bool) *SavedAnswer {
+	if i := slices.IndexFunc(s.Saved, is); i >= 0 {
+		return &s.Saved[i]
+	}
+	return nil
 }
 
 // sent is each page a question about place carries, by its address.

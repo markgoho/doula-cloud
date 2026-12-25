@@ -1,4 +1,4 @@
-import type { AskCopy, PressQuestion } from '#lib/askCopy.js';
+import type { AskCopy, PressQuestion, SavedAnswer } from '#lib/askCopy.js';
 import { formatPageTitle } from '#lib/product.js';
 import { STATE_NAMES } from '#lib/states.js';
 
@@ -24,6 +24,7 @@ export interface AskSource {
 	places: Record<string, Place>;
 	lines: Record<string, string>;
 	questions: PressQuestion[];
+	saved: SavedAnswer[];
 }
 
 // Every question carries this much, so past it the build fails.
@@ -144,12 +145,21 @@ export function buildAskSource({ pages, listed, facts, copy, warn, digest }: Sit
 	const missing = copy.questions.find((question) => question.page !== '/ask' && shared.every((page) => page.path !== question.page));
 	if (missing !== undefined) throw new Error(`The question "${missing.name}" stands on ${missing.page}, which is not a page.`);
 
+	const unsaved = copy.questions.find(({ question }) => copy.saved.every((saved) => saved.question !== question));
+	if (unsaved !== undefined) throw new Error(`The question "${unsaved.name}" has no saved answer.`);
+	for (const { name, pages: named } of copy.saved) {
+		if (named.length === 0 || named.some(({ path, title }) => shared.every((page) => page.path !== path || page.title !== title))) {
+			throw new Error(`The saved answer "${name}" names no page, or one that is gone or has another title.`);
+		}
+	}
+
 	const content = {
 		facts: facts.replaceAll(/\s*<!--[\s\S]*?-->/g, '').trim(),
 		pages: shared,
 		places: buildPlaces(local, warn),
 		lines: copy.lines,
-		questions: copy.questions
+		questions: copy.questions,
+		saved: copy.saved
 	};
 	const size = content.facts.length + shared.reduce((total, page) => total + page.path.length + page.title.length + page.text.length, 0);
 	if (size > MAX_SHARED) {

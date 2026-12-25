@@ -9,6 +9,9 @@ By keyboard: the box has focus from the start and gets it back after every
 question. Enter asks, Shift+Enter starts a line, Down goes into the list,
 Up in an empty box brings back the last question, Escape clears.
 
+A question to press has its answer in the page, so it shows at once. The BFF
+is told of it only to keep the record, which a follow-up needs.
+
 The ids of earlier questions are held here and nowhere else, so a reload
 starts again.
 -->
@@ -27,6 +30,8 @@ starts again.
 		MAX_QUESTION,
 		questionsLike,
 		replyOf,
+		sameQuestion,
+		savedReply,
 		type AskPageCopy,
 		type Refused,
 		type Shown
@@ -63,9 +68,6 @@ starts again.
 	let isListOpen = $state(false);
 	let list = $state<HTMLUListElement>();
 	let answerHeading = $state<HTMLHeadingElement>();
-	// A pressed question whose answer never came: its words are in the box,
-	// and sent unchanged it is still the pressed one.
-	let unanswered: PressQuestion | undefined;
 
 	const listed = $derived(listedQuestions(copy.questions));
 	const alike = $derived(questionsLike(draft, listed));
@@ -119,7 +121,21 @@ starts again.
 		box()?.focus();
 	}
 
+	// Its record can fail or be refused with nothing to say: the answer stands.
+	async function keep(reply: Shown, recording: Promise<Shown | Refused>) {
+		const recorded = await recording;
+		if (recorded.kind === 'shown' && recorded.id !== undefined) reply.id = recorded.id;
+	}
+
 	async function ask(question: string, pressed?: PressQuestion) {
+		const saved = savedReply(pressed, copy.saved);
+		if (pressed !== undefined && saved !== undefined) {
+			void keep(saved, post(question, pressed));
+			const answered: Exchange = { question, pressed, reply: saved };
+			exchanges = [...exchanges, answered];
+			show(answered);
+			return;
+		}
 		const before = exchanges;
 		const shownBefore = shown;
 		const answering = post(question, pressed);
@@ -134,7 +150,6 @@ starts again.
 		const reply = await answering;
 		isWriting = false;
 		if (reply.kind === 'shown') {
-			unanswered = undefined;
 			const answered = { ...asked, reply };
 			exchanges = [...before, answered];
 			// An earlier answer opened while this one was written stays.
@@ -146,7 +161,6 @@ starts again.
 			answerHeading?.focus();
 			return;
 		}
-		unanswered = pressed;
 		exchanges = before;
 		if (shown === asked) shown = shownBefore;
 		// Words typed while the answer was being written stay, after these.
@@ -161,7 +175,8 @@ starts again.
 		else if (lengthOf(question) > MAX_QUESTION) void refuse(copy.lines['too-long']);
 		else if (!isWriting) {
 			draft = '';
-			void ask(question, unanswered?.question === question ? unanswered : undefined);
+			const known = sameQuestion(question, copy.questions);
+			void ask(known?.question ?? question, known);
 		}
 	}
 
