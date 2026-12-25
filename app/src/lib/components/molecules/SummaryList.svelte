@@ -163,6 +163,7 @@
 
 		.action {
 			flex: none;
+			max-inline-size: 100%;
 		}
 
 		.row > .note {

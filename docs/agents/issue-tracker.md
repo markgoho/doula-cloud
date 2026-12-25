@@ -40,7 +40,7 @@ Infer the repo from `git remote -v` — `gh` does this automatically when run in
 Every open issue is an item on the **DoulaCloud Project** — https://github.com/users/markgoho/projects/5, project number `5`, owner `markgoho`. Its **Status** field replaced the four triage labels ([#621](https://github.com/markgoho/doula-cloud/issues/621)); the role-to-value mapping is in `docs/agents/triage-labels.md`.
 
 - **Read or write one issue's Status**: the Project id, the Status field id, each option id, and the 1-point lookup of one issue's item id and Status are in `docs/agents/triage-labels.md` under "The ids". A write by node id costs nothing; one field per invocation.
-- **Read Status for many issues at once** (a bulk triage pass): `gh project item-list 5 --owner markgoho --format json --limit 400` — `--limit` defaults to 30, well under the ~171-item project, so pass it explicitly or the query silently returns nothing. **Call this once per session, never once per issue.** It costs 404 GraphQL points — 8% of the hourly budget — and the cost does not fall when you filter with `--jq`, because the filter runs after the whole board is fetched. Save the JSON to a file and read every issue's `.status` and item `.id` out of that.
+- **Read Status for many issues at once** (a bulk triage pass): `bun scripts/board.ts > <file>`. It asks the board how many items it holds, fetches that many, and exits 1 with nothing printed if fewer came back. **Never run `gh project item-list` with a `--limit` you chose**: it returns the first items up to the limit and says nothing about the rest, and the board grows past any number written here ([#1341](https://github.com/markgoho/doula-cloud/issues/1341)). **Call this once per session, never once per issue.** It costs about one GraphQL point for each item on the board, and prints that number first. The cost does not fall when you filter, because a filter runs after the whole board is fetched. Read every issue's `.status` and item `.id` out of the file. A triage pass takes its issue numbers from the query in `docs/agents/triage-labels.md`, "A container has no triage state".
 - **The by-name write form** below is readable and correct, and costs 103 points per write. The ids are written down, so the node-id form is always available; this one is never right in a loop.
 
   ```sh
@@ -49,15 +49,14 @@ Every open issue is an item on the **DoulaCloud Project** — https://github.com
 
   `--value` must be one of the six option strings: `Needs triage`, `Needs info`, `Ready for agent`, `Ready for human`, `In progress`, `Done`. `--url` is the *issue's* URL, not the project's.
 - **Target date**: `gh project item-edit --id <item id> --project-id <project id> --field-id <Target date field id> --date "YYYY-MM-DD"`, with the ids from `docs/agents/triage-labels.md`. A date field takes `--date`, not `--value`.
-- **When Target date gets set, and by whom** ([#653](https://github.com/markgoho/doula-cloud/issues/653)): only an issue whose Status is `Ready for agent`, `Ready for human`, or `In progress` gets one — that's the earliest point a real deliverable and rough timing both exist, so a `Needs triage`/`Needs info` issue stays unset rather than carry a guessed date. Wayfinder maps, other `wayfinder:*` tickets, and the Capability parent issues are exempt outright: none has a natural single ship date. Use the first of the expected month (e.g. `2026-11-01`), never a specific day — nothing in this project's process supports day-level confidence. Whoever is triaging sets it at the same moment Status moves into an eligible value, the same way that session already sets Status; it's a proposal the maintainer can correct at any time, not a locked commitment.
+- **When Target date gets set, and by whom** ([#653](https://github.com/markgoho/doula-cloud/issues/653)): only an issue whose Status is `Ready for agent`, `Ready for human`, or `In progress` gets one — that's the earliest point a real deliverable and rough timing both exist, so a `Needs triage`/`Needs info` issue stays unset rather than carry a guessed date. Wayfinder maps, other `wayfinder:*` tickets, and the Capability parent issues are exempt outright: none has a natural single ship date. The maps and parents have no triage state either (`docs/agents/triage-labels.md`). Use the first of the expected month (e.g. `2026-11-01`), never a specific day — nothing in this project's process supports day-level confidence. Whoever is triaging sets it at the same moment Status moves into an eligible value, the same way that session already sets Status; it's a proposal the maintainer can correct at any time, not a locked commitment.
 - **What these commands cost, and why it matters.** GitHub's GraphQL budget is **5,000 points per hour, per user** — shared by every session, subagent and background agent on the machine, because they all authenticate as the same `gh` OAuth app. Points are not requests: a query's cost rises with the number of nodes it asks for, so `gh project` commands are two to three orders of magnitude more expensive than everything else in this file. Measured on this project, 2026-09-08:
 
   | command | points |
   | --- | --- |
-  | `gh project item-list 5 --limit 400` | **404** |
+  | `bun scripts/board.ts` | **about 1 for each item on the board** |
   | `gh project item-edit` by field **name** | **103** |
   | `gh project field-list` | 101 |
-  | `gh project item-list 5 --limit 30` | 30 |
   | `gh project item-edit` by **node id** | **0** |
   | `gh issue view N --json ...` | 0 |
   | `gh issue view N --comments` | 1 |
@@ -110,7 +109,7 @@ Create a GitHub issue. If the ticket has a parent/source issue (e.g. tickets bro
 
 ### A parent stays open until every sub-issue is closed
 
-Do not close an issue, or merge a PR with `Closes #N` for it, while one of its sub-issues is open. A parent that is done except for its children stays open; it closes when the last child closes.
+Do not close an issue, or merge a PR with `Closes #N` for it, while one of its sub-issues is open. A parent that is done except for its children stays open; it closes when the last child closes. `.github/workflows/parent-reopen.yml` holds this on GitHub: it reopens an issue that closed as completed with a sub-issue still open, and comments with the list. Close a parent you are dropping as "Not planned", and it stays closed.
 
 A decision ticket (a grilling, prototype or research ticket, or any ticket whose deliverable is a recorded answer) has no sub-issues. The build tickets that come from its answer are linked to the decision ticket's own parent, as its siblings, and the decision ticket closes when the answer is recorded. If the decision ticket has no parent, it stays open as the parent of its build tickets. The reason: GitHub's progress count on an issue shows only its direct children, so build tickets nested under a closed decision ticket disappear from the parent's count, and the parent looks done when it is not ([#1760](https://github.com/markgoho/doula-cloud/issues/1760)).
 

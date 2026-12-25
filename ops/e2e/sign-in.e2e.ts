@@ -107,7 +107,7 @@ test('A login that is not on the operators list is refused after its code', asyn
 	await page.getByRole('button', { name: 'Confirm and sign in' }).click();
 
 	await expect(page.getByRole('alert').filter({ hasText: 'There is a problem' })).toContainText(
-		'This login is not on the list of operators.'
+		'This account is not on the list of operators.'
 	);
 	await expect(page.getByText('You are signed in as')).toBeHidden();
 });

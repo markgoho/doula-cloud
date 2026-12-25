@@ -20,11 +20,11 @@ describe('PracticeChooser.svelte', () => {
 		const riverside = page.getByRole('link', { name: 'Riverside Doulas', exact: true });
 		await expect.element(riverside).toBeVisible();
 		await expect.element(riverside).toHaveAttribute('href', '/practices/practice-1');
-		await expect.element(riverside).toHaveAccessibleDescription('Owner and Doula, as an employee');
+		await expect.element(riverside).toHaveAccessibleDescription('Owner and Doula');
 
 		const hilltop = page.getByRole('link', { name: 'Hilltop Doulas', exact: true });
 		await expect.element(hilltop).toHaveAttribute('href', '/practices/practice-2');
-		await expect.element(hilltop).toHaveAccessibleDescription('Doula, as a contractor');
+		await expect.element(hilltop).toHaveAccessibleDescription('Doula, contractor');
 	});
 
 	// #2070: SvelteKit reads the nearest preload attribute above a link. A

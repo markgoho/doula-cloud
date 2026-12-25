@@ -19,7 +19,7 @@
 	 * so the line under each door is never empty.
 	 */
 	import DoorLink from '#lib/components/atoms/DoorLink.svelte';
-	import { membershipLabel } from '#lib/roles.js';
+	import { membershipSummary } from '#lib/roles.js';
 	import type { PracticeOption } from './PracticeSwitcher.svelte';
 
 	interface Properties {
@@ -38,7 +38,7 @@
 <ul data-sveltekit-preload-data="false">
 	{#each practices as practice (practice.practiceId)}
 		<li>
-			<DoorLink href={practice.href} label={practice.practiceName} description={membershipLabel(practice.roles, practice.employmentType)} variant="row" />
+			<DoorLink href={practice.href} label={practice.practiceName} description={membershipSummary(practice.roles, practice.employmentType)} variant="row" />
 		</li>
 	{/each}
 </ul>

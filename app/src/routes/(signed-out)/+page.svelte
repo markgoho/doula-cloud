@@ -63,6 +63,7 @@
 	import SignOutButton from '#lib/components/molecules/SignOutButton.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
 	import LandingPage from '#lib/components/templates/LandingPage.svelte';
+	import { takeArrival } from '#lib/outcome.js';
 	import { greetingFor } from '#lib/greeting.js';
 	import { readLastDoor, rememberDoor } from '#lib/lastDoor.js';
 	import {
@@ -77,6 +78,8 @@
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
+
+	const outcome = takeArrival();
 
 	const HEADINGS: Record<RootLanding['type'], string> = {
 		'signed-out': 'Sign in',
@@ -160,6 +163,7 @@
 		<div class="account">
 			<AvatarMenu
 				inline
+				hasAvatar={false}
 				firstName={data.person.firstName}
 				lastName={data.person.lastName}
 				email={data.person.email}
@@ -215,6 +219,7 @@
 		<div class="account">
 			<AvatarMenu
 				inline
+				hasAvatar={false}
 				firstName={data.signInAddress || 'Your account'}
 				signOut={signOutOfClientSession}
 			/>
@@ -225,7 +230,7 @@
 {#if data.type === 'signed-out'}
 	<LandingPage {title} {greeting} content={doors} />
 {:else}
-	<EntryPage {title} {content} />
+	<EntryPage {title} {outcome} {content} />
 {/if}
 
 <style>

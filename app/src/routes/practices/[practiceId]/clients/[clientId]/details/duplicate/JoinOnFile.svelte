@@ -37,6 +37,7 @@
 	import { fullName } from '#lib/personName.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
+	import { unreadWords } from '#lib/signalState.svelte.js';
 	import { detailsQuestions } from '../details.js';
 	import DetailsAfterJoin from './DetailsAfterJoin.svelte';
 	import { answerPairs, DROPPED_ADVICE, identityOfDetail, joinResult, recordWords } from './readableChanges.js';
@@ -161,7 +162,7 @@
 		{#snippet content()}
 			{#if preview.state.status === 'failed' || other.state.status === 'failed'}
 				<stack-l space="var(--space-4)">
-					<Notice variant="error" message="We couldn't load what joining would do." />
+					<Notice variant="error" message={unreadWords("We couldn't load what joining would do.")} />
 					<cluster-l space="var(--space-3)" align="center">
 						<Button label="Try again" variant="secondary" onClick={read} />
 					</cluster-l>

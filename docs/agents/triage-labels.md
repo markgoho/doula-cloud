@@ -16,6 +16,23 @@ Status also carries two values with no skill role. `Done` is set automatically b
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), set the corresponding Status value from this table — do not add a label.
 
+## A container has no triage state
+
+A **container** is an open issue with sub-issues, or one labeled `wayfinder:map` or `capability`, which can wait for its first. It groups other tickets: there is nothing in it to categorize, brief or build. Three rules follow ([#1337](https://github.com/markgoho/doula-cloud/issues/1337)):
+
+- **Its Status means nothing.** The Project adds every new issue as `Needs triage`, and a container keeps whatever value it has. Do not read it and do not set it. It is exempt from Target date too (`docs/agents/issue-tracker.md`).
+- **A triage pass never sees one.** Start the pass from the query below, not from the board's `Needs triage` column.
+- **It closes when its last sub-issue closes** (`docs/agents/issue-tracker.md`, "A parent stays open until every sub-issue is closed"). A map or a `capability` parent with no sub-issue yet stays open.
+
+The open issues a triage pass can act on, for no GraphQL points:
+
+```sh
+gh api --paginate "/repos/markgoho/doula-cloud/issues?state=open&per_page=100" \
+  --jq '.[] | select(.pull_request == null) | select(.sub_issues_summary.total == 0) | select([.labels[].name] | any(. == "wayfinder:map" or . == "capability") | not) | .number'
+```
+
+Read the Status of those numbers from the one board read of the session.
+
 ## The ids
 
 Verified 2026-10-02. These change only if the Project, its Status field, or an option is deleted and recreated; if a write fails with an unknown id, re-read them with the one-point query below.
@@ -38,7 +55,7 @@ Re-read the options for 1 GraphQL point (not `gh project field-list`, which cost
 gh api graphql -f query='{ node(id:"PVTSSF_lAHOAJTs0s4BiPeZzhhIPDg") { ... on ProjectV2SingleSelectField { options { id name } } } }'
 ```
 
-**The item id is per issue. Look it up for that one issue; do not list the board for it.** This returns the item id and the current Status for 1 point, where `gh project item-list --limit 400` costs 404:
+**The item id is per issue. Look it up for that one issue; do not list the board for it.** This returns the item id and the current Status for 1 point, where listing the board costs about one point for each item on it:
 
 ```sh
 gh api graphql -f query='{ repository(owner:"markgoho", name:"doula-cloud") { issue(number: 1680) { projectItems(first: 5) { nodes { id project { number } fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } } } } }'

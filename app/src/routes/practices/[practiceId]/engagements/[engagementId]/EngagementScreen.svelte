@@ -86,7 +86,7 @@
 	import { InvoicesSection } from './invoicesSection.svelte.js';
 	import { OnCallSection } from './onCallSection.svelte.js';
 	import { BILLING_HEADINGS, gistOf, lineWithNoSignal, rowWords, sharedCareRow, visitGist } from './panelRows.js';
-	import { signalState } from '#lib/signalState.svelte.js';
+	import { signalState, unreadWords } from '#lib/signalState.svelte.js';
 	import { KEPT_NOT_SENT, unsentState } from '#lib/unsentWrites.svelte.js';
 	import type { Panel, PanelRow } from '#lib/components/molecules/RecordPanels.svelte';
 	import VisitsPane from './VisitsPane.svelte';
@@ -1754,7 +1754,7 @@
 
 {#snippet loadFailure(what: string, retry: () => void)}
 	<!-- #2755: a section that could not be read says so, and reads again on request; the other sections stand. -->
-	<Notice variant="error" message="We couldn't load {what}." />
+	<Notice variant="error" message={unreadWords(`We couldn't load ${what}.`)} />
 	<div><Button label="Try again" variant="secondary" onClick={retry} /></div>
 {/snippet}
 

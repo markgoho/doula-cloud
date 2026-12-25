@@ -1001,7 +1001,7 @@ describe('the Practice landing page', () => {
 
 		it('says why a birth nobody covers has no Doula, on its one row', async () => {
 			const window = tonightRoster.windows.find(({ clientName }) => clientName === 'Morgan Grier')!;
-			await choose('Morgan Grier', 'No Doula, login deleted', {
+			await choose('Morgan Grier', 'No Doula, account deleted', {
 				'no-doula-yet': jsonResponse({
 					items: [
 						{
@@ -1017,7 +1017,7 @@ describe('the Practice landing page', () => {
 				})
 			});
 
-			await expect.element(testPage.getByText(/^Login deleted, /)).toBeVisible();
+			await expect.element(testPage.getByText(/^Account deleted, /)).toBeVisible();
 			expect(needsYou().getByRole('link', { name: /Morgan Grier/ }).elements()).toHaveLength(0);
 		});
 

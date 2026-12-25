@@ -58,7 +58,7 @@ export function enrollSetupRefusal(error: unknown): FormError {
 	if (codeOf(error) === 'auth/unverified-email') {
 		return {
 			message:
-				'Your sign-in email address is not verified, so an authenticator app cannot be set up yet. Ask whoever added your login to mark it verified, then reload this page'
+				'Your sign-in email address is not verified, so an authenticator app cannot be set up yet. Ask whoever added your account to mark it verified, then reload this page'
 		};
 	}
 	return { message: SERVICE_PROBLEM };

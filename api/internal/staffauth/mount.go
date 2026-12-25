@@ -335,9 +335,10 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 		LookupInvitationHandler(accounts, db).Through(ratelimit.Wrap(db, "staff_accept_invite_lookup", inviteLookupRules)))
 	// #613: an email address, like a work state, is a fact about the
 	// person -- same "no {practiceId}, no staff id" shape as
-	// UpdateWorkStateHandler above. Not rate limited: gated by
-	// authn.Begin's own __session cookie check.
-	g.Write("PUT /api/staff/email", ChangeEmailHandler(accounts, db))
+	// UpdateWorkStateHandler above. Behind the step-up, like the MFA
+	// removal below, and limited like it.
+	g.Write("PUT /api/staff/email",
+		ChangeEmailHandler(verifier, accounts, db).Through(ratelimit.Wrap(db, "staff_email_change", verifyRequestRules)))
 	// The signed-in re-request AC #613 added while resolving #169: a
 	// 24-hour verification link and ADR-0010's retry window are roughly
 	// the same length, so this is the only way to recover from a link

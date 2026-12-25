@@ -24,6 +24,7 @@
 	const sections: { label: string; href: string; icon: IconName }[] = [
 		{ label: 'Practices', href: resolve('/practices/(browse)'), icon: 'users' },
 		{ label: 'Monthly Credits', href: resolve('/credits'), icon: 'coins' },
+		{ label: 'Sales by state', href: resolve('/sales-by-state'), icon: 'map-pin' },
 		{ label: 'Disputes', href: resolve('/disputes'), icon: 'warning-circle' },
 		{ label: 'Unit cost', href: resolve('/costs'), icon: 'receipt' },
 		{ label: 'Feedback', href: resolve('/feedback'), icon: 'chat-circle' },

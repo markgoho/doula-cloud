@@ -4,6 +4,7 @@ import {
 	pronounsIn,
 	refusedForms,
 	hasLogIn,
+	hasLoginNoun,
 	STAFF_AS_ACTOR_FORM
 } from '../../../../app/src/copy/rules.js';
 import { forbiddenNames } from './names.js';
@@ -41,6 +42,7 @@ export function lineProblems(text: string, struckLines: readonly StruckLine[]): 
 		...lowercasePhrases(plain).map((phrase) => `says "${phrase}" with no capital.`),
 		...refusedForms(plain).map((say) => `uses other words than the app does. Say "${say}".`),
 		...(hasLogIn(plain) ? ['says "log in". Say "sign in".'] : []),
+		...(hasLoginNoun(plain) ? ['says "login". Say "account".'] : []), // voice:ignore: the word this check refuses
 		...(STAFF_AS_ACTOR_FORM.test(plain) ? ['has Staff as the one who acts. Say who does it, or "you".'] : []),
 		...(US.exec(ours) ?? []).map((word) => `says "${word}". Say what DoulaCloud does, or "you".`),
 		...(ME.test(ours) ? ['says "I". Only the line with hello@doula.cloud may.'] : []),

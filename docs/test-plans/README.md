@@ -50,6 +50,8 @@ A step keeps the id it has on the journey map (`3.2` is Maya 3.2), so a plan and
 
 A budget step takes its stage number and its term: `6.B-screens`, `6.B-decisions`, `6.B-memory`, `6.B-time`, `6.B-confirmation`, `6.B-cold`, `6.B-320px`. It sits last in its stage's table, after the numbered steps, in the order the map's Budget lists its lines.
 
+The Offline step takes its stage number and `O`: `6.O-offline`. It is the last row of its stage's table, after the budget steps.
+
 ### Budget steps
 
 Every budget line on a journey map ([the Budget line](../journeys/README.md#the-budget-line), [#1683](https://github.com/markgoho/doula-cloud/issues/1683)) is one step here. Its Expected result opens with the budget line copied from the map, word for word, and may add one note after it saying what that number holds on this stage (which screens are counted, which decisions); the note never changes the number. Its Action names the measurement. It carries one of the four marks like any other step, and it counts in the Marks summary and the run-status table like any other step.
@@ -71,6 +73,20 @@ Every budget line on a journey map ([the Budget line](../journeys/README.md#the-
 **A stage that cannot be walked** — its screen not built, and the gap that says so still open — gives its budget steps that `missing-feature (<gap id>)`, since there is nothing to measure. The 320px step stays `automated` wherever a route already exists. A budget is a target for the stage as it is meant to be, so where the gap behind a stage is closed and only the plan's numbered steps still carry its old mark, waiting for the second walk ([#329](https://github.com/markgoho/doula-cloud/issues/329)) to re-mark them, the budget steps are `manual`.
 
 **A budget step that fails** becomes a `journey-gap` on the map that owns the stage, with the budget line quoted in the gap row (`**Screens**: 1 (Hick's Law, Flow)` — measured 3), the same way any finding is taken back to its map. A plan never mints the gap ID. A walk records the measured number or yes-or-no in its Run log beside the budget, so the next walk can see whether it moved.
+
+### The Offline step
+
+Every plan carries one step with no signal ([ADR-0059](../adr/0059-going-offline-is-adopted-for-its-principles-and-the-app-is-offline-maybe-by-launch.md), [#1937](https://github.com/markgoho/doula-cloud/issues/1937)), on the stage where the Persona is likeliest to lose it. The map has no line for it, so the plan owns the step. It counts in the Marks summary and the run-status table like any other step.
+
+**Its Action** starts with the Persona signed in and the page of that stage opened once with a signal, because the app is on the device only after a first visit. The walker then sets the network profile to `Offline` in DevTools, opens the app at its own address, does what the step names, and sets the profile back to `No throttling`.
+
+**Its Expected result** says three things:
+
+1. **The app opens to its own page**, and never to the browser's page about the connection.
+2. **What works with no signal works**, on a Staff journey. A Doula reads their own Clients, with the Engagements, Visits and Messages, under a line that says "No signal" and when the page was saved. A Visit, its notes or a Message is kept on the device, says "Not sent yet", and is sent once when the signal is back. A Client's journey has no such part: the portal keeps nothing on the device.
+3. **What does not work says so**: "We couldn't reach the service. Check your connection and try again." Money, a list of the whole Practice, and any record the device does not hold are in this part.
+
+**Its mark is `manual`.** `app-shell.e2e.ts`, `offline-read.e2e.ts` and `offline-write.e2e.ts` hold the behavior, and none of them walks a Persona's own stage. Where what it checks is not built and the gap that says so is still open, it is `missing-feature (<gap id>)`, like any other step. A walk done in a cloud browser may use Playwright's `context.setOffline(true)`, which is the same switch.
 
 ## The four marks
 
@@ -153,17 +169,17 @@ Every plan but Gwen Abara's ([#4628](https://github.com/markgoho/doula-cloud/iss
 
 | Plan | Persona | `automated` | `manual` | `blocked` | `missing-feature` |
 | --- | --- | --- | --- | --- | --- |
-| [evaluator-doula.md](evaluator-doula.md) | Tasha Bell | 11 | 34 | 0 | 11 |
-| [solo-birth-doula.md](solo-birth-doula.md) | Maya Okonkwo | 26 | 54 | 0 | 0 |
-| [postpartum-doula.md](postpartum-doula.md) | Gwen Abara | 9 | 54 | 0 | 0 |
-| [practice-owner.md](practice-owner.md) | Renata Alvarez | 20 | 65 | 0 | 0 |
-| [non-doula-admin.md](non-doula-admin.md) | Dee Whitlock | 12 | 54 | 0 | 0 |
-| [employed-doula.md](employed-doula.md) | Priya Raman | 11 | 50 | 0 | 0 |
-| [contractor-doula.md](contractor-doula.md) | Lena Vasquez | 9 | 52 | 0 | 0 |
-| [loss-client.md](loss-client.md) | Nadia Haddad | 10 | 45 | 0 | 1 |
-| [first-time-client.md](first-time-client.md) | Hannah Sorensen | 16 | 51 | 0 | 5 |
-| [returning-postpartum-client.md](returning-postpartum-client.md) | Camille Boyd | 4 | 33 | 0 | 0 |
-| **Total** | | **128** | **492** | **0** | **17** |
+| [evaluator-doula.md](evaluator-doula.md) | Tasha Bell | 11 | 35 | 0 | 11 |
+| [solo-birth-doula.md](solo-birth-doula.md) | Maya Okonkwo | 26 | 55 | 0 | 0 |
+| [postpartum-doula.md](postpartum-doula.md) | Gwen Abara | 9 | 55 | 0 | 0 |
+| [practice-owner.md](practice-owner.md) | Renata Alvarez | 20 | 66 | 0 | 0 |
+| [non-doula-admin.md](non-doula-admin.md) | Dee Whitlock | 12 | 55 | 0 | 0 |
+| [employed-doula.md](employed-doula.md) | Priya Raman | 11 | 51 | 0 | 0 |
+| [contractor-doula.md](contractor-doula.md) | Lena Vasquez | 9 | 53 | 0 | 0 |
+| [loss-client.md](loss-client.md) | Nadia Haddad | 10 | 46 | 0 | 1 |
+| [first-time-client.md](first-time-client.md) | Hannah Sorensen | 16 | 52 | 0 | 5 |
+| [returning-postpartum-client.md](returning-postpartum-client.md) | Camille Boyd | 4 | 34 | 0 | 0 |
+| **Total** | | **128** | **502** | **0** | **17** |
 
 Every `automated` step passed, on the plans that have been run. **After the first run no plan carried a `blocked` step** — Stripe was the last holdout and [#242](https://github.com/markgoho/doula-cloud/issues/242) opened the Sandbox, after which Connect, Checkout and Invoices were all walked for real. The second run put two back: Maya Okonkwo's 7.1 and 7.2, walked from a browser Stripe's hosted onboarding challenges ([#2171](https://github.com/markgoho/doula-cloud/issues/2171)). Both cleared the next day, once the onboarding was finished in the founder's own Chrome, so no plan carries a `blocked` step again.
 

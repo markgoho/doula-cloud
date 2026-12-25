@@ -1,4 +1,4 @@
-import { page as testPage } from 'vitest/browser';
+import { page as testPage, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { SIGN_OUT_FAILED_MESSAGE } from '#lib/signOut.js';
@@ -185,10 +185,10 @@ describe('/+page.svelte', () => {
 		const link = testPage.getByRole('link', { name: firstMembership.practiceName });
 		await expect.element(link).toBeVisible();
 		expect(link.element()).toHaveAttribute('href', `/practices/${firstMembership.practiceId}`);
-		await expect.element(link).toHaveAccessibleDescription('Owner, Admin and Doula, as an employee');
+		await expect.element(link).toHaveAccessibleDescription('Owner, Admin and Doula');
 		await expect
 			.element(testPage.getByRole('link', { name: secondMembership.practiceName }))
-			.toHaveAccessibleDescription('Doula, as a contractor');
+			.toHaveAccessibleDescription('Doula, contractor');
 	});
 
 	// #745 removed this screen's own empty-picker branch: a Staff visitor
@@ -260,6 +260,23 @@ describe('/+page.svelte', () => {
 		await failSignOut();
 
 		await expect.element(testPage.getByText(SIGN_OUT_FAILED_MESSAGE)).toBeVisible();
+	});
+
+	it.each([
+		['Practice chooser', staffPickerData, [...staffPickerData.memberships.map((each) => each.practiceName), 'Account', 'Sign out']],
+		[
+			'Client chooser',
+			portalPickerData,
+			[...portalPickerData.engagements.map((each) => (each.careOf ? `${each.careOf}'s care` : each.practiceName)), 'Sign out']
+		]
+	] as const)('reaches each row of the %s in order by keyboard, and nothing else (#3586)', async (_name, data, names) => {
+		await setup({ data });
+		await expect.element(testPage.getByRole('button', { name: 'Sign out' })).toBeVisible();
+
+		for (const name of names) {
+			await userEvent.tab();
+			expect(document.activeElement).toHaveAccessibleName(name);
+		}
 	});
 
 	it('still offers Sign out when the Portal Account has no sign-in address on record', async () => {

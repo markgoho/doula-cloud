@@ -110,6 +110,7 @@ None. Maya's journey starts at a cold `/signup`, so this plan builds its own fix
 | 6.B-time | Time each routine act on the stage's device, from the input to the result settled on screen | **Time**: 400 ms, 100 ms (Doherty Threshold) | `manual` |
 | 6.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule) | `manual` |
 | 6.B-320px | Sweep the stage's screens from 320px up | **320px**: yes (ADR-0024) | `automated (route-continuum.svelte.spec.ts)` |
+| 6.O-offline | With her Client opened once, set the browser to `Offline` and open the app at its address. Read the Client, a Visit and the Messages; press **Add a Visit** and save one with notes; write a Message; open **Invoices**; then set it back to `No throttling` | The app opens to its own screens, on the Clients list, under "No signal" and the time the page was saved. The Client, the Visits and the Messages read as they did. The new Visit, its notes and the Message each say "Not sent yet". **Invoices** says "We couldn't reach the service. Check your connection and try again." With the signal back, each is sent once and nothing is there twice | `manual` |
 
 ### Stage 7 — Get paid
 
@@ -142,7 +143,7 @@ None. Maya's journey starts at a cold `/signup`, so this plan builds its own fix
 | Mark | Steps |
 | --- | --- |
 | `automated` | 26 (8 of them [budget steps](README.md#budget-steps)) |
-| `manual` | 54 (36 of them [budget steps](README.md#budget-steps)) |
+| `manual` | 55 (36 of them [budget steps](README.md#budget-steps), and one the [Offline step](README.md#the-offline-step)) |
 | `blocked` | 0 (7.1 and 7.2 cleared on 2026-10-28: hosted onboarding finished in a person's own Chrome, and the Invoice raised and paid) |
 | `missing-feature` | 0 |
 
@@ -151,6 +152,10 @@ MO-G1, MO-G2, MO-G3 and MO-G4 ([#250](https://github.com/markgoho/doula-cloud/is
 MO-G5 to MO-G9 are experience-layer or infrastructure findings; they are observed inside the steps above (3.4, 7.1, 7.2-a) rather than given steps of their own. MO-G9 ([#257](https://github.com/markgoho/doula-cloud/issues/257)) is closed as well — 3.4 still meets a wall, but a paid one she can walk through, not the dead end that gap named.
 
 ## Run log
+
+### 2026-12-25 — Offline step added and walked ([#1937](https://github.com/markgoho/doula-cloud/issues/1937))
+
+6.O-offline is the plan's one step with no signal ([The Offline step](README.md#the-offline-step)). Walked by script in Chromium on the local stack, with a Practice made for it and the browser's own offline switch: **6.O-offline passed**. The app opened on the Clients list, and the Client, the Visit and the Messages were there. A Message, a new Visit and its notes read "3 not sent yet", **Invoices** said the connection was lost, and with the signal back the service held each once. No other step was walked.
 
 ### 2026-12-19 — walked again after the visual overhaul ([#3747](https://github.com/markgoho/doula-cloud/issues/3747))
 
