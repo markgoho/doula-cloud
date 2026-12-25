@@ -29,7 +29,8 @@ describe("Help's shot lists", () => {
 	it('takes the whole screen of each nav section for every reader who has it', () => {
 		const nav = files.filter(({ list }) => list.shots.some(({ name, eachReader }) => name === 'screen' && eachReader !== undefined));
 		for (const { list } of nav) {
-			const taken = list.shots.filter(({ name }) => name === 'screen').flatMap((shot) => readersOf(shot));
+			// A reader who signs in as someone else there has a shot of their own, such as screen-work-alone.
+			const taken = list.shots.filter((shot) => shot.name === 'screen' || shot.name === `screen-${shot.reader}`).flatMap((shot) => readersOf(shot));
 			const having = READERS.map(({ key }) => key).filter((reader) => (MENUS[reader] as readonly string[]).includes(list.page));
 			expect(taken).toEqual(having);
 		}
