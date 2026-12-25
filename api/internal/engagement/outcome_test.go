@@ -49,7 +49,7 @@ type outcomeResponseBody struct {
 	BirthOutcome     *string     `json:"birthOutcome"`
 	PregnancyEndedOn *string     `json:"pregnancyEndedOn,omitempty"`
 	RecordedBy       *string     `json:"birthOutcomeRecordedBy,omitempty"`
-	RecordedAt       *time.Time  `json:"birthOutcomeRecordedAt,omitempty"`
+	RecordedAt       *time.Time  `json:"birthOutcomeRecordedAt,omitzero"`
 	Code             apierr.Code `json:"code"`
 	Message          string      `json:"message"`
 }

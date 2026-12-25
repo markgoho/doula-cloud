@@ -68,10 +68,10 @@ type RecordActivityEntry struct {
 	ChangedQuestions []string               `json:"changedQuestions,omitempty"`
 	AddedQuestions   []string               `json:"addedQuestions,omitempty"`
 	RemovedQuestions []string               `json:"removedQuestions,omitempty"`
-	Moved            *movedCounts           `json:"moved,omitempty"`
+	Moved            *movedCounts           `json:"moved,omitzero"`
 	Unreadable       bool                   `json:"unreadable,omitzero"`
 	FromMergedRecord *string                `json:"fromMergedRecord,omitempty"`
-	Request          *RecordActivityRequest `json:"request,omitempty"`
+	Request          *RecordActivityRequest `json:"request,omitzero"`
 }
 
 // RecordActivityPage is one page of the Activity read.

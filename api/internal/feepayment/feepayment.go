@@ -60,7 +60,7 @@ type DoulaFee struct {
 	// AcceptedOn and EndedOn are the Practice's calendar days (ADR-0036).
 	AcceptedOn string  `json:"acceptedOn"`
 	EndedOn    *string `json:"endedOn,omitempty"`
-	Paid       *Paid   `json:"paid,omitempty"`
+	Paid       *Paid   `json:"paid,omitzero"`
 }
 
 // Paid is the Fee Payment that stands: recorded and not reversed.

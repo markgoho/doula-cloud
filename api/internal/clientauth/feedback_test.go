@@ -107,6 +107,20 @@ func TestPortalFeedback_RejectsMissingKind(t *testing.T) {
 	}
 }
 
+func TestPortalFeedback_RejectsAnAddressInPlaceOfARoutePattern(t *testing.T) {
+	db := testdb.New(t)
+	_, session := seedSignedInPortalAccount(t, db)
+	srv := newPortalFeedbackServer(db)
+	defer srv.Close()
+
+	resp := postPortalFeedback(t, srv, session, `{"kind":"idea_or_request","page":{"url":"/portal","route":{"id":"/portal?engagement=1"}}}`)
+	defer resp.Body.Close()
+	reqtest.RequireStatus(t, resp, http.StatusBadRequest)
+	if n := testdb.Scalar[int](t, db.Admin, `SELECT (SELECT count(*) FROM feedback) + (SELECT count(*) FROM feedback_issue_outbox)`); n != 0 {
+		t.Fatalf("rows = %d, want nothing stored and nothing sent to GitHub", n)
+	}
+}
+
 func TestPortalFeedback_RejectsUnknownKind(t *testing.T) {
 	db := testdb.New(t)
 	_, session := seedSignedInPortalAccount(t, db)

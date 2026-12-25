@@ -25,7 +25,7 @@ type Item struct {
 	AddedByStaffID string     `json:"addedByStaffId,omitempty"`
 	AddedAt        time.Time  `json:"addedAt"`
 	DoneBy         string     `json:"doneBy,omitempty"`
-	DoneAt         *time.Time `json:"doneAt,omitempty"`
+	DoneAt         *time.Time `json:"doneAt,omitzero"`
 }
 
 func staffItem(i row) Item {

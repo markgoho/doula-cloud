@@ -402,6 +402,15 @@ gcloud storage buckets create gs://doula-cloud-tfstate \
 gcloud storage buckets update gs://doula-cloud-tfstate --versioning
 ```
 
+**How long an old state is kept ([#1332](https://github.com/markgoho/doula-cloud/issues/1332)).** A replaced state is deleted once 90 days have passed since a newer one replaced it and at least 10 newer ones exist. Both have to be true, so the last 10 states before the live one are always there to go back to, however old, and one that is older than that goes at 90 days. A `plan` writes no state, so ten is ten applies. State holds every attribute in plaintext, and one written before [#1183](https://github.com/markgoho/doula-cloud/issues/1183) held the internal worker secret, which no longer opens anything. The rule matches `state/` and `stripe/`, where the states are. It is set by hand, as the bucket is, from [`terraform/tfstate-lifecycle.json`](../terraform/tfstate-lifecycle.json):
+
+```sh
+gcloud storage buckets update gs://doula-cloud-tfstate --lifecycle-file=terraform/tfstate-lifecycle.json
+gcloud storage buckets describe gs://doula-cloud-tfstate --format='default(lifecycle_config)'
+```
+
+The bucket's own 7-day soft delete still holds a deleted one for a week after that.
+
 **Who can read it: `markgoho@gmail.com` through `roles/owner`, and the plan account through `roles/storage.objectUser` on this bucket alone.** Nothing else. The bucket is not owned by Terraform — a configuration that owns its own state bucket can propose to delete it.
 
 **A stranded lock.** `terraform-plan.yml`'s `concurrency` is `cancel-in-progress: false` unconditionally, so a run already holding the lock is never canceled out from under it, and its `-lock-timeout=480s` gives real room for two overlapping CI runs, or a laptop `apply`, to wait their turn on the lock instead of failing outright — see [#1202](https://github.com/markgoho/doula-cloud/issues/1202). Neither one can strand the lock: CI is never canceled while it holds it, and `apply` from a laptop is a person who can `Ctrl-C` cleanly. A lock only outlives the process that took it if that process is killed outright — the runner OOM-killed, the terminal running `apply` closed or crashed, a network drop mid-write. When that happens, the fix is `terraform force-unlock <LOCK_ID>`, run from `terraform/`, as `markgoho@gmail.com` — the same rule as `apply`, since it mutates state (it discards the lock object, nothing else). The lock ID and who held it are in the error's own `Lock Info` block (`ID:`, `Who:`, `Created:`); confirm that `Who:` names a process that is actually gone — a CI run still `in_progress` (`gh run list --workflow "Terraform Plan"`) or a laptop still mid-apply — before running it. Force-unlocking a live holder is the corruption this lock exists to prevent.

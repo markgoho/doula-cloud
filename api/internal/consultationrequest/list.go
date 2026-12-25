@@ -32,7 +32,7 @@ type ListItem struct {
 	// RepliedAt and RepliedByName are set once a Staff member has recorded
 	// that someone replied (#3608). The request keeps waiting and keeps its
 	// deletion day.
-	RepliedAt     *time.Time `json:"repliedAt,omitempty"`
+	RepliedAt     *time.Time `json:"repliedAt,omitzero"`
 	RepliedByName *string    `json:"repliedByName,omitempty"`
 }
 

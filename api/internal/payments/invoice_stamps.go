@@ -19,18 +19,18 @@ import (
 type InvoiceStamps struct {
 	// Sent is on every Invoice: a Staff member raises each one, and raising
 	// it sends it (#4606).
-	Sent            *activitypage.Stamp `json:"sent,omitempty"`
-	Voided          *activitypage.Stamp `json:"voided,omitempty"`
-	WrittenOff      *activitypage.Stamp `json:"writtenOff,omitempty"`
-	PaymentRecorded *activitypage.Stamp `json:"paymentRecorded,omitempty"`
+	Sent            *activitypage.Stamp `json:"sent,omitzero"`
+	Voided          *activitypage.Stamp `json:"voided,omitzero"`
+	WrittenOff      *activitypage.Stamp `json:"writtenOff,omitzero"`
+	PaymentRecorded *activitypage.Stamp `json:"paymentRecorded,omitzero"`
 	// PaymentReversed is on an Invoice a reversal returned to open.
-	PaymentReversed *activitypage.Stamp `json:"paymentReversed,omitempty"`
+	PaymentReversed *activitypage.Stamp `json:"paymentReversed,omitzero"`
 	// Refunds is oldest first, less any that failed. By is empty on one made
 	// in the Practice's own Stripe Dashboard.
 	Refunds []activitypage.Stamp `json:"refunds,omitempty"`
 	// RefundFailed is the last Refund that failed, until another is made
 	// after it (#1410).
-	RefundFailed *activitypage.Stamp `json:"refundFailed,omitempty"`
+	RefundFailed *activitypage.Stamp `json:"refundFailed,omitzero"`
 	// refundIDs is the Refund behind each of Refunds.
 	refundIDs []string
 	// reopened is reopenedColumn's.

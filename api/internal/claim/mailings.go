@@ -63,8 +63,8 @@ type Mailing struct {
 // a later one, absent where a later one cannot be recorded.
 type MailingQuestion struct {
 	LastDay string `json:"lastDay,omitempty"`
-	Before  *Late  `json:"before,omitempty"`
-	After   *Late  `json:"after,omitempty"`
+	Before  *Late  `json:"before,omitzero"`
+	After   *Late  `json:"after,omitzero"`
 	// Again is true while a mailed Claim waits for its answer, so a second
 	// mailing of it can be recorded.
 	Again bool `json:"again,omitzero"`

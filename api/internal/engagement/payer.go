@@ -88,7 +88,7 @@ type PayerPeriod struct {
 	ConfirmedAt string `json:"confirmedAt,omitempty"`
 	// LastCheck is the newest Eligibility check's outcome, or the reason one
 	// was not made on the write that answered.
-	LastCheck *EligibilityOutcome `json:"lastCheck,omitempty"`
+	LastCheck *EligibilityOutcome `json:"lastCheck,omitzero"`
 	// CheckOpensOn is the first day an Eligibility check can run, present only
 	// while that day is still to come (#3887).
 	CheckOpensOn string `json:"checkOpensOn,omitempty"`
@@ -121,7 +121,7 @@ type PayerListResponse struct {
 // Engagement, offered to copy and never copied. Offer is absent when there
 // is nothing to offer.
 type PayerOfferResponse struct {
-	Offer *PayerOffer `json:"offer,omitempty"`
+	Offer *PayerOffer `json:"offer,omitzero"`
 }
 
 // PayerOffer is what a new Engagement may copy from the last one: who pays

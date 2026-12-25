@@ -55,9 +55,9 @@ type claimsRule struct {
 	Scope  string   `json:"scope"`
 	Note   string   `json:"note,omitempty"`
 	// Allowed is why a rule nobody has confirmed may still act on a Claim.
-	Allowed *allowance `json:"allowed,omitempty"`
+	Allowed *allowance `json:"allowed,omitzero"`
 	// Shown is the rule in the words a Practice reads beside an amount.
-	Shown *shownWords `json:"shown,omitempty"`
+	Shown *shownWords `json:"shown,omitzero"`
 	// Against are the payer's reason codes that say this rule did not hold.
 	Against []string `json:"against,omitempty"`
 	// AgainstPayers says whose codes those are, for a rule with no facts.
@@ -123,7 +123,7 @@ type openQuestion struct {
 	Office string          `json:"office"`
 	Rules  []string        `json:"rules"`
 	Ask    string          `json:"ask,omitempty"`
-	Closed *closedQuestion `json:"closed,omitempty"`
+	Closed *closedQuestion `json:"closed,omitzero"`
 }
 
 type closedQuestion struct {

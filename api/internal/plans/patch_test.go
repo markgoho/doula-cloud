@@ -80,6 +80,17 @@ func TestPatchInstanceHandler_RefusesTheWholeSaveOverAColleaguesAnswer(t *testin
 	}
 }
 
+// A colleague's cleared answer was the last one, and the Plan holds none now
+// (#3712).
+func TestPatchInstanceHandler_ARefusalSaysThePlanHoldsNoAnswers(t *testing.T) {
+	e := newEnv(t)
+	e.seedInstance(birthPlanType, wishFields, `{}`)
+
+	if refused := e.refusedChanges(music(quiet, "Harp")); refused.Answers == nil || len(refused.Answers) != 0 {
+		t.Fatalf("answers = %#v, want them there and empty", refused.Answers)
+	}
+}
+
 func TestPatchInstanceHandler_ARepeatIsNoConflict(t *testing.T) {
 	e := newEnv(t)
 	e.seedInstance(birthPlanType, wishFields, `{"music":"Quiet"}`)

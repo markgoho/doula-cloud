@@ -274,8 +274,8 @@ type practiceForClaude struct {
 	StripeConnect      opsapi.PracticeConnect   `json:"stripeConnect"`
 	CreditsHeld        int                      `json:"creditsHeld"`
 	EngagementsStarted int                      `json:"engagementsStarted"`
-	FoundingGrant      *opsapi.PracticeGrant    `json:"foundingGrant,omitempty"`
-	Deletion           *opsapi.PracticeDeletion `json:"deletion,omitempty"`
+	FoundingGrant      *opsapi.PracticeGrant    `json:"foundingGrant,omitzero"`
+	Deletion           *opsapi.PracticeDeletion `json:"deletion,omitzero"`
 	OpenFeedback       int                      `json:"openFeedback"`
 	ForTesting         bool                     `json:"forTesting"`
 }
@@ -356,7 +356,7 @@ type actForClaude struct {
 	Action        opsapi.LogAction `json:"action"`
 	PracticeID    string           `json:"practiceId,omitempty"`
 	PracticeName  string           `json:"practiceName,omitempty"`
-	Details       any              `json:"details,omitempty"`
+	Details       any              `json:"details,omitzero"`
 }
 
 func (c call) operatorLog(in pageInput) (any, error) {

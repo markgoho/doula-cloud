@@ -40,7 +40,7 @@ type Note struct {
 	AuthorName string     `json:"authorName"`
 	AuthorID   string     `json:"authorId"`
 	CreatedAt  time.Time  `json:"createdAt"`
-	ChangedAt  *time.Time `json:"changedAt,omitempty"`
+	ChangedAt  *time.Time `json:"changedAt,omitzero"`
 	CanChange  bool       `json:"canChange"`
 	CanRemove  bool       `json:"canRemove"`
 }

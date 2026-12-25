@@ -28,8 +28,8 @@ const (
 // no Staff row or Client.
 type CurrentResponse struct {
 	SignedInAs SignedInAs                  `json:"signedInAs"`
-	Staff      *staffauth.SessionResponse  `json:"staff,omitempty"`
-	Client     *clientauth.SessionResponse `json:"client,omitempty"`
+	Staff      *staffauth.SessionResponse  `json:"staff,omitzero"`
+	Client     *clientauth.SessionResponse `json:"client,omitzero"`
 }
 
 // CurrentHandler answers "is anyone signed in?" with a 200 whatever the

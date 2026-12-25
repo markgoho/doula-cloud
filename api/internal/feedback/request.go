@@ -13,16 +13,31 @@ import (
 	"doula-cloud/api/internal/tasknudge"
 )
 
-// RequireValid refuses a send whose kind is not one of the three choices
-// or whose text is past MaxTextRunes, writing the 400 field error that
-// names the field with the sender's own wording.
-func RequireValid(w http.ResponseWriter, kind Kind, text, kindNeeded, textTooLong string) bool {
-	if !ValidKind(kind) {
+// Both answer a request the app never makes.
+const (
+	msgRouteNotPattern = "Send the route pattern of the screen, not its address"
+	msgBuildNotName    = "Send the name of the build alone"
+)
+
+// RequireValid refuses a send whose kind is not one of the three choices,
+// whose text is past MaxTextRunes, whose route is not a pattern or whose build
+// is not a name, writing the 400 field error that names the field, in the
+// sender's own wording for the two a person fills in.
+func RequireValid(w http.ResponseWriter, in ClientInput, kindNeeded, textTooLong string) bool {
+	if !ValidKind(in.Kind) {
 		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "kind", kindNeeded)
 		return false
 	}
-	if !ValidText(text) {
+	if !ValidText(in.Text) {
 		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "text", textTooLong)
+		return false
+	}
+	if !ValidRouteID(in.Page.Route.ID) {
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "page", msgRouteNotPattern)
+		return false
+	}
+	if !ValidAppBuild(in.AppBuild) {
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "appBuild", msgBuildNotName)
 		return false
 	}
 	return true

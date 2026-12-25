@@ -62,7 +62,7 @@ type VoidRequestSummary struct {
 	Status          VoidRequestStatus `json:"status"`
 	DeclineReason   string            `json:"declineReason,omitempty"`
 	DecidedBy       string            `json:"decidedBy,omitempty"`
-	DecidedAt       *time.Time        `json:"decidedAt,omitempty"`
+	DecidedAt       *time.Time        `json:"decidedAt,omitzero"`
 	CreatedAt       time.Time         `json:"createdAt"`
 }
 

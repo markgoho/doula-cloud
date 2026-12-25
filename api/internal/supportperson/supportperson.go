@@ -45,8 +45,8 @@ type Person struct {
 	State        State      `json:"state"`
 	SeesMessages bool       `json:"seesMessages"`
 	InvitedAt    time.Time  `json:"invitedAt"`
-	ExpiresAt    *time.Time `json:"expiresAt,omitempty"`
-	AcceptedAt   *time.Time `json:"acceptedAt,omitempty"`
+	ExpiresAt    *time.Time `json:"expiresAt,omitzero"`
+	AcceptedAt   *time.Time `json:"acceptedAt,omitzero"`
 	// Undelivered says the invitation's email did not reach the address.
 	Undelivered bool `json:"undelivered,omitzero"`
 }

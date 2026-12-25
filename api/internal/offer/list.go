@@ -54,7 +54,7 @@ type Summary struct {
 	// FeePaid (#2271) is the Fee Payment that stands against the fee this
 	// accepted Offer put on her Attachment, open or ended. Only her own
 	// inbox carries it, and it is absent until one is recorded.
-	FeePaid *FeePaid `json:"feePaid,omitempty"`
+	FeePaid *FeePaid `json:"feePaid,omitzero"`
 	// EngagementID (#2269) is the Engagement an accepted Offer put her
 	// on, on her own inbox only and only while she still reaches it, so
 	// the card links to the work. An open Offer never carries it.
@@ -106,7 +106,7 @@ type EngagementOffersResponse struct {
 	NextCursor *string     `json:"nextCursor,omitempty"`
 	HasMore    bool        `json:"hasMore"`
 	GetsWork   GetsWork    `json:"getsWork,omitempty"`
-	FamilyPick *FamilyPick `json:"familyPick,omitempty"`
+	FamilyPick *FamilyPick `json:"familyPick,omitzero"`
 }
 
 // InboxHandler serves a Staff member her own Offers, open and past --

@@ -42,10 +42,10 @@ type Late struct {
 	Reasons      []LateReason `json:"reasons"`
 	// Paper is what a Claim mailed with one of the paper reasons needs, absent
 	// where none is offered.
-	Paper *LatePaper `json:"paper,omitempty"`
+	Paper *LatePaper `json:"paper,omitzero"`
 	// ForReview is set on a Claim past the final window too, which goes only to
 	// get the denial the payer's review needs (#4041).
-	ForReview *LateForReview `json:"forReview,omitempty"`
+	ForReview *LateForReview `json:"forReview,omitzero"`
 }
 
 // LateForReview is what the sender states about a Claim sent to be denied: one

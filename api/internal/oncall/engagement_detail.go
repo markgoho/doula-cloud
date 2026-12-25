@@ -18,7 +18,7 @@ import (
 // birth with her stretches, and every gap in the window that has not
 // been cleared.
 type EngagementOnCall struct {
-	Window         *Window           `json:"window,omitempty"`
+	Window         *Window           `json:"window,omitzero"`
 	NoWindowReason NoWindowReason    `json:"noWindowReason,omitempty"`
 	Rule           RuleView          `json:"rule"`
 	Doulas         []EngagementDoula `json:"doulas"`
@@ -26,7 +26,7 @@ type EngagementOnCall struct {
 	// Tonight says who holds the birth for the rest of the on-call day
 	// (#2755), by the roster's own tonightOf over the same Doulas, window and
 	// gaps. Absent where today is outside the birth's days.
-	Tonight *Tonight `json:"tonight,omitempty"`
+	Tonight *Tonight `json:"tonight,omitzero"`
 }
 
 // EngagementGlance is one Engagement's on-call window and who holds the

@@ -92,7 +92,7 @@ type ScheduledVisit struct {
 	StaffName    string    `json:"staffName"`
 	ScheduledAt  time.Time `json:"scheduledAt"`
 	// ScheduledEndAt: see Visit.ScheduledEndAt (#3935).
-	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitempty"`
+	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitzero"`
 	// IsOffEngagement: see Visit.IsOffEngagement (#2596).
 	IsOffEngagement bool `json:"isOffEngagement"`
 	// Type is DeriveType's own output (type.go), derived in the Practice's

@@ -101,32 +101,32 @@ type Payer struct {
 	Regions       []string       `json:"regions"`
 	Services      []Service      `json:"services"`
 	Pools         []Pool         `json:"pools"`
-	Clearinghouse *Clearinghouse `json:"clearinghouse,omitempty"`
-	RegionRule    *RegionRule    `json:"regionRule,omitempty"`
-	Filing        *Filing        `json:"filing,omitempty"`
-	AfterDenial   *AfterDenial   `json:"afterDenial,omitempty"`
-	LateClaims    *LateClaims    `json:"lateClaims,omitempty"`
-	LateReview    *LateReview    `json:"lateReview,omitempty"`
-	Retention     *Retention     `json:"retention,omitempty"`
+	Clearinghouse *Clearinghouse `json:"clearinghouse,omitzero"`
+	RegionRule    *RegionRule    `json:"regionRule,omitzero"`
+	Filing        *Filing        `json:"filing,omitzero"`
+	AfterDenial   *AfterDenial   `json:"afterDenial,omitzero"`
+	LateClaims    *LateClaims    `json:"lateClaims,omitzero"`
+	LateReview    *LateReview    `json:"lateReview,omitzero"`
+	Retention     *Retention     `json:"retention,omitzero"`
 	// WithdrawToChangeDoula is set on a payer that takes no correction of a paid
 	// claim naming another doula or NPI: it is withdrawn and billed as a new one.
-	WithdrawToChangeDoula *WithdrawToChangeDoula `json:"withdrawToChangeDoula,omitempty"`
+	WithdrawToChangeDoula *WithdrawToChangeDoula `json:"withdrawToChangeDoula,omitzero"`
 	// StandingOrders are the statewide orders that stand in for a written
 	// recommendation, oldest first. A renewal is a new one.
 	StandingOrders []StandingOrder `json:"standingOrders,omitempty"`
 	// WrittenRecommendation is set on a payer that asks for a practitioner's
 	// recommendation on a day no standing order covers.
-	WrittenRecommendation *WrittenRecommendation `json:"writtenRecommendation,omitempty"`
+	WrittenRecommendation *WrittenRecommendation `json:"writtenRecommendation,omitzero"`
 	// BillingProvider is what the payer asks of whoever bills for a doula.
-	BillingProvider *BillingProvider `json:"billingProvider,omitempty"`
+	BillingProvider *BillingProvider `json:"billingProvider,omitzero"`
 	// CertificationStatement is set on a payer that takes a transaction only
 	// while the provider's Certification Statement is current.
-	CertificationStatement *CertificationStatement `json:"certificationStatement,omitempty"`
+	CertificationStatement *CertificationStatement `json:"certificationStatement,omitzero"`
 	// PlacesOfService is what the payer calls each place a Visit can have.
 	PlacesOfService []PlaceOfService `json:"placesOfService,omitempty"`
 	// TelehealthConsent is set on a payer that asks for the Client's consent
 	// before a Visit by video or phone.
-	TelehealthConsent *TelehealthConsent `json:"telehealthConsent,omitempty"`
+	TelehealthConsent *TelehealthConsent `json:"telehealthConsent,omitzero"`
 	NotCovered        []string           `json:"notCovered,omitempty"`
 	Unmodeled         []Unmodeled        `json:"unmodeled,omitempty"`
 	Notes             []string           `json:"notes,omitempty"`

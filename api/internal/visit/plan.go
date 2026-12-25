@@ -125,7 +125,7 @@ type Overlap struct {
 	StaffID        string     `json:"staffId"`
 	StaffName      string     `json:"staffName"`
 	ScheduledAt    time.Time  `json:"scheduledAt"`
-	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitempty"`
+	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitzero"`
 }
 
 // OverlapResponse is the 409 a write that gives a Doula two Visits at once

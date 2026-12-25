@@ -34,14 +34,14 @@ type Visit struct {
 	StaffID     string     `json:"staffId"`
 	StaffName   string     `json:"staffName"`
 	CreatedAt   time.Time  `json:"createdAt"`
-	ScheduledAt *time.Time `json:"scheduledAt,omitempty"`
+	ScheduledAt *time.Time `json:"scheduledAt,omitzero"`
 	// ScheduledEndAt is the planned end (#3935), apart from DurationMinutes.
-	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitempty"`
+	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitzero"`
 	Notes          *string    `json:"notes,omitempty"`
 	// StartedAt and DurationMinutes (#3472) are when the Visit began and how
 	// long it lasted, as the Staff member who recorded it gave them. Nil
 	// until recorded.
-	StartedAt       *time.Time `json:"startedAt,omitempty"`
+	StartedAt       *time.Time `json:"startedAt,omitzero"`
 	DurationMinutes *int       `json:"durationMinutes,omitempty"`
 	// Place is where the Visit happened (#3865), nil until recorded.
 	Place *Place `json:"place,omitempty"`
@@ -80,12 +80,12 @@ type ListResponse struct {
 	// whole Engagement rather than this page, so the record's at-a-glance
 	// "Next Visit" does not wait on paging. Present on the first page only,
 	// and only where such a Visit exists.
-	Next *Visit `json:"next,omitempty"`
+	Next *Visit `json:"next,omitzero"`
 	// Last (#2991) is the newest Visit over before now, over the whole
 	// Engagement, so the Visits state line's "Last Visit" does not depend on
 	// which rows the first page held. Present on the first page only, and
 	// only where such a Visit exists.
-	Last *Visit `json:"last,omitempty"`
+	Last *Visit `json:"last,omitzero"`
 	// WaitingListItems is every open item when no Visit is to come (#3934).
 	// They go on the next one added. On the first page only.
 	WaitingListItems []visitlist.Item `json:"waitingListItems,omitempty"`

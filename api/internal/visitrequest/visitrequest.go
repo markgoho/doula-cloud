@@ -76,7 +76,7 @@ type Request struct {
 	TimesOfDay  []TimeOfDay `json:"timesOfDay"`
 	Note        string      `json:"note"`
 	RequestedAt time.Time   `json:"requestedAt"`
-	ChangedAt   *time.Time  `json:"changedAt,omitempty"`
+	ChangedAt   *time.Time  `json:"changedAt,omitzero"`
 }
 
 // Input is the body of an ask or a change.

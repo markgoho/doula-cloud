@@ -45,27 +45,27 @@ type InstanceResponse struct {
 	// Care Plan, which never reaches a Client-portal write). Nil means
 	// never acknowledged, or acknowledged before a Staff edit since
 	// cleared it (storeAnswers).
-	ClientAcknowledgedAt *time.Time `json:"clientAcknowledgedAt,omitempty"`
+	ClientAcknowledgedAt *time.Time `json:"clientAcknowledgedAt,omitzero"`
 
 	// LastEdited is when an answer of this Plan Instance last changed and
 	// who changed it (#2104), read from the care_plan_edited or
 	// birth_plan_edited row a save records. Staff reads only,
 	// and nil until a save changes an answer: starting a Plan, or a save
 	// that changes nothing, records no edit (#2581).
-	LastEdited *activitypage.Stamp `json:"lastEdited,omitempty"`
+	LastEdited *activitypage.Stamp `json:"lastEdited,omitzero"`
 
 	// Started is when this Plan Instance was started and by whom (#2133),
 	// read from the care_plan_started or birth_plan_started row
 	// PostInstanceHandler records. Staff reads only. Nil for a Plan
 	// started before #2133 recorded the start.
-	Started *activitypage.Stamp `json:"started,omitempty"`
+	Started *activitypage.Stamp `json:"started,omitzero"`
 
 	// Masthead names the plan wherever it is printed (#2209): whose it
 	// is, whose Practice, and when it last changed. Every Birth Plan
 	// response carries it, Staff and Client alike, so the page a read or
 	// a save leaves on screen names it the way its PDF does. Absent on a
 	// Care Plan, which is never printed for anyone (#306).
-	Masthead *Masthead `json:"masthead,omitempty"`
+	Masthead *Masthead `json:"masthead,omitzero"`
 }
 
 // planStamp reads action's newest row on engagementID from the activity
@@ -137,7 +137,7 @@ type PatchInstanceRequest struct {
 type AnswerConflictResponse struct {
 	apierr.APIError
 	Conflicts []string `json:"conflicts,omitempty"`
-	Answers   Answers  `json:"answers,omitempty"`
+	Answers   Answers  `json:"answers,omitzero"`
 }
 
 // MsgAnswersChanged is the message of an AnswerConflictResponse.
