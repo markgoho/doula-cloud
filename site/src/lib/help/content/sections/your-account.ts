@@ -96,7 +96,7 @@ export default {
 			notes: [
 				{
 					question: 'Whose messages do you hear about?',
-					answer: "The Clients whose work you're on. An Owner or an Admin also hears from a Client who has no Doula."
+					answer: "The Clients you're a Doula for. An Owner or an Admin also hears from a Client who has no Doula."
 				},
 				{
 					question: 'No **Turn on** button?',

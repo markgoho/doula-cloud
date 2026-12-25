@@ -37,11 +37,11 @@ export default {
 			path: 'engagements/{engagement}#offers',
 			client: 'Casey Estrada',
 			steps: [
-				{ press: { role: 'button', name: 'Offer this work' } },
+				{ press: { role: 'button', name: 'Offer to a Doula' } },
 				{ press: { role: 'radio', name: 'Someone already at this Practice' } },
 				{ choose: 'Trish Halvorsen', from: { label: 'Doula' } }
 			],
-			crop: { to: [{ role: 'heading', name: 'Offer this work' }, { role: 'button', name: 'Send Offer' }], padding: 12 }
+			crop: { to: [{ role: 'heading', name: 'Offer to a Doula' }, { role: 'button', name: 'Send Offer' }], padding: 12 }
 		},
 		{
 			name: 'sent',

@@ -121,7 +121,7 @@ export default {
 			heading: 'Messages',
 			words: [
 				{ readers: ['work-alone'], text: 'Write to the Client here. The Client reads it after signing in, and answers in the same place.' },
-				{ readers: ['run-a-team', 'on-a-team', 'contractor'], text: 'Write to the Client here. Everyone employed at the Practice can read these Messages, and so can a contractor on this work.' },
+				{ readers: ['run-a-team', 'on-a-team', 'contractor'], text: 'Write to the Client here. Everyone employed at the Practice can read these Messages, and so can a contractor who's a Doula here.' },
 				'The paperclip adds one picture or PDF, up to 10 MB.'
 			],
 			pictures: [
@@ -209,7 +209,7 @@ export default {
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'When a pregnancy ends without a living baby, press **Birth outcome** and choose **The pregnancy ended without a living baby**. Enter the day, and press **Record this outcome**.' },
 				{ readers: ['contractor'], text: 'When a pregnancy ends without a living baby, tell your Practice. An Owner, an Admin or an employed Doula records it.' },
 				{ readers: ['work-alone'], text: 'On call ends that day, and the due date and the weeks go away. Nobody gets an email about it.' },
-				{ readers: ['run-a-team', 'on-a-team'], text: 'On call ends that day, and the due date and the weeks go away. Nobody gets an email about it, so tell the other Doulas on this work yourself.' },
+				{ readers: ['run-a-team', 'on-a-team'], text: 'On call ends that day, and the due date and the weeks go away. Nobody gets an email about it, so tell the other Doulas yourself.' },
 				{ readers: ['contractor'], text: "On call ends that day, and the due date and the weeks go away. You don't get an email about it. Under **Care** you see **Pregnancy ended**, with the day." },
 				{ readers: ['work-alone', 'run-a-team'], text: 'The Client no longer sees the due date, the Birth Plan, or your words on when to call. The app never tells the Client that the pregnancy ended.' },
 				{ readers: ['on-a-team', 'contractor'], text: "The Client no longer sees the due date, the Birth Plan, or your Practice's words on when to call. The app never tells the Client that the pregnancy ended." },
@@ -283,8 +283,8 @@ export default {
 			readers: ['run-a-team', 'on-a-team', 'contractor'],
 			heading: 'Doulas',
 			words: [
-				{ readers: ['run-a-team'], text: 'These are the Doulas on this work. Press **Change** to add an employee or take someone off. If nobody is on it yet, press **Add a Doula**. For a contractor, press **Offers**, then **Offer this work**. [Send an Offer](offers#send-an-offer) has the steps.' },
-				{ readers: ['on-a-team', 'contractor'], text: 'These are the Doulas on this work with you. An Owner or an Admin adds people and takes them off.' }
+				{ readers: ['run-a-team'], text: 'These are the Doulas for this care. Press **Change** to add an employee or take someone off. If nobody is on it yet, press **Add a Doula**. For a contractor, press **Offers**, then **Offer to a Doula**. [Send an Offer](offers#send-an-offer) has the steps.' },
+				{ readers: ['on-a-team', 'contractor'], text: 'These are the Doulas for this care, with you. An Owner or an Admin adds people and takes them off.' }
 			],
 			pictures: [
 				{ name: 'doulas', readers: ['run-a-team'], alt: 'Doulas. Priya Raman and Bethany Kroll each have Remove. Below is Add a Doula, with a list to choose from.' }
@@ -303,10 +303,10 @@ export default {
 			heading: "If you can't do this one",
 			words: [
 				"Press **I can't do this one**. You can add a reason, and only Owners and Admins read it. They get an email.",
-				"You're still on the work until one of them answers. Until then, you can press **Take back**."
+				"You're still on until one of them answers. Until then, you can press **Take back**."
 			],
 			pictures: [
-				{ name: 'cant-do', alt: "**I can't do this one**. You stay on this work until an Owner or Admin answers. There is a box for a reason, which is optional." }
+				{ name: 'cant-do', alt: "**I can't do this one**. You stay on until an Owner or Admin answers. There is a box for a reason, which is optional." }
 			]
 		},
 		{
@@ -349,7 +349,7 @@ export default {
 			key: 'end-care',
 			heading: 'End care',
 			words: [
-				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'When your work with the Client is done, press **End care** and choose why. You have to record the birth outcome first, for postpartum care too.' },
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'When your care for the Client is over, press **End care** and choose why. You have to record the birth outcome first, for postpartum care too.' },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'If the Client left before the end and you never heard, choose **Not known how the pregnancy ended**.' },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'The Client can still sign in, and sees **Care ended**. Any Offer still open is closed.' },
 				{ readers: ['contractor'], text: 'An Owner, an Admin or an employed Doula ends care. This Client then leaves your list, and you can no longer open the care. Your fee and what you were paid stay on [Offers](offers#your-work).' }

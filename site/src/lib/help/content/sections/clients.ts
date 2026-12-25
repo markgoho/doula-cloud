@@ -17,7 +17,7 @@ export default {
 		{
 			name: 'screen-run-a-team',
 			readers: ['run-a-team'],
-			alt: 'Clients for someone who runs a team. A search box, then Current, Needs you, No work yet and Past, then 56 Clients. Under On call now are five, each with a due date and at least one Doula.'
+			alt: 'Clients for someone who runs a team. A search box, then Current, Needs you, No care yet and Past, then 56 Clients. Under On call now are five, each with a due date and at least one Doula.'
 		},
 		{
 			name: 'screen-on-a-team',
@@ -39,8 +39,8 @@ export default {
 					readers: ['on-a-team'],
 					text: "The list opens on your own Clients. To see everyone's, press the menu that says **You** and pick **Any Doula**."
 				},
-				{ readers: ['work-alone'], text: "**Current** is everyone in care now. People you've added with no care started are under **No work yet**, and once care has ended they're under **Past**." },
-				{ readers: ['run-a-team', 'on-a-team'], text: '**Current** is everyone in care now, and anyone whose care is waiting for a yes. People with no care started are under **No work yet**.' },
+				{ readers: ['work-alone'], text: "**Current** is everyone in care now. People you've added with no care started are under **No care yet**, and once care has ended they're under **Past**." },
+				{ readers: ['run-a-team', 'on-a-team'], text: '**Current** is everyone in care now, and anyone whose care is waiting for a yes. People with no care started are under **No care yet**.' },
 				{ readers: ['run-a-team'], text: "Once a Client's care has ended, look under **Past**." },
 				{ readers: ['on-a-team'], text: "Once a Client's care has ended, look under **Past**. Pick **Any Doula** first, even for a Client you were on." },
 				{ readers: ['contractor'], text: "**Current** is every Client you're on now." },
@@ -58,12 +58,12 @@ export default {
 					readers: ['contractor'],
 					question: 'Is a Client missing?',
 					answer:
-						"You see only the Clients you're on, so the Practice may have more. When your work with a Client ends, that Client leaves your list. What you're paid stays on [Offers](offers#your-work)."
+						"You see only the Clients you're on, so the Practice may have more. When your care for a Client ends, that Client leaves your list. What you're paid stays on [Offers](offers#your-work)."
 				},
 				{
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
 					question: "Can't find someone?",
-					answer: 'Look under **No work yet** and **Past** too. If you have a search box, type the name. When it is only on another list, press **Search every Client**.'
+					answer: 'Look under **No care yet** and **Past** too. If you have a search box, type the name. When it is only on another list, press **Search every Client**.'
 				}
 			]
 		},
@@ -113,8 +113,8 @@ export default {
 				{ readers: ['work-alone'], text: 'Choose birth or postpartum, and enter the due date.' },
 				{ readers: ['run-a-team'], text: "Choose birth or postpartum, enter the due date, and choose the Doula. If you don't know yet, choose **No Doula**." },
 				{ readers: ['on-a-team'], text: "Choose birth or postpartum, enter the due date, and choose yourself as the Doula. If it's for someone else, choose **No Doula**." },
-				{ readers: ['work-alone', 'run-a-team'], text: "Press **Start new work**. That's when the Client's care begins." },
-				{ readers: ['on-a-team'], text: 'Press **Ask to start new work**.' }
+				{ readers: ['work-alone', 'run-a-team'], text: "Press **Add care**. That's when the Client's care begins." },
+				{ readers: ['on-a-team'], text: 'Press **Ask to add care**.' }
 			],
 			pictures: [
 				{ name: 'add', alt: 'It asks for a given name, a family name, a preferred name, an email address and a phone number. All but the given name are optional. The button is Save and continue.' }
@@ -122,13 +122,13 @@ export default {
 			notes: [
 				{
 					question: 'Does it ask **Is this the same person?**',
-					answer: "What you typed matches a Client you already have. If it's the same person, choose that name. You go to that [Client's page](a-clients-page#start-new-work), and can press **Start new work** there."
+					answer: "What you typed matches a Client you already have. If it's the same person, choose that name. You go to that [Client's page](a-clients-page#add-care), and can press **Add care** there."
 				},
 				{
 					question: 'No care to start yet?',
 					answer: [
-						{ readers: ['work-alone', 'run-a-team'], text: "Stop once the name is saved. The Client waits under **No work yet**, and it doesn't use a [Credit](settings#credits)." },
-						{ readers: ['on-a-team'], text: 'Stop once the name is saved. The Client waits under **No work yet** until you ask.' }
+						{ readers: ['work-alone', 'run-a-team'], text: "Stop once the name is saved. The Client waits under **No care yet**, and it doesn't use a [Credit](settings#credits)." },
+						{ readers: ['on-a-team'], text: 'Stop once the name is saved. The Client waits under **No care yet** until you ask.' }
 					]
 				}
 			]
@@ -167,7 +167,7 @@ export default {
 					text: "You don't get an email with the answer. Look under **Your requests** on your [Overview](overview#your-requests). If it's a no, the Client's page has the reason, under **Care**."
 				},
 				{ readers: ['on-a-team'], text: "New families who fill in the Practice's request form go to the Owners and Admins, so you won't see those." },
-				{ readers: ['contractor'], text: "New work comes to you as an Offer, so there's no **Add a Client** button here. When the Practice sends you one, it's on [Offers](offers#to-answer). Once the work is yours, the Client is on this list." }
+				{ readers: ['contractor'], text: "A new birth comes to you as an Offer, so there's no **Add a Client** button here. When the Practice sends you one, it's on [Offers](offers#to-answer). Once the birth is yours, the Client is on this list." }
 			]
 		},
 		{

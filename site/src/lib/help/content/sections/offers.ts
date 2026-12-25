@@ -31,7 +31,7 @@ export default {
 			heading: 'Waiting for an answer',
 			words: [
 				'Each row is a birth, or postpartum care, where a Doula has yet to say yes or no. It shows who you asked, and how long that person has.',
-				"A yes or a no doesn't send you an email, so check back here. Press a Client's name to see every Offer you've sent for that work."
+				"A yes or a no doesn't send you an email, so check back here. Press a Client's name to see every Offer you've sent for that care."
 			],
 			pictures: [
 				{
@@ -66,16 +66,16 @@ export default {
 			words: "A contractor has to say yes to a birth before going on it. You ask from that Client's care.",
 			steps: [
 				"Open the [Client's care](a-clients-care) and go to **Offers**.",
-				'Press **Offer this work**.',
+				'Press **Offer to a Doula**.',
 				'Choose a Doula at your Practice, or enter the email address of someone new.',
-				'Choose who gets the work: **First Doula to say yes**, or **The Doula the family picks**.',
+				'Choose how the Doula is chosen: **First Doula to say yes**, or **The Doula the family picks**.',
 				'Enter the fee, if you ask a contractor or someone new. Then enter the area and the due date. You can add terms, such as which days to cover.',
 				'Press **Send Offer**.'
 			],
 			pictures: [
 				{
 					name: 'send',
-					alt: "Offer this work. It asks who to offer it to, who gets this work, the fee, the Client's first initial, the general area, the due date and the terms. The button is Send Offer."
+					alt: "Offer to a Doula. It asks who gets the Offer, how the Doula is chosen, the fee, the Client's first initial, the general area, the due date and the terms. The button is Send Offer."
 				}
 			],
 			notes: [
@@ -88,7 +88,7 @@ export default {
 					answer: 'The email has a link to the Offer. To say yes, that Doula joins your Practice first, and is then in your [Staff](staff#roles) as a contractor.'
 				},
 				{
-					question: "Doesn't it ask who gets the work?",
+					question: "Doesn't it ask how the Doula is chosen?",
 					answer: 'Another Offer for this birth is still open, and the new one goes by the answer you gave then.'
 				},
 				{

@@ -79,26 +79,26 @@ export default {
 			]
 		},
 		{
-			key: 'start-new-work',
+			key: 'add-care',
 			readers: ['work-alone', 'run-a-team', 'on-a-team'],
-			heading: 'Start new work',
+			heading: 'Add care',
 			words: [
 				{ readers: ['work-alone', 'run-a-team'], text: "Use this for a new Client's first care, and again when a past Client comes back. Each birth is its own piece of care, and so is postpartum care on its own." },
 				{ readers: ['on-a-team'], text: "Use this to ask for a new Client's first care, or for a past Client's next baby. Every Owner and Admin gets an email, and care begins once one of them says yes." }
 			],
 			steps: [
-				'Press **Start new work**.',
+				'Press **Add care**.',
 				'Choose **Birth** or **Postpartum**.',
 				'Enter the due date. For postpartum care you can leave it out.',
 				{ readers: ['run-a-team'], text: "Choose the Doula, or **No Doula** if you don't know yet." },
 				{ readers: ['on-a-team'], text: "Choose yourself as the Doula, or **No Doula** if it's for someone else. You can add a note for the Owners and Admins." },
-				{ readers: ['work-alone', 'run-a-team'], text: 'Press **Start new work** again. It uses 1 [Credit](settings#credits).' },
-				{ readers: ['on-a-team'], text: 'Press **Ask to start new work**.' }
+				{ readers: ['work-alone', 'run-a-team'], text: 'Press **Add care** again. It uses 1 [Credit](settings#credits).' },
+				{ readers: ['on-a-team'], text: 'Press **Ask to add care**.' }
 			],
 			pictures: [
-				{ name: 'start-work-alone', readers: ['work-alone'], alt: 'It asks for the kind of work, Birth or Postpartum, the due date, who the Doula is, with you already chosen, and a note, which is optional. The button is Start new work.' },
-				{ name: 'start', readers: ['run-a-team'], alt: 'It asks for the kind of work, Birth or Postpartum, the due date, who the Doula is, and a note, which is optional. The button is Start new work.' },
-				{ name: 'start-on-a-team', readers: ['on-a-team'], alt: 'It asks for the kind of work, Birth or Postpartum, the due date, who the Doula is, and a note that an Owner or an Admin reads. The button is Ask to start new work.' }
+				{ name: 'start-work-alone', readers: ['work-alone'], alt: 'It asks for the kind of care, Birth or Postpartum, the due date, who the Doula is, with you already chosen, and a note, which is optional. The button is Add care.' },
+				{ name: 'start', readers: ['run-a-team'], alt: 'It asks for the kind of care, Birth or Postpartum, the due date, who the Doula is, and a note, which is optional. The button is Add care.' },
+				{ name: 'start-on-a-team', readers: ['on-a-team'], alt: 'It asks for the kind of care, Birth or Postpartum, the due date, who the Doula is, and a note that an Owner or an Admin reads. The button is Ask to add care.' }
 			],
 			notes: [
 				{
@@ -109,12 +109,12 @@ export default {
 				{
 					readers: ['run-a-team'],
 					question: 'Is the Doula a contractor?',
-					answer: "A contractor has to say yes first, so there's no name to choose here. Choose **No Doula**, start the work, then [send an Offer](offers#send-an-offer)."
+					answer: "A contractor has to say yes first, so there's no name to choose here. Choose **No Doula**, press **Add care**, then [send an Offer](offers#send-an-offer)."
 				},
 				{
 					readers: ['run-a-team'],
-					question: 'Did a Doula ask to start it?',
-					answer: 'The request is under **Care**, marked **Waiting for approval**. Press **Approve or refuse** on it.'
+					question: 'Did a Doula ask to add it?',
+					answer: 'The request is under **Care**, marked **Waiting for approval**. Press **Approve or decline** on it.'
 				},
 				{
 					readers: ['on-a-team'],

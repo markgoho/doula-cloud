@@ -5,7 +5,7 @@ const CARE: Target = { role: 'heading', name: 'Care' };
 const NOTES: Target = { role: 'heading', name: 'Notes' };
 const QUESTIONS: Target = { role: 'heading', name: 'Practice questions' };
 const LATEST: Target = { role: 'heading', name: 'Latest' };
-const START: Target = { role: 'link', name: 'Start new work' };
+const START: Target = { role: 'link', name: 'Add care' };
 const SOLO = { practice: 'solo-practice' } as const;
 const OPEN_DETAILS = { press: EDIT } as const;
 
@@ -21,7 +21,7 @@ export default {
 			markers: [
 				{ part: 'details', at: EDIT, nudge: { x: 62 } },
 				{ part: 'care', at: CARE },
-				{ part: 'start-new-work', at: START, nudge: { x: 205 } },
+				{ part: 'add-care', at: START, nudge: { x: 205 } },
 				{ part: 'notes', at: NOTES },
 				{ part: 'practice-questions', at: QUESTIONS },
 				{ part: 'latest', at: LATEST }
@@ -35,7 +35,7 @@ export default {
 			markers: [
 				{ part: 'details', at: EDIT, nudge: { x: 62 } },
 				{ part: 'care', at: CARE },
-				{ part: 'start-new-work', at: START, nudge: { x: 205 } },
+				{ part: 'add-care', at: START, nudge: { x: 205 } },
 				{ part: 'notes', at: NOTES },
 				{ part: 'practice-questions', at: QUESTIONS },
 				{ part: 'latest', at: LATEST }
@@ -66,15 +66,15 @@ export default {
 		{ name: 'care-work-alone', reader: 'work-alone', signIn: SOLO, path: 'clients/{client}', client: 'Elena Marchetti', crop: { to: { css: 'article.card' } } },
 		{ name: 'care', eachReader: ['run-a-team', 'on-a-team'], path: 'clients/{client}', client: 'Millie Boyd', crop: { to: { css: 'article.card' } } },
 		{ name: 'care-contractor', reader: 'contractor', path: 'clients/{client}', client: 'Morgan Grier', crop: { to: { css: 'article.card' } } },
-		{ name: 'start', reader: 'run-a-team', path: 'clients/{client}/engagement-requests/new', client: 'Millie Boyd', crop: { to: [{ text: 'Kind of work' }, { role: 'button', name: 'Start new work' }] } },
-		{ name: 'start-on-a-team', reader: 'on-a-team', path: 'clients/{client}/engagement-requests/new', client: 'Millie Boyd', crop: { to: [{ text: 'Kind of work' }, { role: 'button', name: 'Ask to start new work' }] } },
+		{ name: 'start', reader: 'run-a-team', path: 'clients/{client}/engagement-requests/new', client: 'Millie Boyd', crop: { to: [{ text: 'Kind of care' }, { role: 'button', name: 'Add care' }] } },
+		{ name: 'start-on-a-team', reader: 'on-a-team', path: 'clients/{client}/engagement-requests/new', client: 'Millie Boyd', crop: { to: [{ text: 'Kind of care' }, { role: 'button', name: 'Ask to add care' }] } },
 		{
 			name: 'start-work-alone',
 			reader: 'work-alone',
 			signIn: SOLO,
 			path: 'clients/{client}/engagement-requests/new',
 			client: 'Leila Novak',
-			crop: { to: [{ text: 'Kind of work' }, { role: 'button', name: 'Start new work' }] }
+			crop: { to: [{ text: 'Kind of care' }, { role: 'button', name: 'Add care' }] }
 		}
 	]
 } satisfies ShotList;

@@ -148,10 +148,10 @@ export default {
 			],
 			isOnScreen: false,
 			words: [
-				{ readers: ['work-alone', 'run-a-team'], text: 'Void a signed Contract when it was the wrong one, or the work has changed. It ends for good, and you can make a new one.' },
+				{ readers: ['work-alone', 'run-a-team'], text: 'Void a signed Contract when it was the wrong one, or the care has changed. It ends for good, and you can make a new one.' },
 				{
 					readers: ['on-a-team', 'contractor'],
-					text: 'Ask for this when a signed Contract is the wrong one, or the work has changed. It ends for good, and you can make a new one.'
+					text: 'Ask for this when a signed Contract is the wrong one, or the care has changed. It ends for good, and you can make a new one.'
 				},
 				{
 					readers: ['work-alone', 'run-a-team'],

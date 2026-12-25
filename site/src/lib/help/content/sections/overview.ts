@@ -65,10 +65,10 @@ export default {
 			key: 'needs-you',
 			heading: 'Needs you',
 			words: [
-				{ readers: ['work-alone'], text: 'Here is everything waiting on you, most pressing first. It could be a new message, a Contract with no signature, an overdue Invoice, or time away today with no backup. For days away later on, look at [On call](on-call).' },
+				{ readers: ['work-alone'], text: 'Here is everything waiting on you, most pressing first. It could be a new message, a Contract with no signature, an overdue Invoice, or time away today. For days away later on, look at [On call](on-call).' },
 				{ readers: ['run-a-team'], text: 'Here is everything waiting on you, most pressing first. Births with no Doula come before messages, and messages before money.' },
-				{ readers: ['on-a-team'], text: "Here is what's waiting on you, such as new messages from your Clients, their unsigned Contracts, and births you're covering tonight." },
-				{ readers: ['contractor'], text: "Here is what's waiting on you, such as Offers to answer, new messages from your Clients, and births you're covering tonight." },
+				{ readers: ['on-a-team'], text: "Here is what's waiting on you, such as new messages, unsigned Contracts, and births you're covering tonight." },
+				{ readers: ['contractor'], text: "Here is what's waiting on you, such as Offers to answer, new messages, and births you're covering tonight." },
 				{ readers: ['work-alone', 'run-a-team'], text: 'Press a row to open it. You can often deal with it right there, such as sending a reply or recording a payment. Then the row goes away.' },
 				{ readers: ['on-a-team'], text: 'Press a row to open it. You can often deal with it right there, such as sending a reply. Then the row goes away.' },
 				{ readers: ['contractor'], text: 'Press a row to open it. You can often deal with it right there, such as sending a reply or saying yes to an Offer. Then the row goes away.' }
@@ -121,13 +121,20 @@ export default {
 		},
 		{
 			key: 'on-call-now',
-			readers: ['on-a-team', 'contractor'],
+			readers: ['on-a-team'],
 			heading: 'On call now',
 			words: [
 				"These are the births you're on call for tonight. The list is here only on a night you have one. A birth you're covering for someone else is under **Needs you** instead.",
-				{ readers: ['on-a-team'], text: '[On call](on-call) has the days ahead, and who has the other births.' },
-				{ readers: ['contractor'], text: '[On call](on-call) has the days ahead.' }
+				'[On call](on-call) has the days ahead, and who has the other births.'
 			]
+		},
+		{
+			key: 'your-nights',
+			readers: ['contractor'],
+			isOnScreen: false,
+			heading: 'On call now',
+			words:
+				"On a night you're on call, a list of those births is here too. A birth you're covering for someone else is under **Needs you** instead. [On call](on-call) has the days ahead."
 		},
 		{
 			key: 'notifications',

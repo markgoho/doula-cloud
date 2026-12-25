@@ -361,7 +361,7 @@ export default {
 				'Check the address with the person. When it works again, press **Unblock**.'
 			],
 			pictures: [
-				{ name: 'blocked', alt: 'Why it stopped: The email could not be delivered. Blocked since March 2, 2027. The button is Unblock.' }
+				{ name: 'blocked', alt: "Why it stopped: The email couldn't be delivered. Blocked since March 2, 2027. The button is Unblock." }
 			],
 			notes: [
 				{
@@ -376,7 +376,7 @@ export default {
 			group: 'DoulaCloud account',
 			heading: 'Credits',
 			words: [
-				'A Credit pays for DoulaCloud. You use one for each birth, or for postpartum care on its own, when [the work starts](a-clients-page#start-new-work).',
+				'A Credit pays for DoulaCloud. You use one for each birth, or for postpartum care on its own, when [you add care](a-clients-page#add-care).',
 				'Press **Buy Credits** to get more. You pay on a Stripe page, and Credits never expire. The [pricing page](/pricing) has the price.',
 				'**History** shows each Credit you bought or used, and which Client it was for.'
 			],
