@@ -15,7 +15,7 @@
 	 * The roster, both histories and every act here are Owner-and-Admin
 	 * (`staffauth/mount.go`), except that only an Owner acts on an Owner
 	 * (#4250). So an Admin reads an Owner's facts and histories with no
-	 * Change, no recovery link and no Access section. Adding a Doula to a Client is both roles' act, as it is on
+	 * Change but the color's (#4589), no recovery link and no Access section. Adding a Doula to a Client is both roles' act, as it is on
 	 * the Engagement (#3764). Drawing, never a gate (roles.ts): the BFF
 	 * refuses each act regardless.
 	 */
@@ -39,6 +39,7 @@
 	import { practiceTimeZone, practiceZoneNote } from '#lib/practiceZone.js';
 	import { membershipChangeSentence } from '#lib/membershipHistory.js';
 	import { gotoWithOutcome, takeOutcome } from '#lib/outcome.js';
+	import { HUE_NAMES } from '#lib/personHue.js';
 	import { workStateName, workStateReportedOn } from '#lib/workStates.js';
 	import { employmentTypeLabel, rolesLabel } from '#lib/roles.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
@@ -170,6 +171,7 @@
 
 	const rolesId = 'staff-roles-label';
 	const employmentId = 'staff-employment-label';
+	const colorId = 'staff-color-label';
 
 	// Only the person may set a work state, so it has no Change.
 	const facts = $derived<RecordFact[]>(
@@ -190,6 +192,17 @@
 						value: employmentTypeLabel(member.employmentType),
 						acts: canChange ? changeEmployment : undefined
 					},
+					...(member.roles.includes('doula')
+						? [
+								{
+									label: 'Color',
+									labelId: colorId,
+									avatar: { name: member.name, personId: member.staffId },
+									value: member.color ? HUE_NAMES[member.color] : 'Automatic',
+									acts: changeColor
+								}
+							]
+						: []),
 					...(member.roles.includes('doula') && !member.hasNpi ? [{ label: 'NPI', icon: 'tag' as const, value: 'No NPI on file' }] : []),
 					{
 						label: 'Works from',
@@ -310,6 +323,14 @@
 		href={resolve('/practices/[practiceId]/staff/[staffId]/employment-type', { practiceId: route.practiceId, staffId: route.staffId })}
 		label="Change"
 		describedBy={employmentId}
+	/>
+{/snippet}
+
+{#snippet changeColor()}
+	<Link
+		href={resolve('/practices/[practiceId]/staff/[staffId]/color', { practiceId: route.practiceId, staffId: route.staffId })}
+		label="Change"
+		describedBy={colorId}
 	/>
 {/snippet}
 

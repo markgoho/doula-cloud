@@ -8,6 +8,7 @@ import { forgetPerson } from './forgetPerson.js';
 import { heldRead, hold, holdScope, writesSoFar } from './heldReads.svelte.js';
 import { handOffRequestToIntake, handOffToIntake, takeIntakeHandoff, takeIntakeRequest } from './intakeHandoff.js';
 import { DELETE_LOGIN } from './loginDeletion.js';
+import { automaticHue, hueOfPerson, rememberPracticeColors } from './personHue.js';
 import { pictureAddress, rememberPictureAddress } from './personPictures.svelte.js';
 import { noteSessionRead, sessionHeldFor } from './practiceSession.js';
 import { knownName, rememberRecordNames } from './recordNames.svelte.js';
@@ -34,6 +35,7 @@ function holdEverything() {
 	noteSessionRead({ practiceId: PRACTICE });
 	rememberRecordNames([{ engagementId: 'e-1', name: 'Millie Boyd' }]);
 	rememberPictureAddress('s-1', '/picture');
+	rememberPracticeColors([{ staffId: 's-1', color: 'plum' }]);
 	handOffToIntake(PRACTICE, CONTACT);
 	handOffRequestToIntake(PRACTICE, 'request-1');
 	noteNoSignal(1);
@@ -47,6 +49,7 @@ function whatIsHeld(): string[] {
 		session: sessionHeldFor(PRACTICE),
 		name: knownName('e-1'),
 		picture: pictureAddress('s-1'),
+		color: hueOfPerson('s-1') === automaticHue('s-1') ? undefined : 'picked',
 		handoff: takeIntakeHandoff(PRACTICE),
 		request: takeIntakeRequest(PRACTICE),
 		savedAt: signalState.savedAt
@@ -56,7 +59,7 @@ function whatIsHeld(): string[] {
 		.map(([name]) => name);
 }
 
-const EVERYTHING = ['page', 'account', 'roster', 'session', 'name', 'picture', 'handoff', 'request', 'savedAt'];
+const EVERYTHING = ['page', 'account', 'roster', 'session', 'name', 'picture', 'color', 'handoff', 'request', 'savedAt'];
 
 function answerWith(answer: () => Response) {
 	vi.stubGlobal('fetch', vi.fn(async () => answer()));

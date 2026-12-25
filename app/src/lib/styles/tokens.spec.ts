@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { defined } from '#testing/defined.js';
+import { AUTOMATIC_HUES, PERSON_HUES, hueEdge } from '#lib/personHue.js';
 
 /*
  * The contrast gate for `tokens.css` -- wayfinder #417.
@@ -21,6 +22,7 @@ import { defined } from '#testing/defined.js';
 const source = readFileSync(new URL('tokens.css', import.meta.url), 'utf8');
 
 type Oklch = { l: number; c: number; h: number };
+type Rgb = [number, number, number];
 
 // Every `--name: value` pair inside the block opened by `selector`.
 function block(selector: string): Map<string, string> {
@@ -74,11 +76,15 @@ function toSrgb({ l, c, h }: Oklch): [number, number, number] {
 	}) as [number, number, number];
 }
 
+function toLinear(value: string): Rgb {
+	return toSrgb(parseOklch(value)).map((channel) =>
+		channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+	) as Rgb;
+}
+
 // WCAG 2.x relative luminance, which is defined on gamma-encoded sRGB.
 function luminance(value: string): number {
-	const [r, g, b] = toSrgb(parseOklch(value)).map((channel) =>
-		channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-	) as [number, number, number];
+	const [r, g, b] = toLinear(value);
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
@@ -240,9 +246,7 @@ describe.each(themes)('%s', (_name, palette) => {
 		['--color-primary-hover', '--color-warning-container'],
 		['--color-error', '--color-error-container'],
 		['--color-status', '--color-status-container'],
-		...['teal', 'blue', 'green', 'violet', 'olive'].map(
-			(hue) => [`--color-on-person-${hue}`, `--color-person-${hue}`] as [string, string]
-		)
+		...PERSON_HUES.map((hue) => [`--color-on-person-${hue}`, `--color-person-${hue}`] as [string, string])
 	])('%s reads at 4.5:1 on %s', (text, fill) => {
 		expect(contrast(palette.get(text)!, palette.get(fill)!)).toBeGreaterThanOrEqual(4.5);
 	});
@@ -251,6 +255,80 @@ describe.each(themes)('%s', (_name, palette) => {
 		const card = palette.get('--color-surface-bright')!;
 		const ground = palette.get('--color-surface')!;
 		expect(luminance(card)).not.toBeCloseTo(luminance(ground), 3);
+	});
+});
+
+/*
+ * Telling Doulas apart (#4589). Each color deficiency is simulated with the
+ * full-strength matrices of Machado, Oliveira and Fernandes (2009) on linear
+ * sRGB, and two colors are compared by their distance in OKLab.
+ */
+const VISIONS: Record<string, [Rgb, Rgb, Rgb]> = {
+	'full color vision': [
+		[1, 0, 0],
+		[0, 1, 0],
+		[0, 0, 1]
+	],
+	protanopia: [
+		[0.152286, 1.052583, -0.204868],
+		[0.114503, 0.786281, 0.099216],
+		[-0.003882, -0.048116, 1.051998]
+	],
+	deuteranopia: [
+		[0.367322, 0.860646, -0.227968],
+		[0.280085, 0.672501, 0.047413],
+		[-0.01182, 0.04294, 0.968881]
+	],
+	tritanopia: [
+		[1.255528, -0.076749, -0.178779],
+		[-0.078411, 0.930809, 0.147602],
+		[0.004733, 0.691367, 0.3039]
+	]
+};
+
+function toOklab([r, g, b]: Rgb): Rgb {
+	const long = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+	const medium = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+	const short = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+	return [
+		0.2104542553 * long + 0.793617785 * medium - 0.0040720468 * short,
+		1.9779984951 * long - 2.428592205 * medium + 0.4505937099 * short,
+		0.0259040371 * long + 0.7827717662 * medium - 0.808675766 * short
+	];
+}
+
+function seenAs(value: string, vision: [Rgb, Rgb, Rgb]): Rgb {
+	const linear = toLinear(value);
+	return toOklab(
+		vision.map((row) => Math.min(1, Math.max(0, row[0] * linear[0] + row[1] * linear[1] + row[2] * linear[2]))) as Rgb
+	);
+}
+
+describe.each([
+	['light', light],
+	['dark', dark]
+] as const)('%s: a Doula is told from another by color', (_name, palette) => {
+	const automatic: readonly string[] = AUTOMATIC_HUES;
+	// The five an id gives are close tints of one lightness, and stay as they were.
+	const pairs = PERSON_HUES.flatMap((a, index) => PERSON_HUES.slice(index + 1).map((b) => [a, b] as const)).filter(
+		([a, b]) => !(automatic.includes(a) && automatic.includes(b))
+	);
+
+	it.each(Object.entries(VISIONS))('with %s, for every pair with a color that is only picked', (_vision, matrix) => {
+		const close = pairs
+			.map(([a, b]) => {
+				const [first, second] = [a, b].map((hue) => seenAs(palette.get(`--color-person-${hue}`)!, matrix)) as [Rgb, Rgb];
+				return { pair: `${a} and ${b}`, distance: Math.hypot(first[0] - second[0], first[1] - second[1], first[2] - second[2]) };
+			})
+			.filter(({ distance }) => distance < 0.06);
+		expect(close).toEqual([]);
+	});
+
+	it.each(PERSON_HUES)('and a small mark in %s has an edge at 3:1 on the page (SC 1.4.11)', (hue) => {
+		const edge = palette.get(hueEdge(hue).slice('var('.length, -1))!;
+		for (const ground of ['--color-surface-bright', '--color-surface', '--color-surface-container']) {
+			expect(contrast(edge, palette.get(ground)!), ground).toBeGreaterThanOrEqual(3);
+		}
 	});
 });
 

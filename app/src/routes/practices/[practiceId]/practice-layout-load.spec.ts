@@ -3,6 +3,7 @@ import { forgetSessionHeld } from '#lib/sessionEnded.js';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { jsonResponse, urlText } from '#lib/testResponse.js';
 import { loadEvent } from '#testing/loadEvent.js';
+import { automaticHue, hueOfPerson } from '#lib/personHue.js';
 import { forgetSessionRead } from '#lib/practiceSession.js';
 import { didFollowSessionRefusal } from '#lib/api.js';
 import { errorKindForStatus, refuseRead } from '#lib/errorPage.js';
@@ -70,6 +71,16 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 				isContractor: false
 			}
 		});
+	});
+
+	it("keeps the colors the Practice picked, and drops them when the next session has none", async () => {
+		const body = { staffId: 'staff-9', practiceName: 'Riverside', roles: ['owner'], isContractor: false };
+		setup({ '/api/practices/practice-1/session': { status: 200, body: { ...body, colors: [{ staffId: 'staff-9', color: 'plum' }] } } });
+		await load(loadArguments);
+		expect(hueOfPerson('staff-9')).toBe('plum');
+
+		await holdSession();
+		expect(hueOfPerson('staff-9')).toBe(automaticHue('staff-9'));
 	});
 
 	// #2590: SvelteKit warns when a load reads through the window's fetch.

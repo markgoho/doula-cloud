@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/doulacolor"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/staffnotice"
@@ -26,11 +27,12 @@ import (
 // picture. It never says what the Doula is paid, what they agreed to, or why
 // they are not available.
 type Choice struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Picture     string `json:"picture,omitempty"`
-	IsPicked    bool   `json:"isPicked"`
-	IsAvailable bool   `json:"isAvailable"`
+	ID          string           `json:"id"`
+	Name        string           `json:"name"`
+	Picture     string           `json:"picture,omitempty"`
+	Color       doulacolor.Color `json:"color,omitempty"`
+	IsPicked    bool             `json:"isPicked"`
+	IsAvailable bool             `json:"isAvailable"`
 
 	staffID string
 }
@@ -125,7 +127,7 @@ func read(ctx context.Context, tx *sql.Tx, engagementID string) (Pick, error) {
 
 	rows, err := tx.QueryContext(ctx,
 		`SELECT * FROM (
-		    SELECT o.id::text, s.id::text AS staff_id, s.name, COALESCE(s.picture_version::text, ''),
+		    SELECT o.id::text, s.id::text AS staff_id, s.name, COALESCE(s.picture_version::text, ''), doula_color_on_engagement(s.id, o.engagement_id) AS color,
 		           fp.picked_offer_id IS NOT DISTINCT FROM o.id AS is_picked,
 		           o.shown_at IS NOT NULL AND s.deleted_at IS NULL
 		             AND offer_state_at(o.state, o.expires_at, $2) = 'available' AS is_available,
@@ -143,7 +145,7 @@ func read(ctx context.Context, tx *sql.Tx, engagementID string) (Pick, error) {
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var d Choice
-		if err := rows.Scan(&d.ID, &d.staffID, &d.Name, &d.Picture, &d.IsPicked, &d.IsAvailable, new(bool)); err != nil {
+		if err := rows.Scan(&d.ID, &d.staffID, &d.Name, &d.Picture, &d.Color, &d.IsPicked, &d.IsAvailable, new(bool)); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return Pick{}, fmt.Errorf("doulapick: scan doula: %w", err)
 		}

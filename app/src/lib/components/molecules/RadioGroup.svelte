@@ -81,11 +81,16 @@
 		 * that does not fit wraps inside the box.
 		 */
 		isInline?: boolean;
+		/*
+		 * What stands before an answer's words: a mark that shows what the words
+		 * already say, such as a color beside its name.
+		 */
+		lead?: Snippet<[T]>;
 	}
 
 	const generatedName = $props.id();
 
-	let { legend, isLegendHidden = false, hint, name = generatedName, options, value, onChange, error, isInline = false }: Properties<T> = $props();
+	let { legend, isLegendHidden = false, hint, name = generatedName, options, value, onChange, error, isInline = false, lead }: Properties<T> = $props();
 
 	/*
 	 * The group is controlled: where the caller keeps the old answer (a change
@@ -108,7 +113,8 @@
 
 {#snippet choices()}
 	{#each options as option (option.value)}
-		<div class="part">
+		<div class="part" class:led={lead !== undefined}>
+			{#if lead}<span class="lead">{@render lead(option.value)}</span>{/if}
 			<label class="option">
 				<input
 					type="radio"
@@ -160,6 +166,24 @@
 
 		.option {
 			display: block;
+		}
+
+		.part.led {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			align-content: center;
+			align-items: center;
+			column-gap: var(--space-3);
+		}
+
+		.led > * {
+			grid-column: 2;
+		}
+
+		.led > .lead {
+			grid-column: 1;
+			grid-row: 1 / span 2;
+			display: flex;
 		}
 
 		.text {

@@ -46,6 +46,14 @@ describe('membershipChangeSentence', () => {
 		).toBe('Roles changed from Doula to Admin, Doula');
 	});
 
+	it.each([
+		[{ color: 'bold-teal' }, 'Color changed from Automatic to Bold teal'],
+		[{ previousColor: 'bold-teal' }, 'Color changed from Bold teal to Automatic'],
+		[{ previousColor: 'sand', color: 'slate' }, 'Color changed from Sand to Slate']
+	] as const)('names both sides of a color change', (colors, sentence) => {
+		expect(membershipChangeSentence(change({ action: 'color_changed', ...colors }))).toBe(sentence);
+	});
+
 	it('names both sides of an employment-type change', () => {
 		expect(
 			membershipChangeSentence(

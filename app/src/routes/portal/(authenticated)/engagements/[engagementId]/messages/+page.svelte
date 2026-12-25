@@ -16,6 +16,7 @@
 	import { ThreadPages } from '#lib/threadPages.svelte.js';
 	import { readRoute, routePath, routeRequest } from '#lib/bffRoute.js';
 	import { portalZoneNote } from '#lib/portalVisits.js';
+	import { rememberDoulaColors } from '#lib/personHue.js';
 	import { rememberPortalPictures } from '#lib/personPictures.svelte.js';
 	import { readerTimeZone } from '#lib/zonedTime.js';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -90,11 +91,12 @@
 		);
 	}
 
-	function rememberThreadPictures(items: Message[]) {
+	function rememberThreadFaces(items: Message[]) {
 		rememberPortalPictures(
 			page.params.engagementId!,
 			items.map((message) => message.senderPicture)
 		);
+		rememberDoulaColors(items.map((message) => ({ name: message.senderName, color: message.senderColor })));
 	}
 
 	async function loadPage(cursor: string): Promise<CursorPage<Message>> {
@@ -104,7 +106,7 @@
 			throw await refusalError(response);
 		}
 		const data = await readRoute(LIST, response);
-		rememberThreadPictures(data.items);
+		rememberThreadFaces(data.items);
 		return { items: data.items.toReversed(), nextCursor: data.nextCursor, hasMore: data.hasMore };
 	}
 

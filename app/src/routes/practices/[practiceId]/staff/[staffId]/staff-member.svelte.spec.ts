@@ -730,3 +730,31 @@ describe('adding a Doula to a Client from the page', () => {
 		await expect.element(drawer.getByText('No other Clients in care')).toBeVisible();
 	});
 });
+
+describe("a Doula's color (#4589)", () => {
+	const isTheRoster: Answer = (path) =>
+		isRosterRead(path)
+			? jsonResponse({ ...noNpiRoster, members: noNpiRoster.members.map((member) => (member.staffId === asBusyDoula.params!.staffId ? { ...member, color: 'bold-olive' } : member)) })
+			: undefined;
+
+	it('is named, with a way to change it for an Admin too', async () => {
+		await setup({ variant: asBusyDoula, answer: isTheRoster, asAdmin: true });
+
+		await expect.element(testPage.getByText('Bold olive')).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Change' }).last())
+			.toHaveAttribute('href', `/practices/practice-1/staff/${asBusyDoula.params!.staffId}/color`);
+	});
+
+	it('is Automatic until someone picks', async () => {
+		await setup({ variant: asBusyDoula });
+
+		await expect.element(testPage.getByText('Automatic', { exact: true })).toBeVisible();
+	});
+
+	it('is not on the page of a Staff member who is no Doula', async () => {
+		await setup({ variant: asContractor });
+		await expect.element(testPage.getByRole('heading', { level: 1, name: contractor.name })).toBeVisible();
+		expect(testPage.getByText('Automatic', { exact: true }).elements()).toHaveLength(0);
+	});
+});

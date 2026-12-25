@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
+	import { HUE_NAMES, PERSON_HUES, rememberDoulaColors } from '#lib/personHue.js';
 	import { rememberPictureAddress } from '#lib/personPictures.svelte.js';
 
 	const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -12,6 +13,8 @@
 	rememberPictureAddress('style-guide-picture', drawn('#e9967a', '#b4506e'));
 	rememberPictureAddress('style-guide-picture-wide', drawn('#78b4aa', '#286478'));
 	rememberPictureAddress('style-guide-broken', 'data:text/plain,not-a-picture');
+
+	rememberDoulaColors(PERSON_HUES.map((color) => ({ name: `style-guide-${color}`, color })));
 
 	const people = [
 		{ name: 'Priya Raman', id: 'priya' },
@@ -46,8 +49,8 @@
 	<section>
 		<h2>A hue per person, and a neutral one</h2>
 		<p>
-			The hue is a stable function of the person's id, never of a list position, and it never says
-			a status. The caller decides who is colored: the Clients of a one-doula Practice, the Doulas
+			Until a color is picked for a Doula, the hue is a stable function of the person's id, never
+			of a list position, and it never says a status. The caller decides who is colored: the Clients of a one-doula Practice, the Doulas
 			of a larger one. Two people can share a hue; the name is always beside the circle.
 		</p>
 		<cluster-l space="var(--space-4)" align="center">
@@ -61,6 +64,18 @@
 				<Avatar size="md" />
 				<span>Neutral, no id</span>
 			</cluster-l>
+		</cluster-l>
+	</section>
+
+	<section>
+		<h2>The colors a Doula can be given</h2>
+		<cluster-l space="var(--space-4)" align="center">
+			{#each PERSON_HUES as hue (hue)}
+				<cluster-l space="var(--space-2)" align="center">
+					<Avatar size="md" personId="style-guide-{hue}" />
+					<span>{HUE_NAMES[hue]}</span>
+				</cluster-l>
+			{/each}
 		</cluster-l>
 	</section>
 

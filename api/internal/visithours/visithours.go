@@ -12,6 +12,7 @@ import (
 
 	"doula-cloud/api/internal/carehours"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/doulacolor"
 	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/visit"
@@ -23,6 +24,7 @@ type Visit struct {
 	StaffID    string
 	DoulaName  string
 	Picture    string
+	Color      doulacolor.Color
 	At         *time.Time
 	PlannedEnd *time.Time
 	Minutes    int64
@@ -101,7 +103,7 @@ func read(ctx context.Context, tx *sql.Tx, engagementID, unnamed string, onlyIfB
 
 func (h *Hours) readVisits(ctx context.Context, tx *sql.Tx, engagementID, unnamed string, zone *time.Location, counts func(visit.Moment) bool) error {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT v.id, v.staff_id, COALESCE(s.name, $2), COALESCE(s.picture_version::text, ''),
+		`SELECT v.id, v.staff_id, COALESCE(s.name, $2), COALESCE(s.picture_version::text, ''), doula_color_on_engagement(v.staff_id, v.engagement_id),
 		        COALESCE(v.started_at, v.scheduled_at), v.created_at, v.scheduled_end_at,
 		        v.duration_minutes, v.recorded_type, v.recorded_overnight
 		   FROM visits v
@@ -118,7 +120,7 @@ func (h *Hours) readVisits(ctx context.Context, tx *sql.Tx, engagementID, unname
 		var v Visit
 		var m visit.Moment
 		var recordedOvernight *bool
-		if err := rows.Scan(&v.ID, &v.StaffID, &v.DoulaName, &v.Picture, &v.At, &m.Start, &m.PlannedEnd,
+		if err := rows.Scan(&v.ID, &v.StaffID, &v.DoulaName, &v.Picture, &v.Color, &v.At, &m.Start, &m.PlannedEnd,
 			&m.Minutes, &m.Recorded, &recordedOvernight); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return fmt.Errorf("visithours: scan visit: %w", err)

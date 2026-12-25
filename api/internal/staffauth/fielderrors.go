@@ -23,6 +23,9 @@ const fieldEmail = "email"
 
 const fieldRoles = "roles"
 
+// MsgColorNeeded is the color field when it names no color there is (#4589).
+const MsgColorNeeded = "Choose a color from the list"
+
 // fieldWorkState is the workState json tag, which three of this
 // package's refusals key their Details under -- signup, the account
 // page's own correction, and invitation acceptance.

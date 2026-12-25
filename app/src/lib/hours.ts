@@ -3,6 +3,7 @@ import { readRoute, routeRequest } from './bffRoute.js';
 import type { EngagementReference } from './engagementDetail.js';
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
+import { rememberDoulaColors } from './personHue.js';
 import { rememberPortalPictures } from './personPictures.svelte.js';
 import { hoursWords } from './rates.js';
 
@@ -44,6 +45,7 @@ export async function loadPortalHours(fetcher: Fetcher, engagementId: string): P
 		engagementId,
 		hours.visits.map((visit) => visit.doulaPicture)
 	);
+	rememberDoulaColors(hours.visits.map((visit) => ({ name: visit.doulaName, color: visit.doulaColor })));
 	return hours;
 }
 

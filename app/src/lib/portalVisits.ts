@@ -19,6 +19,8 @@ import type { Fetcher } from './fetcher.js';
 
 import { cursorBody, readRoute, routeRequest } from './bffRoute.js';
 import { refusalError } from './formErrors.js';
+import type { DoulacolorColor } from './bff.generated.js';
+import { rememberDoulaColors } from './personHue.js';
 import { rememberPortalPictures } from './personPictures.svelte.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import { areZonesApart, zoneName } from './zonedTime.js';
@@ -61,6 +63,10 @@ export interface PortalVisit {
 	The version of the Doula's picture, when they have one a Client may see.
 	*/
 	doulaPicture?: string;
+	/**
+	The color the Practice picked for the Doula, when it picked one.
+	*/
+	doulaColor?: DoulacolorColor;
 	hasHappened: boolean;
 }
 
@@ -111,5 +117,6 @@ export async function loadPortalVisitsPage(
 		engagementId,
 		page.items.map((visit) => visit.doulaPicture)
 	);
+	rememberDoulaColors(page.items.map((visit) => ({ name: visit.doulaName, color: visit.doulaColor })));
 	return page;
 }

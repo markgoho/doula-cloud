@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/doulacolor"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/portalpicture"
@@ -43,6 +44,9 @@ type Message struct {
 	// SenderPicture is the version of a Staff sender's picture, set only on a
 	// Client's read and only where portalpicture lets her read it (#3700).
 	SenderPicture string `json:"senderPicture,omitempty"`
+	// SenderColor is the color the Practice picked for a Staff sender, set
+	// only on a Client's read; a Staff read has it from the session (#4589).
+	SenderColor doulacolor.Color `json:"senderColor,omitempty"`
 	// SupportPersonID is set when the Client's Support Person wrote it
 	// (ADR-0083). SenderName is then their name; SenderType and SenderID
 	// stay the Client's, whose side of the thread it is.
@@ -116,20 +120,21 @@ func listMessagesQuery(isAfter, forClient bool) string {
 		limit, now = 6, 7
 		where += " AND (m.created_at, m.id) < ($4, $5)"
 	}
-	picture := "''"
+	picture, color := "''", "''"
 	if forClient {
 		picture = fmt.Sprintf("CASE WHEN %s THEN COALESCE(s.picture_version::text, '') ELSE '' END",
 			portalpicture.ReadableBy("s.id", "m.engagement_id", fmt.Sprintf("$%d", now)))
+		color = "doula_color_on_engagement(s.id, m.engagement_id)"
 	}
 	return fmt.Sprintf(`SELECT m.id, m.sender_type, m.sender_id,
 		s.name, c.given_name, c.preferred_name, COALESCE(m.body, ''),
 		COALESCE(m.attachment_content_type, ''), COALESCE(m.attachment_filename, ''), m.created_at,
-		%s, m.support_person_id::text, support_person_name(m.support_person_id)
+		%s, %s, m.support_person_id::text, support_person_name(m.support_person_id)
 	FROM messages m
 	LEFT JOIN staff s ON s.id = m.sender_id AND m.sender_type = $1
 	LEFT JOIN clients c ON c.id = m.sender_id AND m.sender_type = $2
 	WHERE %s
-	ORDER BY m.created_at DESC, m.id DESC LIMIT $%d`, picture, where, limit)
+	ORDER BY m.created_at DESC, m.id DESC LIMIT $%d`, picture, color, where, limit)
 }
 
 // listMessages fetches one page of Messages under engagementID, filtered
@@ -211,7 +216,7 @@ func queryMessages(ctx context.Context, tx *sql.Tx, engagementID string, after *
 		var staffName, clientGivenName, clientPreferredName, supportPersonID, supportPersonName sql.NullString
 		if err := rows.Scan(&it.MessageID, &it.SenderType, &it.SenderID,
 			&staffName, &clientGivenName, &clientPreferredName, &it.Body,
-			&it.AttachmentContentType, &it.AttachmentFilename, &it.CreatedAt, &it.SenderPicture,
+			&it.AttachmentContentType, &it.AttachmentFilename, &it.CreatedAt, &it.SenderPicture, &it.SenderColor,
 			&supportPersonID, &supportPersonName); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("message: scan message row: %w", err)
