@@ -218,7 +218,7 @@ source of each fact: docs/copy/doula-reimbursement-new-york.md.
 			I'm Mark, and I make DoulaCloud, software for running a doula business. Medicaid billing for New York is
 			built into it and included in the price. I'm turning it on for one practice at a time after DoulaCloud
 			opens in January 2027. If you bill Medicaid, or want to start, <a href="mailto:hello@doula.cloud">email
-			me</a> now.
+			me</a> now. <a href="/doula-medicaid-billing">Medicaid billing for New York doulas</a>
 		</p>
 		<p>
 			For a client with private insurance, DoulaCloud makes a superbill, the itemized receipt your client sends

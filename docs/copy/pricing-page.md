@@ -86,6 +86,8 @@ Once it's on, you can:
 
 You don't pay extra for a claim, a coverage check, or sending a denied claim again. Each doula has to be enrolled in New York Medicaid and sign a form for the state every year. A practice can bill as a group.
 
+[How to bill New York Medicaid from DoulaCloud](doula-medicaid-billing.md)
+
 ## What your clients pay goes to you
 
 To take card payments, you connect your own Stripe account. When a client pays your invoice, the money goes there, and I don't take any of it. Stripe charges you [its fee](https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral) on each payment.

@@ -62,6 +62,19 @@ describe('/tools/medicaid-doula-fees/new-york (#3086, #3326)', () => {
 		await expect.element(testPage.getByRole('link', { name: /Doula fee schedule/ })).toBeVisible();
 	});
 
+	it('sends a New York doula to the Medicaid billing page', async () => {
+		await renderState(newYork);
+		await expect
+			.element(testPage.getByRole('link', { name: 'Medicaid billing for New York doulas' }))
+			.toHaveAttribute('href', '/doula-medicaid-billing');
+	});
+
+	it('asks a doula in another state to say so, and does not say DoulaCloud leaves Medicaid out', async () => {
+		await renderState(quiet);
+		await expect.element(testPage.getByText('If you want it for Wyoming, tell me at', { exact: false })).toBeVisible();
+		expect(document.body.textContent).not.toContain("doesn't bill Medicaid");
+	});
+
 	it('prints the rate table from the typed module', async () => {
 		await renderState(newYork);
 		const table = testPage.getByRole('table');

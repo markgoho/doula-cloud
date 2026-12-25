@@ -154,10 +154,27 @@ which is the only part that needs a script, and [state] passes nothing.
 
 	<p><a href={MEDICAID_FEES_PATH}>See what Medicaid pays a doula in another state</a></p>
 
+	{#if fees.code === 'NY'}
+		<PageSection heading="Bill New York Medicaid from DoulaCloud">
+			<p>
+				With {PRODUCT_NAME}, you'll start a claim from the visits you've already written down. It isn't on yet, and
+				after {PRODUCT_NAME} opens I'll turn it on for one practice at a time.
+				<a href="/doula-medicaid-billing">Medicaid billing for New York doulas</a>
+			</p>
+		</PageSection>
+	{:else}
+		<PageSection heading="If you bill Medicaid">
+			<p>
+				Medicaid billing isn't on in {PRODUCT_NAME} yet, and New York comes first. If you want it for {name}, tell
+				me at
+				<a href="mailto:hello@doula.cloud">hello@doula.cloud</a>. That's how I'll pick the next state.
+			</p>
+		</PageSection>
+	{/if}
+
 	<PageSection heading="For the clients who pay you themselves">
 		<p>
-			{PRODUCT_NAME} doesn't bill Medicaid. For a client who pays you, you set what's due and when, once the
-			contract is signed.
+			For a client who pays you, you set what's due and when, once the contract is signed.
 			<a href="/doula-payment-schedule">Getting paid by your clients</a>
 		</p>
 		<p>

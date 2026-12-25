@@ -18,7 +18,7 @@ The page spent its first hours at `/new-york-doula-medicaid-history`, which redi
 
 ## The reader
 
-A New York doula who wants to know whether anyone but the client will pay, and is deciding whether to enroll in Medicaid. The page opens with who pays and how much, then how many doulas have enrolled. It is a page of facts, like [`/how-many-doulas`](doula-registers-page.md), and not a sales page: one short section at the end says who made it, that Medicaid billing for New York is built and included, and that it is being turned on for one practice at a time. It leads to the New York fee calculator.
+A New York doula who wants to know whether anyone but the client will pay, and is deciding whether to enroll in Medicaid. The page opens with who pays and how much, then how many doulas have enrolled. It is a page of facts, like [`/how-many-doulas`](doula-registers-page.md), and not a sales page: one short section at the end says who made it, that Medicaid billing for New York is built and included, and that it is being turned on for one practice at a time. It leads to the New York fee calculator, and that section links to [`/doula-medicaid-billing`](doula-medicaid-billing.md).
 
 ## The counts on the graph
 

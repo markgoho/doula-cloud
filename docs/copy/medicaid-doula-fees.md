@@ -90,7 +90,11 @@ The note:
 
 {n} is counted from the states in both "Medicaid pays doulas" groups, so the note says nothing the pages don't; "and DC" is there only while DC is one of them. Under it, where the legislature has a lookup page that was checked: "Find your legislators on the site of {the legislature}". There is no form, and nothing is sent or collected: the reader copies the note.
 
-**Then, on every state's page:** "See what Medicaid pays a doula in another state", linking to the hub; the closing section, "For the clients who pay you themselves", and the waitlist card, as on New York's page.
+**Then, on every state's page:** "See what Medicaid pays a doula in another state", linking to the hub; a section on billing Medicaid; the closing section, "For the clients who pay you themselves", and the waitlist card, as on New York's page.
+
+The section on billing Medicaid is New York's own on New York's page. On every other page it is this (added 2026-12-25; not read aloud yet):
+
+> **If you bill Medicaid.** Medicaid billing isn't on in DoulaCloud yet, and New York comes first. If you want it for {State}, tell me at [hello@doula.cloud](mailto:hello@doula.cloud). That's how I'll pick the next state.
 
 ## What these pages do not say
 

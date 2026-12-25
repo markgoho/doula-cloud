@@ -71,6 +71,8 @@ Once it's on, you can:
 
 You don't pay extra for a claim, a coverage check, or sending a denied claim again. Each doula has to be enrolled in New York Medicaid and sign a form for the state every year. A practice can bill as a group.
 
+[How to bill New York Medicaid from DoulaCloud](doula-medicaid-billing.md)
+
 ## Move one birth, not all of them
 
 You can't import a spreadsheet, and you don't have to type it all in. Start with your next client, and let the births you have now finish where they are.

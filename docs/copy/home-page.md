@@ -110,6 +110,7 @@ In DoulaCloud, you open the birth on your phone and it's all there. If your back
 - [I hate asking clients for money](doula-payment-schedule.md)
 - [I need to know who covers me](doula-on-call-schedule.md)
 - [I'm tired of monthly fees](pay-per-birth-page.md)
+- [I bill Medicaid](doula-medicaid-billing.md)
 - [I send births to contractors](contractor-doulas-page.md)
 - [I sell postpartum care by the hour](postpartum-doula-hours.md)
 - [I run everything on a spreadsheet](compare-spreadsheets.md)
