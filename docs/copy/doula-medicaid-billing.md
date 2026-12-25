@@ -21,7 +21,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 | The state's billing site is free, and claims are typed into it | The same research file, (d), ePACES |
 | DoulaCloud can send to the state and to a plan, Fidelis Care and Healthfirst among them | `api/internal/payerrates/rates.json`, `medicaid-ny` and `mmc-ny-*`, `transactionSupport` |
 | The 12 plans, each of which took a test claim on 2026-12-24 | `rates.json`, the `mmc-ny-*` payers; [#4392](https://github.com/markgoho/doula-cloud/issues/4392) |
-| The BAA is in the Terms dated 2027-01-01, and an owner agrees to it before the first check or claim | `site/src/lib/legalTexts/TermsOfService20270101.svelte` |
+| The BAA is in the Terms of 2026-12-26, and an owner agrees to it before the first check or claim | `site/src/lib/legalTexts/TermsOfService20261226.svelte` |
 | Credits, free ones included, don't expire | `GLOSSARY.md`, **Credit** |
 | No expected amount and no last day for a plan | `rates.json`: every `mmc-ny-*` payer is `rate-not-published` and has no `filing` |
 | Coverage and the plan | `GLOSSARY.md`, **Eligibility check** |
@@ -120,7 +120,7 @@ Each doula [enrolls in New York Medicaid](https://www.health.ny.gov/health_care/
 
 To bill a Medicaid plan, you also need a contract with that plan.
 
-If you send claims online, you usually have to follow HIPAA, the federal health privacy law. If you do, you also need a business associate agreement (BAA) with DoulaCloud, which covers your clients' health information. It's in the Terms of Service dated January 1, 2027, and an owner of your practice agrees to it before the first claim is sent.
+If you send claims online, you usually have to follow HIPAA, the federal health privacy law. If you do, and you send them from DoulaCloud, you also need a business associate agreement (BAA) with me, which covers your clients' health information. It's in the Terms of Service, and an owner of your practice agrees to it before the first coverage check or claim.
 
 If you work with other doulas, your practice can enroll as a group and bill for each enrolled doula in it. In DoulaCloud, one screen shows where each doula stands with New York Medicaid and each plan.
 
