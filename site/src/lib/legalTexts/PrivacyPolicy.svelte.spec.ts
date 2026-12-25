@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import PrivacyPolicy20261217 from './PrivacyPolicy20261217.svelte';
 import PrivacyPolicy20261225 from './PrivacyPolicy20261225.svelte';
+import PrivacyPolicy20261226 from './PrivacyPolicy20261226.svelte';
 import PrivacyPolicy20270101 from './PrivacyPolicy20270101.svelte';
 
 describe('the Privacy Policy of 2027-01-01 (#1393)', () => {
@@ -25,7 +26,6 @@ describe('the Privacy Policy of 2027-01-01 (#1393)', () => {
 		'We send Stripe the amount, and never your name or what the invoice is for.',
 		'is the clearinghouse that carries coverage checks and claims between a practice and a payer',
 		'receives an NPI and nothing else',
-		'What Claude looks up never holds the name, contact details or words of a person who works at a practice or of a client',
 		'receives only what this list says',
 		'it changes nothing until a person at the practice saves it',
 		'and when it was last used, until it is disconnected',
@@ -55,6 +55,7 @@ describe('the Privacy Policy of 2026-12-17 (#3178)', () => {
 describe('what each version says Pirsch counts', () => {
 	it.each([
 		['2026-12-25', PrivacyPolicy20261225],
+		['2026-12-26', PrivacyPolicy20261226],
 		['2027-01-01', PrivacyPolicy20270101]
 	])('%s: every page, a Practice\'s own two included', async (effective, Text) => {
 		await render(Text, { effective });
@@ -64,5 +65,22 @@ describe('what each version says Pirsch counts', () => {
 			.element(testPage.getByText("That includes a practice's own page and its request page.", { exact: false }))
 			.toBeVisible();
 		await expect.element(testPage.getByText('It never receives what you type.', { exact: false })).toBeVisible();
+	});
+});
+
+describe('the business tools we use (#4632)', () => {
+	it.each([
+		['2026-12-26', PrivacyPolicy20261226],
+		['2027-01-01', PrivacyPolicy20270101]
+	])('%s: what they can handle, and no records about clients', async (effective, Text) => {
+		await render(Text, { effective });
+
+		for (const sentence of [
+			'We also use everyday business tools, such as email and AI assistants.',
+			'We do not put the records a practice keeps about its clients into them.',
+			'A company that receives data to run DoulaCloud is added to this list'
+		]) {
+			await expect.element(testPage.getByText(sentence, { exact: false })).toBeVisible();
+		}
 	});
 });
