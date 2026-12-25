@@ -171,8 +171,8 @@ agree, and the canonical folds UTM-tagged links into one URL.
 			to look.
 		</p>
 		<p>
-			In {PRODUCT_NAME}, you open the birth on your phone and it's all there. If your backup is in your practice, hand
-			over the birth and your backup can open it too.
+			In {PRODUCT_NAME}, you open the birth on your phone and it's all there. Put your backup on the birth ahead
+			of time and your backup can open it too, even if your backup runs a separate business.
 		</p>
 	</EntrySection>
 

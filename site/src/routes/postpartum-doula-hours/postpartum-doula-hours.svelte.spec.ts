@@ -42,7 +42,7 @@ describe('/postpartum-doula-hours (ADR-0088)', () => {
 		await render(Page);
 		for (const line of [
 			"DoulaCloud doesn't refund hours nobody used.",
-			'was written with births in mind'
+			"it doesn't track who's on call for postpartum care"
 		]) {
 			await expect.element(testPage.getByText(line, { exact: false })).toBeVisible();
 		}

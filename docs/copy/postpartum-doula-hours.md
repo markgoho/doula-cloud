@@ -16,7 +16,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 | An invoice fills in from the hours not yet billed, and names a Visit with no length first | [ADR-0084](../adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md), "An Invoice filled in from the hours worked" |
 | Several Visits are added at once, by day of the week | `engagements/[engagementId]/add-visits/+page.svelte` |
 | A new practice's care plan asks for support people, special requests and getting in. The practice adds questions | `defaultCarePlanFields` in `api/internal/staffauth/signup.go`; `GLOSSARY.md`, **Care Plan** |
-| The contract sections offered are a birth's | `app/src/lib/contractTopics.ts` |
+| The contract sections offered for postpartum care cover the shortest shift, notice to change one, hours not used, a baby who comes early or late, and sickness. Each can be changed | `app/src/lib/contractTopics.ts` |
 | Postpartum care has no on-call days | [`doula-on-call-schedule.md`](doula-on-call-schedule.md) |
 | Postpartum care sold on its own is one Credit, however long it runs. Postpartum visits on a birth are covered by the birth's | `GLOSSARY.md`, **Credit** |
 
@@ -53,6 +53,8 @@ You set your rate for an hour, and a different one for overnight if you charge m
 
 Your client reads the hours, the rate and the price, and signs online. You don't need a due date to start.
 
+DoulaCloud suggests contract wording for your shortest shift, the notice you need to change a shift, and a baby who comes early or late. You can change any of it.
+
 ## Before you drive home
 
 Open the night on your phone, put in how long you were there, and write your notes. If the family needs something for the day, send it as a message. Your client can't read your notes.
@@ -78,8 +80,6 @@ DoulaCloud calls these the care plan. It starts with getting in, the family's su
 The hours left only change when you record a night. The calendar doesn't count them for you.
 
 DoulaCloud doesn't refund hours nobody used. You and your client settle that. It doesn't send texts or remind a client about a late invoice, and it doesn't track who's on call for postpartum care.
-
-The contract wording DoulaCloud suggests was written with births in mind. You'd write your own lines about your shortest shift, or a night canceled late.
 
 ## What it costs
 

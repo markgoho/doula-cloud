@@ -52,8 +52,9 @@ to put a name down.
 			notes, the messages and the invoices are all on it.
 		</p>
 		<p>
-			If another doula in your practice takes over, that doula has one screen to read: who's on call, new messages
-			from your client, your notes from the last visit, and the birth plan.
+			A backup who takes over has one screen to read: who's on call, new messages from your client, your notes from the
+			last visit, and the birth plan. Your backup pays nothing to cover a birth for you, even if your backup runs a
+			separate business.
 		</p>
 	</EntrySection>
 

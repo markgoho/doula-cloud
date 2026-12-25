@@ -39,6 +39,10 @@ The price is printed from the Terms in force (#1841), never typed.
 		<p>
 			Your client reads the hours, the rate and the price, and signs online. You don't need a due date to start.
 		</p>
+		<p>
+			{PRODUCT_NAME} suggests contract wording for your shortest shift, the notice you need to change a shift, and a baby
+			who comes early or late. You can change any of it.
+		</p>
 	</EntrySection>
 
 	<EntrySection heading="Before you drive home">
@@ -80,10 +84,6 @@ The price is printed from the Terms in force (#1841), never typed.
 		<p>
 			{PRODUCT_NAME} doesn't refund hours nobody used. You and your client settle that. It doesn't send texts or
 			remind a client about a late invoice, and it doesn't track who's on call for postpartum care.
-		</p>
-		<p>
-			The contract wording {PRODUCT_NAME} suggests was written with births in mind. You'd write your own lines about
-			your shortest shift, or a night canceled late.
 		</p>
 		<AskLine line="ask-needs" />
 	</EntrySection>
