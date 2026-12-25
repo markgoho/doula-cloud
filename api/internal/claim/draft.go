@@ -98,20 +98,18 @@ func loadFacts(ctx context.Context, tx *sql.Tx, practiceID, engagementID string)
 // is sent (Line.price), and then never change.
 func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visitRow, b billed) (Line, bool) {
 	service, ok := payer.Service(string(b.service))
-	if !ok || len(service.Codes) == 0 {
-		// coverage:ignore reason: a payer with a clearinghouse id (New York) lists both services, so only a rates-file edit reaches this
+	if !ok || len(service.Codes) == 0 || payer.Diagnoses == nil {
 		return Line{}, false
 	}
 	place, ok := payer.PlaceFor(string(b.place))
 	if !ok {
-		// coverage:ignore reason: TestEveryPayerAClaimReachesTakesEveryPlace holds the rates file to all of them
 		return Line{}, false
 	}
 	program := payerrates.Must().ProgramOf(payer)
 	l := Line{
 		VisitID: v.id, ServiceDate: b.date, ServiceID: ServiceID(service.ID), ProcedureCode: service.Codes[0],
 		Modifiers: slices.Concat([]string{}, service.Modifiers, place.Modifiers), Units: 1, PlaceOfService: place.Code,
-		DiagnosisCode: b.diagnosis, RenderingStaffID: v.staffID, PayerID: payer.ID, PayerName: payer.Name,
+		DiagnosisCode: payer.Diagnoses.For(b.isPostpartum), RenderingStaffID: v.staffID, PayerID: payer.ID, PayerName: payer.Name,
 		Minutes: v.moment.Minutes, Limits: append([]payerrates.Limit{}, service.Limits...), programID: program.ID, periodID: period.id,
 	}
 	if v.npi.Valid {

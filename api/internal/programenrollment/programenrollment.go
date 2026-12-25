@@ -106,6 +106,24 @@ type Certification struct {
 	Dates    []string `json:"dates"`
 }
 
+// StatementAsked is the Certification Statement a program asks for, in its own
+// words.
+type StatementAsked struct {
+	Name string `json:"name"`
+	Asks string `json:"asks"`
+}
+
+// statementAsked is the statement a program in the file asks for. The file
+// holds one such program at most.
+func statementAsked(f payerrates.File) *StatementAsked {
+	for _, p := range Programs(f) {
+		if payer, _ := f.Payer(p.PayerID); payer.CertificationStatement != nil {
+			return &StatementAsked{Name: payer.CertificationStatement.Name, Asks: payer.CertificationStatement.Asks}
+		}
+	}
+	return nil
+}
+
 // Program is a program or plan a doula can enroll with.
 type Program struct {
 	PayerID string `json:"payerId"`

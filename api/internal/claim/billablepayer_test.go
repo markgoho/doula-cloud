@@ -12,7 +12,9 @@ func TestBillablePayer_LeavesOutAPayerWithALimitTheCheckDoesNotCount(t *testing.
 		return payerrates.File{Payers: []payerrates.Payer{{
 			ID: "medicaid-xx", Name: "XX Medicaid", Kind: payerrates.KindMedicaid, Jurisdiction: "XX",
 			Clearinghouse: &payerrates.Clearinghouse{Claims: "x"},
-			Services:      []payerrates.Service{{ID: string(serviceVisit), Unit: "visit", Limits: []payerrates.Limit{limit}}},
+			Diagnoses:     &payerrates.Diagnoses{}, BilledFirst: &payerrates.Sourced{},
+			Services: []payerrates.Service{{ID: string(serviceVisit), Codes: []string{"T1"}, Unit: "visit", Limits: []payerrates.Limit{limit}},
+				{ID: string(serviceBirth), Codes: []string{"T2"}, Unit: "birth"}},
 		}}}
 	}
 	if _, ok := billablePayer(capped(payerrates.PerPregnancy), "medicaid_ffs", "XX", ""); !ok {
