@@ -246,6 +246,7 @@ const KEEPS_ITS_DOUBLE_L: ReadonlySet<string> = new Set([
 	'yelled',
 	'yelling',
 	'bestselling',
+	'copyselling',
 	'foretelling',
 	'outselling',
 	'reselling',
