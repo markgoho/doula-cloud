@@ -169,5 +169,5 @@ export const READER_SIGN_INS: Readonly<Record<ReaderKey, SignIn>> = {
 	contractor: { practice: 'demo', person: 'Lena Vasquez' }
 };
 
-// The Admin who shares a tab with the Owner. The command reads this person's menu too.
+// The Admin who shares a version with the Owner. The command reads this person's menu too.
 export const ADMIN_SIGN_IN: SignIn = { practice: 'demo', person: 'Dee Whitlock' };

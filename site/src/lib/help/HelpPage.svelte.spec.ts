@@ -23,11 +23,9 @@ const links = (name: string) =>
 const head = (selector: string) => document.head.querySelector(selector);
 
 describe('a section in one reader’s version', () => {
-	it('has the tabs, the title, its line, the screen, a part for each marker, then what to read next', async () => {
+	it('has the reader, the title, its line, the screen, a part for each marker, then what to read next', async () => {
 		await testPage.viewport(1280, 900);
 		await open('/help/run-a-team/clients');
-		expect(links('Show me Help for how I work')).toEqual(['/help/run-a-team/clients', '/help/contractor/clients']);
-		await expect.element(testPage.getByRole('link', { name: 'I run a team Owner or Admin' })).toHaveAttribute('aria-current', 'true');
 		const headings = testPage.getByRole('main').getByRole('heading').elements();
 		expect(headings.map((heading) => [heading.tagName, heading.textContent.replaceAll(/\s+/g, ' ').trim()])).toEqual([
 			['H1', 'Clients'],
@@ -42,6 +40,18 @@ describe('a section in one reader’s version', () => {
 		await expect.element(testPage.getByText("Clients isn't in your menu?")).toBeVisible();
 		expect(links('Read next')).toEqual(['/help/run-a-team/staff', '/help/signing-in']);
 		await expect.element(testPage.getByRole('main').getByRole('link', { name: 'hello@doula.cloud' })).toHaveAttribute('href', 'mailto:hello@doula.cloud');
+	});
+
+	it.each([1280, 320])('says who it is for in one line, which opens to the others, at %ipx', async (width) => {
+		await testPage.viewport(width, 900);
+		await open('/help/run-a-team/clients');
+		const reader = testPage.getByRole('navigation', { name: 'How I work' });
+		expect(reader.element().getBoundingClientRect().height).toBeLessThanOrEqual(48);
+		expect(links('How I work')).toEqual([]);
+		await reader.getByText('I run a team').click();
+		await expect.element(reader.getByRole('link', { name: "I'm a contractor" })).toBeVisible();
+		expect(links('How I work')).toEqual(['/help/contractor/clients']);
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
 	});
 
 	it('draws each number where its marker is, as a link to its part', async () => {
@@ -66,17 +76,16 @@ describe('a section in one reader’s version', () => {
 		]);
 	});
 
-	it('reaches the tabs, the menu, the markers and the links in order by keyboard', async () => {
+	it('reaches the reader, the menu, the markers and the links in order by keyboard', async () => {
 		await testPage.viewport(1280, 900);
 		await open('/help/contractor/clients');
-		(testPage.getByRole('link', { name: 'I run a team Owner or Admin' }).element() as HTMLElement).focus();
+		(testPage.getByRole('navigation', { name: 'How I work' }).getByText("I'm a contractor").element() as HTMLElement).focus();
 		const reached: (string | null | undefined)[] = [];
-		for (let step = 0; step < 9; step += 1) {
+		for (let step = 0; step < 8; step += 1) {
 			await userEvent.tab();
 			reached.push(document.activeElement?.getAttribute('href'));
 		}
 		expect(reached).toEqual([
-			'/help/contractor/clients',
 			'/help/contractor/getting-started',
 			'/help/contractor/clients',
 			'/help/contractor/a-clients-page',
@@ -95,7 +104,7 @@ describe('a section in one reader’s version', () => {
 		expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
 		const staff = testPage.getByRole('navigation', { name: 'Help pages' }).getByRole('link', { name: 'Staff' });
 		expect(staff.query()).toBeNull();
-		(document.querySelector('summary') as HTMLElement).focus();
+		(testPage.getByRole('navigation', { name: 'Help pages' }).getByText('Help pages').element() as HTMLElement).focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.element(staff).toBeVisible();
 		expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
@@ -103,7 +112,7 @@ describe('a section in one reader’s version', () => {
 });
 
 describe('the other pages', () => {
-	it('says why a section is not in a reader’s menu, under that reader’s tabs and menu', async () => {
+	it('says why a section is not in a reader’s menu, beside that reader’s menu', async () => {
 		await testPage.viewport(1280, 900);
 		await open('/help/contractor/staff');
 		await expect.element(testPage.getByText("Staff isn't in your menu.")).toBeVisible();
@@ -127,10 +136,10 @@ describe('the other pages', () => {
 		await expect.element(testPage.getByRole('listitem').filter({ hasText: "See the Clients you're on." })).toBeVisible();
 	});
 
-	it('gives a shared page no tabs', async () => {
+	it('gives a shared page no reader', async () => {
 		await open('/help/signing-in');
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Signing in' })).toBeVisible();
-		expect(testPage.getByRole('navigation', { name: 'Show me Help for how I work' }).query()).toBeNull();
+		expect(testPage.getByRole('navigation', { name: 'How I work' }).query()).toBeNull();
 	});
 
 });

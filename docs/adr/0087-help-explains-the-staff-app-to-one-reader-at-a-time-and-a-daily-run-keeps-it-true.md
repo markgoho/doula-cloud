@@ -26,10 +26,11 @@ Decided on [#4304](https://github.com/markgoho/doula-cloud/issues/4304), where t
 | I'm on a team | Employed doula | `/help/on-a-team` |
 | I'm a contractor | Contracted doula | `/help/contractor` |
 
-- **The tabs name how a person works, not a role.** A solo doula is Owner, Admin and Doula at once, and fits only one tab.
+- **The choice names how a person works, not a role.** A solo doula is Owner, Admin and Doula at once, and fits only one of the four.
 - **The choice is in the address**, as in `/help/contractor/on-call`, and every link on the page keeps it. There is no JavaScript of ours, and nothing is stored. The one script is the tag that counts visits, which every page of the site has (ADR-0016).
 - **The side menu is that reader's own app menu**, in the same words and order, so a contractor's has no Invoices and no Staff.
-- **Changing tabs keeps the page.** Where the new reader doesn't have that section, a short page says so, says why, and says who to ask.
+- **Once chosen, it is one line above the menu**, with **Change** beside it (founder, 2026-12-25: "once this is chosen, we should make the UI to change very minimal"). It opens to the other three. Until then it was four tabs across the top of every page.
+- **Changing it keeps the page.** Where the new reader doesn't have that section, a short page says so, says why, and says who to ask.
 
 ## The pages
 
@@ -46,7 +47,7 @@ Decided on [#4305](https://github.com/markgoho/doula-cloud/issues/4305), with Yo
 
 A page takes the exact name of its nav item. The five names that aren't in the nav are the ones in the table.
 
-**Every page has the same parts in the same order:** the tabs, the title, one line on what the section is for, the whole screen with numbered markers, a numbered part for each marker, notes on what may be missing beside the part they belong to ("No Add a Doula button?"), up to three links to read next, and a line with `hello@doula.cloud`. Signing in and Your account have no tabs. Signing in and Getting started need no whole screen.
+**Every page has the same parts in the same order:** how the reader works, the title, one line on what the section is for, the whole screen with numbered markers, a numbered part for each marker, notes on what may be missing beside the part they belong to ("No Add a Doula button?"), up to three links to read next, and a line with `hello@doula.cloud`. Signing in and Your account are the same for everyone, so there is nothing to choose. Signing in and Getting started need no whole screen.
 
 - **One source file holds a section for all four readers.** A part names the readers who have it. A line two readers share is written, reviewed and changed once.
 - **A thing is explained in full once**, and other pages link to it.
