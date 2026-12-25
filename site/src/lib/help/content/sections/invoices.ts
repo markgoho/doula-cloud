@@ -82,11 +82,11 @@ export default {
 					answer: [
 						{
 							readers: ['work-alone'],
-							text: 'You choose once how Clients pay you: by card or bank through Stripe, or by hand. For Stripe, connect it in [Settings](settings) first.'
+							text: 'You choose once how Clients pay you: by card or bank through Stripe, or by hand. For Stripe, connect it in [Settings](settings#payments) first.'
 						},
 						{
 							readers: ['run-a-team'],
-							text: 'You choose once how Clients pay your Practice: by card or bank through Stripe, or by hand. For Stripe, an Owner connects it in [Settings](settings) first.'
+							text: 'You choose once how Clients pay your Practice: by card or bank through Stripe, or by hand. For Stripe, an Owner connects it in [Settings](settings#payments) first.'
 						},
 						{
 							readers: ['on-a-team'],

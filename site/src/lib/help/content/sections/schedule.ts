@@ -82,7 +82,7 @@ export default {
 				{ readers: ['contractor'], text: 'Each Doula has a color, so you can tell your Visits from the ones another Doula is making.' },
 				{
 					readers: ['run-a-team'],
-					text: "An orange Visit was given to a Doula who's no longer on that Client's care. To find them all, check **Needs a Doula**."
+					text: "An orange Visit was given to a Doula who's no longer on that [Client's care](a-clients-care#doulas). To find them all, check **Needs a Doula**."
 				},
 				{ readers: ['on-a-team', 'contractor'], text: "An orange Visit was given to a Doula who's no longer on that Client's care. An Owner or an Admin can give it to someone else." },
 				'On a phone you start with the list. **Month** has a dot for each Visit, and you press a day to see who it is.'
@@ -160,7 +160,7 @@ export default {
 			],
 			notes: [
 				{ question: 'Does the Client get an email?', answer: 'Only when the Visit answers a request. For any other Visit, send a Message.' },
-				{ readers: ['run-a-team'], question: "Can't find a contractor?", answer: 'A contractor has to accept an Offer for that Client first. See [Offers](offers).' },
+				{ readers: ['run-a-team'], question: "Can't find a contractor?", answer: 'A contractor has to accept an Offer for that Client first. See [Offers](offers#send-an-offer).' },
 				{ readers: ['on-a-team', 'contractor'], question: 'Is the Visit for another Doula?', answer: 'Ask an Owner or an Admin. Only they can add one for someone else.' }
 			]
 		}

@@ -43,7 +43,7 @@ export default {
 				{
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
 					question: 'No Client to open yet?',
-					answer: 'This page is there once your Practice has its first Client. You can add one from [Clients](clients).'
+					answer: 'This page is there once your Practice has its first Client. You can add one from [Clients](clients#add-a-client).'
 				}
 			]
 		},
@@ -91,7 +91,7 @@ export default {
 				'Enter the due date. For postpartum care you can leave it out.',
 				{ readers: ['run-a-team'], text: "Choose the Doula, or **No Doula** if you don't know yet." },
 				{ readers: ['on-a-team'], text: "Choose yourself as the Doula, or **No Doula** if it's for someone else. You can add a note for the Owners and Admins." },
-				{ readers: ['work-alone', 'run-a-team'], text: 'Press **Start new work** again. It uses 1 Credit.' },
+				{ readers: ['work-alone', 'run-a-team'], text: 'Press **Start new work** again. It uses 1 [Credit](settings#credits).' },
 				{ readers: ['on-a-team'], text: 'Press **Ask to start new work**.' }
 			],
 			pictures: [
@@ -142,7 +142,7 @@ export default {
 			words: [
 				{ readers: ['work-alone', 'run-a-team'], text: "These are the things you ask every Client, like allergies or a partner's name. Press **Answer** to fill them in." },
 				{ readers: ['on-a-team', 'contractor'], text: "These are the things your Practice asks every Client, like allergies or a partner's name. Press **Answer** to fill them in." },
-				{ readers: ['work-alone', 'run-a-team'], text: 'You choose the questions yourself, in [Settings](settings), and they show up for every Client.' },
+				{ readers: ['work-alone', 'run-a-team'], text: 'You choose the questions yourself, in [Settings](settings#client-fields), and they show up for every Client.' },
 				{ readers: ['on-a-team', 'contractor'], text: 'An Owner or an Admin chooses the questions.' }
 			]
 		},
@@ -173,7 +173,7 @@ export default {
 			notes: [
 				{
 					question: "Can't erase it yet?",
-					answer: 'Any open Invoice has to be paid or voided first. You also need two-factor authentication, which is on [your account](your-account).'
+					answer: 'Any open Invoice has to be paid or voided first. You also need two-factor authentication, which is on [your account](your-account#two-factor).'
 				}
 			]
 		}

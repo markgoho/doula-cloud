@@ -58,7 +58,7 @@ export default {
 				},
 				{
 					question: 'What is **Hours**?',
-					answer: "It's there when the Contract is for a number of hours. It counts how long each Visit lasted, and shows what is left."
+					answer: "It's there when the [Contract](contracts#send-a-contract) is for a number of hours. It counts how long each Visit lasted, and shows what is left."
 				},
 				{
 					readers: ['on-a-team', 'contractor'],
@@ -83,7 +83,7 @@ export default {
 				{
 					question: 'Want different questions?',
 					answer: [
-						{ readers: ['work-alone', 'run-a-team'], text: 'You choose them in [Settings](settings).' },
+						{ readers: ['work-alone', 'run-a-team'], text: 'You choose them in [Settings](settings#birth-plan).' },
 						{ readers: ['on-a-team', 'contractor'], text: 'An Owner or an Admin chooses them, so ask one of them.' }
 					]
 				},
@@ -108,7 +108,7 @@ export default {
 				{
 					readers: ['work-alone', 'run-a-team'],
 					question: 'Want different questions?',
-					answer: 'You choose them in [Settings](settings), and they can differ from the Birth Plan.'
+					answer: 'You choose them in [Settings](settings#care-plan), and they can differ from the Birth Plan.'
 				}
 			]
 		},
@@ -131,8 +131,8 @@ export default {
 				{
 					question: 'How do you know when one comes in?',
 					answer: [
-						{ readers: ['work-alone', 'on-a-team', 'contractor'], text: "Your phone or browser tells you, if you turned that on in [your account](your-account). Messages don't come by email." },
-						{ readers: ['run-a-team'], text: "Every Doula on the birth gets a notice, on any phone or browser where that is turned on. If there are none, Owners and Admins get it. Messages don't come by email." }
+						{ readers: ['work-alone', 'on-a-team', 'contractor'], text: "Your phone or browser tells you, if you turned that on in [your account](your-account#notifications). Messages don't come by email." },
+						{ readers: ['run-a-team'], text: "Every Doula on the birth gets a notice, on any phone or browser where that is [turned on](your-account#notifications). If there are none, Owners and Admins get it. Messages don't come by email." }
 					]
 				}
 			]
@@ -141,9 +141,9 @@ export default {
 			key: 'record-the-birth',
 			heading: 'Record the birth',
 			words: [
-				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Press **Birth outcome** when the baby is here. This is what ends on call and starts the weeks after the birth.' },
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Press **Birth outcome** when the baby is here. This is what ends [on call](on-call) and starts the weeks after the birth.' },
 				{ readers: ['contractor'], text: "When the baby is here, tell your Practice. A contractor can't record a birth, but an Owner, an Admin or an employed Doula can." },
-				{ readers: ['contractor'], text: 'Once it is recorded, on call ends that day, and the due date goes away. The Client moves to **Ongoing care** on your [Clients](clients) list.' }
+				{ readers: ['contractor'], text: 'Once it is recorded, on call ends that day, and the due date goes away. The Client moves to **Ongoing care** on your [Clients](clients#the-cards) list.' }
 			],
 			steps: [
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Choose **The baby was born alive**.' },
@@ -157,7 +157,7 @@ export default {
 				{
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
 					question: 'What changes?',
-					answer: 'On call ends that day, and the due date goes away. The Client moves to **Ongoing care** on your [Clients](clients) list. The Client can still read the Birth Plan.'
+					answer: 'On call ends that day, and the due date goes away. The Client moves to **Ongoing care** on your [Clients](clients#the-cards) list. The Client can still read the Birth Plan.'
 				},
 				{
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
@@ -215,7 +215,7 @@ export default {
 			key: 'due-date',
 			readers: ['work-alone', 'run-a-team', 'on-a-team'],
 			heading: 'The due date',
-			words: 'Press the pencil next to the due date. The weeks and the on-call days move with it.',
+			words: 'Press the pencil next to the due date. The weeks and [the on-call days](on-call#births) move with it.',
 			notes: [
 				{
 					question: 'Is it the wrong kind of care?',
@@ -228,7 +228,7 @@ export default {
 			readers: ['run-a-team', 'on-a-team', 'contractor'],
 			heading: 'Doulas',
 			words: [
-				{ readers: ['run-a-team'], text: 'These are the Doulas on this work. Press **Change** to add an employee or take someone off. For a contractor, press **Offers**, then **Offer this work**.' },
+				{ readers: ['run-a-team'], text: 'These are the Doulas on this work. Press **Change** to add an employee or take someone off. For a contractor, press **Offers**, then **Offer this work**. [Send an Offer](offers#send-an-offer) has the steps.' },
 				{ readers: ['on-a-team', 'contractor'], text: 'These are the Doulas on this work with you. An Owner or an Admin adds people and takes them off.' }
 			],
 			pictures: [
@@ -268,8 +268,8 @@ export default {
 			key: 'contract-and-invoices',
 			heading: 'Contract and Invoices',
 			words: [
-				'Press **Contract** to make one and send it, or to see if the Client has signed. [Contracts](contracts) explains how.',
-				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Once the Client has signed, press **Invoices** to bill the Client, or to see what has been sent. [Invoices](invoices) explains how.' },
+				'Press **Contract** to make one and send it, or to see if the Client has signed. [Contracts](contracts#send-a-contract) explains how.',
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Once the Client has signed, press **Invoices** to bill the Client, or to see what has been sent. [Invoices](invoices#send-an-invoice) explains how.' },
 				{ readers: ['contractor'], text: 'Once the Client has signed, press **Invoices** to bill the Client, or to see which are still open. You don\'t see amounts.' }
 			]
 		},
@@ -289,7 +289,7 @@ export default {
 			words: [
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'When your work with the Client is done, press **End care** and choose why. If the pregnancy is over, record that first.' },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'The Client can still sign in, and sees **Care ended**. Any Offer still open is closed.' },
-				{ readers: ['contractor'], text: 'An Owner, an Admin or an employed Doula ends care. This Client then leaves your list, and you can no longer open the care. Your fee and what you were paid stay on [Offers](offers).' }
+				{ readers: ['contractor'], text: 'An Owner, an Admin or an employed Doula ends care. This Client then leaves your list, and you can no longer open the care. Your fee and what you were paid stay on [Offers](offers#your-work).' }
 			],
 			notes: [
 				{

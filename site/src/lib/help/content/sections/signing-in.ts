@@ -10,7 +10,7 @@ export default {
 			heading: 'Sign in',
 			words: [
 				'Go to app.doula.cloud/login, and enter your email address and password.',
-				'If you have two-factor authentication on, DoulaCloud then asks for a code. Open the authenticator app on your phone, and enter the 6 digits it shows.'
+				'If you have [two-factor authentication](your-account#two-factor) on, DoulaCloud then asks for a code. Open the authenticator app on your phone, and enter the 6 digits it shows.'
 			],
 			pictures: [
 				{ name: 'sign-in', alt: 'Sign in. Email address, Password and a Sign in button. Below them are Forgot your password?, Use a recovery code and Client sign in.' },

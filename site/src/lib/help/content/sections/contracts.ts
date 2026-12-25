@@ -52,10 +52,10 @@ export default {
 			heading: 'Not signed, and signed',
 			words: [
 				"**Not signed** has the drafts still to be sent, and the ones a Client hasn't signed yet. You can see how long each has been waiting.",
-				{ readers: ['work-alone'], text: "You don't get an email when a Client signs. The Contract moves down to **Signed**, and then you can send an [Invoice](invoices)." },
+				{ readers: ['work-alone'], text: "You don't get an email when a Client signs. The Contract moves down to **Signed**, and then you can send an [Invoice](invoices#send-an-invoice)." },
 				{
 					readers: ['run-a-team', 'on-a-team'],
-					text: 'Nobody at your Practice gets an email when a Client signs. The Contract moves down to **Signed**, and then you can send an [Invoice](invoices).'
+					text: 'Nobody at your Practice gets an email when a Client signs. The Contract moves down to **Signed**, and then you can send an [Invoice](invoices#send-an-invoice).'
 				},
 				{ readers: ['contractor'], text: "You don't get an email when a Client signs. The Contract moves down to **Signed**." },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Press a name to open it. A signed one has **Download signed PDF**, if you need a copy.' }
@@ -85,7 +85,7 @@ export default {
 			notes: [
 				{
 					question: 'No reminder button?',
-					answer: "The line under the Contract says why. Most often the Client can't sign in yet. Press **Open record** to put that right."
+					answer: "The line under the Contract says why. Most often the Client [can't sign in yet](a-clients-page#invite-the-client). Press **Open record** to put that right."
 				}
 			]
 		},
@@ -94,8 +94,8 @@ export default {
 			heading: 'Send a Contract',
 			isOnScreen: false,
 			words: [
-				{ readers: ['work-alone', 'run-a-team'], text: "You do this on [A Client's care](a-clients-care). The words are the ones you have in [Settings](settings) that day." },
-				{ readers: ['on-a-team', 'contractor'], text: "You do this on [A Client's care](a-clients-care). The words are the ones your Practice has set for every Contract." }
+				{ readers: ['work-alone', 'run-a-team'], text: "You do this on [A Client's care](a-clients-care). The words are the ones you have in [Settings](settings#contract-template) that day." },
+				{ readers: ['on-a-team', 'contractor'], text: "You do this on [A Client's care](a-clients-care). The words are the ones your Practice has set in [Settings](settings#contract-template)." }
 			],
 			steps: [
 				"Open the Client's care and find **Contract**.",
@@ -127,14 +127,14 @@ export default {
 				{
 					question: "Can't make one yet?",
 					answer: [
-						{ readers: ['work-alone', 'run-a-team'], text: 'You need a rate for that kind of care first, birth or postpartum. Set it in [Settings](settings).' },
+						{ readers: ['work-alone', 'run-a-team'], text: 'You need a rate for that kind of care first, birth or postpartum. Set it in [Settings](settings#rates).' },
 						{ readers: ['on-a-team', 'contractor'], text: 'Your Practice needs a rate for that kind of care first. An Owner or an Admin can set it.' }
 					]
 				},
 				{ readers: ['on-a-team'], question: 'Is the price wrong?', answer: 'Only an Owner or an Admin can change it. Ask before you send the Contract.' },
 				{
 					question: 'Did you send it with a mistake?',
-					answer: "A sent Contract can't be changed, and it can't be voided until the Client signs. Send a Message to let the Client know."
+					answer: "A sent Contract can't be changed, and it can't be voided until the Client signs. [Send a Message](a-clients-care#messages) to let the Client know."
 				}
 			]
 		},
