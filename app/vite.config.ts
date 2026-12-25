@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { contentSecurityPolicy } from './contentSecurityPolicy.ts';
 import { shellLeftOut } from './shellLeftOut.ts';
 import { VERSION_POLL_MS } from './src/lib/versionSkew.ts';
 import { SECTIONS } from '../site/src/lib/help/content/pages.ts';
@@ -58,6 +59,7 @@ export default defineConfig({
 			// own guidance, since it's the name Firebase Hosting's
 			// SPA-rewrite convention expects for a catch-all fallback.
 			adapter: adapter({ fallback: '200.html' }),
+			csp: contentSecurityPolicy({ takesCards: true, emulatorHost: process.env.VITE_FIREBASE_AUTH_EMULATOR_HOST }),
 			// One shell answers every address (#1929), so `vite preview`'s must name
 			// its files from the root, as the fallback page already does.
 			paths: { relative: false },

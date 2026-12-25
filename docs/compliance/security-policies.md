@@ -49,6 +49,7 @@ The workforce is one person. The sanction for a workforce member who breaks thes
 
 - Every browser path is TLS. The BFF is reached only over HTTPS. The app and ops are served by Cloud Run behind an Application Load Balancer, not by Firebase Hosting (R-1, #3716, live since 2026-12-19).
 - No page tells another origin its path or query (#4012). The app and ops send `Referrer-Policy: no-referrer`, so a request to our own origin does not name its page either, and the request log does not hold it. The marketing site sends `strict-origin-when-cross-origin`.
+- A page of the app or ops runs only our own scripts and, in the app, Stripe's (#4702). `app/contentSecurityPolicy.ts` lists what a page may load and call, and no other site may draw one in a frame. A new outside service a page calls is added there, or the browser refuses it.
 - Cloud SQL requires a trusted client certificate (`terraform/cloud_sql.tf`).
 - Mailgun uses opportunistic TLS and carries no content, so nothing in the message is ePHI (ADR-0012).
 - Stedi traffic is HTTPS and JSON only. DoulaCloud never builds or parses X12 (research, "The line that keeps it so"). That is a rule, not a preference: it keeps DoulaCloud a business associate and not a clearinghouse.
