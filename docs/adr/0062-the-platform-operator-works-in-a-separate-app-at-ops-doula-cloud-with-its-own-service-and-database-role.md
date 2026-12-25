@@ -88,6 +88,7 @@ Every alert goes to the founder's phone and keeps the waking-hours window of [#1
 |---|---|---|
 | Stripe events Stripe still reports undelivered | 1 or more, older than 15 minutes | the `doula-ops` check |
 | Livemode refusal on a Stripe webhook route | any 1 | the check |
+| A consent notice owed to Stedi and not recorded as sent (added 2026-12-25, [#3906](https://github.com/markgoho/doula-cloud/issues/3906)) | 1 or more, for a Practice that is not for testing | the check |
 | An outbox row due and not claimed | due more than 30 minutes ago | the check |
 | An outbox row dead-lettered after its retries ran out | any new one | the check |
 | `doula-api` 5xx | 5 or more in 15 minutes | Cloud Monitoring |

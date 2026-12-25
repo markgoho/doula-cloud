@@ -67,11 +67,11 @@ type StripeClient interface {
 	// PlatformAccountID is the id of the Stripe account the API key
 	// belongs to: the Platform account, whichever mode the key is in.
 	PlatformAccountID(ctx context.Context) (string, error)
-	// UndeliveredEventCount counts the events created at or after since
+	// UndeliveredEventCount counts the events created from since to until
 	// that Stripe reports as not delivered to every webhook endpoint
 	// (delivery_success=false), up to limit. A count equal to limit
 	// means "at least that many".
-	UndeliveredEventCount(ctx context.Context, since time.Time, limit int) (int, error)
+	UndeliveredEventCount(ctx context.Context, since, until time.Time, limit int) (int, error)
 	// PaymentFeeCents is the fee, in cents, Stripe's balance transaction
 	// reports for the charge paymentIntentID was paid by. It fails while
 	// the charge has no balance transaction yet, and when the fee is not
