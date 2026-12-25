@@ -98,7 +98,7 @@ func TestHandler_CountsDaytimeAndOvernightByDoulaAndByVisit(t *testing.T) {
 	if len(got.Missing) != 1 || got.Missing[0].VisitID != missing || got.Missing[0].PlannedEnd == nil {
 		t.Errorf("missing = %+v, want the one given Visit with no length", got.Missing)
 	}
-	if !got.TellsOvernight || got.Included || got.Ended || got.Money != nil {
+	if !got.TellsOvernight || got.Included || got.Ended {
 		t.Errorf("response = %+v", got)
 	}
 }
@@ -188,8 +188,8 @@ func TestHandler_ADoulaWhoLeftKeepsTheirHours(t *testing.T) {
 	}
 }
 
-// Once care has ended, a money reader sees what the unused hours are worth and
-// what has gone back. A contractor sees the hours alone (ADR-0008).
+// A money reader sees what the unused hours are worth and what has gone back,
+// before care ends (#4756) and after. A contractor sees the hours alone (ADR-0008).
 func TestHandler_CareEndedWithHoursUnused(t *testing.T) {
 	e := newEnv(t, fixture.KindPostpartum, fixture.SignedInAs(fixture.Owner()))
 	contractor := e.Colleague(fixture.Contractor())
@@ -204,8 +204,11 @@ func TestHandler_CareEndedWithHoursUnused(t *testing.T) {
 		`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, method) VALUES ($1, 152000, now(), 'manual', 'check') RETURNING id`, invoice)
 	e.Exec(`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id) VALUES ($1, -20000, now(), 'refund', $2)`, invoice, payment)
 	testdb.SeedGrantedAttachment(t, e.DB, e.Engagement.ID, contractor.ID)
-	if got := e.hours(e.SignedIn); got.Money != nil {
-		t.Fatalf("before care ended, money = %+v", got.Money)
+	if got := e.hours(e.SignedIn); got.Ended || got.Money == nil || *got.Money.WorthCents != 42750+5500 {
+		t.Fatalf("before care ended, money = %+v, want $482.50 worth", got.Money)
+	}
+	if got := e.hours(e.As(contractor)); got.Money != nil {
+		t.Fatalf("before care ended, a contractor reads %+v", got.Money)
 	}
 
 	e.endCare()

@@ -32,7 +32,7 @@
 		<li>
 			{#if row.href}
 				<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Link atom draws a label only; this row is a link whose name and value are both its content, and the anchor keeps the native link for keyboard, focus and screen reader -->
-				<a class="row" href={row.href}>
+				<a class="row" href={row.href} onclick={row.onClick}>
 					<span class="name">{row.label}</span>
 					<span class="value">{#if value}{@render value(row)}{:else}{row.value}{/if}</span>
 				</a>
