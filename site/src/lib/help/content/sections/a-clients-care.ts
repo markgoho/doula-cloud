@@ -33,9 +33,9 @@ export default {
 			words: [
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Press **Visits** to see what is coming up and what has been. To add one, press **Add a Visit** and enter the day and time. You can leave both empty until you know.' },
 				{ readers: ['contractor'], text: 'Press **Visits** to see what is coming up and what has been. To add one of your own, press **Add a Visit** and enter the day and time. You can leave both empty until you know.' },
-				'Each Visit has **Move**, for a new day or time. **Change** is for afterwards: when it started, how long it lasted, where it was, and your notes.',
-				"**To go over** is a list for the next Visit. Whatever you don't mark done moves on to the one after.",
-				{ readers: ['run-a-team'], text: '**Reassign** gives a Visit to another Doula, who gets an email about it.' }
+				'Press **Move** for a new day or time, or **Schedule** if the Visit has no day yet. **Change** is for afterwards: when it started, how long it lasted, where it was, and your notes.',
+				"**To go over** is a list you share with the Client for the next Visit. Whatever you don't mark done moves on to the one after.",
+				{ readers: ['run-a-team'], text: '**Reassign** gives a Visit to another Doula. That Doula gets an email, and so does the one who had it.' }
 			],
 			pictures: [
 				{ name: 'visits-work-alone', readers: ['work-alone'], alt: 'Coming up, with Add a Visit and Add several Visits. One Visit, Saturday, March 6 at 10 AM, has Move, Change and a list called To go over.' },
@@ -46,7 +46,11 @@ export default {
 			notes: [
 				{
 					question: 'What does the Client see?',
-					answer: "The day, the time and who is coming, once the Client can sign in. The Client never sees your notes or the list. Moving a Visit doesn't send an email, so tell the Client yourself."
+					answer: 'After signing in, the Client sees each Visit that has a day, and who is coming. The Client sees **To go over** too, and can add to it. Keep private things in your notes. The Client never sees those.'
+					},
+					{
+						question: 'Does the Client get an email?',
+						answer: 'Only when you add several Visits at once. When you add just one, or move one, tell the Client yourself.'
 				},
 				{
 					question: 'Did the Client ask for a Visit?',
@@ -117,13 +121,17 @@ export default {
 			heading: 'Messages',
 			words: [
 				{ readers: ['work-alone'], text: 'Write to the Client here. The Client reads it after signing in, and answers in the same place.' },
-				{ readers: ['run-a-team', 'on-a-team', 'contractor'], text: 'Write to the Client here. Everyone working with this Client reads the same Messages, and so do Owners and Admins.' },
+				{ readers: ['run-a-team', 'on-a-team', 'contractor'], text: 'Write to the Client here. Everyone employed at the Practice can read these Messages, and so can a contractor on this work.' },
 				'The paperclip adds one picture or PDF, up to 10 MB.'
 			],
 			pictures: [
 				{ name: 'messages', readers: ['run-a-team', 'on-a-team', 'contractor'], alt: 'Messages with Millie. One from Renata Alvarez is on the right, and two from Millie are on the left. Below are a paperclip, a box to write in, and Send.' }
 			],
 			notes: [
+				{
+					question: 'Who else can read them?',
+					answer: 'A support person can, such as a partner, if the Client shares Messages with that person.'
+				},
 				{
 					question: "Can't write to the Client?",
 					answer: "The Client has to be able to sign in first. You can [send an invite](a-clients-page#invite-the-client) from the Client's page."
@@ -133,6 +141,29 @@ export default {
 					answer: [
 						{ readers: ['work-alone', 'on-a-team', 'contractor'], text: "Your phone or browser tells you, if you turned that on in [your account](your-account#notifications). Messages don't come by email." },
 						{ readers: ['run-a-team'], text: "Every Doula on the birth gets a notice, on any phone or browser where that is [turned on](your-account#notifications). If there are none, Owners and Admins get it. Messages don't come by email." }
+					]
+				}
+			]
+		},
+		{
+			key: 'time-away',
+			heading: 'Change or clear time away',
+			words: [
+				{ readers: ['work-alone'], text: 'When you [add time away](on-call#add-time-away), it goes on every birth it touches. If your plans change, fix it on each of those births.' },
+				{ readers: ['run-a-team'], text: 'When you [add time away](on-call#add-time-away), it goes on every birth it touches. If plans change, fix it on each of those births. You can do that for any Doula.' },
+				{ readers: ['on-a-team', 'contractor'], text: 'When you [add time away](on-call#add-time-away), it goes on every birth it touches. If your plans change, fix it on each of those births. You can change only your own.' }
+			],
+			steps: [
+				'Under **On call**, press **Add time away**. Any time away already on this birth is listed.',
+				'Press **Change** to enter a new start or end, then **Save this time**.',
+				'Or press **Clear** to take it off, then **Clear it**.'
+			],
+			notes: [
+				{
+					question: 'What happens when you clear it?',
+					answer: [
+						{ readers: ['work-alone', 'on-a-team', 'contractor'], text: "You're on call again for those hours, and anyone who was covering for you then comes off." },
+						{ readers: ['run-a-team'], text: 'That Doula is on call again for those hours, and anyone who was covering then comes off.' }
 					]
 				}
 			]
@@ -163,9 +194,9 @@ export default {
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
 					question: 'Recorded it wrong?',
 					answer: [
-						{ readers: ['work-alone'], text: 'Press **Birth outcome** again, then **Correct what was recorded**.' },
-						{ readers: ['run-a-team'], text: "An Owner can press **Birth outcome** again, then **Correct what was recorded**. An Admin can't." },
-						{ readers: ['on-a-team'], text: 'Only an Owner can correct it, so ask one.' }
+						{ readers: ['work-alone'], text: 'Press **Birth outcome** again, then **Correct what was recorded**. If the baby is not here yet, press **Remove this record**.' },
+						{ readers: ['run-a-team'], text: "An Owner can press **Birth outcome** again, then **Correct what was recorded**. If the baby is not here yet, the Owner presses **Remove this record**. An Admin can't do either." },
+						{ readers: ['on-a-team'], text: 'Only an Owner can correct it or remove it, so ask one.' }
 					]
 				}
 			]
@@ -175,7 +206,7 @@ export default {
 			heading: 'After a loss',
 			isOnScreen: false,
 			words: [
-				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'When a pregnancy ends without a living baby, press **Birth outcome** and choose **The pregnancy ended without a living baby**. Then enter the day.' },
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'When a pregnancy ends without a living baby, press **Birth outcome** and choose **The pregnancy ended without a living baby**. Enter the day, and press **Record this outcome**.' },
 				{ readers: ['contractor'], text: 'When a pregnancy ends without a living baby, tell your Practice. An Owner, an Admin or an employed Doula records it.' },
 				{ readers: ['work-alone'], text: 'On call ends that day, and the due date and the weeks go away. Nobody gets an email about it.' },
 				{ readers: ['run-a-team', 'on-a-team'], text: 'On call ends that day, and the due date and the weeks go away. Nobody gets an email about it, so tell the other Doulas on this work yourself.' },
@@ -196,17 +227,26 @@ export default {
 				{
 					question: 'Did the baby live for a time?',
 					answer: [
-						{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Choose **The baby was born alive**, even if the baby died later. The Client can then still open the Birth Plan. Your Clients list counts the weeks since the birth.' },
-						{ readers: ['contractor'], text: 'It is recorded as a live birth, even if the baby died later. The Client can then still open the Birth Plan. Your Clients list counts the weeks since the birth.' }
+						{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Choose **The baby was born alive**, even if the baby died later. The Client still sees the Birth Plan and your words on when to call. Your screens count the days and weeks since the birth.' },
+						{ readers: ['contractor'], text: "It is recorded as a live birth, even if the baby died later. The Client still sees the Birth Plan and your Practice's words on when to call. Your screens count the days and weeks since the birth." }
 					]
 				},
 				{
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
 					question: 'Recorded by mistake?',
 					answer: [
-						{ readers: ['work-alone'], text: 'Press **Pregnancy ended**, then **Correct what was recorded**. If you choose a live birth, the Client can open the Birth Plan again.' },
-						{ readers: ['run-a-team'], text: 'An Owner can press **Pregnancy ended**, then **Correct what was recorded**. If the answer becomes a live birth, the Client can open the Birth Plan again.' },
-						{ readers: ['on-a-team'], text: 'Ask an Owner to correct it. If the answer becomes a live birth, the Client can open the Birth Plan again.' }
+						{ readers: ['work-alone'], text: 'Press **Pregnancy ended**. If the pregnancy is still going, press **Remove this record**. The due date, on call and the Birth Plan come back.' },
+						{ readers: ['run-a-team'], text: 'An Owner can press **Pregnancy ended**. If the pregnancy is still going, the Owner presses **Remove this record**. The due date, on call and the Birth Plan come back.' },
+						{ readers: ['on-a-team'], text: 'Ask an Owner to fix it. If the pregnancy is still going, an Owner can remove the record. The due date, on call and the Birth Plan come back.' }
+					]
+				},
+				{
+					readers: ['work-alone', 'run-a-team', 'on-a-team'],
+					question: 'Does something else need correcting?',
+					answer: [
+						{ readers: ['work-alone'], text: 'Press **Pregnancy ended**, then **Correct what was recorded**. Once care has ended, you can still correct the record, but not remove it.' },
+						{ readers: ['run-a-team'], text: 'An Owner can press **Pregnancy ended**, then **Correct what was recorded**. Once care has ended, the record can still be corrected, but not removed.' },
+						{ readers: ['on-a-team'], text: 'Ask an Owner. Once care has ended, the record can still be corrected, but not removed.' }
 					]
 				}
 			]
@@ -215,11 +255,26 @@ export default {
 			key: 'due-date',
 			readers: ['work-alone', 'run-a-team', 'on-a-team'],
 			heading: 'The due date',
-			words: 'Press the pencil next to the due date. The weeks and [the on-call days](on-call#births) move with it.',
+			words: [
+				"Press the pencil next to the due date. If there's no date yet, press **Add due date**.",
+				{ readers: ['work-alone'], text: 'The weeks and [on call](on-call#births) move with it. If you chose your own days for this birth, those stay, so check them.' },
+				{ readers: ['run-a-team', 'on-a-team'], text: 'The weeks and [on call](on-call#births) move with it. Days chosen for each Doula stay as they are, so check them.' }
+			],
 			notes: [
 				{
+					question: "Won't the date save?",
+					answer: [
+						{ readers: ['work-alone', 'run-a-team'], text: "A date more than 8 weeks from the first one gets a warning. If it's right, press **Save this date anyway**." },
+						{ readers: ['on-a-team'], text: 'You can move it up to 8 weeks from the first one. For more than that, ask an Owner or an Admin.' }
+					]
+				},
+				{
+					question: "Can't change the date?",
+					answer: 'The date goes away once you record how the pregnancy ended, so there is nothing left to change.'
+				},
+				{
 					question: 'Is it the wrong kind of care?',
-					answer: 'Press **Kind of care**, and choose **Birth** or **Postpartum**.'
+					answer: "Press **Kind of care**, and choose **Birth** or **Postpartum**. You can't choose **Birth** after the birth outcome is recorded."
 				}
 			]
 		},
@@ -228,11 +283,18 @@ export default {
 			readers: ['run-a-team', 'on-a-team', 'contractor'],
 			heading: 'Doulas',
 			words: [
-				{ readers: ['run-a-team'], text: 'These are the Doulas on this work. Press **Change** to add an employee or take someone off. For a contractor, press **Offers**, then **Offer this work**. [Send an Offer](offers#send-an-offer) has the steps.' },
+				{ readers: ['run-a-team'], text: 'These are the Doulas on this work. Press **Change** to add an employee or take someone off. If nobody is on it yet, press **Add a Doula**. For a contractor, press **Offers**, then **Offer this work**. [Send an Offer](offers#send-an-offer) has the steps.' },
 				{ readers: ['on-a-team', 'contractor'], text: 'These are the Doulas on this work with you. An Owner or an Admin adds people and takes them off.' }
 			],
 			pictures: [
 				{ name: 'doulas', readers: ['run-a-team'], alt: 'Doulas. Priya Raman and Bethany Kroll each have Remove. Below is Add a Doula, with a list to choose from.' }
+			],
+			notes: [
+				{
+					readers: ['run-a-team'],
+					question: "Did a Doula press **I can't do this one**?",
+					answer: 'You get an email, and the request shows at the top of this screen. Press **Remove** to take the Doula off. To keep an employee on, press **Keep on**.'
+				}
 			]
 		},
 		{
@@ -254,7 +316,7 @@ export default {
 			isOnScreen: false,
 			words: [
 				"When you [find a backup](on-call#find-a-backup), the Offer is kept with the birth. You don't get an email about the answer, so look here.",
-				'Go down to **Activity** and press **Offer sent**. The Offer says **Awaiting a decision**, **Accepted**, **Declined** or **Expired**. It runs out after 7 days.',
+				'Under **Doulas**, press **Offers**. The Offer says **Awaiting a decision**, **Accepted**, **Declined** or **Expired**. It runs out after 7 days.',
 				"After a yes, that doula joins your Practice as a contractor, and can open this Client's care. After a no, you see the reason if there is one, and you can ask someone else."
 			],
 			notes: [
@@ -287,17 +349,23 @@ export default {
 			key: 'end-care',
 			heading: 'End care',
 			words: [
-				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'When your work with the Client is done, press **End care** and choose why. If the pregnancy is over, record that first.' },
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'When your work with the Client is done, press **End care** and choose why. You have to record the birth outcome first, for postpartum care too.' },
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'If the Client left before the end and you never heard, choose **Not known how the pregnancy ended**.' },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'The Client can still sign in, and sees **Care ended**. Any Offer still open is closed.' },
 				{ readers: ['contractor'], text: 'An Owner, an Admin or an employed Doula ends care. This Client then leaves your list, and you can no longer open the care. Your fee and what you were paid stay on [Offers](offers#your-work).' }
 			],
 			notes: [
 				{
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
+					question: 'No **End care** button?',
+					answer: 'Before care starts, you see **Start care** there. Care starts when you press it, or when the first Visit gets a day. To end care before that, press **Kind of care**, then **End care**.'
+				},
+				{
+					readers: ['work-alone', 'run-a-team', 'on-a-team'],
 					question: 'Ended it too soon?',
 					answer: [
 						{ readers: ['work-alone'], text: 'Press **Reopen care**. You then have to put yourself back on it as the Doula.' },
-						{ readers: ['run-a-team'], text: 'Press **Reopen care**. The Doulas have to be added again.' },
+						{ readers: ['run-a-team'], text: 'Press **Reopen care**, then add your employees again. A contractor comes back only with a new [Offer](offers#send-an-offer).' },
 						{ readers: ['on-a-team'], text: 'Ask an Owner or an Admin to reopen it.' }
 					]
 				}

@@ -242,7 +242,7 @@ export default {
 						{ readers: ['work-alone', 'on-a-team', 'contractor'], text: 'Away longer than you said?' },
 						{ readers: ['run-a-team'], text: 'Is a Doula away longer than you said?' }
 					],
-					answer: 'Add it again with the new start and end. Only the extra time goes on, and what was there stays as it is.'
+					answer: 'Add it again with the new start and end. Only the extra time goes on, and what was there stays as it is. To make it shorter or take it off, see [Change or clear time away](a-clients-care#time-away).'
 				},
 				{
 					readers: ['run-a-team', 'on-a-team', 'contractor'],

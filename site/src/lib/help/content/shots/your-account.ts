@@ -1,5 +1,8 @@
 import type { ShotList } from '../../shots.js';
 
+// Clear of the first letters, at 320px too.
+const LEFT = { x: -65 } as const;
+
 export default {
 	page: 'your-account',
 	shots: [
@@ -11,11 +14,11 @@ export default {
 			path: '/account',
 			markers: [
 				{ part: 'picture-and-name', at: { role: 'button', name: 'Add a picture' }, nudge: { x: -140 } },
-				{ part: 'where-you-work', at: { text: 'Where you work' }, nudge: { x: -40 } },
-				{ part: 'npi-and-certification', at: { text: 'NPI', nth: 0 }, nudge: { x: -40 } },
-				{ part: 'email-address', at: { text: 'Email address' }, nudge: { x: -40 } },
-				{ part: 'two-factor', at: { text: 'Two-factor authentication' }, nudge: { x: -40 } },
-				{ part: 'notifications', at: { text: 'Notifications on this device' }, nudge: { x: -40, y: 10 } },
+				{ part: 'where-you-work', at: { text: 'Where you work' }, nudge: LEFT },
+				{ part: 'npi-and-certification', at: { text: 'NPI', nth: 0 }, nudge: LEFT },
+				{ part: 'email-address', at: { text: 'Email address' }, nudge: { ...LEFT, y: -10 } },
+				{ part: 'two-factor', at: { text: 'Two-factor authentication' }, nudge: LEFT },
+				{ part: 'notifications', at: { text: 'Notifications on this device' }, nudge: { ...LEFT, y: 12 } },
 				{ part: 'recovery-codes', at: { role: 'heading', name: 'Recovery codes' }, nudge: { x: -40 } },
 				{ part: 'delete-your-login', at: { role: 'heading', name: 'Delete your login' }, nudge: { x: -40 } }
 			]
