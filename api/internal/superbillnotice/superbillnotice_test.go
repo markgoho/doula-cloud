@@ -152,7 +152,7 @@ func TestWorker_TellsAClientWithALoginSomethingNewIsInHerPortal(t *testing.T) {
 		t.Fatalf("sent %d messages, want 1", len(sent))
 	}
 	msg := sent[0]
-	if msg.To != clientAddress || msg.Subject != "There is something new in your portal" {
+	if msg.To != clientAddress || msg.Subject != "There's something new in your DoulaCloud account" {
 		t.Fatalf("to = %q subject = %q", msg.To, msg.Subject)
 	}
 	link := appBaseURL + "/portal/engagements/" + f.engagementID + "/invoices"

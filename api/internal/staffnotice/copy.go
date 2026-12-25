@@ -152,7 +152,7 @@ func cantDoKeptOnText(link string) string {
 var voidCopies = map[Kind]struct{ status, subject, sentence string }{
 	KindVoidRequested: {
 		"open", "A void request is waiting on DoulaCloud",
-		"A doula at your practice asked for a contract to be voided on DoulaCloud. This link opens that client's page at your practice, where her request is:",
+		"A doula at your practice asked for a contract to be voided on DoulaCloud. This link opens that client's page at your practice, where the request is:",
 	},
 	KindVoidDeclined: {
 		"declined", "A void request was declined on DoulaCloud",

@@ -84,9 +84,9 @@
 			isBordered
 			rows={[
 				{
-					label: 'Sign-in address',
+					label: 'Email you sign in with',
 					value: address.value ?? '',
-					changes: 'sign-in address',
+					changes: 'email you sign in with',
 					href: resolve('/portal/(authenticated)/engagements/[engagementId]/sign-in-address/change', {
 						engagementId: page.params.engagementId!
 					})
@@ -99,7 +99,7 @@
 		</SummaryList>
 		{#if !page.data.supportAccess}
 			<Text
-				text="This is your own address. It is separate from the contact details your Practice holds for you."
+				text="This is only for signing in. The contact details your doula has for you are separate."
 				step="body-sm"
 				tone="muted"
 			/>
@@ -109,7 +109,7 @@
 
 {#snippet signOutEverywhere()}
 	<WarningText
-		message="This ends every session on every device, including this one. You will need to sign in again afterwards."
+		message="You'll be signed out everywhere, including here. You can sign back in at any time."
 	/>
 	<Button
 		type="button"
@@ -131,10 +131,10 @@
 {/snippet}
 
 <RecordDetail
-	title="Sign-in address"
+	title="Email you sign in with"
 	serviceName={page.data.practiceName}
 	{outcome}
 	{summary}
 	sections={[{ heading: 'Sign out of every device', content: signOutEverywhere }]}
-	read={address.frame('Loading your sign-in address')}
+	read={address.frame('Loading your email address')}
 />

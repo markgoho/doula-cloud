@@ -152,7 +152,7 @@
 		/>
 	{/if}
 	<Text
-		text="This device can tell you when a message is waiting. Do not rely on it for anything urgent."
+		text="This device can tell you when a message is waiting. If it's urgent, call {page.data.supportAccess ? page.data.practiceName : 'your doula'}."
 		tone="variant"
 	/>
 	<!-- What a notification leaves out is behind a Details, so the intro stays one line (#2023). -->

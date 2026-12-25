@@ -23,5 +23,5 @@ export const fixture: RouteFixture = {
 	url: 'https://example.test/portal/engagements/engagement-1/sign-in-address',
 	pageData: { practiceName: 'Riverside Doula Collective' },
 	respond: () => jsonResponse(session),
-	readyText: 'Sign-in address'
+	readyText: 'Email you sign in with'
 };

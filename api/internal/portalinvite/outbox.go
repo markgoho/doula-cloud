@@ -13,11 +13,11 @@ import (
 // content-free copy (ADR-0009's rule, unconditional per #221: no Client
 // name, no Engagement detail, and -- for v1 -- no Practice name either,
 // anywhere in subject or body). link is the only variable.
-const inviteSubject = "You've been invited to view your care details online"
+const inviteSubject = "Your doula invited you to see your care online"
 
 func inviteText(link string) string {
 	return "Hello,\n\n" +
-		"You've been invited to view your care details online.\n\n" +
+		"Your doula invited you to see your care online.\n\n" +
 		link + "\n\n" +
 		"If you weren't expecting this, you can safely ignore this email.\n"
 }

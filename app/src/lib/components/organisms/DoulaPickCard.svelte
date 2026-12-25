@@ -34,7 +34,7 @@
 		try {
 			await onPick(id);
 		} catch (error_) {
-			error = error_ instanceof Error ? error_.message : 'We could not keep your pick.';
+			error = error_ instanceof Error ? error_.message : "We couldn't save your pick. Try again.";
 		} finally {
 			pickingId = '';
 		}

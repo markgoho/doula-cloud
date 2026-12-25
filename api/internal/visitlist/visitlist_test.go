@@ -69,7 +69,7 @@ func TestList_AStaffMemberWhoLeftIsStillAccountedFor(t *testing.T) {
 	}
 	e.Exec(`DELETE FROM practice_memberships WHERE staff_id = $1`, leaver.ID)
 
-	if got := e.portalList().Items[0]; got.IsYours || got.AddedBy != "Your practice" {
+	if got := e.portalList().Items[0]; got.IsYours || got.AddedBy != "Your doula's practice" {
 		t.Fatalf("Client reads %+v, want the Practice named", got)
 	}
 	if got := e.visits().Upcoming[0].ListItems[0]; got.AddedBy != activity.DepartedStaffName || got.DoneBy != got.AddedBy {

@@ -120,7 +120,7 @@ describe('/+page.svelte', () => {
 			.toHaveAccessibleDescription('For doulas, practice owners, and office staff.');
 		await expect
 			.element(testPage.getByRole('link', { name: 'Client sign in', exact: true }))
-			.toHaveAccessibleDescription('Messages with your doula, your visits, and what you still owe.');
+			.toHaveAccessibleDescription('Your messages, visits, contract and invoices.');
 		await expect
 			.element(testPage.getByText('Your first three births are free.', { exact: false }))
 			.toBeVisible();
@@ -279,7 +279,7 @@ describe('/+page.svelte', () => {
 		await expect
 			.element(testPage.getByRole('heading', { level: 1, name: "You don't have care set up yet" }))
 			.toBeVisible();
-		await expect.element(testPage.getByText('Ask your Practice to set it up', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('Ask your doula to set it up', { exact: false })).toBeVisible();
 		await expect
 			.element(testPage.getByText('signed in with a different email address', { exact: false }))
 			.toBeVisible();
