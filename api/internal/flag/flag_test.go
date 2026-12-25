@@ -51,10 +51,11 @@ func TestEnabled(t *testing.T) {
 		setUp            string
 		args             []any
 		practice, others bool
+		everyone         bool
 	}{
 		{name: "no row", setUp: `SELECT 1`},
 		{name: "off for everyone", setUp: `INSERT INTO flags VALUES ($1, false)`, args: []any{Example.Key()}},
-		{name: "on for everyone", setUp: `INSERT INTO flags VALUES ($1, true)`, args: []any{Example.Key()}, practice: true, others: true},
+		{name: "on for everyone", setUp: `INSERT INTO flags VALUES ($1, true)`, args: []any{Example.Key()}, practice: true, others: true, everyone: true},
 		{name: "the Practice listed", setUp: `INSERT INTO flag_practices VALUES ($1, $2)`, args: []any{Example.Key(), practice}, practice: true},
 		{name: "in a listed Segment", setUp: `INSERT INTO flag_segments VALUES ($1, $2)`, args: []any{Example.Key(), segment}, practice: true},
 		{name: "in a Segment another Flag lists", setUp: `INSERT INTO flag_segments VALUES ('another', $1)`, args: []any{segment}},
@@ -68,6 +69,9 @@ func TestEnabled(t *testing.T) {
 			}
 			if got := Enabled(t.Context(), db.App, Example, other); got != tc.others {
 				t.Errorf("Enabled for another Practice = %v, want %v", got, tc.others)
+			}
+			if got := EnabledForEveryone(t.Context(), db.App, Example); got != tc.everyone {
+				t.Errorf("EnabledForEveryone = %v, want %v", got, tc.everyone)
 			}
 		})
 	}
@@ -90,6 +94,9 @@ func TestEnabled_IsFalseWhenTheDatabaseCannotAnswer(t *testing.T) {
 
 	if Enabled(t.Context(), db.App, Example, practice) {
 		t.Error("Enabled = true on a database error, want false")
+	}
+	if EnabledForEveryone(t.Context(), db.App, Example) {
+		t.Error("EnabledForEveryone = true on a database error, want false")
 	}
 }
 

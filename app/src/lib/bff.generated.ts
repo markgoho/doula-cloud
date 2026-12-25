@@ -1159,6 +1159,7 @@ export interface ClientCreateResponse {
 	code: ApierrCode;
 	message: string;
 	details?: Record<string, string>;
+	reason?: string;
 	conflict?: ClientCreateConflict;
 }
 
@@ -1254,6 +1255,7 @@ export interface ClientEditConflictResponse {
 	code: ApierrCode;
 	message: string;
 	details?: Record<string, string>;
+	reason?: string;
 	conflict?: ClientEditConflict;
 }
 
@@ -3179,6 +3181,7 @@ export interface PlansAnswerConflictResponse {
 	code: ApierrCode;
 	message: string;
 	details?: Record<string, string>;
+	reason?: string;
 	conflicts?: string[];
 	answers?: Record<string, string | string[] | boolean>;
 }
@@ -3602,6 +3605,7 @@ export interface StaffauthOpenOfferResponse {
 	code: ApierrCode;
 	message: string;
 	details?: Record<string, string>;
+	reason?: string;
 	conflict: StaffauthOpenOfferConflict;
 }
 
@@ -4021,6 +4025,7 @@ export interface VisitOverlapResponse {
 	code: ApierrCode;
 	message: string;
 	details?: Record<string, string>;
+	reason?: string;
 	overlaps?: VisitOverlap[];
 }
 

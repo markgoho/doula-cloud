@@ -83,6 +83,12 @@ type Querier interface {
 // OnFor is the key of every registered Flag that is on for the Practice. A
 // key the database holds and the registry does not is left out.
 func OnFor(ctx context.Context, q Querier, practiceID string) ([]Key, error) {
+	return onFor(ctx, q, &practiceID)
+}
+
+// onFor is OnFor, with nil for no Practice: then only a Flag that is on for
+// everyone is on.
+func onFor(ctx context.Context, q Querier, practiceID *string) ([]Key, error) {
 	rows, err := q.QueryContext(ctx, `SELECT flag_key FROM flags_on_for_practice($1) ORDER BY flag_key`, practiceID)
 	if err != nil {
 		return nil, fmt.Errorf("flag: read flags on: %w", err)
@@ -113,7 +119,18 @@ func Enabled(ctx context.Context, q Querier, f Flag, practiceID string) bool {
 	if practiceID == "" {
 		return false
 	}
-	on, err := OnFor(ctx, q, practiceID)
+	return enabled(ctx, q, f, &practiceID)
+}
+
+// EnabledForEveryone reports whether the Flag is on for everyone, for a public
+// page that has no Practice (#4571). One that is on only for a Practice or a
+// Segment reads as off here, and so does a database that cannot answer.
+func EnabledForEveryone(ctx context.Context, q Querier, f Flag) bool {
+	return enabled(ctx, q, f, nil)
+}
+
+func enabled(ctx context.Context, q Querier, f Flag, practiceID *string) bool {
+	on, err := onFor(ctx, q, practiceID)
 	if err != nil {
 		log.Printf("flag: %s reads as off: %v", f.key, err)
 		return false

@@ -60,7 +60,7 @@ func TestMessagesOpenWithACapital(t *testing.T) {
 
 // messageTexts returns every message the gate can read in file, keyed by
 // its position: the message argument of apierr.WriteError, apierr.Write,
-// apierr.WriteFieldError and apierr.FieldDetails. A message is read as a
+// apierr.WriteFieldError, apierr.WriteRateLimited and apierr.FieldDetails. A message is read as a
 // literal, as a same-package string constant, or as the format string of
 // a fmt.Sprintf call. Anything else (a function call such as
 // contracts.Transition.Check, a concatenation) is skipped, the same
@@ -75,7 +75,7 @@ func messageTexts(file *ast.File, fset *token.FileSet, rel string, consts map[st
 		}
 		index := -1
 		switch apierrCallName(call) {
-		case "WriteError", "FieldDetails":
+		case "WriteError", "WriteRateLimited", "FieldDetails":
 			index = 1
 		case "Write":
 			index = 3
@@ -154,6 +154,7 @@ func f(w W) {
 	apierr.WriteError(w, check(s), 409)
 	apierr.WriteError(w, "The history of this Practice", 409)
 	other.WriteError(w, "skipped, not apierr", 409)
+	apierr.WriteRateLimited(w, "too many requests", "ip")
 }
 `
 	fset, file, consts := parseSnippet(t, src)
@@ -167,6 +168,7 @@ func f(w W) {
 		`p.go:6: "this client has no email -- add one before invoicing her"`,
 		`p.go:7: "a contractor does not search where she works"`,
 		`p.go:8: "contract cannot be %s"`,
+		`p.go:15: "too many requests"`,
 	})
 }
 
