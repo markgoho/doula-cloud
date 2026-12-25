@@ -1,112 +1,106 @@
 <!--
-The on-call job page (#3089, ADR-0069). Copy word for word from
-docs/copy/doula-on-call-schedule.md, which carries each fact and where it
-was read on trunk.
+/doula-on-call-schedule (#3089): written to a solo birth doula with a
+backup (ADR-0088). Copy, each fact and where it was read:
+docs/copy/doula-on-call-schedule.md.
 
-The waitlist card is the home page's own, unchanged: DoulaCloud opens in
-January 2027, so the page asks for nothing else.
+The price is printed from the Terms in force (#1841), never typed.
 -->
 <script lang="ts">
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
 	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
+	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
+	import { PRODUCT_NAME } from '#lib/product.js';
 	import page from './search.js';
+
+	const price = creditPriceForCopy(versionInForce(TERMS, new Date()));
 </script>
 
 <SearchPageFrame {page}>
 	{#snippet pitch()}
 		<p class="lead">
-			Each birth needs someone on call and someone to back that doula up. In DoulaCloud you set who is
-			on call and who is the backup for each birth. Any day nobody is on call shows up on one screen.
+			Your backup said yes in a text two months ago. Now your backup needs a phone number and a birth plan, and
+			you're in a delivery room.
 		</p>
-		<p>DoulaCloud opens in January 2027, so you can't try this yet.</p>
+		<p class="lead">
+			In {PRODUCT_NAME}, you put your backup on the birth ahead of time. When you call, your backup opens that
+			birth on a phone and reads it.
+		</p>
+		<p>{PRODUCT_NAME} is software for running a doula practice, and it opens in January 2027.</p>
+		<a class="start" href="#waitlist">Join the waitlist</a>
 	{/snippet}
 
-	<EntrySection heading="Seeing who is on call">
+	<EntrySection heading="Put your backup on the birth early">
 		<p>
-			The On call screen shows each birth in your practice across the days, and who's on call. A
-			birth with no doula on it yet shows there too, with nobody on call.
+			Say you have a wedding in three weeks. You add the hours you're away, and {PRODUCT_NAME} shows that nobody
+			is on call.
 		</p>
 		<p>
-			On days nobody is on call, an owner or an admin can press Add a Doula.
-			In a solo practice, days you're away say Find a backup.
+			Press Find a backup, type the other doula's email address, choose which births, and say what you'll pay
+			for each one. The other doula has seven days to say yes or no. If you don't hear back, the offer closes
+			and you can ask someone else.
+		</p>
+		<p>Your backup makes a free sign-in and doesn't pay {PRODUCT_NAME} anything. You don't pay more either.</p>
+	</EntrySection>
+
+	<EntrySection heading="What your backup reads">
+		<p>
+			One screen has what a doula walking in needs: your client's phone number, new messages, your notes from
+			the last visit, and the birth plan.
 		</p>
 		<p>
-			Look at tonight, the next 7 days, or days you pick, and filter to births that need cover or to
-			one doula.
+			Your backup sees only the births you've agreed on. Before saying yes, that's a first initial, the area,
+			the due date and the fee.
 		</p>
 	</EntrySection>
 
-	<EntrySection heading="Setting a primary and a backup">
+	<EntrySection heading="Days nobody is on call">
 		<p>
-			On a birth, an owner or an admin sets which days each doula is on call. A doula with no days set
-			is on call for the whole on-call window, meaning the days a doula can be reached for that birth.
+			The On call screen lists your births, with a bar for the days each one is on call. A gap in the bar is a
+			day with nobody.
 		</p>
-		<p>
-			For a primary and a backup, end the primary's days on one day and start the backup's on the next.
-			If the two don't meet, the days in between show as nobody on call.
-		</p>
-		<p>
-			Your practice chooses when the window starts, either at a week of pregnancy or on the day a doula
-			takes the birth. The window ends on the day the pregnancy ended, or on the due date plus the days
-			you allow.
-		</p>
+		<p>You choose when on call starts, such as at 37 weeks, and how many days past the due date it can run.</p>
 	</EntrySection>
 
-	<EntrySection heading="When a doula can't be reached">
+	<EntrySection heading="If two of you share births">
 		<p>
-			Say one of your doulas is at a wedding four hours away on Saturday night. Record those hours
-			with Add time away. Time away is the stretch of hours inside the window when that doula
-			can't be reached.
+			If you and another doula are both on a birth, you can set which days each of you is on call. You could be
+			on call through March 10, and the other doula from March 11.
 		</p>
 		<p>
-			You can pick a covering doula who is already on that birth, or leave it open. If you leave
-			it open, it says "Nobody covering" and your practice's owners and admins get an email saying
-			a birth needs on-call cover, with a link to the screen.
+			You can also alternate nights or weeks. You pick who goes first, and {PRODUCT_NAME} fills in the days. If
+			you change over at 8am, whoever has Monday night is on call from 8am Monday to 8am Tuesday.
 		</p>
-		<p>
-			Owners and admins can record time away for any doula on the birth. If you're a doula, you
-			can record your own.
-		</p>
-	</EntrySection>
-
-	<EntrySection heading="When two doulas share clients">
-		<p>
-			Say you and another doula in your practice are both on each birth. You could be on call through
-			March 10, and the other doula from March 11 on.
-		</p>
-		<p>
-			On the On call screen, you can each see who's on call tonight and whose days come next.
-		</p>
-		<p>
-			The two of you can also alternate nights or weeks. An owner or an admin picks who goes first,
-			and DoulaCloud fills in the days to the end of the window. An owner or an admin can change
-			any of those days later.
-		</p>
-		<p>
-			Your practice picks what time the next doula takes over. If you pick 8am, whoever has Monday
-			night is on call from 8am Monday to 8am Tuesday.
-		</p>
-		<p>
-			If one night doesn't work for you, record it with Add time away and pick the other doula to
-			cover.
-		</p>
+		<p>You can each see who's on call tonight and whose days come next.</p>
 	</EntrySection>
 
 	<EntrySection heading="What's still up to you">
 		<p>
-			Finding a backup is up to you. DoulaCloud won't pick one, and naming a covering doula sends
-			that doula no email. To bring someone new onto a birth, an owner or an admin presses Add a
-			Doula, which puts a doula on call or sends a contractor an offer.
+			{PRODUCT_NAME} won't find a backup for you, and it doesn't call or text one. If a client calls you at 2
+			a.m. and you can't go, you still phone your backup yourself.
 		</p>
 		<p>
-			If the primary's and the backup's days don't meet, no email goes out. You'd see the missing
-			day when you open the On call screen.
+			If your backup is already on a birth, {PRODUCT_NAME} doesn't send an email about your time away. Tell your
+			backup yourself.
 		</p>
 		<p>This is for births. Postpartum care has no on-call days.</p>
 	</EntrySection>
 
-	<WaitlistPanel heading="Get an email when DoulaCloud opens">
-		<p>Put your name down below and I'll write to you when it's open.</p>
-	</WaitlistPanel>
+	<EntrySection heading="What it costs">
+		<p>
+			A Credit is {price}, and one Credit covers one birth. Your first three births are free. There's no monthly
+			fee, and sales tax is added where it applies.
+		</p>
+		<p>If you leave, you can download everything and delete your practice yourself.</p>
+		<p><a href="/pay-per-birth">How paying by the birth works</a></p>
+	</EntrySection>
+
+	<div id="waitlist">
+		<WaitlistPanel>
+			<p class="lead">
+				Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens,
+				you can set up your practice without a credit card.
+			</p>
+		</WaitlistPanel>
+	</div>
 </SearchPageFrame>
