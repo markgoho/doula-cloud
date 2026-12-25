@@ -20,7 +20,7 @@ import {
 	formatNextVisit,
 	weeksAlong
 } from '#lib/dates.js';
-import { birthOutcomeLabel, engagementStatusText } from '#lib/engagementDetail.js';
+import { birthOutcomeLabel, engagementStatusText, someBornAlive } from '#lib/engagementDetail.js';
 import { kindLabel } from '#lib/engagementRequest.js';
 import { formatAmount, lateMoneyWords } from '#lib/invoice.js';
 import { personWords } from '#lib/onCall.js';
@@ -73,7 +73,7 @@ export function pastCare(engagements: readonly RecordEngagement[]): RecordEngage
 
 function careLine(piece: RecordEngagement, zone: string, now: Date): string {
 	if (piece.birthOutcome === 'live_birth' && piece.pregnancyEndedOn) {
-		return `Born ${formatCalendarDayThisYear(piece.pregnancyEndedOn, zone, now)}`;
+		return [`Born ${formatCalendarDayThisYear(piece.pregnancyEndedOn, zone, now)}`, someBornAlive(piece)].filter(Boolean).join(', ');
 	}
 	if (piece.birthOutcome === 'loss') {
 		return piece.pregnancyEndedOn ? `Pregnancy ended ${formatCalendarDayThisYear(piece.pregnancyEndedOn, zone, now)}` : 'Pregnancy ended';

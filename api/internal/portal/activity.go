@@ -138,21 +138,22 @@ func ActivityHandler() apierr.Endpoint[activityfeed.ListResponse] {
 	})
 }
 
-// engagementPracticeID reads engagementID's own practice_id, and the two
+// engagementPracticeID reads engagementID's own practice_id, and the
 // facts engagement.OffersBirthPlan asks of it -- clientauth.Middleware
 // already confirmed this Engagement belongs to the caller's Client before
 // this handler runs (setClientAndCheckEngagement,
 // clientauth/middleware.go), so this is a lookup, not a second access
-// check. The kind and the birth outcome are read only to answer that
-// question and never reach the response: ADR-0015 keeps both staff-only.
+// check. The kind and the birth outcome with its counts are read only to answer that
+// question and never reach the response: ADR-0015 keeps them staff-only.
 func engagementPracticeID(ctx context.Context, tx *sql.Tx, engagementID string) (string, engagement.BirthPlanInputs, error) {
 	var practiceID, kind string
 	var birthOutcome *string
+	var bornAlive *int
 	if err := tx.QueryRowContext(ctx,
-		`SELECT practice_id, kind::text, birth_outcome::text FROM engagements WHERE id = $1`,
-		engagementID).Scan(&practiceID, &kind, &birthOutcome); err != nil {
+		`SELECT practice_id, kind::text, birth_outcome::text, babies_born_alive FROM engagements WHERE id = $1`,
+		engagementID).Scan(&practiceID, &kind, &birthOutcome, &bornAlive); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests -- clientauth.Middleware already confirmed this row exists
 		return "", engagement.BirthPlanInputs{}, fmt.Errorf("portal: read engagement practice id: %w", err)
 	}
-	return practiceID, engagement.BirthPlanInputs{Kind: engagement.Kind(kind), BirthOutcome: birthOutcome}, nil
+	return practiceID, engagement.BirthPlanInputs{Kind: engagement.Kind(kind), BirthOutcome: birthOutcome, BabiesBornAlive: bornAlive}, nil
 }

@@ -50,6 +50,9 @@ describe('rowWords', () => {
 
 	it('says a birth outcome as a few words, never the answer\'s whole sentence', () => {
 		expect(rowWords('Birth outcome', { words: 'The baby was born alive, Nov 26' })).toEqual({ value: 'Born Nov 26' });
+		expect(rowWords('Birth outcome', { words: 'Both babies were born alive, Nov 26' })).toEqual({ value: 'Born Nov 26' });
+		expect(rowWords('Birth outcome', { words: 'One baby was born alive and one was not, Nov 26' })).toEqual({ value: '1 of 2 born alive' });
+		expect(rowWords('Birth outcome', { words: '1 of 3 babies was born alive, Nov 26' })).toEqual({ value: '1 of 3 born alive' });
 		expect(rowWords('Birth outcome', { words: 'Not known how the pregnancy ended' })).toEqual({ value: 'Not known' });
 	});
 

@@ -26,6 +26,7 @@
 		sendPortalInvite,
 		engagementStatusText,
 		birthOutcomeWords,
+		someBornAlive,
 		type BirthOutcomeRequest,
 		type EngagementSummary
 	} from '#lib/engagementDetail.js';
@@ -327,6 +328,8 @@
 	const birthOutcome = $derived({
 		birthOutcome: detail.birthOutcome,
 		pregnancyEndedOn: detail.pregnancyEndedOn,
+		babies: detail.babies,
+		babiesBornAlive: detail.babiesBornAlive,
 		birthOutcomeRecordedBy: detail.birthOutcomeRecordedBy,
 		birthOutcomeRecordedAt: detail.birthOutcomeRecordedAt
 	});
@@ -337,11 +340,13 @@
 	) {
 		const result = await recordBirthOutcome(apiFetchWithSession, reference, request, fieldIds);
 		if (result.kind === 'recorded') {
-			// All four are written: a cleared pair answers with none of them.
-			const { birthOutcome: recorded, pregnancyEndedOn, birthOutcomeRecordedBy, birthOutcomeRecordedAt } = result.facts;
+			// Each is written: a cleared pair answers with none of them.
+			const { birthOutcome: recorded, pregnancyEndedOn, babies, babiesBornAlive, birthOutcomeRecordedBy, birthOutcomeRecordedAt } = result.facts;
 			void facts.changed('birthOutcomeRecorded', {
 				birthOutcome: recorded,
 				pregnancyEndedOn,
+				babies,
+				babiesBornAlive,
 				birthOutcomeRecordedBy,
 				birthOutcomeRecordedAt
 			});
@@ -1064,7 +1069,7 @@
 		return {
 			'On call': onCall.line,
 			'Birth outcome': birthOutcomeLine({
-				outcomeLabel: birthOutcome.birthOutcome ? birthOutcomeWords(birthOutcome.birthOutcome) : undefined,
+				outcomeLabel: birthOutcome.birthOutcome ? birthOutcomeWords(birthOutcome.birthOutcome, birthOutcome) : undefined,
 				endedOn: birthOutcome.pregnancyEndedOn ? formatDay(birthOutcome.pregnancyEndedOn) : undefined
 			}),
 			'Birth Plan': birthPlan.line,
@@ -1706,7 +1711,7 @@
 			<span id={FACT_DUE_ID}>{weeks === undefined ? 'Due' : `${weeks} weeks, due`}</span> <span class="tail"><time id={FACT_DUE_DAY_ID} datetime={dueDay}>{formatCalendarDayNear(dueDay, timeZone)}</time>{#if canChangeDue}{@render dueActs()}{/if}</span>
 		{:else}
 			{#if bornOn}
-				<span id={FACT_DUE_ID}>Born <time datetime={bornOn}>{formatCalendarDayNear(bornOn, timeZone)}</time>, {formatPostpartum(bornOn, timeZone)}</span>
+				<span id={FACT_DUE_ID}>Born <time datetime={bornOn}>{formatCalendarDayNear(bornOn, timeZone)}</time>, {[formatPostpartum(bornOn, timeZone), someBornAlive(birthOutcome)].filter(Boolean).join(', ')}</span>
 			{/if}
 			{#if canChangeDue}{@render dueActs()}{/if}
 		{/if}
@@ -2025,6 +2030,8 @@
 	<BirthOutcomeSection
 		outcome={birthOutcome.birthOutcome}
 		endedOn={birthOutcome.pregnancyEndedOn}
+		babies={birthOutcome.babies}
+		babiesBornAlive={birthOutcome.babiesBornAlive}
 		kind={displayKind}
 		recordedBy={birthOutcome.birthOutcomeRecordedBy}
 		recordedOn={birthOutcome.birthOutcomeRecordedAt ? formatInstantDay(birthOutcome.birthOutcomeRecordedAt) : undefined}
