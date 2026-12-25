@@ -51,6 +51,8 @@ const (
 
 const (
 	adjustmentContractual = "45"
+	adjustmentPatient     = "PR"
+	labelCheckStatus      = "Check status"
 	msgNoReason           = "The payer did not say why. Call the payer to find out."
 )
 
@@ -71,6 +73,8 @@ type StatusCheck struct {
 	CheckedAt time.Time `json:"checkedAt"`
 	Found     bool      `json:"found"`
 	Text      string    `json:"text"`
+
+	category string
 }
 
 // Standing is where a Claim stands: one label, one reason in plain words,
@@ -106,6 +110,7 @@ type Standing struct {
 	// where the payer's rules on file give no route (#3866).
 	Review *Review `json:"review,omitempty"`
 
+	isUnsettled  bool
 	reach        reach
 	leaving      leaving
 	doulaChanges map[string]DoulaChange
@@ -457,16 +462,18 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 	}
 
 	st.PaperAnswer = paperQuestion(in, payer, got, today)
-	settled := got.paymentCount > 0
-	if in.frequency == FrequencyVoid && !settled {
-		if settled, err = withdrawnByReversal(ctx, tx, in.claimID); err != nil {
+	withdrawn := false
+	if in.frequency == FrequencyVoid {
+		if withdrawn, err = loadWithdrawn(ctx, tx, in.claimID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return st, err
 		}
 	}
 
 	switch {
-	case in.frequency == FrequencyVoid && !got.ackFound && !settled:
+	case in.frequency == FrequencyVoid && !withdrawn && got.paymentCount > 0:
+		return withdrawalUnsettled(st, payer, in.zone), nil
+	case in.frequency == FrequencyVoid && !withdrawn:
 		st.State, st.Label = StateWithPayer, "Withdrawal sent"
 		st.Reason = "The payer has the withdrawal and has not answered it yet. Until it does, the Visits stay on this Claim."
 		return st, nil
@@ -477,7 +484,7 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 			st.Reason = "You withdrew this Claim on " + prettyDate(string(practicetimezone.DayOf(*since, in.zone))) + ", and the payer accepted the withdrawal."
 		}
 		return st, nil
-	case settled:
+	case got.paymentCount > 0:
 		return derivePaid(ctx, tx, in, st, got, file, payer, decisions)
 	case got.ackFound && !got.ackAccepted:
 		st.State, st.Label = StateNotAccepted, "Not accepted"
@@ -503,8 +510,24 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 	if asked {
 		st.Reason = last.words(in.zone)
 	}
-	st.Action = &StatusAction{Code: ActionCheckStatus, Text: "Check status"}
+	st.Action = &StatusAction{Code: ActionCheckStatus, Text: labelCheckStatus}
 	return st, nil
+}
+
+// withdrawalUnsettled is a withdrawal the payer answered without saying if it
+// took it. A person can ask, or withdraw the Claim again.
+func withdrawalUnsettled(st Standing, payer payerrates.Payer, zone *time.Location) Standing {
+	st.State, st.Label, st.isUnsettled = StateWithPayer, "Withdrawal not settled", true
+	st.Reason = "The payer answered the withdrawal and did not say if it accepted it. The Visits stay on this Claim."
+	if !takesStatusCheck(payer) {
+		st.Reason += " Ask " + payer.Name + ". It takes no status checks from DoulaCloud."
+		return st
+	}
+	if st.LastCheck != nil {
+		st.Reason += " " + st.LastCheck.words(zone)
+	}
+	st.Action = &StatusAction{Code: ActionCheckStatus, Text: labelCheckStatus}
+	return st
 }
 
 func (c StatusCheck) words(zone *time.Location) string {
@@ -594,7 +617,7 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 		if st.LastCheck != nil {
 			st.Reason += " " + st.LastCheck.words(in.zone)
 		}
-		st.Action = &StatusAction{Code: ActionCheckStatus, Text: "Check status"}
+		st.Action = &StatusAction{Code: ActionCheckStatus, Text: labelCheckStatus}
 		return st, nil
 	}
 	if got.paper != nil && decided == verdictPaid && decisions[0].payerNumber == "" {
@@ -635,8 +658,8 @@ func loadLastCheck(ctx context.Context, tx *sql.Tx, versionID string) (StatusChe
 	var c StatusCheck
 	var category, status sql.NullString
 	err := tx.QueryRowContext(ctx,
-		`SELECT checked_at, found, category, status FROM claim_status_checks WHERE version_id = $1 ORDER BY checked_at DESC, id DESC LIMIT 1`, versionID,
-	).Scan(&c.CheckedAt, &c.Found, &category, &status)
+		`SELECT checked_at, found, category, status, COALESCE(category_code, '') FROM claim_status_checks WHERE version_id = $1 ORDER BY checked_at DESC, id DESC LIMIT 1`, versionID,
+	).Scan(&c.CheckedAt, &c.Found, &category, &status, &c.category)
 	if errors.Is(err, sql.ErrNoRows) {
 		return c, false, nil
 	}

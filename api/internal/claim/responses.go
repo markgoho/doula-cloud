@@ -43,15 +43,6 @@ type match struct {
 	waits                                        bool
 }
 
-// withdrawnByReversal is whether the payer answered a withdrawal by taking its
-// payment back.
-func withdrawnByReversal(ctx context.Context, tx *sql.Tx, claimID string) (bool, error) {
-	var withdrawn bool
-	err := tx.QueryRowContext(ctx, `SELECT `+reversedAfterWithdrawal+` FROM (SELECT $1::uuid AS claim_id) v`, claimID).Scan(&withdrawn)
-	// coverage:ignore reason: DB query failure, not exercised by unit tests
-	return withdrawn, wrap(err)
-}
-
 // reversalStatus is the 835 claim status code for a claim the payer reversed.
 const reversalStatus = "22"
 

@@ -274,3 +274,119 @@ func TestVoid_AVisitThatHadLeftForAnotherPayerDoesNotComeBack(t *testing.T) {
 		t.Fatal("the withdrawal's refusal took back a Visit the withdrawal never freed")
 	}
 }
+
+// A denial can come as "processed", 1, 2 or 3, and not only as 4 (#4616).
+func TestVoid_DeniedAsProcessedLeavesTheClaimPaid(t *testing.T) {
+	for _, status := range []string{"1", "2", "3"} {
+		for _, acknowledged := range []bool{false, true} {
+			t.Run(fmt.Sprintf("claim status %s, acknowledged first %t", status, acknowledged), func(t *testing.T) {
+				e := newEnv(t)
+				v, w := e.withdrawn()
+				if acknowledged {
+					e.acknowledge(w.PatientControlNumber, accepted())
+					e.anHourPasses()
+				}
+
+				e.remit("TRN-VOID-DENIED", remitted(status, w.PatientControlNumber, "TCN-VOID", 0, deniedCode))
+
+				after := e.read(v.ClaimID)
+				if after.VersionID != v.VersionID || after.ClaimStatus.State != claim.StatePaidInPart || !after.ClaimStatus.CanVoid {
+					t.Errorf("status = %+v, want the Claim still paid", after.ClaimStatus)
+				}
+				if e.heldVisits(v.Lines[0].VisitID) != 1 {
+					t.Error("the Claim is still paid and its Visit is free for another Claim")
+				}
+				if len(after.RefusedWithdrawals) != 1 || after.RefusedWithdrawals[0].PayerSays == "" {
+					t.Errorf("withdrawals not accepted = %+v", after.RefusedWithdrawals)
+				}
+				if entry := e.lastFileEntry(); strings.Contains(entry, "freed") || strings.Contains(entry, "visitsHeldAgain") != acknowledged {
+					t.Errorf("entry = %s", entry)
+				}
+			})
+		}
+	}
+}
+
+func TestVoid_ARemittanceThatDoesNotSayLeavesTheWithdrawalUnsettled(t *testing.T) {
+	const label = "Withdrawal not settled"
+	silent := func(e *env, pcn string) {
+		e.remit("TRN-VOID-SILENT", remitted("2", pcn, "TCN-VOID", 0, ""))
+		e.anHourPasses()
+	}
+	took := func(e *env, pcn string) {
+		e.acknowledge(pcn, accepted())
+		e.anHourPasses()
+	}
+	for name, answers := range map[string][]func(*env, string){
+		"alone":                      {silent},
+		"after it was acknowledged":  {took, silent},
+		"before it was acknowledged": {silent, took},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			e.enrollForStatus()
+			v, w := e.withdrawn()
+			for _, answer := range answers {
+				answer(e, w.PatientControlNumber)
+			}
+
+			st := e.read(v.ClaimID).ClaimStatus
+			if st.Label != label || st.State != claim.StateWithPayer || !offers(st, claim.ActionCheckStatus) || !st.CanVoid {
+				t.Fatalf("status = %+v", st)
+			}
+			if e.heldVisits(v.Lines[0].VisitID) != 1 {
+				t.Fatal("the Visit is free and the payer has not said the Claim is withdrawn")
+			}
+		})
+	}
+
+	t.Run("a status answer that denies it leaves the Claim paid", func(t *testing.T) {
+		e := newEnv(t)
+		e.enrollForStatus()
+		v, w := e.withdrawn()
+		silent(e, w.PatientControlNumber)
+
+		e.payerSays(w, "F1")
+		if st := e.read(v.ClaimID).ClaimStatus; st.Label != label || !strings.Contains(st.Reason, "Finalized: Answered.") {
+			t.Fatalf("after an answer that settles nothing = %+v", st)
+		}
+		e.anHourPasses()
+		e.payerSays(w, "F2")
+
+		after := e.read(v.ClaimID)
+		if after.VersionID != v.VersionID || after.ClaimStatus.State != claim.StatePaidInPart ||
+			len(after.RefusedWithdrawals) != 1 || after.RefusedWithdrawals[0].PayerSays != "Finalized: Answered." {
+			t.Fatalf("after = %+v", after)
+		}
+	})
+
+	t.Run("it can be withdrawn again, and the payer can then take it", func(t *testing.T) {
+		e := newEnv(t)
+		v, w := e.withdrawn()
+		silent(e, w.PatientControlNumber)
+
+		e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
+		e.drain()
+		again := e.read(v.ClaimID)
+		if sent := e.lastSubmission(); again.VersionID == w.VersionID || sent.Resubmission == nil || !sent.Resubmission.Void || sent.Resubmission.PayerClaimNumber != payerNumber {
+			t.Fatalf("sent again = %+v, submission = %+v", again.ClaimStatus, sent)
+		}
+		e.remit("TRN-REV", remitted("22", v.PatientControlNumber, payerNumber, -5000, ""))
+		if st := e.read(v.ClaimID).ClaimStatus; st.State != claim.StateVoided || e.heldVisits(v.Lines[0].VisitID) != 0 {
+			t.Fatalf("status = %+v", st)
+		}
+	})
+
+	t.Run("a payer that takes no status checks is asked another way", func(t *testing.T) {
+		e := newEnv(t)
+		v := e.sentToPlan(planHIP, "HIP / EmblemHealth")
+		e.remit("TRN-1", remitted("1", v.PatientControlNumber, payerNumber, 5000, "97"))
+		e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
+		e.drain()
+		w := e.read(v.ClaimID)
+		silent(e, w.PatientControlNumber)
+		if st := e.read(v.ClaimID).ClaimStatus; st.Action != nil || !strings.Contains(st.Reason, "It takes no status checks from DoulaCloud.") || !st.CanVoid {
+			t.Fatalf("status = %+v", st)
+		}
+	})
+}
