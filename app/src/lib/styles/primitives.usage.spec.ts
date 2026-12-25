@@ -32,13 +32,11 @@ import { defined } from '#testing/defined.js';
  * ## What it forbids, exactly
  *
  * A `margin*` declaration inside a rule whose selector reaches for a
- * child -- one containing `>`. Two deliberate narrowings:
- *
- * - `auto` is allowed. Auto margins are not spacing, they are alignment
- *   (`cover-l > h1 { margin-block: auto }` is Cover's centering, ADR-0052),
- *   and no `gap` expresses that.
- * - A host rule is untouched. A primitive is free to margin ITSELF; what
- *   it may not do is margin something it does not own.
+ * child -- one containing `>`. No value is allowed, `auto` included: a
+ * component's reset cancels an alignment as it cancels a space (ADR-0052,
+ * #1482). A host rule is untouched: a primitive is free to margin ITSELF
+ * (`center-l`'s `margin-inline: auto`); what it may not do is margin
+ * something it does not own.
  *
  * ## Both halves of the source
  *
@@ -70,13 +68,6 @@ interface Offense {
 	readonly value: string;
 }
 
-function isAlignment(value: string): boolean {
-	return value
-		.trim()
-		.split(/\s+/)
-		.every((part) => part === 'auto');
-}
-
 // One `selector { declarations }` pair. Neither source nests a rule --
 // primitives.css declares no at-rule at all, and an injected rule is one
 // flat block -- so a pair that holds no brace of its own is the whole
@@ -94,7 +85,7 @@ function findOffenses(where: string, ruleText: string): Offense[] {
 		const selector = defined(rawSelector).trim().replaceAll(/\s+/g, ' ');
 		if (!selector.includes('>')) continue;
 		for (const [, property, value] of defined(body).matchAll(MARGIN_DECLARATION)) {
-			if (!isAlignment(defined(value))) offenses.push({ where, selector, property: defined(property), value: defined(value).trim() });
+			offenses.push({ where, selector, property: defined(property), value: defined(value).trim() });
 		}
 	}
 	return offenses;
@@ -117,6 +108,12 @@ describe('a layout primitive spaces its children with gap, not with their margin
 			.join('\n');
 
 		expect(report(findOffenses('primitives.css', judged))).toEqual([]);
+	});
+
+	it('refuses an auto margin on a child, and leaves one on the host alone', () => {
+		expect(findOffenses('fixture', 'x-l { margin-inline: auto; }\nx-l > h1 { margin-block: auto; }')).toEqual([
+			{ where: 'fixture', selector: 'x-l > h1', property: 'margin-block', value: 'auto' }
+		]);
 	});
 
 	it.each(primitiveSpecs)(

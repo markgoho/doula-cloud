@@ -255,12 +255,12 @@ function tokensIn(value: string): { names: string[]; literals: string } {
 	return { names, literals };
 }
 
-function referenceCount(token: string): number {
+function referenceCount(token: string, sources: Iterable<string> = FILE_CONTENTS.values()): number {
 	// The declaration in `tokens.css` is not a use of the token; only `var()` is.
-	const uses = new RegExp(String.raw`var\(\s*${token}\b`, 'g');
-	return ALL_SOURCE_FILES.map(
-		(filePath) => FILE_CONTENTS.get(filePath)!.matchAll(uses).toArray().length
-	).reduce((total, count) => total + count, 0);
+	// The name must end where the token does, so `--motion-state-slow` is not a
+	// use of `--motion-state` (#1421); a `\b` would end it at the hyphen.
+	const uses = new RegExp(String.raw`var\(\s*${token}(?![\w-])`, 'g');
+	return [...sources].reduce((total, source) => total + source.matchAll(uses).toArray().length, 0);
 }
 
 // Every declaration, and every token's reference count, computed once here
@@ -332,6 +332,16 @@ describe('movement can always be switched off', () => {
 });
 
 describe('the motion tokens are honest about who uses them', () => {
+	it('counts a token only for its own uses, not for a longer name it starts', () => {
+		const sources = [
+			'a { transition: color var(--motion-state); }',
+			'b { transition: color var( --motion-state, 120ms); }',
+			'c { transition: color var(--motion-state-slow); }'
+		];
+		expect(referenceCount('--motion-state', sources)).toBe(2);
+		expect(referenceCount('--motion-state-slow', sources)).toBe(1);
+	});
+
 	it('names a future consumer for every token nothing uses yet', () => {
 		const unused = [...DURATION_TOKENS, ...EASING_TOKENS].filter(
 			(token) => TOKEN_REFERENCE_COUNTS.get(token) === 0

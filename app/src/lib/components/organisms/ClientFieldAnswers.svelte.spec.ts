@@ -39,13 +39,17 @@ function attendeesGroup() {
 	return page.getByRole('group', { name: 'Who else is expected' });
 }
 
+function birthplaceGroup() {
+	return page.getByRole('group', { name: 'Planned place of birth' });
+}
+
 describe('ClientFieldAnswers', () => {
 	it('asks every field the Practice defined, by its own label', async () => {
 		await setup();
 
 		await expect.element(page.getByLabelText('Allergies')).toBeVisible();
 		await expect.element(page.getByLabelText('Hopes for the birth')).toBeVisible();
-		await expect.element(page.getByLabelText('Planned place of birth')).toBeVisible();
+		await expect.element(birthplaceGroup()).toBeVisible();
 		await expect.element(page.getByLabelText('Consents to photographs')).toBeVisible();
 	});
 
@@ -77,20 +81,34 @@ describe('ClientFieldAnswers', () => {
 	it('reports a single choice', async () => {
 		const { onChange } = await setup();
 
-		await page.getByLabelText('Planned place of birth').selectOptions('Home');
+		await birthplaceGroup().getByRole('radio', { name: 'Home' }).click();
 
 		expect(onChange).toHaveBeenCalledWith('birthplace', 'Home');
 	});
 
-	// The save is free, so every Practice-defined question needs a real
-	// unanswered state -- and it stays selectable, so an answer can be
-	// taken back (#2014).
-	it('offers an unanswered state on a single choice, and lets an answer be taken back', async () => {
-		const { onChange } = await setup({ birthplace: 'Home' });
+	it('shows a single choice as one radio per option, in order, none checked until one is chosen', async () => {
+		await setup();
 
-		await page.getByLabelText('Planned place of birth').selectOptions('Not answered yet');
+		const radios = birthplaceGroup().getByRole('radio').elements() as HTMLInputElement[];
+		expect(radios.map((radio) => radio.value)).toEqual(['Home', 'Birth center']);
+		expect(radios.some((radio) => radio.checked)).toBe(false);
+		await expect.element(page.getByRole('button', { name: 'Clear answer' })).not.toBeInTheDocument();
+	});
+
+	it('takes a single choice back, and puts focus on the first option', async () => {
+		const { onChange } = await setup({ birthplace: 'Birth center' });
+		await expect.element(birthplaceGroup().getByRole('radio', { name: 'Birth center' })).toBeChecked();
+
+		await page.getByRole('button', { name: 'Clear answer: Planned place of birth' }).click();
 
 		expect(onChange).toHaveBeenCalledWith('birthplace', '');
+		await expect.element(birthplaceGroup().getByRole('radio', { name: 'Home' })).toHaveFocus();
+	});
+
+	it('checks no radio for a stored answer the question no longer offers', async () => {
+		await setup({ birthplace: 'Yurt' });
+
+		await expect.element(birthplaceGroup().getByRole('radio', { checked: true })).not.toBeInTheDocument();
 	});
 
 	it('groups a multi-select under its own question', async () => {
@@ -178,7 +196,7 @@ describe('ClientFieldAnswers', () => {
 		expect(page.getByRole('alert').elements()).toHaveLength(0);
 	});
 
-	it('renders a select with no options rather than refusing to render', async () => {
+	it('renders a question with no options rather than refusing to render', async () => {
 		const onChange = vi.fn();
 		await render(ClientFieldAnswers, {
 			fields: [
@@ -190,7 +208,7 @@ describe('ClientFieldAnswers', () => {
 			idPrefix: 'intake-field-0'
 		});
 
-		await expect.element(page.getByLabelText('Nothing to choose')).toBeVisible();
+		await expect.element(page.getByRole('group', { name: 'Nothing to choose' })).toBeVisible();
 		await expect.element(page.getByRole('group', { name: 'Nothing to tick' })).toBeVisible();
 	});
 });

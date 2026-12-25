@@ -8,8 +8,9 @@
  * in `@layer utilities`. A child that reset its own margin in `@layer
  * components` -- the ordinary `margin: 0` on a component's root element --
  * won the cascade outright and lost its half of that spacing. Cover now
- * spaces with `gap` and keeps only the centered child's `margin-block:
- * auto`, which is alignment rather than spacing.
+ * spaces with `gap`, and centers with two growing spacers rather than the
+ * centered child's `margin-block: auto`, which the same reset canceled
+ * (#1482).
  *
  * `space` is measured, never written down: every `--space-N` is a
  * `clamp()` carrying a `cqi`, so the cover's own computed padding -- the
@@ -101,6 +102,41 @@ describe.each([1440, 480, 320])('cover-l at %ipx', (width) => {
 
 		expect(above).toBeGreaterThan(space(cover));
 		expect(above).toBeCloseTo(below, 1);
+	});
+
+	it('centers a centered child that sets margin: 0', () => {
+		resetMarginInComponentsLayer('cover-l > h1');
+		const { cover, second, heading, last } = mountCover();
+		const above = top(heading) - bottom(second);
+
+		expect(above).toBeGreaterThan(space(cover));
+		expect(above).toBeCloseTo(top(last) - bottom(heading), 1);
+	});
+
+	it('keeps a centered child with a visible box at its content height', () => {
+		const { second, heading, last } = mountCover();
+		heading.style.border = '1px solid';
+		heading.style.lineHeight = '30px';
+
+		expect(heading.getBoundingClientRect().height).toBeCloseTo(32, 1);
+		expect(top(heading) - bottom(second)).toBeCloseTo(top(last) - bottom(heading), 1);
+	});
+
+	it('centers the child a configured cover names', () => {
+		const { cover, first, second, heading, last } = mountCover();
+		cover.setAttribute('centered', '.second');
+
+		expect(top(second) - bottom(first)).toBeGreaterThan(space(cover));
+		expect(top(second) - bottom(first)).toBeCloseTo(top(heading) - bottom(second), 1);
+		expect(top(last) - bottom(heading)).toBeCloseTo(space(cover), 1);
+	});
+
+	it('gives a cover with no centered child no spacers', () => {
+		const { cover, heading, last } = mountCover();
+		heading.remove();
+		cover.style.minBlockSize = '0';
+
+		expect(bottom(cover) - bottom(last)).toBeCloseTo(space(cover), 1);
 	});
 
 	it('puts the first and last children against the padding, not a margin', () => {
