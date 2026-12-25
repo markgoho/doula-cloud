@@ -47,6 +47,7 @@ var sectionRoutes = map[string]Route{
 	activity.SectionPayments:       {base + "/payments/connect", staffauth.OwnerAndAdmin},
 	activity.SectionBillingSetup:   {base + "/billing-setup/payer-enrollments", staffauth.OwnerAndAdmin},
 	activity.SectionRequestLink:    {base + "/request-link", staffauth.OwnerAndAdmin},
+	activity.SectionAssistants:     {base + "/assistants", staffauth.OwnerAndAdmin},
 	activity.SectionDeletion:       {base + "/deletion", staffauth.OwnerOnly},
 	activity.SectionMFA:            {base + "/mfa-required/impact", staffauth.OwnerOnly},
 	activity.SectionAgreement:      {base + "/billing-setup/agreement", staffauth.OwnerAndAdmin},

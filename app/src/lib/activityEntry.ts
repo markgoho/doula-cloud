@@ -15,6 +15,7 @@ import type { ActivityEntry, ActivityOpens } from './activityLedger.js';
 import type { ActivityAction, ActivityGroup } from './bff.generated.js';
 
 import { activityIcon } from './activityLedger.js';
+import { assistantName, suggestionTargetLabel } from './assistants.js';
 import { actorWords } from './actorWords.js';
 import { readRoute, routePath } from './bffRoute.js';
 import { refusalError } from './formErrors.js';
@@ -266,6 +267,12 @@ const TITLES = {
 	staff_invitation_revoked: 'Invitation revoked',
 	request_link_turned_on: 'Request link on',
 	request_link_turned_off: 'Request link off',
+	assistant_connected: 'AI assistant connected',
+	assistant_disconnected: 'AI assistant disconnected',
+	assistants_turned_off: 'AI assistants turned off',
+	assistants_turned_on: 'AI assistants turned on',
+	assistant_suggested: 'Wording suggested',
+	assistant_suggestion_discarded: 'Suggested wording discarded',
 	baa_accepted: 'Business associate agreement accepted',
 	signing_consent_withdrawn: 'Signing consent withdrawn',
 	signing_consent_withdrawal_sent: 'Stedi told of consent withdrawal',
@@ -500,6 +507,17 @@ function onCallDays(values: Record<string, unknown>, zone: string): string {
 	return last ? `until ${last}` : 'all on-call days';
 }
 
+/**
+What an assistant connected or suggested, or that saved wording came through one (ADR-0086).
+*/
+function assistantFact(action: string, assistant: string, values: Record<string, unknown>): string {
+	if (!action.startsWith('assistant_')) return `through ${assistantName(assistant)}`;
+	const target = text(values.target);
+	if (target) return `${suggestionTargetLabel(target)}, through ${assistantName(assistant)}`;
+	const whose = text(values.connectedStaffName);
+	return whose ? `${assistantName(assistant)}, connected by ${whose}` : assistantName(assistant);
+}
+
 function namedFact(action: string, values: Record<string, unknown>, zone: string): string | undefined {
 	if (action === 'on_call_narrowing_changed') {
 		const doula = text(values.attachedStaffName);
@@ -513,6 +531,8 @@ function namedFact(action: string, values: Record<string, unknown>, zone: string
 		const met = metOn ? formatCalendarDayThisYear(metOn, zone) : 'date removed';
 		return [text(values.attachedStaffName), met].filter(Boolean).join(', ');
 	}
+	const assistant = text(values.assistant);
+	if (assistant) return assistantFact(action, assistant, values);
 	if (action === 'invoice_notice_sent') return NOTICES[text(values.notice) ?? ''];
 	return undefined;
 }

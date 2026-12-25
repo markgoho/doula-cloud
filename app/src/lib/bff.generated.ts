@@ -3,6 +3,12 @@
 
 export type ActivityAction =
 	| 'absorbed'
+	| 'assistant_connected'
+	| 'assistant_disconnected'
+	| 'assistant_suggested'
+	| 'assistant_suggestion_discarded'
+	| 'assistants_turned_off'
+	| 'assistants_turned_on'
 	| 'baa_accepted'
 	| 'billing_mode_changed'
 	| 'birth_attestation_recorded'
@@ -372,6 +378,54 @@ export type ApierrCode =
 
 export interface ApihelloResponse {
 	message: string;
+}
+
+export interface AssistantConnectResponse {
+	returnTo: string;
+}
+
+export interface AssistantConnection {
+	id: string;
+	assistant: AssistantID;
+	name: string;
+	connectedBy: string;
+	isYours: boolean;
+	connectedAt: string;
+	lastUsedAt?: string;
+}
+
+export type AssistantID = 'claude' | 'chatgpt';
+
+export interface AssistantListResponse {
+	allowed: boolean;
+	address: string;
+	items: AssistantConnection[];
+}
+
+export interface AssistantresourceDocument {
+	resource: string;
+	authorization_servers: string[];
+	bearer_methods_supported: string[];
+	resource_name: string;
+}
+
+export interface AssistantserverDocument {
+	issuer: string;
+	authorization_endpoint: string;
+	token_endpoint: string;
+	response_types_supported: string[];
+	grant_types_supported: string[];
+	code_challenge_methods_supported: string[];
+	token_endpoint_auth_methods_supported: string[];
+	client_id_metadata_document_supported: boolean;
+	authorization_response_iss_parameter_supported: boolean;
+}
+
+export interface Assistanttokens {
+	access_token: string;
+	token_type: string;
+	expires_in: number;
+	refresh_token: string;
 }
 
 export interface BillingBalanceResponse {
@@ -2272,7 +2326,7 @@ export interface FeepaymentView {
 	recordedAt: string;
 }
 
-export type FlagKey = 'example' | 'medicaid-billing';
+export type FlagKey = 'example' | 'medicaid-billing' | 'assistants';
 
 export interface HandoffListResponse {
 	items: HandoffNote[];
@@ -3662,6 +3716,29 @@ export interface StaffauthWorkStateResponse {
 	workStateReportedAt: string;
 }
 
+export interface SuggestionListResponse {
+	items: SuggestionWaiting[];
+}
+
+export interface SuggestionQuestion {
+	id: string;
+	type: TemplatefieldType;
+	label: string;
+	options?: string[];
+}
+
+export type SuggestionTarget = 'contract_terms' | 'care_plan' | 'birth_plan';
+
+export interface SuggestionWaiting {
+	id: string;
+	target: SuggestionTarget;
+	assistant: string;
+	suggestedBy: string;
+	suggestedAt: string;
+	terms?: string;
+	questions?: SuggestionQuestion[];
+}
+
 export interface SuperbillClient {
 	givenName: string;
 	familyName?: string;
@@ -4176,6 +4253,7 @@ export interface BffRoutes {
 	'DELETE /api/portal/engagements/{engagementId}/visit-list/{itemId}': void;
 	'DELETE /api/portal/engagements/{engagementId}/visit-request': void;
 	'DELETE /api/portal/sessions': void;
+	'DELETE /api/practices/{practiceId}/assistants/{connectionId}': void;
 	'DELETE /api/practices/{practiceId}/billing-setup/certification-statement/{signedOn}': ProgramenrollmentGrid;
 	'DELETE /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}': void;
 	'DELETE /api/practices/{practiceId}/deletion': void;
@@ -4189,10 +4267,16 @@ export interface BffRoutes {
 	'DELETE /api/practices/{practiceId}/staff/{staffId}/certification-statement/{signedOn}': ProgramenrollmentRecord;
 	'DELETE /api/practices/{practiceId}/staff/{staffId}/membership': void;
 	'DELETE /api/practices/{practiceId}/staff/{staffId}/sessions': void;
+	'DELETE /api/practices/{practiceId}/suggestions/{target}/{suggestionId}': void;
 	'DELETE /api/session': SessionStatusResponse;
 	'DELETE /api/staff/account': void;
 	'DELETE /api/staff/mfa': void;
 	'DELETE /api/staff/picture': void;
+	'GET /.well-known/oauth-authorization-server': AssistantserverDocument;
+	'GET /.well-known/oauth-protected-resource': AssistantresourceDocument;
+	'GET /.well-known/oauth-protected-resource/api/assistant': AssistantresourceDocument;
+	'GET /api/assistant/authorize': void;
+	'GET /api/assistant/decline': void;
 	'GET /api/hello': ApihelloResponse;
 	'GET /api/legal/coming': StaffauthComingVersionsResponse;
 	'GET /api/portal/engagements/{engagementId}': PortalDetail;
@@ -4219,6 +4303,7 @@ export interface BffRoutes {
 	'GET /api/portal/engagements/{engagementId}/visits': PortalVisitsResponse;
 	'GET /api/portal/session': ClientauthSessionResponse;
 	'GET /api/practices/{practiceId}/activity': ActivityfeedPracticeListResponse;
+	'GET /api/practices/{practiceId}/assistants': AssistantListResponse;
 	'GET /api/practices/{practiceId}/billing': BillingBalanceResponse;
 	'GET /api/practices/{practiceId}/billing-details': PracticebillingDetails;
 	'GET /api/practices/{practiceId}/billing-needs-you': BillingneedsResponse;
@@ -4311,6 +4396,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/staff/{staffId}/picture': Blob;
 	'GET /api/practices/{practiceId}/staff/{staffId}/program-enrollments': ProgramenrollmentRecord;
 	'GET /api/practices/{practiceId}/staff/{staffId}/work-state-history': StaffauthWorkStateHistory;
+	'GET /api/practices/{practiceId}/suggestions': SuggestionListResponse;
 	'GET /api/practices/{practiceId}/timezone': PracticetimezoneResponse;
 	'GET /api/practices/{practiceId}/urgent-calls': UrgentcallResponse;
 	'GET /api/practices/{practiceId}/visit-requests': VisitrequestListResponse;
@@ -4332,6 +4418,8 @@ export interface BffRoutes {
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/timing': VisitTimingResponse;
 	'PATCH /api/practices/{practiceId}/staff/invitations/{invitationId}/membership': StaffauthUpdateInvitationResponse;
 	'PATCH /api/practices/{practiceId}/staff/{staffId}/membership': StaffauthUpdateMembershipResponse;
+	'POST /api/assistant': Blob;
+	'POST /api/assistant/token': Assistanttokens;
 	'POST /api/clearinghouse/webhook': void;
 	'POST /api/internal/billing/queue-date-reminders': void;
 	'POST /api/internal/claims/process-submission-outbox': void;
@@ -4397,6 +4485,7 @@ export interface BffRoutes {
 	'POST /api/portal/sign-in-address': ClientauthspendAddressChangeResponse;
 	'POST /api/portal/sign-in-address/request': void;
 	'POST /api/portal/support-person/accept': SupportpersonAcceptResponse;
+	'POST /api/practices/{practiceId}/assistants': AssistantConnectResponse;
 	'POST /api/practices/{practiceId}/billing-setup/agreement': ClaimsagreementStatus;
 	'POST /api/practices/{practiceId}/billing-setup/npi-checks/{checkId}/acceptance': PayerenrollmentOverview;
 	'POST /api/practices/{practiceId}/billing-setup/payer-enrollments': PayerenrollmentOverview;
@@ -4522,6 +4611,7 @@ export interface BffRoutes {
 	'PUT /api/portal/engagements/{engagementId}/support-person': SupportpersonStateResponse;
 	'PUT /api/portal/engagements/{engagementId}/visit-list/{itemId}': VisitlistPortalItem;
 	'PUT /api/portal/engagements/{engagementId}/visit-request': VisitrequestRequest;
+	'PUT /api/practices/{practiceId}/assistants/allowed': void;
 	'PUT /api/practices/{practiceId}/billing-details': PracticebillingDetails;
 	'PUT /api/practices/{practiceId}/billing-setup/certification-statement': ProgramenrollmentGrid;
 	'PUT /api/practices/{practiceId}/claim-charges': ClaimchargeAnswer;

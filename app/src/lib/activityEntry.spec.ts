@@ -174,6 +174,23 @@ describe('hours added to a signed Contract (#4284)', () => {
 	});
 });
 
+describe('AI assistants (#4636)', () => {
+	it.each([
+		['assistant_connected', { assistant: 'claude' }, 'Claude'],
+		['assistant_disconnected', { assistant: 'chatgpt', connectedStaffName: 'Dee Whitlock' }, 'ChatGPT, connected by Dee Whitlock'],
+		['assistant_suggested', { assistant: 'claude', target: 'contract_terms' }, 'Contract terms, through Claude'],
+		['practice_contract_terms_changed', { assistant: 'claude' }, 'through Claude'],
+		['care_plan_questions_changed', { assistant: 'claude' }, 'through Claude'],
+		['assistant_suggested', { assistant: 'another', target: 'other_words' }, 'other_words, through another']
+	])('%s %j', (action, values, fact) => {
+		expect(named(action, values)).toEqual({ fact });
+	});
+
+	it('names no assistant on wording a person changed by hand', () => {
+		expect(named('practice_contract_terms_changed', {})).toBeUndefined();
+	});
+});
+
 describe('a corrected mailing (#4232)', () => {
 	it('gives what it said before and what it says now', () => {
 		expect(mailing({ mailedOnBefore: '2026-12-09', mailedOnAfter: '2026-12-08' })).toEqual({ was: 'mailed Dec 9', now: 'mailed Dec 8' });

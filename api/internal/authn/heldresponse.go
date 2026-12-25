@@ -38,6 +38,9 @@ func (h *HeldResponse) Write(b []byte) (int, error) {
 // caller was told.
 func (h *HeldResponse) Refused() bool { return h.status >= http.StatusBadRequest }
 
+// Failed reports whether the handler answered that the server is at fault.
+func (h *HeldResponse) Failed() bool { return h.status >= http.StatusInternalServerError }
+
 // Release sends the held response to w. Call it only after the commit.
 func (h *HeldResponse) Release(w http.ResponseWriter) {
 	dst := w.Header()

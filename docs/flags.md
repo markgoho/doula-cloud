@@ -61,3 +61,7 @@ The local and e2e stacks turn it on for every Practice (`app/e2e/stack.ts`).
 2. At [ops.doula.cloud/flags](https://ops.doula.cloud/flags), open `medicaid-billing`, add that Practice by name and confirm with a fresh authenticator code. The Operator log keeps who did it and when.
 3. Ask the Owner to open Settings, Claims. It appears the next time the app reads the Practice's session. The Owner accepts the business associate agreement there, and no check, enrollment or Claim is sent before that.
 4. For a Medicaid Payer recorded while the Flag was off, press **Check eligibility** on the Engagement: turning the Flag on asks for no check by itself.
+
+## AI assistants
+
+`assistants` ([#4636](https://github.com/markgoho/doula-cloud/issues/4636), [ADR-0086](adr/0086-an-owner-or-admin-connects-an-ai-assistant-to-one-practice-and-nothing-about-a-client-goes-through-it.md)) is off for every Practice until the founder has used it with Claude. While it is off, a connection cannot be made, and one made earlier gets the same answer as a token nobody holds. It goes from the code once it is on for everyone.

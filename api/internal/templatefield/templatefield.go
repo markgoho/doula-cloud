@@ -81,9 +81,10 @@ func CheckOptions(id string, fieldType Type, options []string) string {
 
 // RecordChange writes the Activity row for a template's field list going
 // from previous to fieldsJSON, subject_kind subjectKind, holding both
-// sides. A save that changes nothing writes no row, so the trail stays one
+// sides, and the assistant the change came through when there was one
+// (ADR-0086). A save that changes nothing writes no row, so the trail stays one
 // row per real act.
-func RecordChange(ctx context.Context, tx *sql.Tx, practiceID, staffID, subjectKind, action, templateID string, previous any, fieldsJSON []byte) error {
+func RecordChange(ctx context.Context, tx *sql.Tx, practiceID, staffID, assistant, subjectKind, action, templateID string, previous any, fieldsJSON []byte) error {
 	previousJSON, err := json.Marshal(previous)
 	if err != nil {
 		// coverage:ignore reason: a Field list always marshals cleanly, not exercised by unit tests
@@ -93,7 +94,11 @@ func RecordChange(ctx context.Context, tx *sql.Tx, practiceID, staffID, subjectK
 		return nil
 	}
 
-	diff, err := json.Marshal(map[string]jsontext.Value{"before": previousJSON, "after": fieldsJSON})
+	change := map[string]any{"before": jsontext.Value(previousJSON), "after": jsontext.Value(fieldsJSON)}
+	if assistant != "" {
+		change[activity.DiffKeyAssistant] = assistant
+	}
+	diff, err := json.Marshal(change)
 	if err != nil {
 		// coverage:ignore reason: both sides always marshal cleanly, not exercised by unit tests
 		return fmt.Errorf("templatefield: marshal diff: %w", err)

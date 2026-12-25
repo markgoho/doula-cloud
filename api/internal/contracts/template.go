@@ -19,11 +19,15 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/suggestion"
 )
 
 // TemplateRequest is a Practice's Contract Template prose, as the PUT takes it.
 type TemplateRequest struct {
 	Prose string `json:"prose"`
+	// SuggestionID is the assistant's suggestion this save is made from
+	// (ADR-0086), left out when a person wrote the terms.
+	SuggestionID string `json:"suggestionId,omitempty"`
 }
 
 // TemplateResponse is the body of the GET and the PUT response. IsStarting
@@ -63,36 +67,55 @@ func PutTemplateHandler() apierr.Endpoint[TemplateResponse] {
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		req.Prose = strings.TrimSpace(req.Prose)
-		if req.Prose == "" {
-			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, proseField, "Write your terms")
+		prose, refusal := CheckTerms(req.Prose)
+		if refusal != "" {
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, proseField, refusal)
 			return
 		}
-		if blank, section, found := firstBlank(req.Prose); found {
-			message := "Fill in " + blank
-			if section != "" {
-				message += " under " + section
-			}
-			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, proseField, message)
+		assistant, ok := suggestion.Take(w, r, c.Tx, c.PracticeID, req.SuggestionID, suggestion.ContractTerms)
+		if !ok {
 			return
 		}
 
-		if err := saveTemplateProse(r.Context(), c.Tx, c.PracticeID, c.StaffID, req.Prose); err != nil {
+		if err := saveTemplateProse(r.Context(), c.Tx, c.PracticeID, c.StaffID, assistant, prose); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 
-		w.JSON(http.StatusOK, templateResponse(req.Prose))
+		w.JSON(http.StatusOK, templateResponse(prose))
 	})
+}
+
+// CheckTerms trims prose and says what stops it from being a Practice's
+// terms, or "" when nothing does.
+func CheckTerms(prose string) (trimmed, refusal string) {
+	trimmed = strings.TrimSpace(prose)
+	if trimmed == "" {
+		return "", "Write your terms"
+	}
+	if blank, section, found := firstBlank(trimmed); found {
+		refusal = "Fill in " + blank
+		if section != "" {
+			refusal += " under " + section
+		}
+	}
+	return trimmed, refusal
+}
+
+// Terms is the Practice's terms as they stand, empty when it has none.
+func Terms(ctx context.Context, tx *sql.Tx, practiceID string) (TemplateResponse, error) {
+	prose, _, err := fetchProse(ctx, tx, practiceID)
+	return templateResponse(prose), err
 }
 
 // proseField is the one field a refusal of the terms names.
 const proseField = "prose"
 
 // saveTemplateProse upserts the Practice's terms and, when they differ
-// from what was stored, records who changed them.
-func saveTemplateProse(ctx context.Context, tx *sql.Tx, practiceID, staffID, prose string) error {
+// from what was stored, records who changed them, and the assistant they
+// came through when there was one.
+func saveTemplateProse(ctx context.Context, tx *sql.Tx, practiceID, staffID, assistant, prose string) error {
 	previous, found, err := fetchProse(ctx, tx, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -111,7 +134,11 @@ func saveTemplateProse(ctx context.Context, tx *sql.Tx, practiceID, staffID, pro
 		return fmt.Errorf("contracts: save prose: %w", err)
 	}
 
-	diff, err := json.Marshal(map[string]string{"before": previous, "after": prose})
+	change := map[string]string{"before": previous, "after": prose}
+	if assistant != "" {
+		change[activity.DiffKeyAssistant] = assistant
+	}
+	diff, err := json.Marshal(change)
 	if err != nil {
 		// coverage:ignore reason: two strings always marshal cleanly, not exercised by unit tests
 		return fmt.Errorf("contracts: marshal terms diff: %w", err)

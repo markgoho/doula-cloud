@@ -262,6 +262,7 @@ const (
 	SectionPayments       = "payments"
 	SectionBillingSetup   = "billing-setup"
 	SectionRequestLink    = "request-link"
+	SectionAssistants     = "assistants"
 	SectionDeletion       = "delete"
 	SectionMFA            = "mfa"
 	SectionAgreement      = "agreement"
@@ -467,10 +468,10 @@ var catalog = map[string]Kind{
 	string(ActionPracticeUrgentCallsChanged):          practice(SectionUrgentCalls).with(DetailChange, "phoneBefore", "phoneAfter", "lineBefore", "lineAfter"),
 	string(ActionPracticeBillingDetailsChanged):       practice(SectionBillingDetails),
 	string(ActionPracticeClaimChargesChanged):         practice(SectionClaimCharges),
-	string(ActionPracticeContractTermsChanged):        practice(SectionContractTerms),
+	string(ActionPracticeContractTermsChanged):        practice(SectionContractTerms).with(DetailChange, DiffKeyAssistant),
 	string(ActionPracticeDataExported):                practice(""),
-	string(ActionCarePlanQuestionsChanged):            questions(SubjectPlanTemplate, SectionCarePlanQuestions),
-	string(ActionBirthPlanQuestionsChanged):           questions(SubjectPlanTemplate, SectionBirthPlanQuestions),
+	string(ActionCarePlanQuestionsChanged):            questions(SubjectPlanTemplate, SectionCarePlanQuestions).with(DetailChange, DiffKeyAssistant),
+	string(ActionBirthPlanQuestionsChanged):           questions(SubjectPlanTemplate, SectionBirthPlanQuestions).with(DetailChange, DiffKeyAssistant),
 	string(ActionPracticeQuestionsChanged):            questions(SubjectClientFieldTemplate, SectionPracticeQuestions),
 	string(ActionInvoicesExported):                    practice("").with(DetailExport),
 	string(ActionClientsExported):                     practice("").with(DetailExport),
@@ -494,6 +495,12 @@ var catalog = map[string]Kind{
 	string(ActionStaffInvitationRevoked):              practice(""),
 	string(ActionRequestLinkTurnedOn):                 practice(SectionRequestLink),
 	string(ActionRequestLinkTurnedOff):                practice(SectionRequestLink),
+	string(ActionAssistantConnected):                  practice(SectionAssistants).with(DetailChange, DiffKeyAssistant),
+	string(ActionAssistantDisconnected):               practice(SectionAssistants).with(DetailChange, DiffKeyAssistant).naming(DiffKeyConnectedStaffID),
+	string(ActionAssistantsTurnedOff):                 practice(SectionAssistants),
+	string(ActionAssistantsTurnedOn):                  practice(SectionAssistants),
+	string(ActionAssistantSuggested):                  practice(SectionAssistants).with(DetailChange, DiffKeyAssistant, "target").small(),
+	string(ActionAssistantSuggestionDiscarded):        practice(SectionAssistants).with(DetailChange, DiffKeyAssistant, "target"),
 	string(ActionBAAAccepted):                         practice(SectionAgreement),
 	string(ActionSigningConsentWithdrawn):             practice(""),
 	string(ActionConsentWithdrawalSent):               practice(SectionAgreement),

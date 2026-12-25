@@ -297,7 +297,7 @@ export interface IssueStatus {
 	deadLetterReason?: DeadLetterReason;
 }
 
-export type Key = 'example' | 'medicaid-billing';
+export type Key = 'example' | 'medicaid-billing' | 'assistants';
 
 export type LegalDocumentKey = 'terms' | 'privacy';
 

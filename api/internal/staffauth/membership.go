@@ -235,6 +235,17 @@ func UpdateMembershipHandler() apierr.Endpoint[UpdateMembershipResponse] {
 			return
 		}
 
+		if !HoldsAny(NewReader(targetStaffID, next.roles, next.employmentType), OwnerAndAdmin) {
+			// Only an Owner or an Admin connects an assistant (ADR-0086).
+			if _, err := tx.ExecContext(r.Context(),
+				`DELETE FROM assistant_connections WHERE practice_id = $1 AND staff_id = $2`, practiceID, targetStaffID,
+			); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+		}
+
 		// One event per axis that actually moved, so the history reads as
 		// what changed rather than as a list of times someone opened the
 		// form. A no-op edit records nothing.
