@@ -8,6 +8,12 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 
 	const action = '/style-guide/filter-row';
+	const tabs = ['Current', 'Needs you', 'No care yet', 'Past'].map((label) => ({
+		href: `${action}?show=${label}`,
+		label,
+		current: label === 'Current',
+		onClick: (event: MouseEvent) => event.preventDefault()
+	}));
 	const days = [
 		{ value: 'tonight', label: 'Tonight' },
 		{ value: '7', label: 'Next 7 days' },
@@ -40,13 +46,6 @@
 			<Checkbox name="mine" value="true" checked={false} onChange={() => {}} {...control} />
 		{/snippet}
 	</LabeledField>
-{/snippet}
-
-{#snippet picks()}
-	<Link href={action} label="Current" variant="part" current onClick={(event) => event.preventDefault()} />
-	<Link href={action} label="Needs you" variant="part" current={false} onClick={(event) => event.preventDefault()} />
-	<Link href={action} label="No care yet" variant="part" current={false} onClick={(event) => event.preventDefault()} />
-	<Link href={action} label="Past" variant="part" current={false} onClick={(event) => event.preventDefault()} />
 {/snippet}
 
 {#snippet switchesOff()}
@@ -112,8 +111,8 @@
 			place do not change, and it is announced as a pressed button. From 43rem of the row's width the switches sit in the row; under that
 			they fold behind "Filters", which counts the ones that are on.
 		</p>
-		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} {picks} narrow={switchesOff} />
-		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} {picks} narrow={switchesOn} narrowCount={5} />
+		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} {tabs} narrow={switchesOff} />
+		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} {tabs} narrow={switchesOn} narrowCount={5} />
 	</section>
 
 	<section>

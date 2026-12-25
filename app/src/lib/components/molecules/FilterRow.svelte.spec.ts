@@ -183,22 +183,23 @@ describe('FilterRow', () => {
 	});
 });
 
-const scopePicks = createRawSnippet(() => ({
-	render: () => '<span><a href="/x" aria-current="page">Current</a><a href="/x?care=past">Past</a></span>'
-}));
+const tabs = [
+	{ href: '/x', label: 'Current', current: true },
+	{ href: '/x?care=past', label: 'Past', current: false }
+];
 
 const switches = createRawSnippet(() => ({
 	render: () => '<span><a href="/x?owes=true" role="button" aria-pressed="false">Owes money</a><select aria-label="Due" name="due"><option value="">Due any time</option></select></span>'
 }));
 
-const narrowRow = (narrowCount: number) => ({ action: '/x', label: 'Which Clients', picks: scopePicks, narrow: switches, narrowCount });
+const narrowRow = (narrowCount: number) => ({ action: '/x', label: 'Which Clients', tabs, narrow: switches, narrowCount });
 
-describe('FilterRow with picks and narrowing (#3613)', () => {
-	it('names the picks as a group and draws the narrowing in the row from 43rem, with no summary', async () => {
+describe('FilterRow with tabs and narrowing (#3613)', () => {
+	it('names the tabs and draws the narrowing in the row from 43rem, with no summary', async () => {
 		await page.viewport(1000, 800);
 		await render(FilterRow, narrowRow(0));
 
-		await expect.element(page.getByRole('group', { name: 'Which Clients' })).toBeVisible();
+		await expect.element(page.getByRole('navigation', { name: 'Which Clients' })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Owes money' })).toBeVisible();
 		await expect.element(page.getByText('Filters')).not.toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Apply' })).not.toBeInTheDocument();

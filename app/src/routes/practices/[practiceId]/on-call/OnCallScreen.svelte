@@ -76,7 +76,7 @@
 	import OnCallDoulas from '#lib/components/molecules/OnCallDoulas.svelte';
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
+	import Tabs from '#lib/components/molecules/Tabs.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import type { EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
@@ -768,11 +768,15 @@
 
 		<section class="timeline" bind:this={timelineElement}>
 			{#if hasDoulasView(session)}
-				<JoinedChoices isRow label="Show">
-					{#each VIEWS as { by, label } (by)}
-						<Link href={onCallHref(basePath, { ...view, by })} {label} variant="part" current={by === view.by} onClick={(event) => follow(event, { ...view, by })} />
-					{/each}
-				</JoinedChoices>
+				<Tabs
+					label="Show"
+					tabs={VIEWS.map(({ by, label }) => ({
+						href: onCallHref(basePath, { ...view, by }),
+						label,
+						current: by === view.by,
+						onClick: (event) => follow(event, { ...view, by })
+					}))}
+				/>
 			{:else}
 				<Heading level={2} text="Births" />
 			{/if}
