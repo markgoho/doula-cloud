@@ -121,7 +121,7 @@ export default {
 			heading: 'Messages',
 			words: [
 				{ readers: ['work-alone'], text: 'Write to the Client here. The Client reads it after signing in, and answers in the same place.' },
-				{ readers: ['run-a-team', 'on-a-team', 'contractor'], text: 'Write to the Client here. Everyone employed at the Practice can read these Messages, and so can a contractor who's a Doula here.' },
+				{ readers: ['run-a-team', 'on-a-team', 'contractor'], text: "Write to the Client here. Everyone employed at the Practice can read these Messages, and so can a contractor who's a Doula here." },
 				'The paperclip adds one picture or PDF, up to 10 MB.'
 			],
 			pictures: [
