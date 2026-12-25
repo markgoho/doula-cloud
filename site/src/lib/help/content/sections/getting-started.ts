@@ -160,7 +160,7 @@ export default {
 				{ readers: ['on-a-team'], text: "Start each day on [Overview](overview). It has your next Visits, new messages from your Clients, and tonight's births when you're on call." },
 				{ readers: ['on-a-team'], text: "Your Practice can put you on a birth, and you get an email when it does. Your [Clients](clients#find-a-client) list opens on your own, and you can look at everyone's." },
 				{ readers: ['contractor'], text: 'New births come to you as [Offers](offers), and you say yes or no to each. Once a birth is yours, that Client is on your [Clients](clients) list.' },
-				{ readers: ['contractor'], text: 'Start each day on [Overview](overview). It has the next Visits, new messages, any Offer waiting for an answer, and tonight's births when you're on call.' },
+				{ readers: ['contractor'], text: "Start each day on [Overview](overview). It has the next Visits, new messages, any Offer waiting for an answer, and tonight's births when you're on call." },
 				"If there's a day you can't be reached, [add it as time away](on-call#add-time-away)."
 			],
 			notes: [
