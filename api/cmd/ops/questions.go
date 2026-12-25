@@ -114,7 +114,7 @@ func readQuestionPage(ctx context.Context, tx *sql.Tx, req searchRequest, afterA
 	rows, err := queryAll(ctx, tx, func(q *row) []any {
 		return append(lineColumns(&q.QuestionLine), &q.PreviousQuestion, &q.toFix, &q.toWrite)
 	}, `SELECT id, question, asked_at, COALESCE(kind, ''), outcome, COALESCE(previous_question, ''), fix_this, write_about_this
-	      FROM ops_qa_questions($1, $2, $3, $4, $5)`,
+	      FROM ops_qa_question_list($1, $2, $3, $4, $5)`,
 		req.Filters, strings.Fields(req.Words), afterAt, afterID, questionPageSize+1)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests

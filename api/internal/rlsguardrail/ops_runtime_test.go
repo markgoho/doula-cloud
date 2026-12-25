@@ -80,7 +80,8 @@ var wantDefinerFunctions = map[string][]string{
 	"ops_runtime": {
 		"ops_add_signup_address(text,boolean,uuid,timestamp with time zone)",
 		"ops_clearinghouse_notices(uuid,integer)",
-		"ops_qa_questions(text[],text[],timestamp with time zone,uuid,integer)",
+		"ops_qa_question_list(text[],text[],timestamp with time zone,uuid,integer)",
+		"ops_qa_questions(text,text[],timestamp with time zone,uuid,integer)",
 		"ops_qa_question(uuid)",
 		"ops_qa_marks(uuid)",
 		"ops_qa_run(uuid)",
