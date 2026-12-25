@@ -65,6 +65,9 @@ screen reader is given one sentence here in place of the drawing.
 
 <style>
 	figure {
+		--percent: 0.22rem; /* tokens:ignore -- the graph's own height, for each hundredth of it */
+		--dot-size: 0.625rem; /* tokens:ignore -- a dot's drawn size */
+		--numbers-room: 2.75rem; /* tokens:ignore -- the width of "500" and its gap, beside the graph */
 		margin-inline: auto;
 	}
 
@@ -93,17 +96,15 @@ screen reader is given one sentence here in place of the drawing.
 		line-height: var(--text-meta-leading);
 	}
 
-	/* The numbers beside the graph sit in this padding. */
 	.graph {
-		padding-inline: 2.75rem var(--space-2);
+		padding-inline: var(--numbers-room) var(--space-2);
 	}
 
 	/* The box is taller than the drawing by the half of the "0" that hangs
 	   below the bottom line. */
 	.plot {
-		--percent: 0.22rem;
 		position: relative;
-		block-size: calc(100 * var(--percent) + 1rem);
+		block-size: calc(100 * var(--percent) + var(--space-4));
 	}
 
 	svg {
@@ -122,17 +123,17 @@ screen reader is given one sentence here in place of the drawing.
 
 	.grid {
 		stroke: var(--color-outline-variant);
-		stroke-width: 1px;
+		stroke-width: var(--border-thin);
 	}
 
 	.opened {
 		stroke: var(--color-outline);
-		stroke-width: 1px;
+		stroke-width: var(--border-thin);
 	}
 
 	.line {
 		stroke: var(--color-primary);
-		stroke-width: 2px;
+		stroke-width: var(--border-active);
 		stroke-linejoin: round;
 	}
 
@@ -152,8 +153,8 @@ screen reader is given one sentence here in place of the drawing.
 	.dot {
 		position: absolute;
 		inset: calc(var(--down) * var(--percent)) auto auto var(--across);
-		inline-size: 0.625rem;
-		block-size: 0.625rem;
+		inline-size: var(--dot-size);
+		block-size: var(--dot-size);
 		border: var(--border-thin) solid var(--color-surface);
 		border-radius: 50%;
 		background-color: var(--color-primary);
@@ -188,7 +189,7 @@ screen reader is given one sentence here in place of the drawing.
 	}
 
 	.below.from-start {
-		max-inline-size: min(12rem, 44%);
+		max-inline-size: 44%;
 	}
 
 	.above.from-end {
@@ -202,7 +203,7 @@ screen reader is given one sentence here in place of the drawing.
 
 	.years {
 		position: relative;
-		block-size: 2rem;
+		block-size: 1lh;
 	}
 
 	.years span {
