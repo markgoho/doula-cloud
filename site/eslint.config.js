@@ -91,6 +91,11 @@ export default defineConfig(
 		}
 	},
 	{
+		// A graph places each mark from its own number, which no class can hold.
+		files: ['src/routes/new-york-doula-medicaid-history/EnrolledGraph.svelte'],
+		rules: { 'svelte/no-inline-styles': 'off' }
+	},
+	{
 		// A template's expressions as well as its script, which oxlint.config.ts covers for .ts and .js.
 		files: ['**/*.svelte'],
 		plugins: { '@stylistic': stylistic },
