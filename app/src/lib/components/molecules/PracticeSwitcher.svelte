@@ -6,7 +6,7 @@
 </script>
 
 <script lang="ts">
-	import DoorLink from '#lib/components/atoms/DoorLink.svelte';
+	import BlockLink from '#lib/components/atoms/BlockLink.svelte';
 	import MenuButton from './MenuButton.svelte';
 	import { membershipSummary } from '#lib/roles.js';
 
@@ -58,7 +58,7 @@
 			<ul data-sveltekit-preload-data="false">
 				{#each currentFirst(current) as practice (practice.practiceId)}
 					<li>
-						<DoorLink
+						<BlockLink
 							href={practice.href}
 							label={practice.practiceName}
 							description={membershipSummary(practice.roles, practice.employmentType)}

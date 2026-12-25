@@ -9,7 +9,7 @@
 	import { PORTAL_DOOR_LINE } from '#lib/portalDoor.js';
 	import LandingPage from '#lib/components/templates/LandingPage.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import DoorLink from '#lib/components/atoms/DoorLink.svelte';
+	import BlockLink from '#lib/components/atoms/BlockLink.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 
 	import { GREETINGS } from '#lib/greeting.js';
@@ -22,12 +22,12 @@
 {#snippet content()}
 	<stack-l space="var(--space-6)">
 		<grid-l min="var(--door-min)" space="var(--space-4)">
-			<DoorLink
+			<BlockLink
 				href="/style-guide/landing-page"
 				label="Staff sign in"
 				description="For doulas, practice owners, and office staff."
 			/>
-			<DoorLink
+			<BlockLink
 				href="/style-guide/landing-page"
 				label="Client sign in"
 				description={PORTAL_DOOR_LINE}

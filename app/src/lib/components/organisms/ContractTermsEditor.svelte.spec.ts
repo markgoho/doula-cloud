@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { readTerms, termsProblems, writeTerms, type Terms } from '#lib/contractProse.js';
 import { TOPICS } from '#lib/contractTopics.js';
-import ContractTemplateEditor from './ContractTemplateEditor.svelte';
+import ContractTermsEditor from './ContractTermsEditor.svelte';
 
 const PROSE = 'Between us.\n\n## Paying\n\nThe price is {{price}}.\n\n## Canceling\n\nTell us [days] days ahead.\n\n## Photos\n\nWe ask first.';
 
@@ -19,7 +19,7 @@ async function setup(prose = PROSE) {
 			terms = next;
 		}
 	};
-	const screen = await render(ContractTemplateEditor, properties);
+	const screen = await render(ContractTermsEditor, properties);
 	screen.container.addEventListener('input', heard);
 	const save = () => screen.rerender({ problems: termsProblems(terms) });
 	return { heard, save, prose: () => writeTerms(terms), titles: () => terms.sections.map(({ title }) => title) };
@@ -28,7 +28,7 @@ async function setup(prose = PROSE) {
 const button = (name: string | RegExp) => page.getByRole('button', { name });
 const handle = (title: string) => button(new RegExp(`^Move ${title}, `));
 
-describe('ContractTemplateEditor: reading the sections', () => {
+describe('ContractTermsEditor: reading the sections', () => {
 	it('lists each section with its words, its details by name and its blanks counted', async () => {
 		await setup(`${PROSE}\n\n## Refunds\n\n[x] and [y]`);
 
@@ -39,7 +39,7 @@ describe('ContractTemplateEditor: reading the sections', () => {
 	});
 });
 
-describe('ContractTemplateEditor: writing', () => {
+describe('ContractTermsEditor: writing', () => {
 	it('opens a section on its name, takes both changes, and goes back to its row', async () => {
 		const { prose } = await setup();
 		await button(/^Photos/).click();
@@ -68,7 +68,7 @@ describe('ContractTemplateEditor: writing', () => {
 	});
 });
 
-describe('ContractTemplateEditor: moving', () => {
+describe('ContractTermsEditor: moving', () => {
 	it('moves with the arrow keys, says where to, and stops at each end', async () => {
 		const { titles, heard } = await setup();
 		(handle('Paying').element() as HTMLElement).focus();
@@ -125,7 +125,7 @@ describe('ContractTemplateEditor: moving', () => {
 	});
 });
 
-describe('ContractTemplateEditor: adding and removing', () => {
+describe('ContractTermsEditor: adding and removing', () => {
 	it('removes a section and puts it back where it was', async () => {
 		const { titles } = await setup();
 		await button(/^Canceling/).click();
@@ -172,7 +172,7 @@ describe('ContractTemplateEditor: adding and removing', () => {
 	});
 });
 
-describe('ContractTemplateEditor: a refused save', () => {
+describe('ContractTermsEditor: a refused save', () => {
 	it('opens each section with something to settle, and drops the error once it is', async () => {
 		const { save } = await setup('Between [name].\n\n## Canceling\n\n[days]\n\n## Photos\n\nWe ask.');
 		await save();

@@ -8,7 +8,7 @@
 	import { readTerms, termsProblems, writeTerms, type Terms, type TermsProblem } from '#lib/contractProse.js';
 	import { loadContractTemplate, sampleValues, saveContractTemplate } from '#lib/contractTemplate.js';
 	import { LOADED_PAGE, type PageReadState } from '#lib/pageRead.svelte.js';
-	import ContractTemplateEditor from '#lib/components/organisms/ContractTemplateEditor.svelte';
+	import ContractTermsEditor from '#lib/components/organisms/ContractTermsEditor.svelte';
 	import ContractTermsStart from '#lib/components/organisms/ContractTermsStart.svelte';
 	import ContractView from '#lib/components/molecules/ContractView.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -119,7 +119,7 @@
 		<Text text="Sample Client: Sarah Lee" tone="muted" />
 		<ContractView prose={writeTerms(terms)} values={sampleValues(session.practiceName)} />
 	{:else}
-		<ContractTemplateEditor bind:terms {problems} />
+		<ContractTermsEditor bind:terms {problems} />
 	{/if}
 {/snippet}
 
