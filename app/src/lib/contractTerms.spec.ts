@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Contract } from './contract.js';
-import { askedTerms, startingTerms, TERMS_FIELD_IDS, termsOffer, termsPriceCents, type TermsDraft } from './contractTerms.js';
+import { askedTerms, startingTerms, TERMS_FIELD_IDS, termsOffer, termsPriceCents, termsRows, type TermsDraft } from './contractTerms.js';
 import type { RatesResponse } from './rates.js';
 
 const card = (postpartumCents?: number, postpartumHours: RatesResponse['postpartumHours'] = {}): RatesResponse => ({
@@ -170,5 +170,30 @@ describe('askedTerms', () => {
 			TERMS_FIELD_IDS.overnightMinutes,
 			TERMS_FIELD_IDS.overnightHourlyCents
 		]);
+	});
+});
+
+describe('termsRows (#4759)', () => {
+	const typed: TermsDraft = { ...blank, soldBy: 'hour', hours: '24', hourlyRate: '45', overnightHours: '40', overnightRate: '55' };
+
+	it.each<[string, TermsDraft, boolean, boolean, { label: string; value: string }[]]>([
+		['one rate', typed, false, true, [{ label: 'Hours', value: '24 hours at $45.00 an hour' }]],
+		[
+			'two rates',
+			typed,
+			true,
+			true,
+			[
+				{ label: 'Daytime', value: '24 hours at $45.00 an hour' },
+				{ label: 'Overnight', value: '40 hours at $55.00 an hour' }
+			]
+		],
+		['no money for a contractor', typed, false, false, [{ label: 'Hours', value: '24 hours' }]],
+		['no hours', { ...typed, hours: '' }, false, true, [{ label: 'Hours', value: 'None yet' }]],
+		['one price', { ...blank, soldBy: 'price', price: '1800' }, false, true, [{ label: 'Price', value: '$1,800.00' }]],
+		['no price', { ...blank, soldBy: 'price' }, false, true, [{ label: 'Price', value: 'None yet' }]],
+		['one price for a contractor', { ...blank, soldBy: 'price', price: '1800' }, false, false, []]
+	])('says %s', (_name, draft, hasOvernight, canReadMoney, rows) => {
+		expect(termsRows(draft, { soldBy: ['hour'], hasOvernight }, canReadMoney)).toEqual(rows);
 	});
 });

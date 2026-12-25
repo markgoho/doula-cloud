@@ -10,7 +10,6 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import AgreedHours from '#lib/components/molecules/AgreedHours.svelte';
-	import ContractForm from '#lib/components/molecules/ContractForm.svelte';
 	import ContractStatus from '#lib/components/molecules/ContractStatus.svelte';
 	import ContractView from '#lib/components/molecules/ContractView.svelte';
 	import EarlierContracts from '#lib/components/molecules/EarlierContracts.svelte';
@@ -19,6 +18,7 @@
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
+	import ContractDraftFields from './ContractDraftFields.svelte';
 	import ContractTermsFields from './ContractTermsFields.svelte';
 	import type { Properties } from './ContractPane.types.js';
 
@@ -87,21 +87,17 @@
 			{:else if section.error}
 				<Notice variant="error" message={section.error} />
 			{/if}
-			<ContractTermsFields
-				terms={section.terms}
-				offer={section.termsOffer}
-				errors={section.formErrors}
-				canPrice={section.canDecide}
-				canReadMoney={section.canReadMoney}
-				onChange={section.changeTerms}
-			/>
-			{#if !section.isStarting && section.editableFields.length > 0}
-				<ContractForm
-					mergeFields={section.editableFields}
-					values={section.draft}
-					readOnly={false}
-					onValueChange={section.changeValue}
+			{#if section.isStarting}
+				<ContractTermsFields
+					terms={section.terms}
+					offer={section.termsOffer}
+					errors={section.formErrors}
+					canPrice={section.canDecide}
+					canReadMoney={section.canReadMoney}
+					onChange={section.changeTerms}
 				/>
+			{:else}
+				<ContractDraftFields {section} />
 			{/if}
 			<FormActions>
 				<Button label={section.isStarting ? 'Make a Contract' : 'Save Contract'} type="submit" loading={section.isBusy} />
