@@ -1,0 +1,26 @@
+{
+	"width": 1280,
+	"height": 1297,
+	"markers": [
+		{
+			"key": "care-plan",
+			"x": 42.03,
+			"y": 13.63
+		},
+		{
+			"key": "birth-plan",
+			"x": 33.59,
+			"y": 18.89
+		},
+		{
+			"key": "contract-template",
+			"x": 42.03,
+			"y": 24.15
+		},
+		{
+			"key": "activity",
+			"x": 42.03,
+			"y": 35.14
+		}
+	]
+}
