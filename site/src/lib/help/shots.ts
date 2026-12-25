@@ -68,6 +68,12 @@ interface ShotFacts {
 	 */
 	signIn?: SignIn | 'nobody';
 	/**
+	 * Whose address and password a step types, as `{email}` and `{password}`,
+	 * where a screen asks for them. An authenticator app's code is never
+	 * right or wrong here, so stop at the screen that asks for one.
+	 */
+	typedBy?: SignIn;
+	/**
 	 * What reaches the state in the picture, in order. Open things; don't
 	 * save anything. Nothing written while pictures are taken is kept, so a
 	 * step that saves shows a failure or a change that isn't there.

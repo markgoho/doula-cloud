@@ -40,6 +40,10 @@ export interface Stack {
 	request: APIRequestContext;
 	sessionFor: (signIn: SignIn) => Promise<Session>;
 	/**
+	What this person types to sign in.
+	*/
+	credentialsOf: (signIn: SignIn) => { email: string; password: string };
+	/**
 	The ids a Client's screens have in their addresses, by the name this person's Clients list shows.
 	*/
 	clientIds: (session: Session, name: string) => Promise<{ client: string; engagement: string | undefined }>;
@@ -176,19 +180,27 @@ export async function startSeededStack(scenarios: ReadonlySet<string>, lap: (nam
 		return { practiceId, cookie: Cookie.replace('__session=', '') };
 	}
 
-	function signInAs({ practice, person }: SignIn): Promise<Session> {
+	const scenarioOf = (practice: string) => defined(built.get(practice), `the scenario ${practice}`);
+
+	function emailOf({ practice, person }: SignIn): string {
 		if (practice === 'demo') {
 			const [givenName = '', familyName = ''] = (person ?? defined(DEMO_ACCOUNTS[0]).name).split(' ', 2);
-			return passwordSession(demoId, demoAddress(givenName, familyName));
+			return demoAddress(givenName, familyName);
 		}
-		const scenario = defined(built.get(practice), `the scenario ${practice}`);
-		if (person === undefined) return Promise.resolve({ practiceId: scenario.practiceId, cookie: scenario.ownerCookie });
-		const account = scenario.accounts.find(({ name, password }) => name === person && password === DEMO_PASSWORD);
+		const { accounts } = scenarioOf(practice);
+		const account = accounts.find(({ name, password }) => name === person && password === DEMO_PASSWORD);
 		if (!account) {
-			const names = scenario.accounts.filter(({ password }) => password !== undefined).map(({ name }) => name);
+			const names = accounts.filter(({ password }) => password !== undefined).map(({ name }) => name);
 			throw new Error(`help:pictures: ${practice} has no account for ${person} with a password. It has: ${names.join(', ')}.`);
 		}
-		return passwordSession(scenario.practiceId, account.email);
+		return account.email;
+	}
+
+	function signInAs(who: SignIn): Promise<Session> {
+		if (who.practice === 'demo') return passwordSession(demoId, emailOf(who));
+		const { practiceId, ownerCookie } = scenarioOf(who.practice);
+		if (who.person === undefined) return Promise.resolve({ practiceId, cookie: ownerCookie });
+		return passwordSession(practiceId, emailOf(who));
 	}
 
 	async function newSession(who: SignIn): Promise<Session> {
@@ -207,6 +219,7 @@ export async function startSeededStack(scenarios: ReadonlySet<string>, lap: (nam
 			sessions.set(key, session);
 			return session;
 		},
+		credentialsOf: (who) => ({ email: emailOf(who), password: DEMO_PASSWORD }),
 		async clientIds({ practiceId, cookie }, name) {
 			const headers = { Cookie: `__session=${cookie}` };
 			const clients = await clientIdsByName(context, practiceId, headers);

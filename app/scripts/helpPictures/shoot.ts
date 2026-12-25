@@ -3,6 +3,8 @@ import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
 import type { PictureFacts, ReaderKey } from '../../../site/src/lib/help/section';
 import { READER_SIGN_INS, type Marker, type Shot, type ShotList, type SignIn, type Step, type Target } from '../../../site/src/lib/help/shots';
 import { PREVIEW_SERVER_ORIGIN } from '../../e2e/ports';
+import { stubTotpFactor } from '../../e2e/totpStub';
+import { defined } from '../../src/testing/defined';
 import { forbiddenLines } from './forbidden';
 import { SHOOT_AT, type Session, type Stack } from './seed';
 
@@ -163,7 +165,7 @@ async function boxOf(page: Page, target: Target, what: string): Promise<Box> {
 	return box;
 }
 
-async function take(page: Page, step: Step): Promise<void> {
+async function take(page: Page, step: Step, typed: { email: string; password: string } | undefined): Promise<void> {
 	if ('key' in step) {
 		await page.keyboard.press(step.key);
 	} else if ('press' in step) {
@@ -171,7 +173,7 @@ async function take(page: Page, step: Step): Promise<void> {
 		await pressed.click();
 	} else if ('fill' in step) {
 		const field = await only(page, step.fill, 'a step');
-		await field.fill(step.with);
+		await field.fill(step.with.replace(/^\{(email|password)\}$/, (_, key: 'email' | 'password') => defined(typed, 'typedBy, for a step that types a sign-in')[key]));
 	} else {
 		const field = await only(page, step.from, 'a step');
 		await field.selectOption(step.choose);
@@ -255,12 +257,15 @@ export async function takePicture(browser: Browser, stack: Stack, picture: Pictu
 	const context = await openWindow(browser, { width, height: shot.height ?? FIRST_SCREENFUL, isPhone: shot.isPhone === true }, session);
 	try {
 		const page = await context.newPage();
+		// The Auth emulator has no authenticator app, so the browser is told it has one.
+		await stubTotpFactor(page, stack.request);
 		await stack.holdClock();
 		await page.goto(await addressOf(stack, session, shot));
 		await settle(page);
 		if (shot.height === undefined) await growToFit(page, width);
 		const steps = shot.steps ?? [];
-		for (const step of steps) await take(page, step);
+		const typed = shot.typedBy && stack.credentialsOf(shot.typedBy);
+		for (const step of steps) await take(page, step, typed);
 		if (steps.length > 0) await comeToRest(page, shot, width);
 		const frame = await frameOf(page, shot);
 		const markers: PictureFacts['markers'][number][] = [];
