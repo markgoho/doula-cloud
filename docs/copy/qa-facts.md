@@ -39,8 +39,8 @@
 - Two doulas can share a birth's on-call days, as a primary and a backup or by alternating nights or weeks. <!-- source: api/internal/oncall/days.go, app/src/lib/onCallDays.ts -->
 - A practice offers a birth to another doula, who accepts or declines. <!-- source: api/internal/offer/create.go, api/internal/offer/decide.go -->
 - To add a doula, employee or contractor, an owner or admin sends an invitation by email. <!-- source: api/internal/staffauth/invite.go -->
-- A contractor sees only accepted births, with the agreed fee for each one. <!-- source: api/internal/offer/list.go, docs/adr/0008-employment-type-gates-the-practice-attachment-gates-the-engagement.md -->
-- A contractor doesn't see the price on a client's contract or the amounts on a client's invoices. <!-- source: api/internal/payments/invoice.go, api/internal/contracts/price.go -->
+- A contractor sees only the births that contractor has accepted, and the pay agreed for each one. A contractor who is also an owner or an admin sees every client in the practice. <!-- source: api/internal/offer/list.go, docs/adr/0008-employment-type-gates-the-practice-attachment-gates-the-engagement.md -->
+- A contractor can't see the price on a client's contract or the amounts on the invoices, unless that contractor is also an owner or an admin. <!-- source: api/internal/payments/invoice.go, api/internal/contracts/price.go -->
 - A practice records what it paid a contractor, by what method and on what day. <!-- source: api/internal/feepayment/feepayment.go -->
 
 ### Money from clients
@@ -55,7 +55,7 @@
 
 - An owner can download the practice's records as one ZIP file of spreadsheets (CSV). It leaves out signed contract PDFs and files attached to messages. <!-- source: api/internal/export/export.go, api/internal/export/entities.go -->
 - An owner can delete the practice without a call, and can undo it for 30 days. <!-- source: api/internal/practicedeletion/deletion.go -->
-- With no signal, a doula can still read the records of current clients, from an encrypted copy on the phone or computer. <!-- source: app/src/lib/deviceCopy.ts, app/src/lib/deviceStore.ts -->
+- With no signal, you can still read the records of the clients you're caring for. Your phone or computer keeps an encrypted copy. <!-- source: app/src/lib/deviceCopy.ts, app/src/lib/deviceStore.ts -->
 - Every connection to DoulaCloud is encrypted, and Google Cloud encrypts the data it stores. <!-- source: site/src/lib/legalTexts/PrivacyPolicy20270101.svelte -->
 - Each person at a practice can turn on a second step for signing in, a code from an authenticator app. <!-- source: app/src/lib/mfaChallenge.ts, site/src/lib/legalTexts/PrivacyPolicy20270101.svelte -->
 - If HIPAA covers a practice, the Terms of Service include a business associate agreement (BAA). <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte -->
@@ -97,6 +97,7 @@
 - The price isn't a percentage of what a practice charges. <!-- source: api/internal/billing/creditprice.go -->
 - Credits don't expire. <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte -->
 - You can get a refund on a Credit you bought and haven't used, at the price you paid, for three years after you buy it. <!-- source: api/internal/billing/refund.go -->
+- If you delete your practice, you lose any Credits you haven't used. If you want a refund, ask for it before you delete the practice. <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte -->
 - Free Credits and used Credits aren't refunded. <!-- source: api/internal/billing/refund.go -->
 - If the price of a Credit rises, each owner gets an email at least 60 days before. A rise doesn't change a Credit already bought. <!-- source: site/src/lib/legalTexts/TermsOfService20270101.svelte -->
 - There's no discount for buying several Credits. <!-- source: api/internal/billing/purchase.go -->
