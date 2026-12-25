@@ -46,6 +46,7 @@ function portalScreens(engagementId: string): string[] {
 		`${hub}/messages`,
 		`${hub}/birth-plan`,
 		`${hub}/contract`,
+		`${hub}/account`,
 		`${hub}/notifications`,
 		`${hub}/invoices`,
 		`${hub}/sign-in-address`,

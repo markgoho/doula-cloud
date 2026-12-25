@@ -20,27 +20,35 @@ async function setup(over: { session?: object; narrowing?: { isMine: boolean; do
 		label: 'label' in over ? over.label : 'Which Invoices',
 		canPickMatch: over.canPickMatch,
 		isYouOffered: over.isYouOffered,
+		hrefOf: ({ isMine, doula }: { isMine: boolean; doula: string }) => `#${isMine ? 'mine' : doula}`,
 		onChoose
 	});
-	return { onChoose, select: page.getByRole('combobox', { name: 'Doula' }) };
+	return { onChoose, box: (name: string) => page.getByRole('checkbox', { name }), select: page.getByRole('combobox', { name: 'Doula' }) };
 }
 
 describe('DoulaFilter', () => {
-	it('offers any Doula, the reader and the others, and says the one chosen', async () => {
-		const { onChoose, select } = await setup();
+	it('offers the reader and the others, and either or both of them', async () => {
+		const { onChoose, box } = await setup({ narrowing: { isMine: false, doula: 'staff-2' } });
 
 		await expect.element(page.getByRole('group', { name: 'Which Invoices' })).toBeVisible();
-		await expect.element(select).toHaveDisplayValue('Any Doula');
-		await select.selectOptions('Priya Raman');
-		expect(onChoose).toHaveBeenLastCalledWith({ isMine: false, doula: 'staff-2' });
-		await select.selectOptions('You');
+		await expect.element(box('Priya Raman')).toBeChecked();
+		await expect.element(box('Priya Raman')).toHaveAttribute('href', '#');
+		await box('You').click();
+		expect(onChoose).toHaveBeenLastCalledWith({ isMine: false, doula: 'staff-2,staff-1' });
+	});
+
+	it('says the reader alone as their own', async () => {
+		const { onChoose, box } = await setup();
+
+		await expect.element(box('You')).toHaveAttribute('href', '#mine');
+		await box('You').click();
 		expect(onChoose).toHaveBeenLastCalledWith({ isMine: true, doula: '' });
 	});
 
 	it('shows the reader as "You" where the list is their own', async () => {
-		const { select } = await setup({ narrowing: { isMine: true, doula: '' } });
+		const { box } = await setup({ narrowing: { isMine: true, doula: '' } });
 
-		await expect.element(select).toHaveDisplayValue('You');
+		await expect.element(box('You')).toBeChecked();
 	});
 
 	it('waits, holding its place, until the roster lands', async () => {
@@ -50,16 +58,16 @@ describe('DoulaFilter', () => {
 		await expect.element(select).toHaveValue('staff-2');
 	});
 
-	it('offers an employed Doula the whole list and their own', async () => {
-		const { select } = await setup({ session: { roles: ['doula'] } });
+	it('offers an employed Doula their own alone', async () => {
+		await setup({ session: { roles: ['doula'] } });
 
-		await expect.element(select.getByRole('option')).toHaveLength(2);
+		await expect.element(page.getByRole('checkbox')).toHaveLength(1);
 	});
 
-	it('is one control with no group of its own where the row around it is one', async () => {
-		const { select } = await setup({ label: undefined });
+	it('has no group of its own where the row around it is one', async () => {
+		const { box } = await setup({ label: undefined });
 
-		await expect.element(select).toBeVisible();
+		await expect.element(box('You')).toBeVisible();
 		await expect.element(page.getByRole('group')).not.toBeInTheDocument();
 	});
 
@@ -70,22 +78,30 @@ describe('DoulaFilter', () => {
 	});
 
 	it('leaves out "You" where the list can match none of the reader\'s own', async () => {
-		const { select } = await setup({ session: { staffId: 'staff-9' }, isYouOffered: false });
+		const { box } = await setup({ session: { staffId: 'staff-9' }, isYouOffered: false });
 
-		await expect.element(select).toHaveTextContent('Any DoulaRenata AlvarezPriya Raman');
+		await expect.element(box('Renata Alvarez')).toBeVisible();
+		await expect.element(box('You')).not.toBeInTheDocument();
 	});
 
-	it('is not drawn where no pick can match, until one is on or "You" can', async () => {
+	it('is not drawn where no pick can match, until one is on', async () => {
 		const none = await setup({ canPickMatch: false, isYouOffered: false });
-		await expect.element(none.select).not.toBeInTheDocument();
+		await expect.element(none.box('Priya Raman')).not.toBeInTheDocument();
 
 		const applied = await setup({ canPickMatch: false, isYouOffered: false, narrowing: { isMine: false, doula: 'staff-2' } });
-		await expect.element(applied.select).toHaveDisplayValue('Priya Raman');
+		await expect.element(applied.box('Priya Raman')).toBeChecked();
+	});
+
+	it('lets a Doula the roster does not name be switched off', async () => {
+		const { onChoose, box } = await setup({ narrowing: { isMine: false, doula: 'staff-gone' } });
+
+		await box('Another Doula').click();
+		expect(onChoose).toHaveBeenLastCalledWith({ isMine: false, doula: '' });
 	});
 
 	it('is not drawn where there is no choice', async () => {
-		const { select } = await setup({ session: { hasOtherDoulas: false, hasMultipleDoulas: false } });
+		const { box } = await setup({ session: { hasOtherDoulas: false, hasMultipleDoulas: false } });
 
-		await expect.element(select).not.toBeInTheDocument();
+		await expect.element(box('You')).not.toBeInTheDocument();
 	});
 });

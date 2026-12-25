@@ -17,6 +17,7 @@
 	 * async action rather than a form field.
 	 */
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { readRoute, routePath, routeRequest } from '#lib/bffRoute.js';
@@ -192,6 +193,8 @@
 <FormPage
 	title="Notifications"
 	serviceName={page.data.practiceName}
+	backHref={resolve('/portal/(authenticated)/engagements/[engagementId]/account', { engagementId: page.params.engagementId! })}
+	backLabel="Account"
 	{intro}
 	fieldsets={[{ content: status }]}
 	{actions}

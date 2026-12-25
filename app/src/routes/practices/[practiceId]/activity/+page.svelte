@@ -2,16 +2,16 @@
 	/*
 	 * The Practice's whole activity (#2006), reached from Settings (#3612),
 	 * drawn as the founder picked on #3616 (#3624): one list in order, every
-	 * entry the same size, under its days, narrowed by kind and by person with
-	 * the shared filter row. The narrowing is in the address, so Back and a
+	 * entry the same size, under its days, narrowed by kinds and by who did
+	 * it, as boxes (ADR-0089). The narrowing is in the address, so Back and a
 	 * shared link keep it, and the BFF narrows (#3623).
 	 *
 	 * A Client's "All activity" lands here narrowed to her (`?client=`), her
-	 * name a pill that lifts it.
+	 * name a box that lifts it.
 	 *
 	 * What it read is held (ADR-0078), pages loaded included, so a return
 	 * draws at once. A new narrowing keeps the rows drawn until its own land,
-	 * so nothing moves when a pill is pressed.
+	 * so nothing moves when a box is pressed.
 	 */
 	import { connectionOr } from '#lib/formErrors.js';
 	import { goto } from '$app/navigation';
@@ -20,13 +20,15 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
 		ACTIVITY_GROUPS,
+		activityKindsOf,
+		CLIENTS_ACTED,
 		entryView,
 		loadActivityPage,
 		narrowingQuery,
 		type ActivityNarrowing
 	} from '#lib/activityEntry.js';
 	import type { ActivityEntry } from '#lib/activityLedger.js';
-	import type { ActivityGroup } from '#lib/bff.generated.js';
+	import { severalOf, toggled } from '#lib/severalOf.js';
 	import { byActivityDay } from '#lib/dates.js';
 	import { practiceTimeZone, practiceZoneNote } from '#lib/practiceZone.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
@@ -37,8 +39,8 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import ActivityEntries from '#lib/components/molecules/ActivityEntries.svelte';
+	import ChoiceFilter from '#lib/components/molecules/ChoiceFilter.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import { showAllLabel } from '#lib/emptyFilter.js';
 	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
@@ -58,9 +60,8 @@
 	const canPickPerson = $derived(!isSolo && isOwnerOrAdmin(session));
 
 	function narrowingOf(search: { get(name: string): string | null }): ActivityNarrowing {
-		const kind = search.get('kind') ?? '';
 		return {
-			kind: ACTIVITY_GROUPS.some((group) => group.kind === kind) ? (kind as ActivityGroup) : '',
+			kind: activityKindsOf(search.get('kind')).join(','),
 			person: search.get('person') ?? '',
 			client: search.get('client') ?? ''
 		};
@@ -102,6 +103,7 @@
 	}
 
 	let people = $state.raw<StaffSummary[]>([]);
+	let arePeopleLanded = $state(false);
 	async function loadPeople() {
 		try {
 			const roster = await loadStaff(apiFetchWithSession, practiceId);
@@ -109,15 +111,16 @@
 		} catch {
 			people = [];
 		}
+		arePeopleLanded = true;
 	}
 	$effect(() => {
 		if (canPickPerson) untrack(() => void loadPeople());
 	});
-	const personOptions = $derived([
-		{ value: '', label: 'Anyone' },
-		...people.map((person) => ({ value: person.staffId, label: person.name }))
+	const whoChoices = $derived([
+		...people.map((person) => ({ value: person.staffId, label: person.staffId === session.staffId ? 'You' : person.name })),
+		{ value: CLIENTS_ACTED, label: 'Clients' }
 	]);
-	let draftPerson = $derived(narrowing.person ?? '');
+	const kindsOn = $derived(severalOf(narrowing.kind ?? ''));
 
 	function hrefOf(change: ActivityNarrowing): string {
 		return `${basePath}${narrowingQuery({ ...narrowing, ...change })}`;
@@ -146,19 +149,12 @@
 		<FilterRow
 			action={basePath}
 			label="Which activity"
-			onSubmit={(event) => show(hrefOf({ person: draftPerson }), event)}
-			onChangeApply={() => show(hrefOf({ person: draftPerson }))}
 			status={zoneNote}
-			tabs={kinds.map((group) => ({
-				href: hrefOf({ kind: group.kind }),
-				label: group.label,
-				current: (narrowing.kind ?? '') === group.kind ? 'true' : false,
-				onClick: (event) => show(hrefOf({ kind: group.kind }), event)
-			}))}
 		>
-			{#if canPickPerson}
-				<Select pill ariaLabel="Done by" name="person" options={personOptions} bind:value={draftPerson} />
-			{/if}
+			{#each kinds as group (group.kind)}
+				{@const href = hrefOf({ kind: toggled(kindsOn, group.kind).join(',') })}
+				<Link {href} label={group.label} variant="box" pressed={kindsOn.includes(group.kind)} onClick={(event) => show(href, event)} />
+			{/each}
 			{#if narrowing.client}
 				<Link
 					href={hrefOf({ client: '' })}
@@ -169,6 +165,21 @@
 				/>
 			{/if}
 		</FilterRow>
+		{#if canPickPerson}
+			<div class="people" role="group" aria-label="Done by">
+				<ChoiceFilter
+					name="person"
+					label="Done by"
+					choices={whoChoices}
+					chosen={severalOf(narrowing.person ?? '')}
+					everyLabel="Anyone"
+					severalLabel={(count) => `${count} people`}
+					isAwaited={!arePeopleLanded}
+					hrefOf={(ids) => hrefOf({ person: ids.join(',') })}
+					onChoose={(ids) => show(hrefOf({ person: ids.join(',') }))}
+				/>
+			</div>
+		{/if}
 		{#if read.state.status === 'failed' && shown}
 			<Notice variant="error" message={read.state.message} />
 		{/if}
@@ -212,6 +223,12 @@
 
 <style>
 	@layer components {
+		.people {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-2);
+		}
+
 		.days {
 			display: grid;
 			grid-template-columns: repeat(auto-fit, minmax(min(calc(48 * var(--digit-width)), 100%), 1fr));

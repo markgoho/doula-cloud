@@ -1,6 +1,5 @@
 import type { Snippet } from 'svelte';
 import type { OnChangeApply } from '#lib/changeApply.js';
-import type { Tab } from '#lib/components/molecules/Tabs.types.js';
 
 export interface Properties {
 	/**
@@ -46,10 +45,6 @@ export interface Properties {
 	 * The pills and selects: `Link` chips, `Select` pills.
 	 */
 	children?: Snippet;
-	/**
-	 * The one choice the list is of, as `Tabs` above the row, named by `label`.
-	 */
-	tabs?: readonly Tab[];
 	/**
 	 * What narrows the chosen list: switches (`Link` chips with `pressed`)
 	 * and selects. In the row from 43rem of the row's own width; under

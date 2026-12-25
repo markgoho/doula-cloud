@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ActivityEntry, ActivityOpens } from './activityLedger.js';
 import {
+	activityKindsOf,
 	actionTitle,
 	entryValue,
 	entryView,
@@ -38,6 +39,14 @@ function entry(overrides: Partial<ActivityEntry> = {}): ActivityEntry {
 }
 
 const settingsChange = (before: unknown, after: unknown) => value({ kind: 'change', values: { before, after } }, 'practice_on_call_changed');
+
+describe('activityKindsOf', () => {
+	it('keeps the kinds an address names that are offered, in the order they are drawn', () => {
+		expect(activityKindsOf('money,care,weather')).toEqual(['care', 'money']);
+		expect(activityKindsOf('money,care', [{ kind: 'money' }])).toEqual(['money']);
+		expect(activityKindsOf(new URLSearchParams().get('kind'))).toEqual([]);
+	});
+});
 
 describe('opensHref', () => {
 	const cases: [ActivityOpens, string | undefined][] = [

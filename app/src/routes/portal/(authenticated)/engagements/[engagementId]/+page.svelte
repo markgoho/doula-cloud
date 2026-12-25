@@ -82,6 +82,7 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import ActivityDays from '#lib/components/molecules/ActivityDays.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import LinkRows from '#lib/components/molecules/LinkRows.svelte';
 	import HourCards from '#lib/components/molecules/HourCards.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
 	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
@@ -407,10 +408,11 @@
 
 {#snippet nextVisitCard(visit: PortalVisit)}
 	{#snippet doula()}
-		{@render person(visit.doulaName || page.data.practiceName, Boolean(visit.doulaName), visit.doulaPicture)}
+		<Avatar personId={visit.doulaName || undefined} pictureOf={visit.doulaPicture} />
 	{/snippet}
 	<RecordFacts
 		arrangement="card"
+		isBare
 		facts={[
 			{ label: 'Doula', lead: doula, value: visit.doulaName || page.data.practiceName },
 			{ label: 'Visit', icon: 'calendar-blank', value: visitWhen(visit, zone), datetime: dayIn(new Date(visit.scheduledAt), zone) }
@@ -445,8 +447,6 @@
 				<Badge label={ended} variant="neutral" />
 			{/if}
 
-			<div class="grid">
-			<div class="main">
 			{#if needs.length > 0}
 				<section>
 					<Heading level={2} text={NEEDS_HEADING} />
@@ -466,21 +466,43 @@
 				<DoulaPickCard pick={detail.doulaPick} onPick={makePick} />
 			{/if}
 
+			<div class="columns">
+			<div class="column">
 			{#if visitsError || next || askState?.request || askState?.canAsk || requestError || listError || shownList}
 				<section>
 					<Heading level={2} text={visitsError || next ? NEXT_VISIT_HEADING : VISITS_HEADING} />
 					{#if visitsError}
 						<Notice variant="error" message={orReload(visitsError)} />
-					{:else if next}
-						{@render nextVisitCard(next)}
-						{#if zoneNote}
-							<Text text={zoneNote} tone="muted" />
-						{/if}
+					{/if}
+					{#if said}
+						<Notice variant="status" message={said.text} isFocusedOnAppear={said.isFocused} />
+					{/if}
+					{#if next || askState?.canAsk}
+						<div class="box">
+							{#if next}
+								{@render nextVisitCard(next)}
+								{#if zoneNote}
+									<Text text={zoneNote} tone="muted" />
+								{/if}
+							{:else if !visitsError}
+								<Text text="Nothing booked" tone="variant" />
+							{/if}
+							{#if askState?.canAsk && !askState.request}
+								<div bind:this={askButton}>
+									<Button label="Ask for a visit" icon="calendar-blank" variant="secondary" onClick={() => (isAsking = true)} />
+								</div>
+							{/if}
+						</div>
+					{/if}
+					{#if requestError}
+						<Notice variant="error" message={orReload(requestError)} />
+					{:else if askState?.request}
+						{@render askedCard(askState.request)}
 					{/if}
 					{#if listError}
 						<Notice variant="error" message={orReload(listError)} />
 					{:else if shownList}
-						<div class="kept">
+						<div class="box">
 							<VisitList
 								items={portalItems(shownList)}
 								level={3}
@@ -503,23 +525,6 @@
 							/>
 						</div>
 					{/if}
-					{#if said}
-						<Notice variant="status" message={said.text} isFocusedOnAppear={said.isFocused} />
-					{/if}
-					{#if requestError}
-						<Notice variant="error" message={orReload(requestError)} />
-					{:else if askState?.request}
-						{@render askedCard(askState.request)}
-					{:else if askState?.canAsk}
-						<div bind:this={askButton}>
-							<Button
-								label="Ask for a visit"
-								icon="calendar-blank"
-								variant={next ? 'secondary' : 'primary'}
-								onClick={() => (isAsking = true)}
-							/>
-						</div>
-					{/if}
 				</section>
 			{/if}
 
@@ -534,10 +539,12 @@
 					{/if}
 				</section>
 			{/if}
+			</div>
 
+			<div class="column reach">
 			<section>
 				<Heading level={2} text={doulasHeading(doulas, access)} />
-				<div class="contact">
+				<div class="box">
 					{#if doulas.length > 0}
 						<ul class="doulas">
 							{#each doulas as doula, index (index)}
@@ -564,25 +571,23 @@
 						</div>
 					{/if}
 					{#if access?.seesMessages ?? true}
-						<Link href={routes.messages} label="Send a message" variant="pill" icon="chat-circle" />
+						<Link href={routes.messages} label="Send a message" variant={needs.length > 0 ? 'outline' : 'pill'} icon="chat-circle" />
 					{/if}
 					<UrgentCall phone={detail.urgentCallPhone} line={detail.urgentCallLine} />
 				</div>
 			</section>
 
-			</div>
-
-			<div class="side">
 			{#if facts.length > 0}
 				<section aria-label={title}>
-					<RecordFacts arrangement="card" {facts} />
+					<LinkRows rows={facts} />
 				</section>
 			{/if}
+			</div>
 
 			{#if later.length > 0 || visits.hasMore}
-				<section>
+				<section class="past">
 					<Heading level={2} text={next ? VISITS_HEADING : PAST_VISITS_HEADING} />
-					<ul class="visits">
+					<ul class="box visits">
 						{#each later as visit (visit.visitId)}
 							<li>
 								<Avatar personId={visit.doulaName || undefined} pictureOf={visit.doulaPicture} />
@@ -602,7 +607,6 @@
 					{/if}
 				</section>
 			{/if}
-			</div>
 			</div>
 
 			{#if activityError}
@@ -690,37 +694,33 @@
 			gap: var(--space-3);
 		}
 
-		/* Two columns where the width holds both, one where it does not: the main column wants 24rem and holds the measure at most, the side wants 16rem and holds 22rem, and the row wraps by itself (ADR-0024). */
-		.grid {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: flex-start;
-			gap: var(--space-8);
+		/* As many columns as fit, two at most, each 22rem or more. */
+		.columns {
+			display: grid;
+			/* tokens:ignore -- the least a visit's day and time need on one line. */
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, max(22rem, (100% - var(--space-6)) / 2)), 1fr));
+			grid-template-rows: auto 1fr;
+			align-items: start;
+			gap: var(--space-8) var(--space-6);
 		}
 
-		.main,
-		.side {
+		/* Two rows tall, so with two columns the visits already made fall under the next visit, and with one they stay after the Doulas. */
+		.reach {
+			grid-row: span 2;
+		}
+
+		.past {
+			min-inline-size: 0;
+		}
+
+		.column {
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-8);
 			min-inline-size: 0;
 		}
 
-		.main {
-			/* tokens:ignore -- the main column's own floor before the side wraps under it. */
-			flex: 1 1 24rem;
-			/* tokens:ignore -- the main column's reading width inside a page the shell already framed. */
-			max-inline-size: 34rem;
-		}
-
-		.side {
-			/* tokens:ignore -- the side's floor, as wide as its longest fact. */
-			flex: 1 1 16rem;
-			/* tokens:ignore -- the side's cap before it reads as a column. */
-			max-inline-size: 22rem;
-		}
-
-		.contact {
+		.box {
 			display: flex;
 			flex-direction: column;
 			align-items: flex-start;
@@ -728,12 +728,11 @@
 			padding: var(--space-5);
 			border-radius: var(--radius-card);
 			background-color: var(--color-surface-container);
+			min-inline-size: 0;
 		}
 
-		.kept {
-			padding: var(--space-5);
-			border-radius: var(--radius-card);
-			background-color: var(--color-surface-container);
+		.box > :global(*) {
+			max-inline-size: 100%;
 		}
 
 		.asked {
@@ -835,11 +834,7 @@
 		}
 
 		.visits {
-			display: flex;
-			flex-direction: column;
-			gap: var(--space-4);
 			margin: 0;
-			padding: 0;
 			list-style: none;
 		}
 

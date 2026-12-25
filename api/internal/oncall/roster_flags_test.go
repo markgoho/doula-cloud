@@ -245,6 +245,7 @@ func TestRoster_StaffIDKeepsTheBirthsADoulaIsOnCallForOrCoversAndNoFlagMoves(t *
 		"the Doula on call":           {e.Doula.ID, []string{e.Birth.ID}},
 		"a Doula only covering a gap": {backup.ID, []string{e.Birth.ID}},
 		"a Doula on another birth":    {stranger.ID, []string{elsewhere.ID}},
+		"either of two Doulas":        {e.Doula.ID + "," + stranger.ID, []string{e.Birth.ID, elsewhere.ID}},
 		"a Doula who is on nothing":   {"00000000-0000-0000-0000-000000000000", nil},
 	} {
 		t.Run(name, func(t *testing.T) {

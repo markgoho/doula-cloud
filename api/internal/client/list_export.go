@@ -28,7 +28,7 @@ var clientsExportHeader = []string{
 // clientsExportScope is the diff of the one Activity row a download writes:
 // which narrowing of the book left the product, and how many Clients it was.
 // Whether a name was searched is kept, never its text, which an Activity row
-// would outlive her Erasure with. The Doula is an id, never a name.
+// would outlive her Erasure with. The Doulas are ids joined by commas, never names.
 type clientsExportScope struct {
 	All        bool   `json:"all,omitzero"`
 	Mine       bool   `json:"mine,omitzero"`
@@ -79,7 +79,7 @@ func ExportHandler() apierr.Endpoint[apierr.Blob] {
 		return csvexport.File{
 			Body: writeClientsCSV(list),
 			Diff: clientsExportScope{
-				All: req.All, Mine: req.Mine, Owes: req.Owes, NoContract: req.NoContract, Needs: req.Needs, Live: req.Live, Care: req.Care, DoulaID: req.Doula,
+				All: req.All, Mine: req.Mine, Owes: req.Owes, NoContract: req.NoContract, Needs: req.Needs, Live: req.Live, Care: req.Care, DoulaID: strings.ToLower(req.Doula),
 				Due: req.Due, DueFrom: req.DueFrom, DueTo: req.DueTo, Order: req.Order,
 				Rows: len(list), Searched: req.Name != "",
 			},

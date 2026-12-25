@@ -88,6 +88,7 @@ func TestPracticeInvoices_NarrowToADoulaForEveryReader(t *testing.T) {
 				{"mine=true", payments.PracticeInvoicesListRequest{Mine: true}, []string{own, both}, 10100, 10100},
 				{"doula=" + priya.ID, payments.PracticeInvoicesListRequest{Doula: priya.ID}, []string{hers, both}, 11000, 10000},
 				{"doula=" + strings.ToUpper(priya.ID), payments.PracticeInvoicesListRequest{Doula: strings.ToUpper(priya.ID)}, []string{hers, both}, 11000, 10000},
+				{"doula=" + priya.ID + "," + e.Staff.ID, payments.PracticeInvoicesListRequest{Doula: priya.ID + "," + e.Staff.ID}, []string{own, hers, both}, 11100, 10100},
 				{"mine=true&doula=" + priya.ID, payments.PracticeInvoicesListRequest{Mine: true, Doula: priya.ID}, []string{both}, 10000, 10000},
 				{"doula=" + unknownID, payments.PracticeInvoicesListRequest{Doula: unknownID}, nil, 0, 0},
 			} {

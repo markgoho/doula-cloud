@@ -127,8 +127,8 @@ type scheduleFilter struct {
 	// start and the next day's start and gets neither the previous day's
 	// last Visit nor the next day's first.
 	to time.Time
-	// staffID is the empty string when the caller named no Doula.
-	staffID string
+	// staffIDs is nil when the caller named no Doula.
+	staffIDs []string
 	// contractorStaffID is set only for an ambient contractor Doula: the
 	// staff id her attachment rows are keyed by. Empty for every other
 	// caller, which is what turns the EXISTS narrowing off.
@@ -156,8 +156,9 @@ type scheduleFilter struct {
 // cursor, which holds the day of a Visit (#4011). From and To are RFC 3339,
 // "" for the default window.
 type ScheduleListRequest struct {
-	From    string `json:"from"`
-	To      string `json:"to"`
+	From string `json:"from"`
+	To   string `json:"to"`
+	// StaffID is one Staff id, or several joined by commas.
 	StaffID string `json:"staffId"`
 	Order   string `json:"order"`
 	Search  string `json:"search"`
@@ -366,12 +367,11 @@ func parseScheduleFilter(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 		return scheduleFilter{}, false
 	}
 
-	if raw := req.StaffID; raw != "" {
-		if !staffauth.ParseUUID(w, "Staff member", raw) {
-			return scheduleFilter{}, false
-		}
-		filter.staffID = raw
+	staffIDs, ok := staffauth.ParseUUIDs(w, "Staff member", req.StaffID)
+	if !ok {
+		return scheduleFilter{}, false
 	}
+	filter.staffIDs = staffIDs
 
 	search := strings.TrimSpace(req.Search)
 	if utf8.RuneCountInString(search) > maxScheduleSearchRunes {
@@ -420,7 +420,7 @@ func parseScheduleFilter(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 // is short rather than filtered after the fact.
 // scheduleSelect is the whole predicate except the cursor: the Practice,
 // the half-open window, and the two optional narrowings expressed as
-// "this parameter is NULL, or it matches". `$4` is the Doula a reader
+// "this parameter is NULL, or it matches". `$4` is the Doulas a reader
 // picked; `$5` is the contractor rule she did not pick, and is NULL for
 // every caller ADR-0008 grants ambient reach.
 var scheduleSelect = `SELECT v.id, e.id, cl.id, cl.given_name, cl.preferred_name, cl.family_name, v.staff_id, COALESCE(s.name, '` + activity.DepartedStaffName + `'), v.scheduled_at, v.scheduled_end_at,
@@ -445,7 +445,7 @@ var scheduleFromWhere = `
 	   AND v.scheduled_at IS NOT NULL
 	   AND v.scheduled_at >= $2
 	   AND v.scheduled_at < $3
-	   AND ($4::uuid IS NULL OR v.staff_id = $4::uuid)
+	   AND ($4::uuid[] IS NULL OR v.staff_id = ANY($4::uuid[]))
 	   AND ($5::uuid IS NULL OR EXISTS (
 	         SELECT 1 FROM engagement_attachments ea
 	          WHERE ea.engagement_id = v.engagement_id AND ea.staff_id = $5::uuid
@@ -478,7 +478,7 @@ func nullableID(id string) any {
 func countScheduledVisits(ctx context.Context, tx *sql.Tx, practiceID string, filter scheduleFilter) (int, error) {
 	var n int
 	err := tx.QueryRowContext(ctx, `SELECT count(*)`+scheduleFromWhere,
-		practiceID, filter.from, filter.to, nullableID(filter.staffID), nullableID(filter.contractorStaffID), filter.namePattern,
+		practiceID, filter.from, filter.to, filter.staffIDs, nullableID(filter.contractorStaffID), filter.namePattern,
 		clock.Now(ctx), filter.offEngagement, filter.visitType, filter.zone.String()).Scan(&n)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -526,7 +526,7 @@ func listScheduledVisits(
 	query := scheduleSelect
 	args := []any{
 		practiceID, filter.from, filter.to,
-		nullableID(filter.staffID), nullableID(filter.contractorStaffID), filter.namePattern, clock.Now(ctx), filter.offEngagement,
+		filter.staffIDs, nullableID(filter.contractorStaffID), filter.namePattern, clock.Now(ctx), filter.offEngagement,
 		filter.visitType, filter.zone.String(),
 	}
 	query, args = withSchedulePage(query, args, filter.order, filter.pageSize, after)

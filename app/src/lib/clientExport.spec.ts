@@ -65,6 +65,7 @@ describe('requestClientsExport', () => {
 describe('clientsExportedDetail', () => {
 	it.each([
 		[{ owes: true, doulaId: 'd', rows: 16, searched: true }, "16 Clients: who owe money, one Doula's, with a search"],
+		[{ care: 'past,nowork', doulaId: 'd,e', rows: 9, searched: false }, "9 Clients: past care or with no care yet, 2 Doulas'"],
 		[{ rows: 1, searched: false }, '1 Client'],
 		[{ noContract: true, mine: true, due: '2027-03', all: true, order: 'overdue', rows: 4 }, "4 Clients: with no Contract, the downloader's own, due in March 2027, including anyone not yet in care, most overdue first"],
 		[{ needs: true, rows: 3 }, '3 Clients: who need you'],

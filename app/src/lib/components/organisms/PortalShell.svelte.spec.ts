@@ -12,8 +12,7 @@ const NAV_ITEMS: PortalNavItem[] = [
 	{ label: 'Messages', href: '/messages', current: false, icon: 'chat-circle', isInBar: true },
 	{ label: 'Birth plan', href: '/birth-plan', current: false, icon: 'file-text', isInBar: false },
 	{ label: 'Contract', href: '/contract', current: false, icon: 'signature', isInBar: false },
-	{ label: 'Invoices', href: '/invoices', current: false, icon: 'receipt', isInBar: true },
-	{ label: 'Notifications', href: '/notifications', current: false, icon: 'tray', isInBar: false }
+	{ label: 'Invoices', href: '/invoices', current: false, icon: 'receipt', isInBar: true }
 ];
 
 async function setupShell({
@@ -57,7 +56,7 @@ describe('PortalShell, wide', () => {
 		await expect.element(page.getByText('DoulaCloud', { exact: true })).not.toBeInTheDocument();
 	});
 
-	it.each(['Your care', 'Messages', 'Birth plan', 'Contract', 'Invoices', 'Notifications'])('offers %s', async (label) => {
+	it.each(['Your care', 'Messages', 'Birth plan', 'Contract', 'Invoices'])('offers %s', async (label) => {
 		await setupShell();
 
 		await expect.element(page.getByRole('link', { name: label, exact: true })).toBeVisible();
@@ -145,7 +144,7 @@ describe(`PortalShell, narrow (${CONFORMANCE_COMMITMENT}px)`, () => {
 		const more = page.getByRole('button', { name: 'More', exact: true });
 		await more.click();
 
-		for (const label of ['Birth plan', 'Contract', 'Notifications']) {
+		for (const label of ['Birth plan', 'Contract']) {
 			await expect.element(page.getByRole('link', { name: label, exact: true })).toBeVisible();
 		}
 		await expect.element(page.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');

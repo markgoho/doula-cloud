@@ -166,10 +166,18 @@ describe('Client portal authenticated layout', () => {
 	 * inside the hub, and a nav item pointing at a section of another page
 	 * is a nav item that lies about where it goes.
 	 */
-	it.each(['Your care', 'Messages', 'Birth plan', 'Contract', 'Invoices', 'Notifications', 'Share your care'])('offers %s', async (label) => {
+	it.each(['Your care', 'Messages', 'Birth plan', 'Contract', 'Invoices'])('offers %s', async (label) => {
 		await setup();
 
 		await expect.element(page.getByRole('link', { name: label }).first()).toBeVisible();
+	});
+
+	it('leaves what a Client sets to the Account page', async () => {
+		await setup();
+
+		await expect.element(page.getByRole('link', { name: 'Your care' }).first()).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Notifications' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: 'Share your care' })).not.toBeInTheDocument();
 	});
 
 	// #2697: the only way back to an open Invoice used to be the foot of the hub.
@@ -193,7 +201,7 @@ describe('Client portal authenticated layout', () => {
 	});
 
 	/*
-	 * #619's screen is reached from her account at the foot of the nav, not
+	 * The Account page is reached from her name at the foot of the nav, not
 	 * as a place beside the care she is receiving. This asserts it is
 	 * reachable at all, which is the half a route with no affordance fails.
 	 */
@@ -206,7 +214,7 @@ describe('Client portal authenticated layout', () => {
 		await expect.element(account).toBeVisible();
 		await expect
 			.element(account)
-			.toHaveAttribute('href', '/portal/engagements/engagement-1/sign-in-address');
+			.toHaveAttribute('href', '/portal/engagements/engagement-1/account');
 	});
 
 	it('consults the stored push preference once, wherever the Client happens to land', async () => {

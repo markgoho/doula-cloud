@@ -1,6 +1,6 @@
-import { clientOrderPhrase, NO_CARE_YET, type ClientOrder } from './client.js';
+import { clientOrderPhrase, NO_CARE_YET, type ClientOrder, type ClientsCare } from './client.js';
 import { dueWhen, type ClientsDue } from './clientsDue.js';
-import { downloadedWordsOf, requestCsvExport, type CsvExportKind, type CsvExportResult } from './csvExport.js';
+import { doulasPhrase, downloadedWordsOf, requestCsvExport, type CsvExportKind, type CsvExportResult } from './csvExport.js';
 import type { Fetcher } from './fetcher.js';
 
 /**
@@ -20,7 +20,7 @@ export interface ClientsExportScope {
 	dueTo: string;
 	order: ClientOrder;
 	needs?: boolean;
-	care?: '' | 'past' | 'nowork';
+	care?: ClientsCare;
 }
 
 const CLIENTS: CsvExportKind = {
@@ -64,10 +64,11 @@ export function clientsExportedDetail(diff: Record<string, unknown>): string | u
 		needs === true && 'who need you',
 		care === 'past' && 'past care',
 		care === 'nowork' && 'with no care yet',
+		care === 'past,nowork' && 'past care or with no care yet',
 		owes === true && 'who owe money',
 		noContract === true && 'with no Contract',
 		mine === true && "the downloader's own",
-		typeof doulaId === 'string' && "one Doula's",
+		typeof doulaId === 'string' && doulasPhrase(doulaId),
 		days && `due ${dueWhen(days)}`,
 		all === true && `including ${NO_CARE_YET}`,
 		typeof order === 'string' && clientOrderPhrase(order),

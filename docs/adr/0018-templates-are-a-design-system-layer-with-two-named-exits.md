@@ -431,7 +431,7 @@ The interface inventory ([#1908](https://github.com/markgoho/doula-cloud/issues/
 
 The founder, reviewing the built Engagement record ([#3035](https://github.com/markgoho/doula-cloud/issues/3035)): "I thought we were going with tabbed navigation here where we wanted to show subparts of a parent UI -- these radio options are not the right UI element here".
 
-**Amended the same day by [ADR-0089](0089-what-a-press-changes-decides-how-a-screen-is-navigated.md):** a list's filters (Clients, Activity, `ActivityLog`) and a view switch (On call, Schedule) are not the parts of one page, and leave `Tabs`: the view switch did in [#4790](https://github.com/markgoho/doula-cloud/issues/4790), as `JoinedChoices` in the page's heading row, and the filters do in [#4789](https://github.com/markgoho/doula-cloud/issues/4789). `ActivityLog` is gone since [#4741](https://github.com/markgoho/doula-cloud/issues/4741): its four screens draw `ActivityEntries`, which has no kinds.
+**Amended the same day by [ADR-0089](0089-what-a-press-changes-decides-how-a-screen-is-navigated.md):** a list's filters (Clients, Activity, `ActivityLog`) and a view switch (On call, Schedule) are not the parts of one page, and leave `Tabs`: the view switch did in [#4790](https://github.com/markgoho/doula-cloud/issues/4790), as `JoinedChoices` in the page's heading row, and the filters did in [#4789](https://github.com/markgoho/doula-cloud/issues/4789), as boxes. Of the consumers below, `RecordPanels` is the one left. `ActivityLog` is gone since [#4741](https://github.com/markgoho/doula-cloud/issues/4741): its four screens draw `ActivityEntries`, which has no kinds.
 
 - **`Tabs` (molecule) is the parts of one page, one shown at a time**, as links in a `nav`. Its consumers are `RecordPanels` (the open panel's rows), the Engagement record's Activity and `ActivityLog` (the kinds), On call (Births, Doulas), Schedule (Month, Week, List) and `FilterRow` (the Clients list's Current to Past, and the Activity page's kinds), which should change together under the 2026-10-25 bar. It replaces `JoinedChoices` in each.
 - **`Link` gains `tab`**, the look of one name in it.
@@ -445,3 +445,10 @@ The founder, seeing a checked filter beside the `JoinedChoices` track: "it doesn
 - **`CheckboxGroup` and `Link`'s `box` variant draw each answer as its own gray pill** in the track's color, with the check square always drawn. A checked one takes the page's surface and the 2px `--color-primary` ring, exactly as the track's chosen part does. The outline and the `primary-container` tint are gone.
 - **The pills stay apart from each other**, so a pick-any question is still told from a pick-one question before anything is chosen ([#3670](https://github.com/markgoho/doula-cloud/issues/3670)). The square says it too.
 - **The components, their props and their consumers do not change.**
+
+## Amendment, 2026-12-25: `ChoiceFilter`, whose form follows how many choices there are
+
+[ADR-0089](0089-what-a-press-changes-decides-how-a-screen-is-navigated.md) puts the line between boxes and a dropdown at five choices, and the number of Doulas is the Practice's own ([#4789](https://github.com/markgoho/doula-cloud/issues/4789)).
+
+- **`ChoiceFilter` (molecule) is one group of a filter's choices**, a box each up to five (`MOST_BOXES`), one `Select` past that. It has two consumers that should change together: `DoulaFilter`, on Clients, Contracts, Invoices, Schedule and On call, and "Done by" on Activity.
+- **`FilterRow` loses `tabs`** and `ActivityLog` loses `kinds`: a filter is boxes in the row.

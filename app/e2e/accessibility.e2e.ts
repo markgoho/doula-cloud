@@ -1702,6 +1702,13 @@ const PORTAL_ROUTES: SeededRoute<PortalSeed>[] = [
 		url: (s) => `/portal/engagements/${s.engagementId}/messages`,
 		h1: 'Messages'
 	},
+	// What the person signed in can set, each on a page of its own (ADR-0089).
+	{
+		key: 'portal/engagements/[engagementId]/account',
+		archetype: 'D',
+		url: (s) => `/portal/engagements/${s.engagementId}/account`,
+		h1: 'Account'
+	},
 	// #303: the notification-preference settings screen, a FormPage
 	// (archetype G) like Birth Plan and Contract above.
 	{

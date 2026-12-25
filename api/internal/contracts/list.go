@@ -30,7 +30,7 @@ const (
 	// contractor Doula. careDoulaSQL is only a filter, and also matches a Doula
 	// of completed care, so it must never stand in for the first.
 	contractorReachSQL = `EXISTS (SELECT 1 FROM engagement_attachments ea WHERE ea.engagement_id = e.id AND ea.staff_id = %s AND ea.state = 'granted')`
-	careDoulaSQL       = `EXISTS (SELECT 1 FROM engagement_attachments ea WHERE ea.engagement_id = e.id AND ea.staff_id = %s AND ` + client.CareDoulaExpr + `)`
+	careDoulaSQL       = `EXISTS (SELECT 1 FROM engagement_attachments ea WHERE ea.engagement_id = e.id AND ea.staff_id = ANY(%s::uuid[]) AND ` + client.CareDoulaExpr + `)`
 )
 
 // ContractListItem is one row of the Practice's Contracts list: the
@@ -122,8 +122,8 @@ type ListRequest struct {
 // holds a granted attachment on. ?view= is empty (not signed, Draft and
 // Sent), draft, sent, signed, voided, billable (signed, with some of the price
 // not billed yet), current (not voided) or all; ?order= is empty (the view's
-// own), oldest, newest or client; ?doula= and ?mine=true narrow to that
-// Doula's care, completed care included; ?sentFrom= and ?sentTo= together narrow to the Contracts sent
+// own), oldest, newest or client; ?doula= and ?mine=true narrow to the care
+// any of those Doulas holds, completed care included; ?sentFrom= and ?sentTo= together narrow to the Contracts sent
 // on those days, which leaves out a Draft, since it was never sent. A GET that carries ?search is refused, since a search can be
 // a Client's name and a URL is logged (#1829), and so is one that carries a
 // ?cursor, which holds her name in the client order (#4011). Must be mounted behind
@@ -168,7 +168,7 @@ type listQuery struct {
 	statuses   string
 	sort       listSort
 	cursorName string
-	doula      string
+	doulas     []string
 	mine       bool
 	search     string
 	period     dayperiod.Period
@@ -188,7 +188,7 @@ func newListQuery(w http.ResponseWriter, c staffauth.Call, req ListRequest, zone
 		apierr.WriteError(w, msgInvalidOrder, http.StatusBadRequest)
 		return listQuery{}, false
 	}
-	doula, ok := client.DoulaParam(w, req.Doula)
+	doulas, ok := client.DoulasParam(w, req.Doula)
 	if !ok {
 		return listQuery{}, false
 	}
@@ -204,7 +204,7 @@ func newListQuery(w http.ResponseWriter, c staffauth.Call, req ListRequest, zone
 		statuses:   view.statuses,
 		sort:       sort,
 		cursorName: req.View + ":" + req.Order,
-		doula:      doula,
+		doulas:     doulas,
 		mine:       req.Mine,
 		search:     search,
 		period:     period,
@@ -214,12 +214,13 @@ func newListQuery(w http.ResponseWriter, c staffauth.Call, req ListRequest, zone
 	}, true
 }
 
-// careDoulaClause narrows to the care staffID is a Doula of, "" for no narrowing.
-func careDoulaClause(staffID string, bind func(v any) string) string {
-	if staffID == "" {
+// careDoulaClause narrows to the care any of staffIDs is a Doula of, none for
+// no narrowing.
+func careDoulaClause(staffIDs []string, bind func(v any) string) string {
+	if len(staffIDs) == 0 {
 		return ""
 	}
-	return fmt.Sprintf(" AND "+careDoulaSQL, bind(staffID))
+	return fmt.Sprintf(" AND "+careDoulaSQL, bind(staffIDs))
 }
 
 // where is the narrowing both the page and the count share, always ANDed:
@@ -239,9 +240,9 @@ func (q listQuery) where(practiceID string, args *[]any) string {
 		fmt.Fprintf(&out, " AND "+contractorReachSQL, bind(q.staffID))
 	}
 	if q.mine {
-		out.WriteString(careDoulaClause(q.staffID, bind))
+		out.WriteString(careDoulaClause([]string{q.staffID}, bind))
 	}
-	out.WriteString(careDoulaClause(q.doula, bind))
+	out.WriteString(careDoulaClause(q.doulas, bind))
 	out.WriteString(q.period.InstantClause("c.sent_at", q.zone, bind))
 	out.WriteString(clientSearchClause(q.search, args))
 	return out.String()

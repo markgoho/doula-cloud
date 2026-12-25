@@ -92,7 +92,7 @@ func TestListQueryPlanAtScale(t *testing.T) {
 	newest, _ := resolveSort(orderNewest, all)
 	for name, q := range map[string]listQuery{
 		"the whole book": {},
-		"one Doula":      {doula: doula},
+		"one Doula":      {doulas: []string{doula}},
 		"You":            {mine: true, staffID: doula},
 		"a contractor":   {ambient: true, staffID: doula},
 	} {

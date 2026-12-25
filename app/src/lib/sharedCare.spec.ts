@@ -5,7 +5,7 @@ import { careTitle, firstNameOf, inviteToCare, isOpenWhenShared, loadSharedWith,
 const access = { id: 'support-1', name: 'Alex Rivera', seesMessages: true };
 
 describe('isOpenWhenShared', () => {
-	it.each(['', '/', '/birth-plan', '/sign-in-address', '/sign-in-address/change', '/messages'])('opens %j', (rest) => {
+	it.each(['', '/', '/birth-plan', '/account', '/sign-in-address', '/sign-in-address/change', '/messages'])('opens %j', (rest) => {
 		expect(isOpenWhenShared(rest, access)).toBe(true);
 	});
 

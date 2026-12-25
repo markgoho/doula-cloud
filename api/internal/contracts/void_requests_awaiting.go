@@ -102,7 +102,7 @@ func serveVoidRequests(w apierr.Reply[VoidRequestsAwaitingResponse], r *http.Req
 		return
 	}
 
-	doula, ok := client.DoulaParam(w, req.Doula)
+	doulas, ok := client.DoulasParam(w, req.Doula)
 	if !ok {
 		return
 	}
@@ -110,9 +110,9 @@ func serveVoidRequests(w apierr.Reply[VoidRequestsAwaitingResponse], r *http.Req
 	if !ok {
 		return
 	}
-	q := voidRequestQuery{practiceID: c.PracticeID, doula: doula, search: search}
+	q := voidRequestQuery{practiceID: c.PracticeID, doulas: doulas, search: search}
 	if req.Mine {
-		q.mineStaffID = c.StaffID
+		q.mine = []string{c.StaffID}
 	}
 
 	page, ok := pagecursor.FetchFrom(w, req.Cursor, pagecursor.MsgInvalidCursor, voidRequestsAwaitingPageSize,
@@ -135,10 +135,11 @@ func serveVoidRequests(w apierr.Reply[VoidRequestsAwaitingResponse], r *http.Req
 }
 
 // voidRequestQuery is the Practice's open void requests, narrowed to the care
-// of the reader (mineStaffID), of one Doula and of a Client name (search), each
-// "" for no narrowing.
+// of the reader (mine), of any of several Doulas and of a Client name
+// (search), each empty for no narrowing.
 type voidRequestQuery struct {
-	practiceID, mineStaffID, doula, search string
+	practiceID, search string
+	mine, doulas       []string
 }
 
 // where is the narrowing the page and the count share. The care conditions
@@ -149,13 +150,13 @@ func (q voidRequestQuery) where(args *[]any) string {
 		return fmt.Sprintf("$%d", len(*args))
 	}
 	return ` WHERE cvr.practice_id = ` + bind(q.practiceID) + ` AND cvr.status = 'open'` +
-		careDoulaClause(q.mineStaffID, bind) + careDoulaClause(q.doula, bind) + clientSearchClause(q.search, args)
+		careDoulaClause(q.mine, bind) + careDoulaClause(q.doulas, bind) + clientSearchClause(q.search, args)
 }
 
 func (q voidRequestQuery) countQuery() (string, []any) {
 	args := []any{}
 	from := `SELECT count(*) FROM contract_void_requests cvr`
-	if q.mineStaffID != "" || q.doula != "" || q.search != "" {
+	if q.mine != nil || q.doulas != nil || q.search != "" {
 		from += ` JOIN engagements e ON e.id = cvr.engagement_id`
 	}
 	if q.search != "" {
