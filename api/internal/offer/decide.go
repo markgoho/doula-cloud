@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/familypick"
+	"doula-cloud/api/internal/oncall"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/staffnotice"
@@ -254,7 +255,7 @@ func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, 
 // take gives the work to the Doula one Offer is to, by actorStaffID's act:
 // the Offer closes along t, every other live Offer on the Engagement closes
 // as superseded, and the Doula is attached with the fee and terms on the
-// Offer. An acceptance and a booking are both this. It returns the ids of the
+// Offer. An Offer to cover some days puts the Doula on call for those (#4717). An acceptance and a booking are both this. It returns the ids of the
 // Offers it closed.
 func take(ctx context.Context, tx *sql.Tx, t Transition, practiceID, engagementID, offerID, actorStaffID string, action activity.EngagementAction, diff []byte) (DecisionResponse, []string, int, apierr.Code, string) {
 	fail := func() (DecisionResponse, []string, int, apierr.Code, string) {
@@ -264,11 +265,11 @@ func take(ctx context.Context, tx *sql.Tx, t Transition, practiceID, engagementI
 	now := clock.Now(ctx)
 	var doulaID string
 	var amountCents sql.NullInt64
-	var terms sql.NullString
+	var terms, coverFrom, coverTo sql.NullString
 	err := tx.QueryRowContext(ctx,
-		t.update(`id = $3`, `staff_id, amount_cents, terms`),
+		t.update(`id = $3`, `staff_id, amount_cents, terms, cover_from::text, cover_to::text`),
 		now, actorStaffID, offerID,
-	).Scan(&doulaID, &amountCents, &terms)
+	).Scan(&doulaID, &amountCents, &terms, &coverFrom, &coverTo)
 	if errors.Is(err, sql.ErrNoRows) {
 		// coverage:ignore reason: the caller read the state under this lock, so only an Offer that lapses between the two reads of the clock lands here
 		return DecisionResponse{}, nil, http.StatusConflict, apierr.CodeConflict, refusal(ctx, tx, t, offerID)
@@ -307,9 +308,27 @@ func take(ctx context.Context, tx *sql.Tx, t Transition, practiceID, engagementI
 		}
 	}
 
+	var wasOnBirth bool
+	if err := tx.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM engagement_attachments WHERE engagement_id = $1 AND staff_id = $2 AND state = 'granted')`,
+		engagementID, doulaID,
+	).Scan(&wasOnBirth); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fail()
+	}
 	if err := attachmentstate.Grant(ctx, tx, engagementID, doulaID, actorStaffID, nullableInt64(amountCents), nullableString(terms), now); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fail()
+	}
+
+	if coverFrom.Valid {
+		if err := (oncall.Taken{
+			PracticeID: practiceID, EngagementID: engagementID, StaffID: doulaID, ActorStaffID: actorStaffID,
+			Days: oncall.Window{Start: coverFrom.String, End: coverTo.String}, WasOnBirth: wasOnBirth,
+		}).Take(ctx, tx); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return fail()
+		}
 	}
 
 	// Read through the actor's own reach, which for an accepter the

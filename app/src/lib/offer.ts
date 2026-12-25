@@ -75,6 +75,11 @@ export interface NewOffer {
 	clientArea: string;
 	dueDate: string;
 	/**
+	The days to cover, where the Offer is not for the whole birth. Both or neither.
+	*/
+	coverFrom?: string;
+	coverTo?: string;
+	/**
 	Left out when a live Offer for this work already carries the answer.
 	*/
 	getsWork?: GetsWork;

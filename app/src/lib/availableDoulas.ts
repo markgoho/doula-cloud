@@ -12,7 +12,7 @@ import {
 	type EngagementOnCall,
 	type Roster
 } from '#lib/onCall.js';
-import type { BarSegment } from '#lib/onCallBar.js';
+import { spanWords, type BarSegment } from '#lib/onCallBar.js';
 import { gapDays, type OnCallClock } from '#lib/onCallClock.js';
 import type { GapCover } from '#lib/onCallGap.js';
 import { draftOf, saveOnCallDays } from '#lib/onCallDays.js';
@@ -215,7 +215,10 @@ export async function putOnCall(fetcher: Fetcher, target: HoleTarget, staffId: s
 export interface OfferDetails {
 	feeCents: number;
 	area?: string;
-	words?: string;
+	/**
+	The days asked for, where the Offer covers some days of the birth. A yes puts the Doula on call for those only.
+	*/
+	cover?: { start: string; end: string };
 }
 
 /**
@@ -228,7 +231,11 @@ export function offerFacts(
 	if (!birth.dueDate) return undefined;
 	return {
 		amountCents: details.feeCents,
-		terms: details.words,
+		...(details.cover && {
+			terms: `Cover ${spanWords(details.cover.start, details.cover.end)}`,
+			coverFrom: details.cover.start,
+			coverTo: details.cover.end
+		}),
 		clientFirstInitial: birth.clientName.trim().slice(0, 1).toUpperCase(),
 		clientArea: details.area?.trim() ?? '',
 		dueDate: birth.dueDate
@@ -248,8 +255,3 @@ export async function sendOffer(
 	if (!facts) throw new Error("This birth has no due date, so an Offer can't be made for it.");
 	await createOffer(fetcher, target.practiceId, target.engagementId, { ...to, ...facts, getsWork: 'first_yes' });
 }
-
-/**
-What an Offer says of the days it asks for.
-*/
-export const coverWords = (span: string) => `Cover ${span}`;

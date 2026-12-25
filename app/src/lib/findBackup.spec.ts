@@ -61,6 +61,8 @@ describe('sendBackupOffers', () => {
 			email: 'lena@example.com',
 			amountCents: 50_000,
 			terms: 'Cover Jan 10 to Jan 11',
+			coverFrom: '2027-01-10',
+			coverTo: '2027-01-11',
 			clientFirstInitial: 'M',
 			clientArea: 'Downtown',
 			dueDate: '2027-01-04'

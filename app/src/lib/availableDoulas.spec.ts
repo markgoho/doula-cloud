@@ -5,7 +5,6 @@ import {
 	availableDoulas,
 	coverGap,
 	gapDoulas,
-	coverWords,
 	holeTarget,
 	loadAvailableDoulas,
 	offerFacts,
@@ -235,9 +234,11 @@ describe('the reads and writes', () => {
 	});
 
 	it('copies the Client initial and the due date into an Offer', () => {
-		expect(offerFacts({ clientName: 'casey Estrada', dueDate: '2026-12-16' }, { feeCents: 5000, area: ' Irondequoit ', words: 'Cover Dec 24' })).toEqual({
+		expect(offerFacts({ clientName: 'casey Estrada', dueDate: '2026-12-16' }, { feeCents: 5000, area: ' Irondequoit ', cover: { start: '2026-12-24', end: '2026-12-26' } })).toEqual({
 			amountCents: 5000,
-			terms: 'Cover Dec 24',
+			terms: 'Cover Dec 24 to Dec 26',
+			coverFrom: '2026-12-24',
+			coverTo: '2026-12-26',
 			clientFirstInitial: 'C',
 			clientArea: 'Irondequoit',
 			dueDate: '2026-12-16'
@@ -248,10 +249,10 @@ describe('the reads and writes', () => {
 
 	it('sends an Offer to a Doula by id, or to an address', async () => {
 		const fetcher = vi.fn<Fetcher>(async () => ok({ offerId: 'o', expiresAt: 'x' }));
-		await sendOffer(fetcher, target, { staffId: 'lena' }, { feeCents: 5000, words: coverWords('Dec 24') });
+		await sendOffer(fetcher, target, { staffId: 'lena' }, { feeCents: 5000, cover: { start: '2026-12-24', end: '2026-12-24' } });
 		await sendOffer(fetcher, target, { email: 'a@b.co' }, { feeCents: 5000 });
 		expect(fetcher.mock.calls.map(([path]) => path)).toEqual(['/api/practices/p/engagements/casey/offers', '/api/practices/p/engagements/casey/offers']);
-		expect(JSON.parse(defined(fetcher.mock.calls[0]?.[1]).body as string)).toMatchObject({ staffId: 'lena', terms: 'Cover Dec 24', getsWork: 'first_yes' });
+		expect(JSON.parse(defined(fetcher.mock.calls[0]?.[1]).body as string)).toMatchObject({ staffId: 'lena', terms: 'Cover Dec 24', coverFrom: '2026-12-24', coverTo: '2026-12-24', getsWork: 'first_yes' });
 		expect(JSON.parse(defined(fetcher.mock.calls[1]?.[1]).body as string)).toMatchObject({ email: 'a@b.co' });
 	});
 
