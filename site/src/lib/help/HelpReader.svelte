@@ -8,12 +8,12 @@ three, each a link to the same page in that reader's version.
 
 	let { choices }: { choices: ChoiceView[] } = $props();
 
-	const current = $derived(choices.find((choice) => choice.isCurrent)?.name);
+	const chosen = $derived(choices.filter((choice) => choice.isCurrent));
 	const others = $derived(choices.filter((choice) => !choice.isCurrent));
 </script>
 
 <details>
-	<summary>{current} <span class="change">Change</span></summary>
+	<summary>{#each chosen as choice (choice.href)}{choice.name}{/each} <span class="change">Change</span></summary>
 	<ul>
 		{#each others as choice (choice.href)}
 			<li>
