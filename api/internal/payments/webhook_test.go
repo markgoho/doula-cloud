@@ -68,7 +68,7 @@ func newConnectWebhookServerWith(db *testdb.DB, client payments.Client) *httptes
 func newConnectWebhookServerWithEnqueuer(db *testdb.DB, client payments.Client, enq tasknudge.Enqueuer) *httptest.Server {
 	mux := http.NewServeMux()
 	mux.Handle("POST /stripe/connect-webhook", webhookarrival.Record(db.App, webhookarrival.StripeConnect,
-		payments.PostConnectWebhookHandler(db.App, client, stripeConnectWebhookSecret, stripemode.Test, enq)))
+		payments.PostConnectWebhookHandler(db.App, stripemode.Same[payments.Client](client), oneAccount(stripeConnectWebhookSecret), enq)))
 	return httptest.NewServer(mux)
 }
 
@@ -278,6 +278,11 @@ func (c *accountFetchClient) RetrieveAccount(_ context.Context, accountID string
 	return c.status, nil
 }
 
+// oneAccount is a webhook route while both kinds of Practice are on the Sandbox.
+func oneAccount(secret string) stripemode.Webhook {
+	return stripemode.Webhook{Secrets: stripemode.Same(secret), Modes: stripemode.Same(stripemode.Test)}
+}
+
 func newAccountWebhookServer(db *testdb.DB, client payments.Client) *httptest.Server {
 	return newAccountWebhookServerWithEnqueuer(db, client, &tasknudge.FakeEnqueuer{})
 }
@@ -288,7 +293,7 @@ func newAccountWebhookServer(db *testdb.DB, client payments.Client) *httptest.Se
 func newAccountWebhookServerWithEnqueuer(db *testdb.DB, client payments.Client, enq tasknudge.Enqueuer) *httptest.Server {
 	mux := http.NewServeMux()
 	mux.Handle("POST /stripe/account-webhook", webhookarrival.Record(db.App, webhookarrival.StripeAccount,
-		payments.PostAccountWebhookHandler(db.App, client, stripeAccountWebhookSecret, stripemode.Test, enq)))
+		payments.PostAccountWebhookHandler(db.App, stripemode.Same[payments.Client](client), oneAccount(stripeAccountWebhookSecret), enq)))
 	return httptest.NewServer(mux)
 }
 

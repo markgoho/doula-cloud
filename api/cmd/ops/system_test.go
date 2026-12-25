@@ -23,7 +23,7 @@ func newSystemStack(t *testing.T) *systemStack {
 	t.Helper()
 	stripe := billing.NewFakeStripeClient()
 	stripe.PlatformAccount = testPlatformAccount
-	return &systemStack{opsStack: stackWith(t, Deps{Stripe: stripe, StripeMode: stripemode.Test}), stripe: stripe}
+	return &systemStack{opsStack: stackWith(t, Deps{Stripe: stripemode.Same[billing.StripeClient](stripe), StripeMode: stripemode.Test}), stripe: stripe}
 }
 
 func (s *systemStack) read(cookie string) *httptest.ResponseRecorder {

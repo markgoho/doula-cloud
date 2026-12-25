@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/invoicestatus"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/stripemode"
 )
 
 // VoidWithContract voids a Contract's chosen Invoices as each one's own Void
@@ -19,7 +20,7 @@ import (
 // Stripe is told to cancel anything. A card payment canceled before a later
 // Invoice is refused stays canceled: the Client's next visit starts another
 // (payableIntent).
-func VoidWithContract(client Client) contracts.InvoiceVoider {
+func VoidWithContract(clients stripemode.Pair[Client]) contracts.InvoiceVoider {
 	return func(ctx context.Context, c staffauth.Call, contractID string, invoiceIDs []string) (*contracts.InvoiceVoidRefusal, error) {
 		var changed []string
 		for _, id := range invoiceIDs {
@@ -39,7 +40,7 @@ func VoidWithContract(client Client) contracts.InvoiceVoider {
 			return &contracts.InvoiceVoidRefusal{Changed: changed}, nil
 		}
 		for _, id := range invoiceIDs {
-			refused, err := endInvoice(ctx, client, c, id, TransitionVoid, activity.ActionInvoiceVoided)
+			refused, err := endInvoice(ctx, clients, c, id, TransitionVoid, activity.ActionInvoiceVoided)
 			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return nil, err

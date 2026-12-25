@@ -324,7 +324,7 @@ describe('Visits: Move and Schedule (#3655)', () => {
 
 		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
 		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/schedule');
-		expect(sentJson(init)).toEqual({ scheduledAt: '2026-12-29T15:00:00.000Z' });
+		expect(sentJson(init)).toEqual({ scheduledAt: '2026-12-29T15:00:00.000Z', was: expect.anything() as unknown });
 		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitMoved'));
 		await expect.element(testPage.getByText('Visit saved: Tue Dec 29, 10:00am.')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: /^Move the Visit on/ })).toHaveFocus();
@@ -340,7 +340,7 @@ describe('Visits: Move and Schedule (#3655)', () => {
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
 		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
 		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/unscheduled/schedule');
-		expect(sentJson(init)).toEqual({ scheduledAt: '2026-12-30T14:30:00.000Z' });
+		expect(sentJson(init)).toEqual({ scheduledAt: '2026-12-30T14:30:00.000Z', was: {} });
 		// The drawer closed, so the step is not offered a second time.
 		await expect.element(testPage.getByRole('button', { name: 'Schedule the Visit', exact: true })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('Visit saved: Wed Dec 30, 9:30am.')).toBeVisible();
@@ -357,7 +357,7 @@ describe('Visits: Move and Schedule (#3655)', () => {
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
 		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
 		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/schedule');
-		expect(sentJson(init)).toEqual({});
+		expect(sentJson(init)).toEqual({ was: expect.anything() as unknown });
 	});
 
 	it('names the day and time still missing and sends nothing', async () => {
@@ -448,7 +448,9 @@ function expectOneWrite(field: string, body: unknown) {
 	expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
 	const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
 	expect(url).toBe(`/api/practices/practice-1/engagements/engagement-1/visits/coming/${field}`);
-	expect(sentJson(init)).toEqual(body);
+	const { was, ...fields } = sentJson(init) as Record<string, unknown>;
+	expect(was).toBeTypeOf('object');
+	expect(fields).toEqual(body);
 }
 
 describe('Visits: several at once (#3936)', () => {
@@ -576,7 +578,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(1));
-		expect(defined(defined(apiFetchWithSession.mock.calls[0])[1]).body).toBe('{"durationMinutes":null}');
+		expect(defined(defined(apiFetchWithSession.mock.calls[0])[1]).body).toMatch(/^\{"durationMinutes":null,"was":/);
 	});
 
 	it('refuses a length that cannot be read without sending it', async () => {

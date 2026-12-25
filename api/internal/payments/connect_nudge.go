@@ -263,10 +263,10 @@ func (w ConnectNudgeWorker) send(ctx context.Context, tx *sql.Tx, inner outbox.W
 // Connect account right now -- the live read of exactly the condition
 // GetConnectStatusHandler reports as not_connected.
 func connectAccountMissing(ctx context.Context, tx *sql.Tx, practiceID string) (bool, error) {
-	accountID, err := readConnectAccountID(ctx, tx, practiceID)
+	account, err := readConnectAccount(ctx, tx, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return false, err
 	}
-	return !accountID.Valid, nil
+	return !account.id.Valid, nil
 }

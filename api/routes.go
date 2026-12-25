@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/contractnotice"
 	"doula-cloud/api/internal/csrf"
+	"doula-cloud/api/internal/devicetime"
 	"doula-cloud/api/internal/doulapick"
 	"doula-cloud/api/internal/engagementrequest"
 	"doula-cloud/api/internal/feedback"
@@ -83,20 +84,20 @@ type Deps struct {
 	Store          objectstore.ObjectStore
 	Pusher         push.Pusher
 
-	StripeClient        billing.StripeClient
-	StripeWebhookSecret string
-	// StripeMode is the mode the Stripe keys are in (#2361); every
-	// webhook route refuses an event from the other one.
-	StripeMode stripemode.Mode
+	// Each Stripe client is a pair: the main account's, and the Sandbox's for
+	// a Practice for testing (#4710). Each webhook takes events from both
+	// accounts and refuses one whose mode is not its account's (#2361).
+	StripeClient  stripemode.Pair[billing.StripeClient]
+	StripeWebhook stripemode.Webhook
 
-	PaymentsClient payments.Client
-	// StripePublishableKey is the platform's public Stripe key, handed to the
+	PaymentsClient stripemode.Pair[payments.Client]
+	// StripePublishableKeys are the platform's public Stripe keys, one handed to the
 	// portal so the Payment Element can be constructed (#1020). Public by
 	// design; empty locally until set, which the Element cannot mount
 	// without.
-	StripePublishableKey         string
-	PaymentsWebhookSecret        string
-	PaymentsAccountWebhookSecret string
+	StripePublishableKeys  stripemode.Pair[string]
+	PaymentsWebhook        stripemode.Webhook
+	PaymentsAccountWebhook stripemode.Webhook
 
 	MailgunWebhookSigningKey string
 
@@ -287,7 +288,7 @@ func routes(d Deps) (http.Handler, []staffauth.GatedRoute, []idempotency.Route) 
 	// staffauth.Middleware, clientauth.Middleware, or the ~20 other
 	// signatures between them and authn.Begin -- see api/internal/clock's
 	// package doc for why that mattered.
-	return httpcompress.Middleware(noStore(csrf.WrapWithPublic(d.ExpectedOrigins, d.PublicOrigins, clock.Middleware(d.Now)(mux)))), g.Routes(), ir.Routes()
+	return httpcompress.Middleware(noStore(csrf.WrapWithPublic(d.ExpectedOrigins, d.PublicOrigins, clock.Middleware(d.Now)(devicetime.Middleware(mux))))), g.Routes(), ir.Routes()
 }
 
 // noStore marks reads only: a write is never cached, and the e2e suite

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { READ_LIMIT_MS } from './api.js';
+import { READ_LIMIT_MS, apiFetch } from './api.js';
 import { AHEAD_MS, holdDevice, keepDeviceCopyCurrent, syncDeviceCopy, watchForSignal } from './deviceCopy.js';
 import { PRACTICE_ROWS, deviceSecret, didKeepUnsent, practicesKept, readKept, readUnsent } from './deviceStore.js';
 import { forgetSignal, noteNoSignal, signalState } from './signalState.svelte.js';
@@ -20,6 +20,7 @@ import { DELETE_LOGIN } from './loginDeletion.js';
 import { knownName, rememberRecordNames } from './recordNames.svelte.js';
 import { portalLoginAfterRefusal, staffLoginAfterRefusal } from './sessionEnded.js';
 import { signOutOfSession } from './signOut.js';
+import { forgetUnsentWrites } from './unsentWrites.svelte.js';
 import { jsonResponse } from './testResponse.js';
 
 // The real tab would leave this spec's own page.
@@ -254,6 +255,23 @@ describe('syncDeviceCopy', () => {
 
 		expect(await engagementsKept()).toEqual(['e-2']);
 	});
+});
+
+it('says no signal is back while what was written with none cannot be sent', async () => {
+	await signedInWith(allowed('staff-1', 'e-1'));
+	noteNoSignal();
+	await apiFetch(`/api/practices/${PRACTICE}/engagements/e-1/messages`, { method: 'POST', body: JSON.stringify({ body: 'On my way' }) });
+	bff({ [PRACTICE]: names('e-1') });
+	const answered = vi.mocked(fetch).getMockImplementation()!;
+	vi.mocked(fetch).mockImplementation(async (input, init) => {
+		if ((input as string).endsWith('/messages')) throw new TypeError('Failed to fetch');
+		return answered(input, init);
+	});
+
+	await syncDeviceCopy(PRACTICE);
+
+	expect(signalState.isLost).toBe(true);
+	forgetUnsentWrites();
 });
 
 describe('what is read ahead', () => {

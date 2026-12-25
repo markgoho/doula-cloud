@@ -2,6 +2,7 @@ package visit
 
 import (
 	"net/http"
+	"reflect"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
@@ -13,6 +14,7 @@ import (
 // SetTypeRequest names what a Visit was: prenatal, birth or postpartum.
 type SetTypeRequest struct {
 	Type Type `json:"type"`
+	Was
 }
 
 // SetTypeResponse confirms a Visit's type after the write.
@@ -48,27 +50,33 @@ func SetTypeHandler() apierr.Endpoint[SetTypeResponse] {
 			return
 		}
 		if m.Recorded == nil || *m.Recorded != req.Type {
-			if !recordType(w, r, c, visitID, req.Type, m, kind, endedOn) {
+			zone, err := practicetimezone.Load(r.Context(), c.Tx, c.PracticeID)
+			if err != nil {
+				// coverage:ignore reason: DB failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+			before := DeriveType(m, kind, endedOn, zone)
+			if req.changedSince(r.Context(), w, Values{Type: &before}, before == req.Type, func(a, b Values) bool { return a.Type == nil || *a.Type == *b.Type }) {
+				return
+			}
+			if !recordType(w, r, c, visitID, req.Type, before) {
 				// coverage:ignore reason: recordType only reports false on a DB failure, not exercised by unit tests
 				return
 			}
 		}
 		w.JSON(http.StatusOK, SetTypeResponse{VisitID: visitID, Type: req.Type})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement())
+	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
 }
 
-func recordType(w http.ResponseWriter, r *http.Request, c staffauth.Call, visitID string, to Type, m Moment, kind engagementkind.Kind, endedOn *string) bool {
-	zone, err := practicetimezone.Load(r.Context(), c.Tx, c.PracticeID)
-	if err == nil {
-		_, err = c.Tx.ExecContext(r.Context(), `UPDATE visits SET recorded_type = $1 WHERE id = $2 AND engagement_id = $3`, to, visitID, c.EngagementID)
-	}
-	if err != nil {
+func recordType(w http.ResponseWriter, r *http.Request, c staffauth.Call, visitID string, to, before Type) bool {
+	if _, err := c.Tx.ExecContext(r.Context(), `UPDATE visits SET recorded_type = $1 WHERE id = $2 AND engagement_id = $3`, to, visitID, c.EngagementID); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false
 	}
 	return recordVisitActivity(w, r, c, c.EngagementID, visitID, activity.ActionVisitTypeSet, map[string]any{
-		"visitTypeBefore": DeriveType(m, kind, endedOn, zone),
+		"visitTypeBefore": before,
 		"visitTypeAfter":  to,
 	})
 }

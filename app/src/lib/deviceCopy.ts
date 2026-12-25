@@ -14,6 +14,7 @@ import {
 import { leaveEndedSession } from './sessionTabs.js';
 import { noteSignal } from './signalState.svelte.js';
 import { settleTypedForms } from './typedForms.js';
+import { loadUnsent, didSendUnsent } from './unsentWrites.svelte.js';
 
 const DEVICE_COPY = 'GET /api/practices/{practiceId}/device-copy' as const;
 const RECORDS = 'GET /api/practices/{practiceId}/device-copy/records' as const;
@@ -53,16 +54,20 @@ async function didSyncPractice(practiceId: string): Promise<boolean> {
 		await leaveEndedSession(globalThis);
 		return false;
 	}
-	noteSignal();
 	if (response.status === 403 || response.status === 404) await forgetPractice(practiceId);
-	else if (response.ok) {
-		const allowed = await readRoute(DEVICE_COPY, response);
-		await replaceCopy(practiceId, secret, allowed);
-		await keepWaiting();
-		await settleTypedForms();
-		if (allowed.engagements.length > 0) {
-			await readAhead(practiceId, secret, allowed.engagements.map(({ engagementId }) => engagementId).join(' '));
-		}
+	if (!response.ok) {
+		noteSignal();
+		return true;
+	}
+	const allowed = await readRoute(DEVICE_COPY, response);
+	await replaceCopy(practiceId, secret, allowed);
+	await keepWaiting();
+	await settleTypedForms();
+	// Before the screens read again, so they read what was written too.
+	if (!(await didSendUnsent(apiFetch))) return false;
+	noteSignal();
+	if (allowed.engagements.length > 0) {
+		await readAhead(practiceId, secret, allowed.engagements.map(({ engagementId }) => engagementId).join(' '));
 	}
 	return true;
 }
@@ -116,6 +121,7 @@ export function keepDeviceCopyCurrent(practiceId: string): () => void {
 	const syncIfSeen = () => {
 		if (document.visibilityState === 'visible') void syncDeviceCopy(practiceId);
 	};
+	void loadUnsent();
 	void syncDeviceCopy(practiceId);
 	addEventListener('online', syncIfSeen);
 	document.addEventListener('visibilitychange', syncIfSeen);
@@ -129,7 +135,7 @@ const RETRY_MS = { first: 15_000, longest: 60_000 };
 const watch = { wait: RETRY_MS.first, returnedAt: 0 };
 
 /**
-While the signal is lost: asks for it, less and less often, for a phone that shows
+While the signal is lost or something waits to be sent: asks for it, less and less often, for a phone that shows
 bars and reaches nothing says no `online` when it can again. Returns what stops it.
 */
 export function watchForSignal(practiceId: string): () => void {

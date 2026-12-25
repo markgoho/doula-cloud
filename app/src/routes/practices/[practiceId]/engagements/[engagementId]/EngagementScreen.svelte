@@ -87,6 +87,7 @@
 	import { OnCallSection } from './onCallSection.svelte.js';
 	import { BILLING_HEADINGS, gistOf, lineWithNoSignal, rowWords, sharedCareRow } from './panelRows.js';
 	import { signalState } from '#lib/signalState.svelte.js';
+	import { KEPT_NOT_SENT, unsentState } from '#lib/unsentWrites.svelte.js';
 	import type { Panel, PanelRow } from '#lib/components/molecules/RecordPanels.svelte';
 	import VisitsPane from './VisitsPane.svelte';
 	import { VisitsSection } from './visitsSection.svelte.js';
@@ -1376,6 +1377,14 @@
 		messages.listen();
 	});
 
+	// What this device sent is read back, by its own list and by the Activity.
+	let sentSeen = untrack(() => unsentState.sent);
+	$effect(() => {
+		if (unsentState.sent === sentSeen) return;
+		sentSeen = unsentState.sent;
+		untrack(() => void Promise.all([visits.load(), hours.load(), messages.load(), loadActivity()]));
+	});
+
 	async function handleSendPortalInvite(acted: ActStatus) {
 		acted.clear();
 		const isSent = await portalInvite.mutate(async () => {
@@ -2135,9 +2144,10 @@
 		await facts.changed('visitRequestAnswered');
 		recordActed.say('Visit added');
 	}}
-	onReplied={async ({ closed }) => {
+	onReplied={async ({ closed, isKept }) => {
 		await facts.changed('visitRequestReplied');
-		recordActed.say(closed ? 'Reply sent, request closed' : 'Reply sent');
+		if (isKept) recordActed.say(KEPT_NOT_SENT);
+		else recordActed.say(closed ? 'Reply sent, request closed' : 'Reply sent');
 	}}
 	onMovedOn={() => facts.changed('visitRequestMovedOn')}
 />

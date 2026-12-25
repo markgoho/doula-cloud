@@ -394,7 +394,7 @@ func TestConnector_NoLookupAnswersWithAPersonsNameAddressOrWords(t *testing.T) {
 	stripe := billing.NewFakeStripeClient()
 	stripe.PlatformAccount = testPlatformAccount
 	s := stackWith(t, Deps{
-		Stripe: stripe, StripeMode: stripemode.Test, GCPSpend: &fakeSpend{}, StripeFees: &fakeFees{},
+		Stripe: stripemode.Same[billing.StripeClient](stripe), StripeMode: stripemode.Test, GCPSpend: &fakeSpend{}, StripeFees: &fakeFees{},
 		Legal: legalFixture, FeedbackRepo: testFeedbackRepo,
 	})
 	practiceID := testdb.SeedPractice(t, s.db, connectorPracticeOne)

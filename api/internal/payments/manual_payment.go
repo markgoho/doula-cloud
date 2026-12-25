@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/paymentmethod"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/stripemode"
 )
 
 // PaymentMethod is the closed set of ways a manually recorded Payment
@@ -273,7 +274,7 @@ func ReadRecordPaymentRequest(w http.ResponseWriter, r *http.Request, tx *sql.Tx
 // calls staffauth.RequireOwnerOrAdmin, because a Doula is refused by the
 // gate before this runs. Widening or narrowing this route means editing
 // its ir.ReplayableGated role list in mount.go.
-func PostManualPaymentHandler(client Client) apierr.Endpoint[PaymentView] {
+func PostManualPaymentHandler(clients stripemode.Pair[Client]) apierr.Endpoint[PaymentView] {
 	return staffauth.HandlerOf(func(w apierr.Reply[PaymentView], r *http.Request, c staffauth.Call) {
 		tx, practiceID, invoiceID := c.Tx, c.PracticeID, c.ID("invoiceId")
 
@@ -290,7 +291,7 @@ func PostManualPaymentHandler(client Client) apierr.Endpoint[PaymentView] {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, refusal, nil)
 			return
 		}
-		refused, err := settleWithoutCard(r.Context(), tx, client, invoiceID, MsgPaymentOnItsWay)
+		refused, err := settleWithoutCard(r.Context(), tx, clients, invoiceID, MsgPaymentOnItsWay)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -386,9 +387,9 @@ type InvoiceTransitionView struct {
 // because a Doula is refused by the gate before either PostVoidInvoiceHandler
 // or PostWriteOffInvoiceHandler ever runs. Widening or narrowing either
 // route means editing its own ir.ExemptGated role list in mount.go.
-func transitionByHandInvoice(client Client, t InvoiceTransition, action activity.EngagementAction) apierr.Endpoint[InvoiceTransitionView] {
+func transitionByHandInvoice(clients stripemode.Pair[Client], t InvoiceTransition, action activity.EngagementAction) apierr.Endpoint[InvoiceTransitionView] {
 	return staffauth.HandlerOf(func(w apierr.Reply[InvoiceTransitionView], r *http.Request, c staffauth.Call) {
-		refused, err := endInvoice(r.Context(), client, c, c.ID("invoiceId"), t, action)
+		refused, err := endInvoice(r.Context(), clients, c, c.ID("invoiceId"), t, action)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -405,7 +406,7 @@ func transitionByHandInvoice(client Client, t InvoiceTransition, action activity
 // endInvoice is the one way an Invoice is voided or written off: its own
 // routes and a Contract's void (VoidWithContract, #4433) both make the move
 // here. A refusal has written nothing to the Invoice.
-func endInvoice(ctx context.Context, client Client, c staffauth.Call, invoiceID string, t InvoiceTransition, action activity.EngagementAction) (*invoiceRefusal, error) {
+func endInvoice(ctx context.Context, clients stripemode.Pair[Client], c staffauth.Call, invoiceID string, t InvoiceTransition, action activity.EngagementAction) (*invoiceRefusal, error) {
 	status, _, billingMode, engagementID, err := resolveInvoiceForPractice(ctx, c.Tx, c.PracticeID, invoiceID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return &invoiceRefusal{status: http.StatusNotFound, code: apierr.CodeNotFound, message: msgInvoiceNotFound}, nil
@@ -417,7 +418,7 @@ func endInvoice(ctx context.Context, client Client, c staffauth.Call, invoiceID 
 	if ok, refusal := t.Check(status, billingMode); !ok {
 		return &invoiceRefusal{status: http.StatusConflict, code: apierr.CodeFailedPrecondition, message: refusal}, nil
 	}
-	if refused, err := settleWithoutCard(ctx, c.Tx, client, invoiceID, MsgPaymentOnItsWayCannotEnd); refused != nil || err != nil {
+	if refused, err := settleWithoutCard(ctx, c.Tx, clients, invoiceID, MsgPaymentOnItsWayCannotEnd); refused != nil || err != nil {
 		return refused, err
 	}
 	if err := moveInvoice(ctx, c.Tx, invoiceID, t, ``); err != nil {
@@ -435,8 +436,8 @@ func endInvoice(ctx context.Context, client Client, c staffauth.Call, invoiceID 
 // a mistyped amount or an Invoice raised in error, never a Payment
 // reversal. Refused on an Invoice that is not 'open', and held for a payment
 // on its way (settleWithoutCard). Must be mounted behind staffauth.Middleware.
-func PostVoidInvoiceHandler(client Client) http.Handler {
-	return transitionByHandInvoice(client, TransitionVoid, activity.ActionInvoiceVoided)
+func PostVoidInvoiceHandler(clients stripemode.Pair[Client]) http.Handler {
+	return transitionByHandInvoice(clients, TransitionVoid, activity.ActionInvoiceVoided)
 }
 
 // PostWriteOffInvoiceHandler moves a still-open Invoice to
@@ -444,8 +445,8 @@ func PostVoidInvoiceHandler(client Client) http.Handler {
 // never a Payment reversal. Refused on an Invoice that is not 'open', and
 // held for a payment on its way (settleWithoutCard). Must be mounted behind
 // staffauth.Middleware.
-func PostWriteOffInvoiceHandler(client Client) http.Handler {
-	return transitionByHandInvoice(client, TransitionWriteOff, activity.ActionInvoiceWrittenOff)
+func PostWriteOffInvoiceHandler(clients stripemode.Pair[Client]) http.Handler {
+	return transitionByHandInvoice(clients, TransitionWriteOff, activity.ActionInvoiceWrittenOff)
 }
 
 // MsgRefundedPaymentCannotBeReversed refuses reversing a Payment money has

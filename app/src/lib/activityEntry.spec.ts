@@ -415,6 +415,11 @@ describe('entryView', () => {
 		});
 	});
 
+	it('says when an act made with no signal was written, beside when it arrived (#1933)', () => {
+		const view = entryView(entry({ writtenAt: '2026-12-15T19:14:00Z' }), { here: { practiceId: P }, zone: ZONE, isClockOnly: true, now: NOW });
+		expect(view.meta).toBe('Priya Raman, 9:40am. Written yesterday, 2:14pm');
+	});
+
 	it('opens nothing for the page it is on, or when the server sends nothing', () => {
 		const onEngagement = entryView(entry({ opens: { kind: 'engagement', engagementId: 'e1' } }), { here, zone: ZONE, now: NOW });
 		const onClient = entryView(entry({ opens: { kind: 'client', clientId: 'c1' } }), { here, zone: ZONE, now: NOW });

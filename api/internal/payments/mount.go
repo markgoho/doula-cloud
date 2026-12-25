@@ -7,20 +7,21 @@ import (
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/ratelimit"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/tasknudge"
 )
 
 // Mount registers Stripe Connect account creation and status, per-Engagement
 // Invoice creation and history, the Practice-wide Invoice list (#265), and
 // the Client portal's own Invoice reads (#1011).
-func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq tasknudge.Enqueuer, db *sql.DB, publishableKey string) {
+func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, clients stripemode.Pair[Client], enq tasknudge.Enqueuer, db *sql.DB, publishableKeys stripemode.Pair[string]) {
 	// Owner-only declared here rather than checked in PostConnectHandler
 	// (#1028, following #970, #990 and #1016): connecting the rail the
 	// Practice is paid on is the Owner's act outright, not a reach
 	// question, so the route table is where the rule belongs.
 	ir.ExemptGated("POST /api/practices/{practiceId}/payments/connect",
 		"lazily creates the Stripe Connect account and reuses the stored account id on any retry, row-locked against a concurrent create; a duplicate call resumes the same account, not a second one",
-		false, staffauth.OwnerOnly, PostConnectHandler(client))
+		false, staffauth.OwnerOnly, PostConnectHandler(clients))
 	// Connect state rides the same row as the money it carries: ADR-0008's
 	// read table gives "Stripe Connect state" to an Owner and an Admin and
 	// to nobody else (#267), for the reason it already gives Invoice
@@ -28,7 +29,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// business side of a Practice, and this is the state of the rail her
 	// Invoices are paid on. Reading is Owner-or-Admin; starting or
 	// resuming hosted onboarding stays Owner-only above.
-	g.Get("/api/practices/{practiceId}/payments/connect", staffauth.OwnerAndAdmin, GetConnectStatusHandler(client))
+	g.Get("/api/practices/{practiceId}/payments/connect", staffauth.OwnerAndAdmin, GetConnectStatusHandler(clients))
 	// #1812: the Owner's return from Stripe's form, recorded on the
 	// server because only the browser sees the landing. Owner-only, the
 	// same as starting onboarding above: only an Owner is sent to the
@@ -147,7 +148,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// an in-handler check to this declaration, through ReplayableGated --
 	// PostManualPaymentHandler no longer calls
 	// staffauth.RequireOwnerOrAdmin itself.
-	ir.ReplayableGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/payments", false, staffauth.OwnerAndAdmin, PostManualPaymentHandler(client))
+	ir.ReplayableGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/payments", false, staffauth.OwnerAndAdmin, PostManualPaymentHandler(clients))
 
 	// Reversing a manually recorded Payment (#945): Owner and Admin only,
 	// the same gate recording one already carries -- an additive row in
@@ -169,7 +170,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// refused on its face the way a second reversal is. The Stripe client
 	// is threaded through, unlike reversal, because a Refund of a card
 	// Payment is made at Stripe first.
-	ir.ReplayableGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/refund", false, staffauth.OwnerAndAdmin, PostRefundPaymentHandler(client))
+	ir.ReplayableGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/refund", false, staffauth.OwnerAndAdmin, PostRefundPaymentHandler(clients))
 
 	// Void and write-off (#271) exist only so a by-hand Invoice -- which
 	// nothing else in the model ever moves out of 'open' -- is not stuck
@@ -181,10 +182,10 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// to these two declarations.
 	ir.ExemptGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/void",
 		"refuses unless the Invoice is open and by-hand, so a retry 409s instead of voiding twice",
-		false, staffauth.OwnerAndAdmin, PostVoidInvoiceHandler(client))
+		false, staffauth.OwnerAndAdmin, PostVoidInvoiceHandler(clients))
 	ir.ExemptGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/write-off",
 		"refuses unless the Invoice is open and by-hand, so a retry 409s instead of writing off twice",
-		false, staffauth.OwnerAndAdmin, PostWriteOffInvoiceHandler(client))
+		false, staffauth.OwnerAndAdmin, PostWriteOffInvoiceHandler(clients))
 
 	// The Client's own money read (#1011): her Invoices on the one
 	// Engagement her session resolved, behind clientauth.Middleware and
@@ -202,7 +203,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// limited as a heavy endpoint, and outside the Invoice read above.
 	// Rate limited outermost so a refusal costs no session lookup.
 	g.OpenGet("/api/portal/engagements/{engagementId}/invoices/{invoiceId}/payment", clientauth.PortalPopulation,
-		ClientGetPaymentHandler(client, publishableKey).
+		ClientGetPaymentHandler(clients, publishableKeys).
 			Through(clientauth.Middleware(db)).
 			Through(ratelimit.Wrap(db, "portal_invoice_payment", clientPaymentRules)))
 }

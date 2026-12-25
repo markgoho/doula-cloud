@@ -587,7 +587,7 @@ describe('scheduleVisit', () => {
 		expect(fetcher).toHaveBeenCalledWith(`${base}/visits/visit-1/schedule`, {
 			method: 'PATCH',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ scheduledAt: '2027-03-15T14:30:00Z' })
+			body: JSON.stringify({ scheduledAt: '2027-03-15T14:30:00Z', was: {} })
 		});
 	});
 
@@ -599,7 +599,7 @@ describe('scheduleVisit', () => {
 		expect(fetcher).toHaveBeenCalledWith(`${base}/visits/visit-1/schedule`, {
 			method: 'PATCH',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ scheduledAt: undefined })
+			body: JSON.stringify({ was: {} })
 		});
 	});
 
@@ -641,19 +641,19 @@ describe('saveVisitNotes', () => {
 		expect(fetcher).toHaveBeenCalledWith(`${base}/visits/visit-1/notes`, {
 			method: 'PATCH',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ notes: 'Client seemed anxious about the birth plan.' })
+			body: JSON.stringify({ notes: 'Client seemed anxious about the birth plan.', was: {} })
 		});
 	});
 
 	it('clears notes to the empty string', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({}));
 
-		await saveVisitNotes(fetcher, reference, 'visit-1', '');
+		await saveVisitNotes(fetcher, reference, 'visit-1', '', { notes: 'Slept well.' });
 
 		expect(fetcher).toHaveBeenCalledWith(`${base}/visits/visit-1/notes`, {
 			method: 'PATCH',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ notes: '' })
+			body: JSON.stringify({ notes: '', was: { notes: 'Slept well.' } })
 		});
 	});
 
@@ -673,7 +673,7 @@ describe('saveVisitTiming', () => {
 		expect(fetcher).toHaveBeenCalledWith(`${base}/visits/visit-1/timing`, {
 			method: 'PATCH',
 			headers: { 'Content-Type': 'application/json' },
-			body: '{"durationMinutes":45,"startedAt":null}'
+			body: '{"durationMinutes":45,"startedAt":null,"was":{}}'
 		});
 	});
 
@@ -693,7 +693,7 @@ describe('saveVisitType', () => {
 		expect(fetcher).toHaveBeenCalledWith(`${base}/visits/visit-1/type`, {
 			method: 'PUT',
 			headers: { 'Content-Type': 'application/json' },
-			body: '{"type":"birth"}'
+			body: '{"type":"birth","was":{}}'
 		});
 	});
 
@@ -713,7 +713,7 @@ describe('saveVisitPlace', () => {
 		expect(fetcher).toHaveBeenCalledWith(`${base}/visits/visit-1/place`, {
 			method: 'PATCH',
 			headers: { 'Content-Type': 'application/json' },
-			body: '{"place":"video_home"}'
+			body: '{"place":"video_home","was":{}}'
 		});
 	});
 

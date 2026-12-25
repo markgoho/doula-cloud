@@ -41,6 +41,7 @@ import (
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/staffinvite"
 	"doula-cloud/api/internal/staffnotice"
+	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/superbillnotice"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
@@ -163,12 +164,12 @@ func testDeps() Deps {
 		Store:    objectstore.NewMemoryStore(),
 		Pusher:   push.NewFakePusher(),
 
-		StripeClient:        billing.NewFakeStripeClient(),
-		StripeWebhookSecret: "whsec_test",
+		StripeClient:  stripemode.Same[billing.StripeClient](billing.NewFakeStripeClient()),
+		StripeWebhook: stripemode.Webhook{Secrets: stripemode.Same("whsec_test")},
 
-		PaymentsClient:               payments.NewFakeClient(),
-		PaymentsWebhookSecret:        "whsec_connect_test",
-		PaymentsAccountWebhookSecret: "whsec_account_test",
+		PaymentsClient:         stripemode.Same[payments.Client](payments.NewFakeClient()),
+		PaymentsWebhook:        stripemode.Webhook{Secrets: stripemode.Same("whsec_connect_test")},
+		PaymentsAccountWebhook: stripemode.Webhook{Secrets: stripemode.Same("whsec_account_test")},
 
 		MailgunWebhookSigningKey: "mailgun_webhook_test_key",
 
@@ -532,7 +533,7 @@ func TestRoutes_OriginCheck(t *testing.T) {
 func TestRoutes_StripeWebhooksSucceedWithNoOrigin(t *testing.T) {
 	const stripeWebhookSecret = "whsec_test"
 	db := testdb.New(t)
-	srv := routedServer(t, db, func(d *Deps) { d.StripeWebhookSecret = stripeWebhookSecret })
+	srv := routedServer(t, db, func(d *Deps) { d.StripeWebhook.Secrets = stripemode.Same(stripeWebhookSecret) })
 
 	// An event type PostPurchaseWebhookHandler doesn't act on: proves the
 	// request reached the handler and was acknowledged, with no database

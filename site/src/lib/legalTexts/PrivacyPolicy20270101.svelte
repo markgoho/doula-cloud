@@ -464,6 +464,12 @@ site/src/lib/legalTexts.ts, all in one commit.
 		time they use the app after a day.
 	</p>
 	<p>
+		A visit, a visit's notes or a message that person writes with no signal is also kept encrypted
+		on their device, and is sent when the signal returns. If their session expires first, it stays
+		on the device, where nobody can read it, until the same person signs in again. If they sign out
+		first, the app asks whether to stay signed in or to delete it.
+	</p>
+	<p>
 		While you set up a practice, the tab's storage also keeps what you have typed, never your
 		password, and the label of the link you arrived by. Both are removed from it when the practice
 		is created.

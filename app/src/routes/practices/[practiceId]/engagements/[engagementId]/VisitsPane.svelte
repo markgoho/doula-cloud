@@ -18,7 +18,10 @@
 	import { formatCalendarWeekdayDay, formatPlannedVisit, formatScheduledVisit, formatVisitClock, toDatetimeLocalValue } from '#lib/dates.js';
 	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
 	import { dayIn, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
+	import { KEPT_NOT_SENT, isUnsentId, wasKept } from '#lib/unsentWrites.svelte.js';
+	import type { ShownVisit } from '#lib/unsentOverlay.js';
 	import { isDoula, isAttachedByOwnVisit } from '#lib/roles.js';
+	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -65,7 +68,7 @@
 	// Coming up from the read's own `upcoming`, the Earlier run from the paged
 	// items (#2755).
 	const comingVisits = $derived(section.upcoming);
-	const earlierVisits = $derived(section.earlier.items);
+	const earlierVisits = $derived(section.before);
 	const loadedVisits = $derived([...comingVisits, ...earlierVisits]);
 	const zoneHint = $derived(zoneNote(timeZone, readerTimeZone(), new Date()));
 	const visitsZoneNote = $derived(loadedVisits.some((visit) => visit.scheduledAt) ? zoneHint : undefined);
@@ -285,22 +288,22 @@
 		};
 		let wasSaved = false;
 		changeForbidden = '';
-		const hasWritten = await section.change(visit, edit, async (send) => {
-			await changeSubmission.run(
-				async () => {
-					await send();
-					wasSaved = true;
-				},
-				refusedAs(changeFieldIds(visit), (message) => (changeForbidden = message))
-			);
-			if (wasSaved) openVisitForm();
+		let hasWritten = false;
+		const isKept = await wasKept(async () => {
+			hasWritten = await section.change(visit, edit, async (send) => {
+				await changeSubmission.run(
+					async () => {
+						await send();
+						wasSaved = true;
+					},
+					refusedAs(changeFieldIds(visit), (message) => (changeForbidden = message))
+				);
+				if (wasSaved) openVisitForm();
+			});
 		});
 		if (wasSaved && hasWritten) {
-			visitsActed.say(
-				visit.scheduledAt
-					? `Visit saved: ${formatPlannedVisit(visit, timeZone)}.`
-					: 'Visit saved. Not yet scheduled.'
-			);
+			const saved = visit.scheduledAt ? `Visit saved: ${formatPlannedVisit(visit, timeZone)}.` : 'Visit saved. Not yet scheduled.';
+			visitsActed.say(isKept ? KEPT_NOT_SENT : saved);
 		}
 	}
 
@@ -377,8 +380,16 @@
 		if (target instanceof HTMLElement) target.focus();
 	}
 
-	async function handleAdded({ staffId, emailed }: { staffId: string | undefined; emailed: string[] }) {
+	const focusAdd = () =>
+		focusAfterRedraw(() => [...document.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Add a Visit'));
+
+	async function handleAdded({ visitId, staffId, emailed }: { visitId: string; staffId: string | undefined; emailed: string[] }) {
 		await section.saved('visitAdded');
+		if (isUnsentId(visitId)) {
+			visitsActed.say(KEPT_NOT_SENT);
+			await focusAdd();
+			return;
+		}
 		// #2540: the same words a move uses when the Doula it names is emailed.
 		const told = staffId && emailed.includes(staffId) ? ` We emailed ${staffName(staffId)} to say so.` : '';
 		visitsActed.say(
@@ -386,7 +397,7 @@
 				? `The Visit for ${staffName(staffId)} is added.${told}`
 				: 'Your Visit is added.'
 		);
-		await focusAfterRedraw(() => [...document.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Add a Visit'));
+		await focusAdd();
 	}
 
 	// The Move step (#3655): the Schedule's own drawer, over a snapshot of
@@ -411,10 +422,11 @@
 			: undefined
 	);
 
-	async function handleMoved({ scheduledAt, scheduledEndAt }: { scheduledAt: string | undefined; scheduledEndAt: string | undefined }) {
+	async function handleMoved({ scheduledAt, scheduledEndAt, isKept }: { scheduledAt: string | undefined; scheduledEndAt: string | undefined; isKept: boolean }) {
 		const moved = movingVisit;
 		await section.saved('visitMoved');
-		visitsActed.say(
+		if (isKept) visitsActed.say(KEPT_NOT_SENT);
+		else visitsActed.say(
 			scheduledAt
 				? `Visit saved: ${formatPlannedVisit({ scheduledAt, scheduledEndAt }, timeZone)}.`
 				: 'Visit saved. Not yet scheduled.'
@@ -516,6 +528,7 @@
 			error={changeSubmission.errorFor(fieldIds.durationMinutes)}
 			onChange={(parts) => (changeDuration = parts)}
 		/>
+		{#if !isUnsentId(visit.visitId)}
 		<RadioGroup
 			legend="Visit type"
 			name={typeGroupName(visit)}
@@ -524,6 +537,7 @@
 			onChange={(value) => (changeType = value)}
 			error={changeSubmission.errorFor(fieldIds.type)}
 		/>
+		{/if}
 		<RadioGroup
 			legend="Where it happened"
 			name={placeGroupName(visit)}
@@ -563,12 +577,17 @@
 	note and the acts for the form, in the entry's own place; Cancel or Save
 	puts them back.
 -->
-{#snippet visitEntry(visit: Visit)}
+{#snippet visitEntry(visit: ShownVisit)}
 	{@const dayId = `visit-${visit.visitId}-day`}
 	<SwapEntry id={visitEntryId(visit)} isOpen={isVisitFormOpen(visit)}>
 		{#snippet facts()}
 			<strong class="visit-day" id={dayId}><VisitWhen at={visit.scheduledAt} endAt={visit.scheduledEndAt} {timeZone} /></strong>
-			<span class="visit-who">{visitTypeLabel(visit.type)}, <VisitDoula name={visit.staffName} isOffEngagement={visit.isOffEngagement} /></span>
+			<span class="visit-who">{isUnsentId(visit.visitId) ? '' : `${visitTypeLabel(visit.type)}, `}<VisitDoula name={visit.staffName || staffName(visit.staffId)} isOffEngagement={visit.isOffEngagement} /></span>
+			{#if visit.unsent === 'unsettled'}
+				<Link href={resolve('/practices/[practiceId]/not-sent', { practiceId: reference.practiceId })} label="Not sent. Choose what to do" />
+			{:else if visit.unsent}
+				<div><Badge label="Not sent yet" variant="neutral" icon="clock" /></div>
+			{/if}
 		{/snippet}
 		{#snippet acts()}
 			{#if !isVisitFormOpen(visit) && !section.isOutOfDate}
@@ -588,7 +607,7 @@
 					focusOnAppearing={refocusedVisitOpener === visit.visitId}
 				/>
 				<!-- #2231: an Owner's or an Admin's, where somebody else can take it. -->
-				{#if canAssignVisits && reassignOptionsFor(visit).length > 0}
+				{#if canAssignVisits && !isUnsentId(visit.visitId) && reassignOptionsFor(visit).length > 0}
 					<Button
 						label="Reassign"
 						ariaLabel={actName('Reassign the Visit', visit)}
