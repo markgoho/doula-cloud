@@ -111,13 +111,14 @@ const decided = `(c.paid_on IS NOT NULL
 	                                       AND EXISTS (SELECT 1 FROM ` + claimSends + ` s WHERE s.version_id = n.id)
 	                                      ORDER BY n.version DESC LIMIT 1))))`
 
-// stillOpen is whether the hold cannot end yet: the payer has not finished with
-// the Claim, or answered it before a record of the day it went.
-const stillOpen = `(NOT ` + decided + ` OR EXISTS (SELECT 1 FROM (` + waiting + `) w WHERE w.claim_id = c.id))`
+// unrecorded is whether the payer answered the Claim before a record of the day
+// it went.
+const unrecorded = `EXISTS (SELECT 1 FROM (` + waiting + `) w WHERE w.claim_id = c.id)`
 
 type submittedClaim struct {
-	payerID string
-	days    payerrates.ClaimDays
+	payerID    string
+	days       payerrates.ClaimDays
+	unrecorded bool
 }
 
 func submittedClaims(ctx context.Context, tx *sql.Tx, practiceID, clientID string) ([]submittedClaim, error) {
@@ -127,7 +128,7 @@ func submittedClaims(ctx context.Context, tx *sql.Tx, practiceID, clientID strin
 		return nil, fmt.Errorf("client: read submitted claims: %w", err)
 	}
 	rows, err := tx.QueryContext(ctx,
-		`SELECT l.payer_id, max(l.service_date)::text, `+billedDay+`, `+paymentDay+`, `+stillOpen+submittedClaimLines+`
+		`SELECT l.payer_id, max(l.service_date)::text, `+billedDay+`, `+paymentDay+`, NOT `+decided+`, `+unrecorded+submittedClaimLines+`
 		 GROUP BY c.id, l.payer_id, c.paid_on ORDER BY c.id`, clientID, zone.String())
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -137,10 +138,11 @@ func submittedClaims(ctx context.Context, tx *sql.Tx, practiceID, clientID strin
 	var out []submittedClaim
 	for rows.Next() {
 		var sc submittedClaim
-		if err := rows.Scan(&sc.payerID, &sc.days.Service, &sc.days.Billed, &sc.days.Payment, &sc.days.AwaitingPayment); err != nil {
+		if err := rows.Scan(&sc.payerID, &sc.days.Service, &sc.days.Billed, &sc.days.Payment, &sc.days.AwaitingPayment, &sc.unrecorded); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("client: scan submitted claim: %w", err)
 		}
+		sc.days.AwaitingPayment = sc.days.AwaitingPayment || sc.unrecorded
 		out = append(out, sc)
 	}
 	if err := rows.Err(); err != nil {
@@ -150,24 +152,57 @@ func submittedClaims(ctx context.Context, tx *sql.Tx, practiceID, clientID strin
 	return out, nil
 }
 
+// OpenReason is why a hold has no end date yet (#4610).
+type OpenReason string
+
+const (
+	// OpenMailingUnrecorded is a Claim the payer answered while nobody has
+	// recorded the day it was mailed, which is the Practice's to record.
+	OpenMailingUnrecorded OpenReason = "mailing_unrecorded"
+	// OpenPayerUndecided is a Claim the payer has not finished with.
+	OpenPayerUndecided OpenReason = "payer_undecided"
+	// OpenNoPeriod is a Claim whose payer states no retention period.
+	OpenNoPeriod OpenReason = "no_period"
+)
+
+// openReasons is every OpenReason, the one a person can act on first: where
+// several Claims keep a hold open, that is the one it names.
+var openReasons = []OpenReason{OpenMailingUnrecorded, OpenPayerUndecided, OpenNoPeriod}
+
 // holdEnd is the day the latest of the Claims' retention periods ends, from
 // the payer's own rule in the rates file. It is computed on every read, so a
 // later send or payment moves it. A Claim whose period counts from a payment
-// not yet made, or whose payer states no period, keeps the hold open.
-func holdEnd(claims []submittedClaim) (until string, open bool) {
+// not yet made, or whose payer states no period, keeps the hold open, and
+// reason says which.
+func holdEnd(claims []submittedClaim) (until string, reason OpenReason) {
 	file := payerrates.Must()
+	open := map[OpenReason]bool{}
 	for _, c := range claims {
-		payer, ok := file.Payer(c.payerID)
-		if !ok {
-			return "", true
-		}
+		payer, _ := file.Payer(c.payerID)
 		end, ok := payer.Retention.Until(c.days)
 		if !ok {
-			return "", true
+			open[c.openReason(payer.Retention)] = true
+			continue
 		}
 		until = max(until, end)
 	}
-	return until, false
+	for _, r := range openReasons {
+		if open[r] {
+			return "", r
+		}
+	}
+	return until, ""
+}
+
+func (c submittedClaim) openReason(retention *payerrates.Retention) OpenReason {
+	switch {
+	case retention == nil:
+		return OpenNoPeriod
+	case c.unrecorded:
+		return OpenMailingUnrecorded
+	default:
+		return OpenPayerUndecided
+	}
 }
 
 // HeldSummary is what an Erasure that held fields tells the Owner, and
@@ -175,13 +210,15 @@ func holdEnd(claims []submittedClaim) (until string, open bool) {
 type HeldSummary struct {
 	Until           *string `json:"until,omitempty"`
 	AwaitingPayment bool    `json:"awaitingPayment"`
-	Notice          string  `json:"notice"`
+	// OpenReason is absent where Until is given.
+	OpenReason OpenReason `json:"openReason,omitempty"`
+	Notice     string     `json:"notice"`
 }
 
 func summarize(claims []submittedClaim) HeldSummary {
-	until, open := holdEnd(claims)
-	if open {
-		return HeldSummary{AwaitingPayment: true, Notice: heldNoticeOpen}
+	until, reason := holdEnd(claims)
+	if reason != "" {
+		return HeldSummary{AwaitingPayment: true, OpenReason: reason, Notice: heldNoticeOpen}
 	}
 	day, _ := time.Parse(time.DateOnly, until)
 	return HeldSummary{Until: &until, Notice: fmt.Sprintf(heldNoticeDated, day.Format("January 2, 2006"))}
@@ -241,6 +278,7 @@ type Hold struct {
 	HeldAt          *time.Time `json:"heldAt,omitempty"`
 	Until           *string    `json:"until,omitempty"`
 	AwaitingPayment bool       `json:"awaitingPayment,omitempty"`
+	OpenReason      OpenReason `json:"openReason,omitempty"`
 	CanFinish       bool       `json:"canFinish,omitempty"`
 	FinishedAt      *time.Time `json:"finishedAt,omitempty"`
 	// Notice is the wording as it stood at the Erasure. It says "today", and
@@ -304,7 +342,7 @@ func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forU
 		return Hold{}, err
 	}
 	summary := summarize(claims)
-	out.Until, out.AwaitingPayment = summary.Until, summary.AwaitingPayment
+	out.Until, out.AwaitingPayment, out.OpenReason = summary.Until, summary.AwaitingPayment, summary.OpenReason
 	out.CanFinish = summary.Until != nil && string(practicetimezone.DayOf(clock.Now(ctx), zone)) >= *summary.Until
 	if out.MemberIDs, err = heldMemberIDs(ctx, tx, clientID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

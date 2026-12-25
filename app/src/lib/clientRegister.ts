@@ -314,7 +314,7 @@ const CLIENT_ACTIVITY_PHRASES = {
 	// through.
 	invoice_payment_processing: 'Your payment is on its way.',
 	payment_recorded: 'A payment from you was recorded.',
-	payment_reversed: 'A payment recorded earlier was removed.',
+	payment_reversed: 'A payment recorded earlier was reversed.',
 	// #1009. "Returned to you", never "refunded": she hears a refund as a
 	// store's word for something going wrong, and nothing went wrong -- a
 	// deposit came back because her care ended before it began. Plain

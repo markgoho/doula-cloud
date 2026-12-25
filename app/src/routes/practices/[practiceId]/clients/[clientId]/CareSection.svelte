@@ -9,8 +9,9 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
 	import CareCard from './CareCard.svelte';
-	import { careCard, currentCare, pastCare, pastLine, requestRows, type CardRow } from './clientSections.js';
+	import { careCard, currentCare, owedInAll, pastCare, pastLine, requestRows, type CardRow } from './clientSections.js';
 
 	interface Properties {
 		detail: ClientDetail;
@@ -29,6 +30,7 @@
 	const refused = $derived(detail.requests.refused);
 	const current = $derived(currentCare(detail.engagements));
 	const past = $derived(pastCare(detail.engagements));
+	const inAll = $derived(owedInAll(detail));
 	$effect(() => {
 		rememberRecordNames(detail.engagements.map((piece) => ({ engagementId: piece.engagementId, name: fullName })));
 	});
@@ -80,6 +82,9 @@
 {#if isEmpty}
 	<p class="none">No care yet</p>
 {:else}
+	{#if inAll.length > 0}
+		<div class="in-all"><RecordFacts facts={inAll} isPacked /></div>
+	{/if}
 	{#if cardCount > 0}
 		<ul class="cards" class:many={cardCount > 1}>
 			{#each slots as slot (slot.id)}
@@ -179,6 +184,10 @@
 
 		.care > :global(*) {
 			font-size: var(--text-body-size);
+		}
+
+		.in-all {
+			margin-block-end: var(--space-4);
 		}
 
 		.none {

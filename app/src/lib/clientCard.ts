@@ -2,7 +2,7 @@ import type { Attention, CareGroup, ClientListItem, OpenEngagement } from './cli
 import type { IconName } from './components/atoms/Icon/manifest.js';
 import { dueParts } from './client.js';
 import { formatCalendarDayNear, formatNextVisit, weeksAlong } from './dates.js';
-import { overdueWords } from './invoice.js';
+import { lateMoneyWords } from './invoice.js';
 import { formatMoney } from './money.js';
 import type { NonEmpty } from './nonEmpty.js';
 import { YOU } from './roles.js';
@@ -68,17 +68,15 @@ export interface Owed {
 }
 
 /**
- * Everything a Client owes: "$750 owed", or "$750, 12 days overdue" once the
- * oldest of it is late, as the Client record says it. Absent for a contractor
- * Doula, who is never told money.
+ * What a Client owes: "$750 owed" while none of it is late, or the late part
+ * alone, "$500, 12 days overdue", as the Client record says it. Absent for a
+ * contractor Doula, who is never told money.
  */
 export function owedLine(client: ClientListItem): Owed | undefined {
 	const owedCents = client.owedCents ?? 0;
 	if (owedCents === 0) return undefined;
-	const days = client.oldestOverdueDays ?? 0;
-	return days > 0
-		? { label: `${dollars(owedCents)}, ${overdueWords(days)}`, isLate: true }
-		: { label: `${dollars(owedCents)} owed`, isLate: false };
+	const late = lateMoneyWords(client, dollars);
+	return late ? { label: late, isLate: true } : { label: `${dollars(owedCents)} owed`, isLate: false };
 }
 
 /**

@@ -11,6 +11,7 @@
 		invoiceStampFacts,
 		invoiceRowStatusLabel,
 		invoiceStatusLabel,
+		invoiceStatusVariant,
 		overdueWords,
 		paymentMethodLabels,
 		paymentRecordedMessage,
@@ -63,10 +64,10 @@
 	const isOpen = $derived(invoice.status === 'open');
 	const canRecordNow = $derived(canRecord && isOpen && !invoice.paymentProcessing);
 
-	const badge = $derived.by((): { label: string; variant: 'error' | 'accent' | 'neutral' } | undefined => {
+	const badge = $derived.by((): { label: string; variant: ReturnType<typeof invoiceStatusVariant> } | undefined => {
 		if (invoice.paymentProcessing) return { label: invoiceRowStatusLabel(invoice), variant: 'accent' };
 		if (group === 'overdue') return { label: overdueWords(invoice.daysOverdue), variant: 'error' };
-		if (group === 'closed') return { label: invoiceStatusLabel(invoice.status), variant: 'neutral' };
+		if (group === 'closed') return { label: invoiceStatusLabel(invoice.status), variant: invoiceStatusVariant(invoice.status) };
 		return undefined;
 	});
 

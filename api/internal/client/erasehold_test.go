@@ -327,7 +327,7 @@ func TestErase_APaperAnswerThePayerContradictsHoldsOpenEnded(t *testing.T) {
 				e.requireHeldUntil(held, "2033-03-20")
 				return
 			}
-			if held == nil || held.Until != nil || !held.AwaitingPayment {
+			if held == nil || held.Until != nil || !held.AwaitingPayment || held.OpenReason != client.OpenPayerUndecided {
 				t.Fatalf("Held = %+v, want open-ended while the Claim waits again", held)
 			}
 		})
@@ -454,7 +454,7 @@ func TestErase_AClaimStillWithThePayerHoldsOpenEnded(t *testing.T) {
 	e.submitClaim("", "accepted")
 	e.answer("PCN3479", true)
 
-	if got := e.erasureResponse(); got.Held == nil || got.Held.Until != nil || !got.Held.AwaitingPayment {
+	if got := e.erasureResponse(); got.Held == nil || got.Held.Until != nil || got.Held.OpenReason != client.OpenPayerUndecided {
 		t.Fatalf("Held = %+v, want open-ended while the payer has the Claim", got.Held)
 	}
 }
@@ -626,7 +626,7 @@ func TestErase_APayerTheFileDoesNotKnowHoldsOpenEnded(t *testing.T) {
 	mustExec(t, e.DB.Admin, `ALTER TABLE claim_lines DISABLE TRIGGER claim_lines_frozen`)
 	mustExec(t, e.DB.Admin, `UPDATE claim_lines SET payer_id = 'nobody'`)
 
-	if got := e.erasureResponse(); got.Held == nil || !got.Held.AwaitingPayment {
+	if got := e.erasureResponse(); got.Held == nil || got.Held.OpenReason != client.OpenNoPeriod {
 		t.Errorf("Held = %+v, want open-ended where the rates file states no period", got.Held)
 	}
 }

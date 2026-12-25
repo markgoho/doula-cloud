@@ -655,7 +655,7 @@ describe('invoiceStatusVariant (#2059)', () => {
 	it('wears each status as a Badge variant, an unknown one neutral', () => {
 		expect(invoiceStatusVariant('open')).toBe('neutral');
 		expect(invoiceStatusVariant('paid')).toBe('success');
-		expect(invoiceStatusVariant('uncollectible')).toBe('error');
+		expect(invoiceStatusVariant('uncollectible')).toBe('neutral');
 		expect(invoiceStatusVariant('void')).toBe('neutral');
 		expect(invoiceStatusVariant('something_new')).toBe('neutral');
 	});
