@@ -5,10 +5,14 @@ import (
 	"strings"
 )
 
+// titleByAction is named so that apierr's wording gate, which reads every plain
+// string map as a refusal's Details, does not hold a title to an error's rules.
+type titleByAction map[string]string
+
 // titles is what the app calls each action (TITLES in
 // app/src/lib/activityEntry.ts), for a file read away from the screen (#4606).
 // TestTitles_AreTheScreens holds the two together.
-var titles = map[string]string{ //nolint:gosec // G101: titles of actions such as credentials_changed, no credential
+var titles = titleByAction{ //nolint:gosec // G101: titles of actions such as credentials_changed, no credential
 	"engagement_created":                     "Work started",
 	"care_phase_changed":                     "Care started",
 	"engagement_completed":                   "Care ended",
