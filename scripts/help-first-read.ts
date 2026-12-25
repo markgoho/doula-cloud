@@ -33,13 +33,14 @@ import { parseJson } from './parseJson.ts';
 
 export const MODEL = 'anthropic/claude-haiku-5.5';
 export const LIMIT_USD = 1;
-// A longer diff goes in parts. With all of Help beside it, a part stays under
-// the 100,000 tokens at which the model's price is five times as high.
-export const PART_CHARS = 150_000;
+// A longer diff goes in parts. With all of Help beside it (63,000 tokens on
+// 2026-12-25), a part stays under the 100,000 tokens at which the model's price
+// is five times as high. Code runs at about 2.2 characters to a token.
+export const PART_CHARS = 60_000;
 const MAX_OUTPUT_TOKENS = 6000;
 // The most a call may cost, in dollars for a token: the price of writing the
-// prompt to the cache, and at least 2.5 characters to a token.
-const PROMPT_USD = 0.125 / 1_000_000 / 2.5;
+// prompt to the cache, and at least 2 characters to a token.
+const PROMPT_USD = 0.125 / 1_000_000 / 2;
 const OUTPUT_USD = 0.5 / 1_000_000;
 const TIMEOUT_MS = 180_000;
 
