@@ -28,7 +28,7 @@ const (
 	MsgVoidReasonLong   = "Keep the reason to 500 characters or fewer"
 	MsgUnitsRange       = "Units must be a whole number from 1 to 99"
 	MsgPlaceNotAllowed  = "Choose a place of service from the list"
-	MsgDiagnosisAllowed = "Choose Z32.2 or Z32.3"
+	MsgDiagnosisAllowed = "Choose a diagnosis code from the list"
 	MsgModifierShape    = "Each modifier is two letters or digits, and a line takes four at most"
 	maxReasonLength     = 500
 	labelCannotSend     = "Can't be sent again"
@@ -69,6 +69,9 @@ type Correction struct {
 	// PlacesOfService is every place of service code the Payer's file names,
 	// the ones a line may be corrected to.
 	PlacesOfService []string `json:"placesOfService"`
+	// Diagnoses is every diagnosis code the Payer takes, the ones a line may be
+	// corrected to.
+	Diagnoses []string `json:"diagnoses"`
 	// WithdrawForDoula is true where the payer takes another Doula or NPI only
 	// on a new Claim, once this one is withdrawn.
 	WithdrawForDoula bool `json:"withdrawForDoula,omitzero"`
@@ -406,6 +409,10 @@ func EditLineHandler() apierr.Endpoint[View] {
 			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, string(fieldPlace), MsgPlaceNotAllowed)
 			return
 		}
+		if req.DiagnosisCode != nil && !slices.Contains(view.Correction.Diagnoses, *req.DiagnosisCode) {
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "diagnosisCode", MsgDiagnosisAllowed)
+			return
+		}
 		next, changes := applyLineEdit(line, req)
 		if len(changes) > 0 {
 			if !saveLine(ctx, w, c, view, line, next, changes) {
@@ -446,8 +453,6 @@ func validLineEdit(w http.ResponseWriter, req LineEdit) bool {
 	switch {
 	case req.Units != nil && (*req.Units < 1 || *req.Units > maxUnits):
 		return bad(string(fieldUnits), MsgUnitsRange)
-	case req.DiagnosisCode != nil && *req.DiagnosisCode != diagnosisPrenatal && *req.DiagnosisCode != diagnosisPostpartum:
-		return bad("diagnosisCode", MsgDiagnosisAllowed)
 	case req.Modifiers != nil && len(*req.Modifiers) > maxModifiers:
 		return bad("modifiers", MsgModifierShape)
 	}

@@ -226,9 +226,9 @@
 {/snippet}
 
 {#snippet certification()}
-	{#if record}
-		<Heading level={2} variant="section" text="New York Certification Statement" />
-		<Text text="New York Medicaid fee-for-service asks for a new notarized statement every year." />
+	{#if record?.certificationAsked}
+		<Heading level={2} variant="section" text={record.certificationAsked.name} />
+		<Text text={record.certificationAsked.asks} />
 		<CertificationStatements
 			id="certification-signed-on"
 			certification={record.certification}
@@ -250,7 +250,7 @@
 			{ content: enrollmentTasks },
 			{ content: recorded },
 			{ legend: 'Record or change an enrollment', content: enrollmentForm },
-			...(record?.certificationRequired ? [{ content: certification }] : [])
+			...(record?.certificationAsked ? [{ content: certification }] : [])
 		]}
 		read={recordRead.frame('Loading the program enrollments')}
 		errorSummary={submission.errors.length + certificationSubmission.errors.length > 0 ? errorSummary : undefined}

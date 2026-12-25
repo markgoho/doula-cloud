@@ -371,6 +371,25 @@ func TestDraft_ABirthLineNeedsHerAttestationAndOnlyShesCanGiveIt(t *testing.T) {
 	}
 }
 
+func TestDraft_ABirthLineAtAPayerThatAsksForNoAttestationHasNone(t *testing.T) {
+	e := newEnv(t)
+	e.endPregnancy(visitDay)
+	v := e.draft(e.visit(visitDay, 0))
+	if !v.Lines[0].AsksAttestation {
+		t.Fatal("New York's birth line asks for the attestation")
+	}
+	e.Exec(`UPDATE claim_lines SET payer_id = 'medicaid-nj' WHERE id = $1`, v.Lines[0].LineID)
+
+	got := e.read(v.ClaimID)
+	if got.Lines[0].AsksAttestation || slices.ContainsFunc(got.Problems, func(p claim.Problem) bool { return p.Code == claim.CodeBirthAttestationNeeded }) {
+		t.Fatalf("line = %+v, problems = %+v, want no attestation asked for", got.Lines[0], got.Problems)
+	}
+	reqtest.ExpectStatus(t, http.MethodPut, e.base()+"/"+v.ClaimID+"/lines/"+v.Lines[0].LineID+"/practitioner-attestation", http.StatusConflict, e.SignedIn)
+	if n := e.activityCount("birth_attestation_recorded"); n != 0 {
+		t.Fatalf("%d attestations recorded, want none", n)
+	}
+}
+
 func TestAttest_RefusesAVisitLineAndAMissingOne(t *testing.T) {
 	e := newEnv(t)
 	v := e.draft(e.visit(visitDay, 45))

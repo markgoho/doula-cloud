@@ -95,9 +95,9 @@
 			<Skeleton variant="row" lines={3} label="Loading the doulas" />
 		{/if}
 	</stack-l>
-	{#if grid?.groupCertification}
+	{#if grid?.groupCertification && grid.certificationAsked}
 		<stack-l space="var(--space-related)">
-			<Heading level={3} variant="card" text="Your group's New York Certification Statement" />
+			<Heading level={3} variant="card" text="Your group's {grid.certificationAsked.name}" />
 			<ErrorSummary errors={groupSubmission.errors} />
 			<CertificationStatements
 				id="group-certification-signed-on"

@@ -199,7 +199,7 @@ func entities() []entity {
 		},
 		{
 			file:        "program_enrollment.csv",
-			description: "Every Program enrollment a doula recorded at this Practice: the program or plan, her ID with it, its status and dates, and her New York group. For a doula who has left, what was on file the day her Membership ended, without her ID.",
+			description: "Every Program enrollment a doula recorded at this Practice: the program or plan, her ID with it, its status and dates, and the NPI of the group where the program asks for one. For a doula who has left, what was on file the day her Membership ended, without her ID.",
 			header:      []string{"id", colStaffID, colPayerID, "provider_id", colStatus, "effective_from", "revalidation_due", "group_npi", colCreatedAt, "updated_at", "membership_ended_at"},
 			query: `SELECT pe.id::text, pm.staff_id::text, pe.payer_id, pe.provider_id, pe.status, pe.effective_from::text, pe.revalidation_due::text,
 			               pe.group_npi, pe.created_at::text, pe.updated_at::text, NULL::text
@@ -213,7 +213,7 @@ func entities() []entity {
 		},
 		{
 			file:        "certification_statement.csv",
-			description: "Every New York Certification Statement on file: the doula who signed it, or the NPI of the group it was signed for, and the date.",
+			description: "Every Certification Statement on file, the yearly statement a Medicaid program asks for: the doula who signed it, or the NPI of the group it was signed for, and the date.",
 			header:      []string{"id", colStaffID, "group_npi", "signed_on", colRecordedAt},
 			query: `SELECT cs.id::text, pm.staff_id::text, cs.group_npi, cs.signed_on::text, cs.recorded_at::text
 			          FROM certification_statements cs
@@ -614,7 +614,7 @@ func entities() []entity {
 		{
 			file: "held_claim_record.csv",
 			description: "What is kept of each erased Client whose care was billed on a Claim, one row per payer the Claim went to: the name, date of birth, address, member ID and sex the Claim carried. The filed columns hold the payer's own spelling of the name and date of birth, where the Claim was filed with it, one row for each spelling. " +
-				"The law makes the Practice keep these to support a Claim, for New York Medicaid six years (18 NYCRR 517.3). The files payers returned about the Claim are in claim-files/. The client_notice column is the wording the Client was to be given about this, and the told columns say who recorded giving it and when. A Client whose erasure is finished has no row.",
+				"The law makes the Practice keep these to support a Claim, for as long as the payer that got it requires. The files payers returned about the Claim are in claim-files/. The client_notice column is the wording the Client was to be given about this, and the told columns say who recorded giving it and when. A Client whose erasure is finished has no row.",
 			header: []string{colClientID, colEngagementID, colPayerPeriodID, colReason, "held_at", "given_name", "family_name", "preferred_name", "date_of_birth",
 				"address_line1", "address_line2", "address_locality", "address_region", "address_postal_code", "member_id", "sex", "filed_first_name", "filed_last_name", "filed_date_of_birth", "client_notice", "told_at", "told_by_staff_id"},
 			query: `SELECT DISTINCT h.client_id::text, p.engagement_id::text, p.id::text, 'Kept because the law requires the records behind a Claim', h.held_at::text,

@@ -393,18 +393,24 @@
       "group": "ny-limits",
       "rule": "A licensed practitioner attended the birth, and the doula attests to it",
       "where": [
-        "claim/check.go"
+        "claim/check.go",
+        "claim/view.go"
       ],
+      "facts": [
+        "medicaid-ny.birthAttestation"
+      ],
+      "pin": "afb1ee425213",
       "code": [
         "claim.CodeBirthAttestationNeeded",
         "claim.MsgOnlyRenderer",
-        "claim.MsgNotNewYorkBirth"
+        "claim.MsgNotABirthLine",
+        "claim.MsgNoAttestation"
       ],
       "source": "[PM] §13.2.2",
       "quote": "\"A licensed perinatal services provider must be in attendance for the doula to be reimbursed.\"",
       "tag": "quoted",
-      "scope": "hardcoded",
-      "note": "Asked of every payer's birth line"
+      "scope": "data",
+      "note": "A payer with no `birthAttestation` gets no refusal and no button"
     },
     {
       "id": "N17",
@@ -434,6 +440,7 @@
       "pin": "d8ff60b9c00e",
       "tag": "inferred",
       "scope": "hardcoded",
+      "stays": "[#4531](https://github.com/markgoho/doula-cloud/issues/4531) counts the rest",
       "note": "The check counts Visits in a pregnancy and the least minutes of each. `Billable` in the rates package refuses the rest, and a test fails when a payer with a clearinghouse id has one. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)",
       "allowed": {
         "because": "All of New York's limits are for a pregnancy and are counted, so nothing is left out for a payer a Claim goes to. A payer with any other limit gets no Claim.",
@@ -448,16 +455,18 @@
         "claim/claim.go",
         "claim/correct.go"
       ],
+      "facts": [
+        "medicaid-ny.diagnoses"
+      ],
+      "pin": "28a3392e95ea",
       "code": [
-        "claim.diagnosisPrenatal=Z32.2",
-        "claim.diagnosisPostpartum=Z32.3",
         "claim.MsgDiagnosisAllowed"
       ],
       "source": "[BG]",
       "quote": "\"Include ICD-10-CM diagnosis code Z32.2 or Z32.3 as appropriate.\"",
       "tag": "quoted",
-      "scope": "hardcoded",
-      "note": "Michigan asks for Z33.1 and Z39.2, Washington for Z39.2 after the birth",
+      "scope": "data",
+      "note": "Michigan asks for Z33.1 and Z39.2, Washington for Z39.2 after the birth. A payer that names no codes gets no Claim",
       "against": [
         "11",
         "M76"
@@ -471,14 +480,14 @@
       "where": [
         "claim/draft.go"
       ],
-      "code": [
-        "claim.diagnosisPrenatal=Z32.2",
-        "claim.diagnosisPostpartum=Z32.3"
+      "facts": [
+        "medicaid-ny.diagnoses"
       ],
+      "pin": "28a3392e95ea",
       "source": "[PM] §14, [FS]",
       "quote": "\"Z32.2 (prenatal/ pregnancy) or Z32.3 (postpartum)\" in the T1032 row; \"Z32.2\" in the T1033 row",
       "tag": "quoted",
-      "scope": "hardcoded",
+      "scope": "data",
       "note": "The fee schedule prints both on the T1032 row without the words in brackets. Oklahoma prints the same split",
       "against": [
         "11",
@@ -500,6 +509,7 @@
       "quote": "\"Enter '1' as the number of units.\"",
       "tag": "quoted",
       "scope": "hardcoded",
+      "stays": "[#4529](https://github.com/markgoho/doula-cloud/issues/4529) fills units from the length of the Visit",
       "note": "Wrong for a payer that bills by 15 minutes, as 17 payers in the file do"
     },
     {
@@ -595,7 +605,7 @@
       "facts": [
         "medicaid-ny.telehealthConsent"
       ],
-      "pin": "008c2dcac787",
+      "pin": "e530609d12fd",
       "code": [
         "claim.CodeTelehealthConsentNeeded"
       ],
@@ -612,11 +622,15 @@
       "where": [
         "claim/telehealth.go"
       ],
+      "facts": [
+        "medicaid-ny.telehealthConsent.by"
+      ],
+      "pin": "902c60f61903",
       "source": "[TH] §8",
       "quote": "none that says what happens to later visits; the manual names only the first",
       "tag": "inferred",
-      "scope": "hardcoded",
-      "note": "A doula can note consent on paper at the Visit and type it in later, so the screen keeps both days. Q-DOH-5",
+      "scope": "data",
+      "note": "A doula can note consent on paper at the Visit and type it in later, so the screen keeps both days. Q-DOH-5. `first-visit` is the only day the check compares with, and the rates file takes no other",
       "allowed": {
         "because": "The manual asks for the note by the first visit and says nothing of a late one, so a late one stops every line and none is sent on a guess. Asked in Q-DOH-5.",
         "until": "2027-03-31"
@@ -630,11 +644,15 @@
         "claim/telehealth.go",
         "client/telehealth.go"
       ],
+      "facts": [
+        "medicaid-ny.telehealthConsent.minors"
+      ],
+      "pin": "4085ab116d80",
       "source": "[TH] §8, [PHL2504] subdivisions 1 and 3, [MINOR-FAQ] 1.1 and 2.0",
       "quote": "\"Where the NYS Medicaid member is a minor and the service requires parent/guardian consent\"; \"Any person who is pregnant may give effective consent for\" \"medical, dental, health and hospital services relating to prenatal care.\"; a person who \"is the parent of a child or has married\" may consent \"and the consent of no other person shall be necessary.\" \"A minor or youth may consent to any type of treatment if they are pregnant, parenting, or married.\"; \"A youth's verbal assertion that they are pregnant, parenting, married\" [...] \"is sufficient for youth to consent to their own care.\" None names doula care",
       "tag": "inferred",
-      "scope": "hardcoded",
-      "note": "The subdivisions and the FAQ cover a minor who is pregnant and a minor with a living child, so only one with no living child rests on an inference: neither covers a minor whose pregnancy ended with no living child, and the section names no labor, postpartum or support service. The statute is about medical, dental, health and hospital services, and [PM] §3 calls doula care \"non-medical support\", so nothing found says that doula care requires a parent's consent at any age. The FAQ was written for the runaway and homeless youth law. The statute was read in the New York State Senate's copy, revised August 8, 2025. Q-DOH-8. [#4215](https://github.com/markgoho/doula-cloud/issues/4215)",
+      "scope": "data",
+      "note": "The subdivisions and the FAQ cover a minor who is pregnant and a minor with a living child, so only one with no living child rests on an inference: neither covers a minor whose pregnancy ended with no living child, and the section names no labor, postpartum or support service. The statute is about medical, dental, health and hospital services, and [PM] §3 calls doula care \"non-medical support\", so nothing found says that doula care requires a parent's consent at any age. The FAQ was written for the runaway and homeless youth law. The statute was read in the New York State Senate's copy, revised August 8, 2025. Q-DOH-8. [#4215](https://github.com/markgoho/doula-cloud/issues/4215) `alone` is the only value the rates file takes, so a state that wants a parent's consent needs that built before its rule can be entered",
       "allowed": {
         "because": "No source says a parent must agree, and asking for one on a guess could tell a parent about a pregnancy a minor may lawfully keep private. Asked in Q-DOH-8.",
         "until": "2027-03-31"
@@ -660,6 +678,7 @@
       "quote": "\"must be present for the birth\"; \"The period of attendance at delivery is limited to the visit which results in the actual delivery of the infant.\"",
       "tag": "inferred",
       "scope": "hardcoded",
+      "stays": "It reads the Visit's own record and not a payer's rule. A payer with other services is [#4532](https://github.com/markgoho/doula-cloud/issues/4532)",
       "note": "The sources name the visit that results in the delivery, and nothing on a Visit says that. The times are our stand-in, and a Staff member can say otherwise on the Visit. The second quote is from the pilot's manual. Built by [#3870](https://github.com/markgoho/doula-cloud/issues/3870)",
       "allowed": {
         "because": "A Staff member can give the Visit a type, which overrides the times, and a Visit that could be either is held back instead of guessed (#3870).",
@@ -750,14 +769,18 @@
       "where": [
         "clearinghouse/stedi.go"
       ],
+      "facts": [
+        "medicaid-ny.billedFirst"
+      ],
+      "pin": "611f45181694",
       "code": [
         "clearinghouse.submitDelayedClaim=P"
       ],
       "source": "[BG]",
       "quote": "\"Providers of doula services are not required to bill other insurance or Medicare before Medicaid.\"",
       "tag": "quoted",
-      "scope": "hardcoded",
-      "note": "The same document says \"Medicaid is always the payer of last resort.\" 18 NYCRR 540.6(e)(7) agrees with the first sentence for prenatal care. The code tells no payer about other coverage"
+      "scope": "data",
+      "note": "The same document says \"Medicaid is always the payer of last resort.\" 18 NYCRR 540.6(e)(7) agrees with the first sentence for prenatal care. The code tells no payer about other coverage, and a payer that does not state `billedFirst` gets no Claim"
     },
     {
       "id": "N33",
@@ -906,15 +929,19 @@
       "where": [
         "programenrollment/statement.go"
       ],
+      "facts": [
+        "medicaid-ny.certificationStatement.years|name|asks"
+      ],
+      "pin": "d0164b8fc9dc",
       "code": [
-        "programenrollment.expiresOn=1",
+        "payerrates.CertificationYears=1",
         "programenrollment.ReasonCertificationExpired"
       ],
       "source": "[ETIN], [MU-2010]",
       "quote": "\"ETIN certifications need to be certified every year.\"; \"the new certification date will be 1 year from the date on the form\"; \"If the certification is not renewed annually, claims and other transactions will be rejected on the expiration date.\"",
       "tag": "quoted",
-      "scope": "hardcoded",
-      "note": "The year runs from the form's \"As of\" date, or from the day it is processed where that is blank, so the screen asks for the earlier of that date and the date signed. It expires on the anniversary, and eMedNY rejects from that day on, so the anniversary itself is not covered."
+      "scope": "data",
+      "note": "The year runs from the form's \"As of\" date, or from the day it is processed where that is blank, so the screen asks for the earlier of that date and the date signed. It expires on the anniversary, and eMedNY rejects from that day on, so the anniversary itself is not covered. One year is the only length the rates file takes, because the view `certification_statements_due` counts one too. One payer at most can ask for a statement, because a recorded date does not say which payer it is for"
     },
     {
       "id": "N40",
@@ -927,7 +954,7 @@
       "facts": [
         "medicaid-ny.certificationStatement"
       ],
-      "pin": "450957f47232",
+      "pin": "a870f3721856",
       "code": [
         "programenrollment.ReasonNoCertification",
         "claim.errStatementLapsed"
@@ -950,6 +977,7 @@
       "quote": "\"NYS DOH requires the Billing Provider to be currently certified with the ETIN submitted in NM109 of loop 1000A.\"; \"Another edit denies a claim if there is no active ETIN affiliation with at least one of the following types of providers\"; \"this edit uses the date of service to determine whether the ETIN affiliation is active.\"",
       "tag": "inferred",
       "scope": "hardcoded",
+      "stays": "It acts only for a payer with a `certificationStatement`, and one payer at most has one. A second payer's rule for a doula who has left is read when it is added",
       "note": "The sentence in [TPG] names the billing provider, which for a group is not the doula. The edit in [OSC] looks at the supervising, rendering and billing providers and asks for one that is active on the date of service, so a former doula's lapsed statement should not stop a claim while the group's own is active. [OSC] also describes an edit that wants \"the ETIN and provider combination on a claim to be valid on the date of service\" and does not say which provider, and it names no adjustment or void. The Practice cannot renew the doula's. The group's own is still checked: N41. An accepted reading, with no question pending. [#4066](https://github.com/markgoho/doula-cloud/issues/4066)",
       "allowed": {
         "because": "The edit asks for one active certification among the providers on the claim, and the group's own is checked. Refusing would stop every correction for care already given, on a paper the Practice cannot renew. The Claim names what was not checked.",
@@ -1015,6 +1043,7 @@
       "quote": "\"Members of the group will either be owners, members or managing employees.\"; for midwives and physicians, \"Members of the group will either be principals (associates), employees, independent contractors or a combination of the above.\"",
       "tag": "inferred",
       "scope": "hardcoded",
+      "stays": "A Practice bills as one group or one person whoever it pays, and Q-DOH-1 has not said that a contractor differs. It would become a fact of `billingProvider` if the answer does",
       "note": "Two other New York manuals name independent contractors as members of a group, and the doula manual does not. See [A contractor in a group](#a-contractor-in-a-group). Q-DOH-1",
       "allowed": {
         "because": "The manual takes a \"member\" with a written agreement and does not ask for employment. Whether a contractor is one is the open question in \"A contractor in a group\". Asked in Q-DOH-1.",
@@ -1056,7 +1085,7 @@
         "payerrates.OrdersToRead=14",
         "payerrates.OrdersToRead=45"
       ],
-      "pin": "dd152d033a32",
+      "pin": "dda86e32fa7a",
       "source": "[PM] §12.1, §12.2, §12.3, [SO]",
       "quote": "\"Doula services are a preventative health service, and as such, must be recommended by a physician or other licensed practitioner of the healing arts\"; \"recommendation for doula services includes the following\", which lists \"Medicaid member's first and last name.\", \"Medicaid member's date of birth.\", \"Licensed practitioner's first and last name.\", \"Licensed practitioner's license number.\", \"Date of recommendation; and\", \"Licensed practitioner's signature.\"; \"A standing order for doula services has been issued as of June 10, 2024 by the New York State Commissioner of Health.\"; \"Effective Date of Order: June 10, 2026\"; \"This non-patient-specific standing order shall remain in effect for one year.\"",
       "tag": "quoted",
@@ -1070,13 +1099,14 @@
       "where": [
         "claim/recommendation.go"
       ],
-      "code": [
-        "claim.pregnancyRecommendations=sql 365"
+      "facts": [
+        "medicaid-ny.writtenRecommendation.signedBy|daysAfter"
       ],
+      "pin": "a3153feda41a",
       "source": "[PM] §12.2, §12.3, Appendix A",
       "quote": "\"You must obtain a recommendation prior to the initiation of doula services for the services to be covered by Medicaid\"; \"for the duration of the pregnancy and up until 12 months postpartum.\"; \"or use the standing order in place of the individual licensed practitioner recommendation requirement.\" None says what a Client needs whose care began under an order that has since ended",
       "tag": "inferred",
-      "scope": "hardcoded",
+      "scope": "data",
       "note": "The order stood in for the paper from the first Visit to the order's last day, so the paper is asked for by the first Visit after it. For a Client with no Visit under an order that is the first Visit of all. The same pregnancy is the window the Visit limits use, 300 days. What a Client needs once an order has ended is Q-DOH-7, which is deferred: the order in force runs to June 9, 2027",
       "allowed": {
         "because": "Read strictly, a Client in care when an order ends could never be billed for again, which the manual does not say. A recommendation signed after an uncovered Visit stops every such line, so none is sent on a guess. Q-DOH-7 is deferred until an order ends without a renewal.",
@@ -1116,7 +1146,7 @@
       "facts": [
         "medicaid-ny.lateClaims"
       ],
-      "pin": "6a6ac99e0612",
+      "pin": "72f1c6ea6886",
       "code": [
         "claim.MsgDelayReasonNeeded",
         "claim.MsgDelayReasonUnfit",
@@ -1378,11 +1408,15 @@
       "where": [
         "claim/correct.go"
       ],
+      "facts": [
+        "medicaid-ny.filing.triesCount"
+      ],
+      "pin": "db1f6e039035",
       "source": "[GB], [EEKB] edit 02292",
       "quote": "\"If a claim is returned to a provider due to data insufficiency or claiming errors (rejected or denied), it must be corrected and resubmitted within 60 days\"; \"This edit is applied to claims when the total number of paid and denied historical claims, excluding voided claims, with an exact match on Client ID, Date of Service, billing provider and procedure codes, exceeds the maximum number of submissions permitted by New York State Department of Health.\"",
       "tag": "inferred",
-      "scope": "hardcoded",
-      "note": "Each resend the clearinghouse accepted counts, a denied Claim sent again as an original included. The rule is written for those. eMedNY counts by member, date, billing provider and procedure, and the app counts per Claim. **An inference, not a quote:** the two can differ when one Visit is billed on a second Claim, or when eMedNY rejects a correction before processing it. That matters more if eMedNY goes down to 3 submissions. Whether an adjustment to a paid claim uses one is not stated, and it is counted. Q-EMED-5",
+      "scope": "data",
+      "note": "Each resend the clearinghouse accepted counts, a denied Claim sent again as an original included. The rule is written for those. eMedNY counts by member, date, billing provider and procedure, and the app counts per Claim. **An inference, not a quote:** the two can differ when one Visit is billed on a second Claim, or when eMedNY rejects a correction before processing it. That matters more if eMedNY goes down to 3 submissions. Whether an adjustment to a paid claim uses one is not stated, and it is counted. Q-EMED-5. `every-resend` is the only count the rates file takes",
       "allowed": {
         "because": "Counting an adjustment is the strict reading: it can stop a try the payer would still take, and never sends one it would not. Asked in Q-EMED-5.",
         "until": "2027-03-31"
@@ -1398,7 +1432,7 @@
       "facts": [
         "medicaid-ny.lateReview"
       ],
-      "pin": "1cfbbca3f512",
+      "pin": "715ab03c6b61",
       "source": "[GB], [PPCF-2026]",
       "quote": "\"The Department will only consider claims over two years old for payment if the provider can produce documentation verifying that the cause of the delay was the result of errors by the Department\"; \"within 60 days of the date on the remittance advice\"; \"Effective July 1, 2026, these requests must be submitted with the completed Provider-Payer Communications Form and all required supporting documentation.\"",
       "tag": "quoted",
@@ -1458,6 +1492,10 @@
       "where": [
         "claim/reviewsteps.go"
       ],
+      "facts": [
+        "medicaid-ny.lateReview.askBy"
+      ],
+      "pin": "ef2c1dbf5547",
       "code": [
         "claim.MsgNoReviewToAsk",
         "claim.MsgReviewSentByNeeded",
@@ -1522,10 +1560,11 @@
         "claim.FrequencyCorrection=7",
         "clearinghouse.submitDelayedClaim=7"
       ],
-      "source": "[TG]",
-      "quote": "\"Only previously paid claims can be adjusted\"",
+      "source": "[TG], [ST-RE]",
+      "quote": "\"Only previously paid claims can be adjusted\"; \"Adjudication, non-Medicare\": \"All claim types: 7 (Replacement of Prior Claim) or 8 (Void/Cancel of Prior Claim)\"",
       "tag": "quoted",
-      "scope": "hardcoded"
+      "scope": "generic",
+      "note": "Stedi says it for every payer but Medicare, and adds \"Resubmission requirements can vary by payer.\" A claim the payer denied is the one that does vary here, and it follows the payer's own `afterDenial` (N53)"
     },
     {
       "id": "N54a",

@@ -44,7 +44,7 @@ export const record: EnrollmentRecord = {
 	certification: { signedOn: '2027-01-15', dueOn: '2028-01-14', dates: ['2027-01-15', '2026-01-20'] },
 	biller: { billsAs: 'group', npi: '1234567893', name: '' },
 	npi: '1245319599',
-	certificationRequired: true
+	certificationAsked: { name: 'New York Certification Statement', asks: 'New York Medicaid fee-for-service asks for a new notarized statement every year.' }
 };
 
 /*

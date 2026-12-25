@@ -94,6 +94,7 @@ func loadLines(ctx context.Context, tx *sql.Tx, versionID string) ([]Line, error
 		}
 		if payer, ok := file.Payer(l.PayerID); ok {
 			l.PayerName = payer.Name
+			l.AsksAttestation = asksAttestation(payer, l.ServiceID)
 			if exception.Valid {
 				l.Exception = &StatedException{ID: exception.String, Label: payer.ExceptionLabel(exception.String), StatedByName: statedBy, StatedAt: statedAt.Time}
 			}
@@ -233,11 +234,14 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return v, err
 		}
-		v.Correction.PlacesOfService = []string{}
+		v.Correction.PlacesOfService, v.Correction.Diagnoses = []string{}, []string{}
 		v.Correction.WithdrawForDoula = v.FrequencyCode == FrequencyCorrection && withdrawsForDoula(v.Lines)
 		if len(v.Lines) > 0 {
 			payer, _ := payerrates.Must().Payer(v.Lines[0].PayerID)
 			v.Correction.PlacesOfService = payer.PlaceCodes()
+			if payer.Diagnoses != nil {
+				v.Correction.Diagnoses = payer.Diagnoses.Codes()
+			}
 		}
 	}
 	return v, nil
@@ -440,6 +444,10 @@ func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
 }
 
+func asksAttestation(payer payerrates.Payer, service ServiceID) bool {
+	return service == serviceBirth && payer.BirthAttestation != nil
+}
+
 // AttestHandler records the rendering Doula's attestation that a licensed
 // practitioner attended the birth, on the birth line, with who and when. No
 // one else may attest for her, and one given by the Doula the Visit has since
@@ -454,11 +462,11 @@ func AttestHandler() apierr.Endpoint[View] {
 		var frequency, claimEngagement string
 		var attested bool
 		err := c.Tx.QueryRowContext(r.Context(),
-			`SELECT l.id, l.service_id, vis.staff_id, COALESCE(l.practitioner_attested_by = vis.staff_id, false), v.status, v.frequency_code, c.engagement_id
+			`SELECT l.id, l.service_id, l.payer_id, vis.staff_id, COALESCE(l.practitioner_attested_by = vis.staff_id, false), v.status, v.frequency_code, c.engagement_id
 			   FROM claim_lines l JOIN claim_versions v ON v.id = l.version_id JOIN claims c ON c.id = v.claim_id JOIN visits vis ON vis.id = l.visit_id
 			  WHERE l.id = $1 AND c.id = $2 AND c.practice_id = $3 FOR UPDATE OF l`,
 			c.ID("lineId"), c.ID("claimId"), c.PracticeID,
-		).Scan(&line.LineID, &line.ServiceID, &line.RenderingStaffID, &attested, &status, &frequency, &claimEngagement)
+		).Scan(&line.LineID, &line.ServiceID, &line.PayerID, &line.RenderingStaffID, &attested, &status, &frequency, &claimEngagement)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && claimEngagement != c.EngagementID) {
 			apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
 			return
@@ -468,12 +476,16 @@ func AttestHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
+		payer, _ := payerrates.Must().Payer(line.PayerID)
 		switch {
 		case status != StatusDraft || frequency == FrequencyVoid:
 			refuse(w, MsgNotADraft)
 			return
 		case line.ServiceID != serviceBirth:
-			refuse(w, MsgNotNewYorkBirth)
+			refuse(w, MsgNotABirthLine)
+			return
+		case !asksAttestation(payer, line.ServiceID):
+			refuse(w, MsgNoAttestation)
 			return
 		case line.RenderingStaffID != c.StaffID:
 			apierr.WriteError(w, MsgOnlyRenderer, http.StatusForbidden)
