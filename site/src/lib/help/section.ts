@@ -42,7 +42,7 @@ export type Menus = typeof MENUS;
  *
  * - `**Add a Doula**` is a button or label, quoted exactly as the app has it;
  * - `[Contracts](contracts)` links to a Help page by its key, for the same
- *   reader, and `[Request link](settings#request-link)` to one part of it;
+ *   reader, and `[Births](on-call#births)` to one part of it;
  * - `[pricing page](/pricing)` links to another page of the site.
  *
  * A place that holds one line (a heading, a purpose, a question, an answer or
@@ -80,24 +80,26 @@ export interface HelpSection {
 
 export interface Part {
 	/**
-	 * Its anchor, as in /help/run-a-team/settings#request-link, so it never
+	 * Its anchor, as in /help/run-a-team/on-call#tonight, so it never
 	 * changes once published. It is also the key of its marker beside the
 	 * whole screen's picture.
 	 */
 	key: string;
 	readers?: readonly ReaderKey[];
 	heading: Words;
-	// A heading over this part and the ones after it with the same group, as in Settings.
+	// A heading over this part and the ones after it with the same group.
 	group?: string;
 	// Paragraphs.
 	words?: Words;
 	// Numbered steps, after the words, in the order the screen asks for them.
 	steps?: Words;
+	// Other pages, each listed with its purpose, for the readers whose menu has it. A page that is a list, such as Settings, is made of these.
+	pages?: readonly PageKey[];
 	// One for each reader, or two where a phone works differently.
 	pictures?: readonly Picture[];
 	// What may be missing from the reader's screen.
 	notes?: readonly Note[];
-	// False for a part that no number on the whole screen points at, such as a loss or one setting of many.
+	// False for a part that no number on the whole screen points at, such as a loss.
 	isOnScreen?: false;
 }
 
@@ -156,6 +158,8 @@ export interface HelpSectionPage {
 	isHelpOnly?: true;
 	// The section it is set in under, in the menu.
 	under?: string;
+	// True where the menu lists it only while the section it is under, or another page under that one, is open.
+	isFolded?: true;
 	// True where the app hides the section until the Practice has a Client.
 	startsWithFirstClient?: true;
 	// False for a page about no one screen, so it needs no picture of the whole of it.
@@ -165,5 +169,7 @@ export interface HelpSectionPage {
 export interface HelpSharedPage {
 	key: string;
 	name: string;
+	under?: never;
+	isFolded?: never;
 	hasScreen?: false;
 }

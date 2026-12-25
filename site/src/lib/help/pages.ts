@@ -1,4 +1,4 @@
-import type { HelpSection, Note, Part, Picture } from './section.js';
+import type { HelpSection, HelpSectionPage, HelpSharedPage, Note, Part, Picture } from './section.js';
 import {
 	factsOf,
 	hasInMenu,
@@ -6,9 +6,11 @@ import {
 	helpPath,
 	isShared,
 	pageNamed,
+	pagesFor,
 	partsFor,
 	picturePath,
 	picturesFor,
+	sectionNamed,
 	sectionOf,
 	splitTarget,
 	type HelpSource
@@ -68,6 +70,7 @@ export interface PartView {
 	heading: string;
 	words: RunView[][];
 	steps: RunView[][];
+	pages: ListedView[];
 	pictures: PictureView[];
 	notes: NoteView[];
 }
@@ -94,6 +97,8 @@ export interface HelpPage {
 	// Pages between /help and this one, for its breadcrumb data.
 	parents: { name: string; path: string }[];
 	purpose: RunView[];
+	// The page this one is under, for a page the menu folds away.
+	parent?: LinkView;
 	// Empty where the page is the same for everyone.
 	tabs: ChoiceView[];
 	menu: LinkView[];
@@ -134,15 +139,20 @@ function choices(source: HelpSource, page: string | undefined, current?: string)
 	}));
 }
 
-function menuKeys(source: HelpSource, reader: string): string[] {
-	return [...(source.menus[reader] ?? []), ...source.sharedPages.map(({ key }) => key)];
+// `current` is the page that is open, which unfolds the pages under its own section.
+function menuKeys(source: HelpSource, reader: string, current?: string): string[] {
+	const isListed = (key: string) => {
+		const page = sectionNamed(source, key);
+		return page?.isFolded !== true || page.under === current || page.under === sectionNamed(source, current)?.under;
+	};
+	return [...(source.menus[reader] ?? []).filter((key) => isListed(key)), ...source.sharedPages.map(({ key }) => key)];
 }
 
 function menu(source: HelpSource, reader: string, current?: string): LinkView[] {
-	return menuKeys(source, reader).map((key) => ({
+	return menuKeys(source, reader, current).map((key) => ({
 		...linkTo(source, key, reader),
 		isCurrent: key === current,
-		isUnder: source.sections.some((section) => section.key === key && section.under !== undefined)
+		isUnder: sectionNamed(source, key)?.under !== undefined
 	}));
 }
 
@@ -178,6 +188,7 @@ function partGroups(source: HelpSource, section: HelpSection, reader: string | u
 			heading: plainText(lineFor(part.heading, reader)),
 			words: view(part.words),
 			steps: view(part.steps),
+			pages: pagesFor(source, part, reader).map((page) => withPurpose(source, reader, linkTo(source, page, reader), page)),
 			pictures: picturesFor(part.pictures, reader).flatMap((picture) => pictureView(source, section, picture, reader)),
 			notes: (part.notes ?? []).filter((note) => isFor(note.readers, reader)).map((note) => noteView(note))
 		});
@@ -260,9 +271,10 @@ function readerPage(source: HelpSource, { key: reader, name }: HelpSource['reade
 }
 
 // A section for one reader, or one of the pages that are the same for everyone.
-function versionPage(source: HelpSource, page: { key: string; name: string }, reader?: HelpSource['readers'][number]): HelpPage {
+function versionPage(source: HelpSource, page: HelpSectionPage | HelpSharedPage, reader?: HelpSource['readers'][number]): HelpPage {
 	const body = bodyOf(source, page.key, page.name, reader?.key);
 	const purpose = body.kind === 'section' ? purposeOf(source, page.key, reader?.key) : '';
+	const parent = sectionNamed(source, page.under);
 	return {
 		path: helpPath(reader?.key, page.key),
 		heading: page.name,
@@ -270,7 +282,8 @@ function versionPage(source: HelpSource, page: { key: string; name: string }, re
 		description: plainText(purpose || purposeOf(source, page.key, reader && CANONICAL_READER)),
 		isIndexed: true,
 		canonicalPath: helpPath(reader && CANONICAL_READER, page.key),
-		parents: [HELP],
+		parents: [HELP, ...(parent === undefined ? [] : [{ name: parent.name, path: helpPath(reader && CANONICAL_READER, parent.key) }])],
+		parent: parent !== undefined && page.isFolded === true ? linkTo(source, parent.key, reader?.key) : undefined,
 		purpose: viewOf(source, purpose, reader?.key),
 		tabs: reader === undefined ? [] : choices(source, page.key, reader.key),
 		menu: reader === undefined ? [] : menu(source, reader.key, page.key),

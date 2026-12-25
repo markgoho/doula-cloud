@@ -61,7 +61,7 @@ for (const name of run.pictures) {
 	}
 }
 
-const publishedNames = [...new Bun.Glob('*/*.webp').scanSync({ cwd: published })].map((file) => file.slice(0, -'.webp'.length));
+const publishedNames = [...new Bun.Glob('**/*.webp').scanSync({ cwd: published })].map((file) => file.slice(0, -'.webp'.length));
 const gone = goneFrom(run, publishedNames);
 for (const name of gone) await Promise.all(EXTENSIONS.map((extension) => rm(`${published}/${name}.${extension}`, { force: true })));
 

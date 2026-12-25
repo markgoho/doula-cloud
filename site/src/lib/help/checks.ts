@@ -4,6 +4,7 @@ import {
 	hasInMenu,
 	isShared,
 	pageNamed,
+	pagesFor,
 	partsFor,
 	PICTURES_KEY,
 	picturesFor,
@@ -25,6 +26,7 @@ export function helpProblems(source: HelpSource): string[] {
 		...firstClientNoteProblems(source),
 		...repeated(source.written.map(({ page }) => page)).map((page) => `${page}: has two files.`),
 		...source.written.flatMap((section) => sectionProblems(source, section)),
+		...foldedProblems(source),
 		...missingProblems(source)
 	];
 }
@@ -64,6 +66,13 @@ function listProblems(source: HelpSource): string[] {
 				.map((key) => `${reader}'s menu has "${key}", which is not a section.`)
 		)
 	];
+}
+
+// A page the menu folds away has to be on the page it is under, or nobody finds it.
+function foldedProblems(source: HelpSource): string[] {
+	return source.sections
+		.filter(({ key, under, isFolded }) => isFolded === true && !sectionOf(source, String(under))?.parts.some(({ pages = [] }) => pages.some((page) => page === key)))
+		.map(({ key, under }) => `${key}: is folded in the menu, and "${under}" doesn't list it.`);
 }
 
 function missingProblems(source: HelpSource): string[] {
@@ -130,7 +139,9 @@ function versionProblems(source: HelpSource, section: HelpSection, reader: strin
 			const notes = (part.notes ?? []).filter((note) => isFor(note.readers, reader));
 			return [
 				...oneLine(part.heading, reader, 'heading'),
-				...(linesFor(part.words, reader).length + linesFor(part.steps, reader).length === 0 ? ['has no words and no steps.'] : []),
+				...(linesFor(part.words, reader).length + linesFor(part.steps, reader).length + pagesFor(source, part, reader).length === 0
+					? ['has no words, no steps and no pages.']
+					: []),
 				...pictureProblems(source, section, picturesFor(part.pictures, reader), reader),
 				...notes.flatMap((note) => [...oneLine(note.question, reader, 'question'), ...oneLine(note.answer, reader, 'answer')]),
 				...(isMarked && part.isOnScreen !== false && markers.every(({ key }) => key !== part.key)

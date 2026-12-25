@@ -48,7 +48,7 @@ import {
 import '../../../app/src/lib/styles/app.css';
 import askMarkdown from '../../../docs/copy/ask-page.md?raw';
 import { parseAskCopy } from '#lib/askCopy.js';
-import { madeUpHelp } from '#lib/help/fixture.js';
+import { madeUpHelpWithSettings } from '#lib/help/fixture.js';
 import { helpPages } from '#lib/help/pages.js';
 import { PRIVACY, TERMS } from '#lib/legal.js';
 import { versionsWithText } from '#lib/legalTexts.js';
@@ -201,7 +201,7 @@ const READS_ITS_COPY = new Set(['ask', 'help']);
 
 // Help's own words change every day, so these are a made-up Help's (#4664).
 const helpScreens = (depth: number): Screen[] =>
-	helpPages(madeUpHelp)
+	helpPages(madeUpHelpWithSettings)
 		.filter(({ path }) => path.split('/').length === depth + 2)
 		.map((page) => ({ name: page.path, data: { page } }));
 
@@ -209,6 +209,7 @@ const SCREENS: Readonly<Record<string, Screen[]>> = {
 	help: helpScreens(0),
 	'help/[name]': helpScreens(1),
 	'help/[name]/[section]': helpScreens(2),
+	'help/[name]/[section]/[setting]': helpScreens(3),
 	ask: [{ name: '', data: { copy: parseAskCopy(askMarkdown) } }],
 	'p/[slug]': [{ name: 'long words', data: { page: practice } }],
 	'p/[slug]/request': requestScreens,

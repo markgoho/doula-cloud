@@ -29,6 +29,13 @@ asks when no reader is chosen.
 		list-style: none;
 	}
 
+	/* All four in one row, never three and one. */
+	@container help (inline-size >= 90rem) {
+		ul {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
 	a {
 		display: flex;
 		flex-direction: column;

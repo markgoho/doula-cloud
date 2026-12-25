@@ -107,7 +107,7 @@ export default {
 				{
 					readers: ['work-alone', 'run-a-team'],
 					question: "Don't want to take cards?",
-					answer: 'When you make your first Invoice, the app asks how Clients pay. Choose **By hand**, and **Card payments** leaves this list. [Stripe and invoices](settings#payments) has more.'
+					answer: 'When you make your first Invoice, the app asks how Clients pay. Choose **By hand**, and **Card payments** leaves this list. [Stripe and invoices](settings/payments) has more.'
 				},
 				{
 					question: 'Is there nothing here?',

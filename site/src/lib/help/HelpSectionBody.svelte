@@ -14,39 +14,44 @@ command wrote beside it, and each is a link to its part.
 	let { body }: { body: Extract<HelpBody, { kind: 'section' }> } = $props();
 </script>
 
-{#if body.screen}
-	<div class="screen">
-		<img src={body.screen.src} alt={body.screen.alt} width={body.screen.width} height={body.screen.height} />
-		{#each body.markers as marker (marker.number)}
-			<!-- eslint-disable-next-line svelte/no-inline-styles -- the marker's own place, from the picture's facts -->
-			<a style:--x={`${marker.x}%`} style:--y={`${marker.y}%`} href={marker.href} aria-label={`${marker.number}, ${marker.name}`}
-				><span>{marker.number}</span></a
-			>
-		{/each}
-	</div>
-{/if}
-
-{#each body.groups as group, index (index)}
-	{#if group.heading}
-		<h2 class="group">{group.heading}</h2>
-	{/if}
-	{#each group.parts as part (part.key)}
-		<HelpPart {part} level={group.heading === undefined ? 2 : 3} />
-	{/each}
-{/each}
-
-{#if body.foot}<HelpNotes notes={[body.foot]} />{/if}
-
-{#if body.next.length > 0}
-	<nav aria-labelledby="read-next"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-		<h2 id="read-next">Read next</h2>
-		<ul>
-			{#each body.next as link (link.href)}
-				<li><a href={link.href}>{link.name}</a></li>
+<div class="section" class:has-screen={body.screen !== undefined}>
+	{#if body.screen}
+		<!-- eslint-disable-next-line svelte/no-inline-styles -- the picture's own shape, from its facts -->
+		<div class="screen" style:--shape={body.screen.width / body.screen.height}>
+			<img src={body.screen.src} alt={body.screen.alt} width={body.screen.width} height={body.screen.height} />
+			{#each body.markers as marker (marker.number)}
+				<!-- eslint-disable-next-line svelte/no-inline-styles -- the marker's own place, from the picture's facts -->
+				<a style:--x={`${marker.x}%`} style:--y={`${marker.y}%`} href={marker.href} aria-label={`${marker.number}, ${marker.name}`}
+					><span>{marker.number}</span></a
+				>
 			{/each}
-		</ul>
-	</nav>
-{/if}
+		</div>
+	{/if}
+
+	<div class="parts">
+		{#each body.groups as group, index (index)}
+			{#if group.heading}
+				<h2 class="group">{group.heading}</h2>
+			{/if}
+			{#each group.parts as part (part.key)}
+				<HelpPart {part} level={group.heading === undefined ? 2 : 3} />
+			{/each}
+		{/each}
+
+		{#if body.foot}<div class="foot"><HelpNotes notes={[body.foot]} /></div>{/if}
+
+		{#if body.next.length > 0}
+			<nav aria-labelledby="read-next"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+				<h2 id="read-next">Read next</h2>
+				<ul>
+					{#each body.next as link (link.href)}
+						<li><a href={link.href}>{link.name}</a></li>
+					{/each}
+				</ul>
+			</nav>
+		{/if}
+	</div>
+</div>
 
 <style>
 	h2 {
@@ -56,6 +61,18 @@ command wrote beside it, and each is a link to its part.
 		letter-spacing: var(--text-heading-tracking);
 	}
 
+	.section,
+	.parts {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-6);
+		min-inline-size: 0;
+	}
+
+	.foot {
+		max-inline-size: var(--measure);
+	}
+
 	.group {
 		padding-block-start: var(--space-5);
 	}
@@ -63,6 +80,11 @@ command wrote beside it, and each is a link to its part.
 	.screen {
 		position: relative;
 		isolation: isolate;
+	}
+
+	/* A screen is never drawn larger than it was taken. */
+	.screen {
+		max-inline-size: 80rem; /* tokens:ignore -- the width of a whole screen's picture */
 	}
 
 	img {
@@ -126,6 +148,42 @@ command wrote beside it, and each is a link to its part.
 		align-items: center;
 		min-block-size: var(--hit-target-min);
 		color: var(--color-primary);
+	}
+
+	/* Where a whole screen and its parts fit side by side, so the numbers stay in
+	   sight while their parts are read. A tall screen is held to about the
+	   window's height, down to the width its words can still be read at. */
+	@container help (inline-size >= 105rem) {
+		.has-screen {
+			flex-direction: row;
+			align-items: flex-start;
+			gap: var(--space-10);
+		}
+
+		.has-screen .screen {
+			position: sticky;
+			inset-block-start: var(--space-4);
+			flex: 0 1 auto;
+			inline-size: max(40rem, (100dvh - var(--space-8)) * var(--shape)); /* tokens:ignore -- the narrowest a whole screen is read at */
+		}
+
+		.has-screen .parts {
+			flex: 1 1 0;
+			min-inline-size: 34rem; /* tokens:ignore -- a part's picture at its own width, and its edge */
+		}
+
+		.section:not(.has-screen) .parts {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 40rem), 1fr)); /* tokens:ignore -- a part's words with its picture beside or under them */
+			align-items: start;
+			gap: var(--space-8) var(--space-10);
+		}
+
+		.parts > .group,
+		.parts > .foot,
+		.parts > nav {
+			grid-column: 1 / -1;
+		}
 	}
 
 	/* Where a full-size number starts to cover whole words of the shrunken picture. */

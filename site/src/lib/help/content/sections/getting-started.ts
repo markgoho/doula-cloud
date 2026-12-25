@@ -42,7 +42,7 @@ export default {
 				},
 				{
 					question: 'Not sure about the name?',
-					answer: 'Clients see it, so pick one they know you by. You can change it later in [Settings](settings#name).'
+					answer: 'Clients see it, so pick one they know you by. You can change it later in [Settings](settings/name).'
 				}
 			]
 		},
@@ -73,10 +73,10 @@ export default {
 			heading: 'Get the rest ready',
 			words: [
 				"None of this has to come first. Do each one in Settings when you're about to need it.",
-				'Before you send a Contract, write [your terms](settings#contract-template) and set [your rates](settings#rates).',
-				"To take cards, [connect to Stripe](settings#payments). If you're paid by cash or check, you can skip that.",
+				'Before you send a Contract, write [your terms](settings/contract-template) and set [your rates](settings/rates).',
+				"To take cards, [connect to Stripe](settings/payments). If you're paid by cash or check, you can skip that.",
 				'You also choose when on call starts. The [on-call rule](on-call#on-call-rule) says week 37 until you change it.',
-				'Want new families to find you? Turn on your [request link](settings#request-link), and put it on your website or in your Instagram bio.'
+				'Want new families to find you? Turn on your [request link](settings/request-link), and put it on your website or in your Instagram bio.'
 			]
 		},
 		{

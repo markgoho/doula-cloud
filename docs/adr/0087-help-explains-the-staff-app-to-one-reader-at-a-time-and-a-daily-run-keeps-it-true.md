@@ -34,7 +34,7 @@ Decided on [#4304](https://github.com/markgoho/doula-cloud/issues/4304), where t
 
 ## The pages
 
-Decided on [#4305](https://github.com/markgoho/doula-cloud/issues/4305), with Your account added on [#4652](https://github.com/markgoho/doula-cloud/issues/4652): 46 pages, all live together, and the four short ones above.
+Decided on [#4305](https://github.com/markgoho/doula-cloud/issues/4305), with Your account added on [#4652](https://github.com/markgoho/doula-cloud/issues/4652): 46 pages, all live together, and the four short ones above. The settings' own pages came after.
 
 | | Pages |
 |---|---|
@@ -42,6 +42,7 @@ Decided on [#4305](https://github.com/markgoho/doula-cloud/issues/4305), with Yo
 | The nine sections of the app's left nav, for each reader who has them | 32 |
 | A Client's page, for each reader | 4 |
 | A Client's care (the Engagement record), for each reader | 4 |
+| One setting each, 19 for the two readers who have them all and 4 for the two who can only read them (added 2026-12-25) | 46 |
 | Signing in, the same for everyone, at `/help/signing-in` | 1 |
 | Your account, the same for everyone, at `/help/your-account` | 1 |
 
@@ -51,7 +52,8 @@ A page takes the exact name of its nav item. The five names that aren't in the n
 
 - **One source file holds a section for all four readers.** A part names the readers who have it. A line two readers share is written, reviewed and changed once.
 - **A thing is explained in full once**, and other pages link to it.
-- **Every setting has an anchor**, such as `/help/run-a-team/settings#request-link`.
+- **Every setting has a page of its own**, such as `/help/run-a-team/settings/request-link` (founder, 2026-12-25: "we should bias towards smaller more feature-specific pages"). Settings itself lists them, in the groups of the app's own screen, with a line on each. Its menu shows them only while the reader is in Settings. Until then they were parts of one long page, each with an anchor.
+- **A page takes the width of the window**, and only its lines of words stay short (founder, 2026-12-25: "let's use the horizontal room we have"). On a wide window the whole screen stays in sight beside its parts, and a page with no screen puts its parts in two columns.
 - **A loss is explained in words with no picture**, on A Client's care. No other picture shows a Client after one.
 - **Work behind a Flag is not in Help** until the Flag is removed.
 - **No page for a single task, and no search**, in the first version.
@@ -118,7 +120,7 @@ Decided on [#4308](https://github.com/markgoho/doula-cloud/issues/4308). None of
 Decided on [#4309](https://github.com/markgoho/doula-cloud/issues/4309).
 
 - **One row, "Help", in the Staff account menu** (founder), between Account and "Tell us what you think". It opens a new tab, so a half-filled form stays where it is.
-- **It opens the page for the current screen, in the reader's own version** (founder). A screen with no page of its own opens its section's, one setting opens at its anchor, Your account opens its own page, and anything else opens that reader's list of pages.
+- **It opens the page for the current screen, in the reader's own version** (founder). A screen with no page of its own opens its section's, one setting opens its own page, a setting Help leaves out opens Settings, Your account opens its own page, and anything else opens that reader's list of pages.
 - **The app picks the version in this order:** an Owner or Admin with no other Staff works alone; any other Owner or Admin runs a team; a contractor is a contractor; everyone else is on a team.
 - **How the reader works is the only thing the link may say about anyone.** Never a name, an id, a role, a Practice, a Client or a tag. `Link` sends no referrer.
 - **One function holds the table of screens and pages.** A test fails on a screen with no answer, and on an answer Help has no page for. So a new screen in the app has to name its Help page.

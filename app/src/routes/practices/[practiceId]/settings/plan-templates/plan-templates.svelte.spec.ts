@@ -163,6 +163,6 @@ describe('the Plan Templates list: the title line and the help block (#4345)', (
 		await expect.element(testPage.getByRole('heading', { name: heading })).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: /Read more about the/ }))
-			.toHaveAttribute('href', expect.stringMatching(new RegExp(`/help/[a-z-]+/settings#${at}$`)));
+			.toHaveAttribute('href', expect.stringMatching(new RegExp(`/help/[a-z-]+/settings/${at}$`)));
 	});
 });

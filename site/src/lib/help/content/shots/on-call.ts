@@ -76,12 +76,6 @@ export default {
 			path: 'on-call',
 			steps: [ADD_TIME_AWAY, { choose: 'Priya Raman', from: { label: 'Who is away?' } }, CONTINUE, ...DAYS_AWAY, CONTINUE],
 			crop: { to: [{ role: 'heading', name: 'Who is covering?' }, { role: 'button', name: 'Continue' }] }
-		},
-		{
-			name: 'rule',
-			reader: 'run-a-team',
-			path: 'settings/on-call',
-			crop: { to: [{ role: 'group', name: 'When on call starts' }, { label: 'On call changes over at' }] }
 		}
 	]
 } satisfies ShotList;

@@ -22,5 +22,5 @@ export function fateOf(taken: Taken, takenAgain: Taken, published: Taken): Fate 
 The published pictures whose shot is gone from a page the runs took.
 */
 export function goneFrom(run: { pages: readonly string[]; pictures: readonly string[] }, publishedNames: readonly string[]): string[] {
-	return publishedNames.filter((name) => run.pages.includes(name.split('/', 1)[0] ?? '') && !run.pictures.includes(name));
+	return publishedNames.filter((name) => run.pages.includes(name.slice(0, name.lastIndexOf('/'))) && !run.pictures.includes(name));
 }

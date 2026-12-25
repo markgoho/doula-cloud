@@ -48,7 +48,7 @@ function lap(name: string) {
 // `edition` differs for each reading of a list that has changed, or Bun would answer with the first one it read.
 async function readShotLists(edition = 0): Promise<ShotList[]> {
 	const lists: ShotList[] = [];
-	const files = [...new Bun.Glob('*.ts').scanSync(SHOTS_DIRECTORY)].toSorted((a, b) => a.localeCompare(b));
+	const files = [...new Bun.Glob('**/*.ts').scanSync(SHOTS_DIRECTORY)].toSorted((a, b) => a.localeCompare(b));
 	for (const file of files) {
 		const { default: list } = (await import(`${SHOTS_DIRECTORY}/${file}?${edition}`)) as { default: ShotList };
 		if (`${list.page}.ts` !== file) throw new Error(`help:pictures: ${file} says its page is ${list.page}`);
@@ -57,7 +57,7 @@ async function readShotLists(edition = 0): Promise<ShotList[]> {
 	return lists;
 }
 
-const savedAt = () => Math.max(...[...new Bun.Glob('*.ts').scanSync(SHOTS_DIRECTORY)].map((file) => Bun.file(`${SHOTS_DIRECTORY}/${file}`).lastModified));
+const savedAt = () => Math.max(...[...new Bun.Glob('**/*.ts').scanSync(SHOTS_DIRECTORY)].map((file) => Bun.file(`${SHOTS_DIRECTORY}/${file}`).lastModified));
 const isWanted = ({ page }: { page: string }) => pages.length === 0 || pages.includes(page);
 
 const firstSavedAt = savedAt();

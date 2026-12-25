@@ -4,6 +4,7 @@ One part of a section, with its anchor: the number of its marker, its words,
 steps and notes, and its pictures beside them where there is room.
 -->
 <script lang="ts">
+	import HelpList from './HelpList.svelte';
 	import HelpNotes from './HelpNotes.svelte';
 	import type { PartView } from './pages.js';
 	import Runs from './Runs.svelte';
@@ -24,6 +25,7 @@ steps and notes, and its pictures beside them where there is room.
 				{#each part.steps as step, index (index)}<li><Runs runs={step} /></li>{/each}
 			</ol>
 		{/if}
+		{#if part.pages.length > 0}<HelpList links={part.pages} />{/if}
 		{#if part.notes.length > 0}<HelpNotes notes={part.notes} />{/if}
 	</div>
 	{#each part.pictures as view (view.src)}
@@ -48,6 +50,7 @@ steps and notes, and its pictures beside them where there is room.
 		flex-direction: column;
 		gap: var(--space-4);
 		min-inline-size: 0;
+		max-inline-size: var(--measure);
 	}
 
 	.heading {
@@ -90,6 +93,12 @@ steps and notes, and its pictures beside them where there is room.
 
 	ol li + li {
 		margin-block-start: var(--space-2);
+	}
+
+	/* A list of pages has no lines to keep short. */
+	.words:has(> :global(ul)) {
+		flex-basis: 100%;
+		max-inline-size: none;
 	}
 
 	/* Beside the words where its own width fits there, and under them where it doesn't. */

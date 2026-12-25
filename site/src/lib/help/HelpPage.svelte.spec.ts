@@ -20,6 +20,7 @@ const links = (name: string) =>
 		.getByRole('link')
 		.elements()
 		.map((link) => link.getAttribute('href'));
+const box = (element: Element) => element.getBoundingClientRect();
 const head = (selector: string) => document.head.querySelector(selector);
 
 describe('a section in one reader’s version', () => {
@@ -54,15 +55,24 @@ describe('a section in one reader’s version', () => {
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
 	});
 
+	it('keeps the screen beside its parts on a wide window, and lines of words short', async () => {
+		await testPage.viewport(2560, 1300);
+		await open('/help/run-a-team/clients');
+		const screen = box(testPage.getByRole('main').getByRole('img').first().element());
+		const firstPart = testPage.getByRole('heading', { name: 'The list' });
+		expect(box(firstPart.element()).left).toBeGreaterThan(screen.right);
+		expect(box(testPage.getByText('See everyone in one list.').element()).width).toBeLessThan(900);
+	});
+
 	it('draws each number where its marker is, as a link to its part', async () => {
 		await testPage.viewport(1280, 900);
 		await open('/help/run-a-team/clients');
 		const screen = testPage.getByAltText('The list, with two Clients.').element().getBoundingClientRect();
 		const marker = testPage.getByRole('link', { name: '1, A card' });
-		const box = marker.element().getBoundingClientRect();
-		expect((box.x + box.width / 2 - screen.x) / screen.width).toBeCloseTo(0.2, 2);
-		expect((box.y + box.height / 2 - screen.y) / screen.height).toBeCloseTo(0.5, 2);
-		expect([box.width, box.height]).toEqual([44, 44]);
+		const drawn = marker.element().getBoundingClientRect();
+		expect((drawn.x + drawn.width / 2 - screen.x) / screen.width).toBeCloseTo(0.2, 2);
+		expect((drawn.y + drawn.height / 2 - screen.y) / screen.height).toBeCloseTo(0.5, 2);
+		expect([drawn.width, drawn.height]).toEqual([44, 44]);
 		await expect.element(marker).toHaveAttribute('href', '#a-card');
 		expect(document.querySelector('#a-card')?.textContent).toContain('Each card is a Client.');
 	});
@@ -129,6 +139,20 @@ describe('the other pages', () => {
 		await open('/help/clients');
 		await expect.element(testPage.getByRole('link', { name: "I'm a contractor" })).toHaveAttribute('href', '/help/contractor/clients');
 		expect(testPage.getByRole('heading', { name: 'The same for everyone' }).query()).toBeNull();
+	});
+
+	it('links a page the menu folds away to the page it is under, which lists it', async () => {
+		const folded = helpPages({
+			...madeUpHelp,
+			sections: madeUpHelp.sections.map((section) => (section.under === undefined ? section : { ...section, isFolded: true })),
+			written: madeUpHelp.written.map((section) =>
+				section.page === 'clients' ? { ...section, parts: section.parts.map((part) => (part.key === 'past' ? { ...part, pages: ['a-clients-page' as const] } : part)) } : section
+			)
+		});
+		await render(PageInLayout, { page: HelpPage, pageProperties: { page: folded.find(({ path }) => path === '/help/contractor/a-clients-page') } } as never);
+		await expect.element(testPage.getByRole('main').getByRole('link', { name: 'Clients' })).toHaveAttribute('href', '/help/contractor/clients');
+		await render(PageInLayout, { page: HelpPage, pageProperties: { page: folded.find(({ path }) => path === '/help/contractor/clients') } } as never);
+		await expect.element(testPage.getByRole('main').getByRole('link', { name: "A Client's page" })).toHaveAttribute('href', '/help/contractor/a-clients-page');
 	});
 
 	it('lists a reader’s pages', async () => {

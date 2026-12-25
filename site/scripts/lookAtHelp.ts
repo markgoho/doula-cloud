@@ -1,12 +1,12 @@
-// `bun run --cwd site help:look <output directory> <page>` -- photographs one page of Help as each reader gets it, at 320
-// and 1280 wide, from what `build:help` built: <page>-<reader>-<width>.png, for a writer or a reviewer to look at.
+// `bun run --cwd site help:look <output directory> <page>` -- photographs one page of Help as each reader gets it, at 320,
+// 1280 and 1920 wide, from what `build:help` built: <page>-<reader>-<width>.png, for a writer or a reviewer to look at.
 //
 // CHROMIUM_PATH names the browser to use, where it isn't Playwright's own.
 import { chromium } from 'playwright';
 import { HELP_TEST_BUILD_FOLDER } from '../buildFolder.ts';
 import { READERS, SHARED_PAGES } from '../src/lib/help/content/pages.js';
 
-const WIDTHS = [320, 1280];
+const WIDTHS = [320, 1280, 1920];
 const BUILT = Bun.fileURLToPath(new URL(`../${HELP_TEST_BUILD_FOLDER}`, import.meta.url));
 
 const [outputArgument, page] = process.argv.slice(2);
@@ -15,7 +15,7 @@ const here = Bun.pathToFileURL(`${process.cwd()}/`);
 const output = Bun.fileURLToPath(new URL(outputArgument, here)).replace(/\/$/, '');
 
 const isShared = SHARED_PAGES.some(({ key }) => key === page);
-const addresses = isShared ? [{ name: page, path: `/help/${page}` }] : READERS.map(({ key }) => ({ name: `${page}-${key}`, path: `/help/${key}/${page}` }));
+const addresses = isShared ? [{ name: page, path: `/help/${page}` }] : READERS.map(({ key }) => ({ name: `${page.replace('/', '-')}-${key}`, path: `/help/${key}/${page}` }));
 
 const server = Bun.serve({
 	port: 0,

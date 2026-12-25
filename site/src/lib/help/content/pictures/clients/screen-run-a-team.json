@@ -4,13 +4,13 @@
 	"markers": [
 		{
 			"key": "find-a-client",
-			"x": 15.08,
-			"y": 20.27
+			"x": 14.84,
+			"y": 19.97
 		},
 		{
 			"key": "the-cards",
 			"x": 15.63,
-			"y": 39.26
+			"y": 39.16
 		},
 		{
 			"key": "add-a-client",
@@ -20,7 +20,7 @@
 		{
 			"key": "download-the-list",
 			"x": 43.76,
-			"y": 37.49
+			"y": 37.39
 		}
 	]
 }

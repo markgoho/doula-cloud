@@ -96,8 +96,8 @@ export default {
 			heading: 'Send a Contract',
 			isOnScreen: false,
 			words: [
-				{ readers: ['work-alone', 'run-a-team'], text: "You do this on [A Client's care](a-clients-care). It uses the words in [Settings](settings#contract-template) on the day you make it. Changing them later doesn't change this one." },
-				{ readers: ['on-a-team', 'contractor'], text: "You do this on [A Client's care](a-clients-care). It uses the words your Practice has in [Settings](settings#contract-template) on the day you make it." }
+				{ readers: ['work-alone', 'run-a-team'], text: "You do this on [A Client's care](a-clients-care). It uses the words in [Settings](settings/contract-template) on the day you make it. Changing them later doesn't change this one." },
+				{ readers: ['on-a-team', 'contractor'], text: "You do this on [A Client's care](a-clients-care). It uses the words your Practice has in [Settings](settings/contract-template) on the day you make it." }
 			],
 			steps: [
 				"Open the Client's care and find **Contract**.",
@@ -130,7 +130,7 @@ export default {
 				{
 					question: "Can't make one yet?",
 					answer: [
-						{ readers: ['work-alone', 'run-a-team'], text: 'You need a rate for that kind of care first, birth or postpartum. Set it in [Settings](settings#rates).' },
+						{ readers: ['work-alone', 'run-a-team'], text: 'You need a rate for that kind of care first, birth or postpartum. Set it in [Settings](settings/rates).' },
 						{ readers: ['on-a-team', 'contractor'], text: 'Your Practice needs a rate for that kind of care first. An Owner or an Admin can set it.' }
 					]
 				},
