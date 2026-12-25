@@ -137,6 +137,7 @@ The membership picker (1.2) is exercised by no spec — every spec's Staff membe
 | 8.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule). The screen names who is free and who is already at a birth, as of now | `manual` |
 | 8.B-cold | Walk the stage in a fresh browser profile, with nothing explained first | **Cold**: yes (Paradox of the Active User). At 2 a.m., on a screen she may never have opened | `manual` |
 | 8.B-320px | Sweep the stage's screens from 320px up | **320px**: yes (ADR-0024) | `automated (route-continuum.svelte.spec.ts)` |
+| 8.O-offline | On the phone, with a Client she is the Doula of opened once, set the browser to `Offline` and open the app at its address. Read that Client and write a Message; open a Client another Doula has; open **On call** and **Invoices**; then set it back to `No throttling` | The app opens to its own screens, on the Clients list, under "No signal" and the time the page was saved. The list holds only the Clients she is the Doula of, and says how many are on the device. The Message says "Not sent yet" and is sent once the signal is back. The other Doula's Client, **On call** and **Invoices** each say "We couldn't reach the service. Check your connection and try again." | `manual` |
 
 ### Stage 9 — Edit Plan Templates for the whole Practice
 
@@ -154,7 +155,7 @@ The membership picker (1.2) is exercised by no spec — every spec's Staff membe
 | Mark | Steps |
 | --- | --- |
 | `automated` | 20 (10 of them [budget steps](README.md#budget-steps)) |
-| `manual` | 65 (37 of them [budget steps](README.md#budget-steps)) |
+| `manual` | 66 (37 of them [budget steps](README.md#budget-steps), and one the [Offline step](README.md#the-offline-step)) |
 | `missing-feature` | 0 |
 
 No step is `missing-feature` after the second walk: the six gaps the first walk confirmed (RA-G1, RA-G4, RA-G5, RA-G6, RA-G7, RA-G8) are built, and each of their steps was walked. The second walk's own findings (RA-G11 to RA-G18) are failed budget steps or a falsified expected result inside steps that can be performed, so none is a mark.
@@ -162,6 +163,10 @@ No step is `missing-feature` after the second walk: the six gaps the first walk 
 RA-G2 and RA-G3 are observed at 3.3 and 3.2 rather than given steps of their own: both screens render, so both steps are walkable. RA-G3's failure is the word the screen prints, and 3.3's **Edit membership** has since answered RA-G2's own question, which is why that step reads `manual` and RA-G2 is no longer counted above. **RA-G9** and **RA-G10** were minted by the walk and are observed the same way, inside 1.3 and 4.3: both steps can be performed, and what the product does when they are is the finding.
 
 ## Run log
+
+### 2026-12-25 — Offline step added and walked ([#1937](https://github.com/markgoho/doula-cloud/issues/1937))
+
+8.O-offline is the plan's one step with no signal ([The Offline step](README.md#the-offline-step)). Walked by script in Chromium on the local stack, with a Practice made for it and the browser's own offline switch: **8.O-offline passed**. At 390x844. The Clients list held one Client of two, under "1 Client on this device". A Message read "1 not sent yet". The other Client, **On call** and **Invoices** each said the connection was lost, and with the signal back the service held the Message once. No other step was walked.
 
 ### 2026-12-19 — walked again after the visual overhaul ([#3747](https://github.com/markgoho/doula-cloud/issues/3747))
 

@@ -95,6 +95,7 @@ She is the full-arc Client and the only Persona who walks every client-facing sc
 | 6.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule). The printed page names her, her Practice and when the plan last changed, so the stranger in scrubs knows whose it is | `manual` |
 | 6.B-cold | Walk the stage in a fresh browser profile, with nothing explained first | **Cold**: yes (Paradox of the Active User). A first print, in a hospital, with nothing explained | `manual` |
 | 6.B-320px | Sweep the stage's screens from 320px up | **320px**: yes (ADR-0024) | `automated (portal-320.e2e.ts)` |
+| 6.O-offline | On her phone, signed in with her Birth Plan open, set the browser to `Offline` and open the portal at its address, then the Birth Plan and **Messages**; then set it back to `No throttling` | The portal opens to its own page and not the browser's. The portal keeps nothing on the device, so each page says "We couldn't reach the service. Check your connection and try again." and none of her Birth Plan is shown. With the signal back, the page opens again. The PDF she downloaded at 6.1-b, and the paper, are what she has with no signal | `manual` |
 
 ### Stage 7 — Living in the thread
 
@@ -137,7 +138,7 @@ She is the full-arc Client and the only Persona who walks every client-facing sc
 | Mark | Steps |
 | --- | --- |
 | `automated` | 16 (8 of them [budget steps](README.md#budget-steps)) |
-| `manual` | 51 (28 of them [budget steps](README.md#budget-steps)) |
+| `manual` | 52 (28 of them [budget steps](README.md#budget-steps), and one the [Offline step](README.md#the-offline-step)) |
 | `missing-feature` | 5 ([HS-G5](https://github.com/markgoho/doula-cloud/issues/304) ×5: 9.1 and four of its budget steps; closed without a build, partner access ruled out of v1) |
 
 No step is `blocked`. HS-G2, HS-G4, PR-G5 and MO-G4 are closed, and 3.3-a, 5.2, 6.1-a, 7.3-a and 8.1-a are walkable, so none of them holds a step. Her plan has no Stripe step, but the portal now has a money surface (**What you still owe** and **Invoices**, the Stripe half of NH-G6; the off-Stripe half stays open on [#297](https://github.com/markgoho/doula-cloud/issues/297)), and on the second walk she paid a Stripe Invoice from it (the Run log's note on the Pay button).
@@ -147,6 +148,10 @@ NH-G4, **RA-G1**, **PR-G7**, **MO-G3** and [#212](https://github.com/markgoho/do
 The Birth Plan's absent export is now [her map](../journeys/first-time-client.md)'s **HS-G7**, and 4.3's absent Contract copy sharpened into **HS-G6** — both minted at the run ([#240](https://github.com/markgoho/doula-cloud/issues/240)). The one fact this plan used to hand forward — **stage 4 is the strongest screen in the portal with no spec on it** — is answered: `contract-lifecycle.e2e.ts` signs the Contract as the Client, and 4.1 and 4.2 are `automated` on the strength of it.
 
 ## Run log
+
+### 2026-12-25 — Offline step added and walked ([#1937](https://github.com/markgoho/doula-cloud/issues/1937))
+
+6.O-offline is the plan's one step with no signal ([The Offline step](README.md#the-offline-step)). Walked by script in Chromium on the local stack, with a Practice made for it and the browser's own offline switch: **6.O-offline passed**. At 390x844. The app's address, the Birth Plan and **Messages** each opened to the portal's own page and said the connection was lost, with nothing of the care shown and nothing kept on the device. With the signal back **Your care** opened again. No other step was walked.
 
 ### 2026-11-01 — the fixed steps walked again ([#2264](https://github.com/markgoho/doula-cloud/issues/2264))
 
