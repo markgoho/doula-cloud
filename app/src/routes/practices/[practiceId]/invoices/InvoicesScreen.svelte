@@ -250,7 +250,7 @@
 			<ReadFailure message={book.readFailure} onRetry={book.tryAgain} />
 		{:else if isBookEmpty}
 			<EmptyState
-				message="No Invoices yet."
+				message={offers?.rows.length === 0 ? 'No Invoices yet. You can make one once a Client signs a Contract.' : 'No Invoices yet.'}
 				action={offers?.rows.length === 0 ? { label: 'Contracts', href: resolve('/practices/[practiceId]/contracts', { practiceId: page.params.practiceId! }) } : undefined}
 			/>
 			{#if offers && offers.rows.length > 0}

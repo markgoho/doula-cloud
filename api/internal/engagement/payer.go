@@ -269,7 +269,7 @@ func listPayerPeriods(ctx context.Context, tx *sql.Tx, practiceID, engagementID 
 // is asked for (requestEligibilityCheck, #3467).
 func RecordPayerHandler(e *Eligibility) apierr.Endpoint[PayerPeriod] {
 	return staffauth.HandlerOf(func(w apierr.Reply[PayerPeriod], r *http.Request, c staffauth.Call) {
-		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot record who pays for this work") {
+		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot record who pays for this care") {
 			return
 		}
 		var req PayerRequest
@@ -354,7 +354,7 @@ func RecordPayerHandler(e *Eligibility) apierr.Endpoint[PayerPeriod] {
 // same gate and the same standing rule as recording one.
 func EndPayerHandler() apierr.Endpoint[PayerPeriod] {
 	return staffauth.HandlerOf(func(w apierr.Reply[PayerPeriod], r *http.Request, c staffauth.Call) {
-		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot end who pays for this work") {
+		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot end who pays for this care") {
 			return
 		}
 		var req PayerEndRequest
@@ -410,7 +410,7 @@ func EndPayerHandler() apierr.Endpoint[PayerPeriod] {
 // nothing: the Staff member records it, or does not.
 func PayerOfferHandler() apierr.Endpoint[PayerOfferResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[PayerOfferResponse], r *http.Request, c staffauth.Call) {
-		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot record who pays for this work") {
+		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot record who pays for this care") {
 			return
 		}
 		var offer PayerOffer

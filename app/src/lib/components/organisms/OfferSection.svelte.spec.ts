@@ -88,7 +88,7 @@ async function setup(options: SetupOptions = {}) {
 }
 
 async function openForm() {
-	await page.getByRole('button', { name: 'Offer this work' }).click();
+	await page.getByRole('button', { name: 'Offer to a Doula' }).click();
 }
 
 // "Withdraw" alone doesn't say which Offer it withdraws (#515); the
@@ -163,8 +163,8 @@ describe('OfferSection.svelte', () => {
 	it('says so when nobody has been offered the work yet, and offers the work from there', async () => {
 		await setup({ isFormOpened: false });
 
-		await expect.element(page.getByText('Nobody has been offered this work yet.')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Offer this work' })).toBeVisible();
+		await expect.element(page.getByText('Not offered to anyone yet.')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Offer to a Doula' })).toBeVisible();
 	});
 
 	// #2004: the rows first; the form only when asked.
@@ -174,7 +174,7 @@ describe('OfferSection.svelte', () => {
 		expect(page.getByRole('button', { name: 'Send Offer' }).elements()).toHaveLength(0);
 		await openForm();
 
-		await expect.element(page.getByRole('dialog', { name: 'Offer this work' })).toBeVisible();
+		await expect.element(page.getByRole('dialog', { name: 'Offer to a Doula' })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Send Offer' })).toBeVisible();
 	});
 
@@ -184,7 +184,7 @@ describe('OfferSection.svelte', () => {
 		await page.getByRole('button', { name: 'Cancel' }).click();
 
 		expect(page.getByRole('button', { name: 'Send Offer' }).elements()).toHaveLength(0);
-		await expect.element(page.getByRole('button', { name: 'Offer this work' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Offer to a Doula' })).toBeVisible();
 	});
 
 	// #2103: Cancel took the focused button with the form, so focus fell to
@@ -194,7 +194,7 @@ describe('OfferSection.svelte', () => {
 
 		await page.getByRole('button', { name: 'Cancel' }).click();
 
-		await expect.element(page.getByRole('button', { name: 'Offer this work' })).toHaveFocus();
+		await expect.element(page.getByRole('button', { name: 'Offer to a Doula' })).toHaveFocus();
 	});
 
 	it('puts focus back on the empty list opener after Cancel', async () => {
@@ -202,13 +202,13 @@ describe('OfferSection.svelte', () => {
 
 		await page.getByRole('button', { name: 'Cancel' }).click();
 
-		await expect.element(page.getByRole('button', { name: 'Offer this work' })).toHaveFocus();
+		await expect.element(page.getByRole('button', { name: 'Offer to a Doula' })).toHaveFocus();
 	});
 
 	it('does not move focus to the opener on first render', async () => {
 		await setup({ offers: [openOffer], isFormOpened: false });
 
-		await expect.element(page.getByRole('button', { name: 'Offer this work' })).not.toHaveFocus();
+		await expect.element(page.getByRole('button', { name: 'Offer to a Doula' })).not.toHaveFocus();
 	});
 
 	it('closes the form once the Offer is away, and says who was offered it, focused', async () => {
@@ -291,7 +291,7 @@ describe('OfferSection.svelte', () => {
 			await fillFactsAndSend();
 
 			await expect
-				.element(page.getByRole('link', { name: 'Select another Doula. This Doula already has an open Offer for this work.' }))
+				.element(page.getByRole('link', { name: 'Select another Doula. This Doula already has an open Offer for this Client.' }))
 				.toBeVisible();
 			expect(onCreate).not.toHaveBeenCalled();
 		});
@@ -354,7 +354,7 @@ describe('OfferSection.svelte', () => {
 
 		expect(onWithdraw).not.toHaveBeenCalled();
 		await expect.element(page.getByRole('heading', { name: 'Withdraw this Offer?' })).toHaveFocus();
-		await expect.element(page.getByText('Renata Alvarez can no longer accept this work. You can offer it again.')).toBeVisible();
+		await expect.element(page.getByText('Renata Alvarez can no longer accept it. You can offer it again.')).toBeVisible();
 	});
 
 	it('withdraws an open Offer once the Withdraw the Offer button is pressed', async () => {
@@ -649,18 +649,18 @@ describe('OfferSection.svelte', () => {
 		await fillFactsAndSend();
 
 		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', '#offer-target-staff');
-		await expect.element(page.getByRole('group', { name: 'Offer this work to' })).toHaveTextContent(message);
+		await expect.element(page.getByRole('group', { name: 'Who gets the Offer?' })).toHaveTextContent(message);
 	});
 
 	it('shows a 403 as a focused error Notice, with the form still open and filled', async () => {
-		const onCreate = vi.fn().mockRejectedValue(new RefusalError('Only an Owner or Admin can offer this work.', undefined, 403));
+		const onCreate = vi.fn().mockRejectedValue(new RefusalError('Only an Owner or Admin can send an Offer.', undefined, 403));
 		await setup({ onCreate });
 
 		await chooseContractor();
 		await page.getByLabelText('Fee (USD)').fill('450');
 		await fillFactsAndSend();
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('Only an Owner or Admin can offer this work.');
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Only an Owner or Admin can send an Offer.');
 		await expect.element(page.getByRole('alert')).toHaveFocus();
 		await expect.element(page.getByLabelText('Fee (USD)')).toHaveValue(450);
 		await expect.element(page.getByLabelText('General area')).toHaveValue('North side');
@@ -677,7 +677,7 @@ describe('OfferSection.svelte', () => {
 
 		expect(onCreate).not.toHaveBeenCalled();
 		await expect.element(page.getByText('There is a problem')).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Select who to offer this work to' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Select who gets the Offer' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Enter the general area' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Enter the due date' })).toBeVisible();
 	});
@@ -752,13 +752,13 @@ describe('OfferSection.svelte', () => {
 			await expect
 				.element(
 					page.getByText(
-						'There is no one at this Practice to offer this work to, so offer it by email.'
+						'There is no one at this Practice to offer it to, so send an Offer by email.'
 					)
 				)
 				.toBeVisible();
 			await expect.element(page.getByLabelText('Email address')).toBeVisible();
-			expect(page.getByRole('group', { name: 'Offer this work to' }).elements()).toHaveLength(0);
-			expect(page.getByRole('group', { name: 'Doula' }).elements()).toHaveLength(0);
+			expect(page.getByRole('group', { name: 'Who gets the Offer?' }).elements()).toHaveLength(0);
+			expect(page.getByRole('group', { name: 'Doula', exact: true }).elements()).toHaveLength(0);
 			expect(page.getByRole('radio').elements()).toHaveLength(2);
 		});
 
@@ -778,7 +778,7 @@ describe('OfferSection.svelte', () => {
 					.getByRole('link')
 					.elements()
 					.map((link) => link.textContent.trim())
-			).toEqual(['Enter an email address', 'Select who gets this work', 'Enter a fee', 'Enter the general area', 'Enter the due date']);
+			).toEqual(['Enter an email address', 'Select how the Doula is chosen', 'Enter a fee', 'Enter the general area', 'Enter the due date']);
 		});
 
 		it('still sends an Offer to an email address, with the fee a contractor carries', async () => {
@@ -805,7 +805,7 @@ describe('OfferSection.svelte', () => {
 			await expect
 				.element(
 					page.getByText(
-						'We could not load who is at this Practice. Offer this work by email, or reload the page to choose someone here.'
+						'We could not load who is at this Practice. Send an Offer by email, or reload the page to choose someone here.'
 					)
 				)
 				.toBeVisible();
@@ -836,7 +836,7 @@ describe('OfferSection.svelte', () => {
 		it('opens with nothing chosen, and asks neither follow-up question', async () => {
 			await setup();
 
-			await expect.element(page.getByRole('group', { name: 'Offer this work to' })).toBeVisible();
+			await expect.element(page.getByRole('group', { name: 'Who gets the Offer?' })).toBeVisible();
 			for (const name of ['Someone already at this Practice', 'Someone new, by email']) {
 				await expect.element(page.getByRole('radio', { name })).not.toBeChecked();
 			}
@@ -891,11 +891,11 @@ describe('OfferSection.svelte', () => {
 
 			expect(onCreate).not.toHaveBeenCalled();
 			await expect
-				.element(page.getByRole('link', { name: 'Select who to offer this work to' }))
+				.element(page.getByRole('link', { name: 'Select who gets the Offer' }))
 				.toHaveAttribute('href', '#offer-target-staff');
 			await expect
-				.element(page.getByRole('group', { name: 'Offer this work to' }))
-				.toHaveTextContent('Select who to offer this work to');
+				.element(page.getByRole('group', { name: 'Who gets the Offer?' }))
+				.toHaveTextContent('Select who gets the Offer');
 			expect(danglingSummaryTargets(container)).toEqual([]);
 		});
 
@@ -926,13 +926,13 @@ describe('a refusal of every Offer (#3000)', () => {
 			onShow: vi.fn(),
 			onFamilyMet: vi.fn(),
 			onNewDay: vi.fn(),
-			createRefusal: 'This Client was erased, so this work cannot be offered.',
+			createRefusal: 'This Client was erased, so this care cannot be offered.',
 			isFormOpen
 		});
 
-		await expect.element(page.getByText('This Client was erased, so this work cannot be offered.')).toBeVisible();
-		expect(page.getByRole('button', { name: 'Offer this work' }).elements()).toHaveLength(0);
-		expect(page.getByRole('heading', { name: 'Offer this work' }).elements()).toHaveLength(0);
+		await expect.element(page.getByText('This Client was erased, so this care cannot be offered.')).toBeVisible();
+		expect(page.getByRole('button', { name: 'Offer to a Doula' }).elements()).toHaveLength(0);
+		expect(page.getByRole('heading', { name: 'Offer to a Doula' }).elements()).toHaveLength(0);
 	});
 });
 
@@ -965,7 +965,7 @@ describe('who gets this work (#4289)', () => {
 
 		await page.getByRole('button', { name: 'Send Offer' }).click();
 
-		await expect.element(page.getByRole('link', { name: 'Select who gets this work' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Select how the Doula is chosen' })).toBeVisible();
 		expect(danglingSummaryTargets(container)).toEqual([]);
 		expect(onCreate).not.toHaveBeenCalled();
 	});
@@ -989,10 +989,10 @@ describe('who gets this work (#4289)', () => {
 	it('shows the answer the live Offers carry and does not ask again', async () => {
 		const onCreate = vi.fn<(offer: NewOffer) => Promise<void>>(async () => {});
 		await setup({ ...pane, offers: [lena], isFormOpened: true, onCreate });
-		const dialog = page.getByRole('dialog', { name: 'Offer this work' });
+		const dialog = page.getByRole('dialog', { name: 'Offer to a Doula' });
 		await expect.element(dialog.getByText('The Doula the family picks')).toBeVisible();
 		await expect.element(dialog.getByText(`Aug 20, ${YEAR}`)).toBeVisible();
-		expect(dialog.getByRole('group', { name: 'Who gets this work?' }).elements()).toHaveLength(0);
+		expect(dialog.getByRole('group', { name: 'How is the Doula chosen?' }).elements()).toHaveLength(0);
 
 		await chooseSomeoneHere();
 		await page.getByLabelText('Dana Okafor').click();
@@ -1005,7 +1005,7 @@ describe('who gets this work (#4289)', () => {
 	});
 
 	it('aims a refusal of the answer at what is on the page, asked or shown', async () => {
-		const refusal = new RefusalError('Refused', { getsWork: 'This work already goes to the Doula the family picks' }, 409, 'CONFLICT');
+		const refusal = new RefusalError('Refused', { getsWork: 'This already goes to the Doula the family picks' }, 409, 'CONFLICT');
 		const { container } = await setup({ ...pane, offers: [lena], isFormOpened: true, onCreate: vi.fn().mockRejectedValue(refusal) });
 		await chooseSomeoneHere();
 		await page.getByLabelText('Dana Okafor').click();

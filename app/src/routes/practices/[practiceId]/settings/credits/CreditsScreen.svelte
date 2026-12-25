@@ -151,7 +151,7 @@
 			<Heading level={2} variant="card" text="Disputes" />
 			{#if data.disputes.some((dispute) => dispute.state === 'open')}
 				<div>
-					<Text text="New work is paused" />
+					<Text text="Adding care is paused" />
 					<Link href="mailto:hello@doula.cloud" label="Write to hello@doula.cloud" />
 				</div>
 			{/if}
@@ -244,7 +244,7 @@
 {#snippet help()}
 	<SettingHelp
 		name="Credits"
-		text="A Credit is used when the work starts in DoulaCloud. Credits don't expire."
+		text="A Credit is used when you add care for a Client. Credits don't expire."
 	/>
 {/snippet}
 

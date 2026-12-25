@@ -204,11 +204,11 @@ describe('the record while it reads', () => {
 		await setupRecord({ overrides: oneInGoodStanding, detailRead: promise });
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
 
-		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Add care' })).not.toBeInTheDocument();
 		const before = careTop();
 
 		land(jsonResponse({ ...baseDetail, ...oneInGoodStanding }));
-		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Add care' })).toBeVisible();
 
 		expect(Math.abs(careTop() - before)).toBeLessThanOrEqual(4);
 	});
@@ -223,7 +223,7 @@ describe('the record while it reads', () => {
 		const before = careTop();
 
 		land(jsonResponse({ ...baseDetail, ...overrides }));
-		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Add care' })).toBeVisible();
 
 		expect(Math.abs(careTop() - before)).toBeLessThanOrEqual(4);
 	});

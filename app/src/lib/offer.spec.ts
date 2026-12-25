@@ -343,7 +343,7 @@ describe('formatFee', () => {
 	});
 
 	it('says so when an Offer carries no fee at all', () => {
-		expect(formatFee(undefined)).toBe('No fee for this work');
+		expect(formatFee(undefined)).toBe('No fee');
 	});
 });
 
@@ -405,7 +405,7 @@ describe('engagementLinkLabel', () => {
 	});
 
 	it('says this work when the month was erased', () => {
-		expect(engagementLinkLabel({})).toBe('Open this work');
+		expect(engagementLinkLabel({})).toBe('Open this care');
 	});
 });
 
@@ -439,10 +439,10 @@ describe('work the family picks a Doula for (#4289)', () => {
 
 	it('says who gets the work, and the day only where there is one', () => {
 		expect(getsWorkRows(asked)).toEqual([
-			{ label: 'Who gets this work', value: 'The Doula the family picks' },
+			{ label: 'How the Doula is chosen', value: 'The Doula the family picks' },
 			{ label: 'Family decides by', value: 'Aug 5, 2026' }
 		]);
-		expect(getsWorkRows(offer)).toEqual([{ label: 'Who gets this work', value: 'First Doula to say yes' }]);
+		expect(getsWorkRows(offer)).toEqual([{ label: 'How the Doula is chosen', value: 'First Doula to say yes' }]);
 	});
 
 	it('says a yes and a yes taken back as what they are', () => {

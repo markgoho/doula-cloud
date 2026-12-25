@@ -9,6 +9,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
+import { formatMoney } from './money.js';
 import type {
 	BillingBalanceResponse,
 	BillingDispute,
@@ -35,7 +36,7 @@ const ORIGIN_LABELS: Record<string, string> = {
 	signup_bonus: 'Welcome credits',
 	founding_grant: 'Founding member credits',
 	purchase: 'Purchase',
-	consumption: 'Work started',
+	consumption: 'Care added',
 	refund: 'Refund',
 	forfeit: 'Forfeited',
 	dispute: 'Removed for a dispute',
@@ -81,7 +82,7 @@ export function ledgerHref(practiceId: string, entry: LedgerEntry): string | und
  * A ledger longer than one page answers no: a lot on a later page cannot
  * be seen, and "N Credits" is true of any balance where "Welcome credits"
  * is not. */
-function isSignupBonusAlone({ balance, ledger }: Pick<Balance, 'balance' | 'ledger'>): boolean {
+export function isSignupBonusAlone({ balance, ledger }: Pick<Balance, 'balance' | 'ledger'>): boolean {
 	const lots = ledger.items.filter((entry) => entry.quantity > 0);
 	return balance > 0 && !ledger.hasMore && lots.length > 0 && lots.every((entry) => entry.origin === 'signup_bonus');
 }
@@ -93,6 +94,11 @@ function isSignupBonusAlone({ balance, ledger }: Pick<Balance, 'balance' | 'ledg
 export function creditCount(loaded: Pick<Balance, 'balance' | 'ledger'>): string {
 	const noun = isSignupBonusAlone(loaded) ? 'Welcome credit' : 'Credit';
 	return `${loaded.balance} ${noun}${loaded.balance === 1 ? '' : 's'}`;
+}
+
+/** What one Credit costs inside a sentence: "$20", with no empty cents. */
+export function creditPriceWords(price: Balance['price']): string {
+	return formatMoney(price.unitAmountCents, price.currency).replace(/\.00$/, '');
 }
 
 /** A ledger quantity with its sign always shown -- a credit reads "+3", a

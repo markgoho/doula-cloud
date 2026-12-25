@@ -211,7 +211,7 @@ func TransitionHandler() apierr.Endpoint[TransitionResponse] {
 		// before the request body is even decoded -- the same ordering
 		// CompleteHandler's RequireOwnerOrAdmin already used for its own
 		// role gate.
-		if refuseFactWrite(w, c.Reader, "a contractor Doula cannot change the status of this work") {
+		if refuseFactWrite(w, c.Reader, "a contractor Doula cannot change the status of this care") {
 			return
 		}
 
@@ -228,7 +228,7 @@ func TransitionHandler() apierr.Endpoint[TransitionResponse] {
 		if req.Status == StatusCompleted {
 			if req.EndingReason == nil || !endingReasons[*req.EndingReason] {
 				apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-					"endingReason is required to complete this work",
+					"endingReason is required to complete this care",
 					map[string]string{"endingReason": MsgEndingReasonNeeded})
 				return
 			}
@@ -255,7 +255,7 @@ func TransitionHandler() apierr.Endpoint[TransitionResponse] {
 		// "intake" as a target at all, so they are already rejected by
 		// the 400 above. What is left to gate here is role, not legality.
 		if !isNoOp && isReopen && !c.Reader.IsOwnerOrAdmin() {
-			apierr.WriteError(w, "only a Practice Owner or Admin can reopen completed work", http.StatusForbidden)
+			apierr.WriteError(w, "only a Practice Owner or Admin can reopen care that has ended", http.StatusForbidden)
 			return
 		}
 

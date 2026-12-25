@@ -373,7 +373,7 @@
 
 {#snippet startWork()}
 	{#if canStartWork}
-		<Link href={newWorkHref} label="Start new work" variant={hasCare ? 'outline' : 'pill'} icon="plus" />
+		<Link href={newWorkHref} label="Add care" variant={hasCare ? 'outline' : 'pill'} icon="plus" />
 	{/if}
 {/snippet}
 

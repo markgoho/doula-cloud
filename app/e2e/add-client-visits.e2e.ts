@@ -26,7 +26,7 @@ test('The first Client in three presses, then the Visits section', async ({ page
 	// and how many the Practice has. Signup wrote the signup bonus and
 	// nothing else, so the real ledger reads as Welcome credits.
 	await expect(page.getByText('1 birth, or postpartum care on its own', { exact: true })).toBeVisible();
-	await expect(page.getByText('3 Welcome credits', { exact: true })).toBeVisible();
+	await expect(page.getByText('Free, birth or postpartum', { exact: true })).toBeVisible();
 
 	// Press 1, on the empty Practice: it opens the name question, with no
 	// search in front of it (#1609).
@@ -36,7 +36,7 @@ test('The first Client in three presses, then the Visits section', async ({ page
 	await page.getByLabel('Family name (optional)').fill('Client');
 
 	// Press 2, on the name question: it saves the Client and opens the
-	// Start new work form for her.
+	// Add care form for her.
 	await page.getByRole('button', { name: 'Save and continue' }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/clients/[^/]+/engagement-requests/new$`));
 	// #1710: the form says the save happened, and the message has focus.
@@ -44,23 +44,23 @@ test('The first Client in three presses, then the Visits section', async ({ page
 	await expect(page.getByRole('link', { name: 'Back to the record' })).toBeVisible();
 	await expect(
 		page.getByText(
-			'Starting work with Pat uses 1 Credit. This Practice has 3 Welcome credits. After this, it has 2.',
+			'Adding care for Pat uses 1 Credit. You have 3 Welcome credits. After this, you have 2.',
 			{ exact: true }
 		)
 	).toBeVisible();
 	await page.getByLabel('Birth').check();
 	await page.getByLabel('Due date').fill('2027-03-01');
 
-	// Press 3, on the Start new work form: an Owner is her own approver, so the
+	// Press 3, on the Add care form: an Owner is her own approver, so the
 	// start is approved and the flow ends on the Engagement's page.
-	await page.getByRole('button', { name: 'Start new work' }).click();
+	await page.getByRole('button', { name: 'Add care' }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/engagements/[^/?]+$`));
-	await expect(page.getByText('Work with Pat started.')).toBeVisible();
+	await expect(page.getByText('Birth care for Pat added.')).toBeVisible();
 	await expect(page.getByRole('heading', { level: 1, name: 'Pat' })).toBeVisible();
 	// #1710: the message is shown once. A reload does not say it again.
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1, name: 'Pat' })).toBeVisible();
-	await expect(page.getByText('Work with Pat started.')).toHaveCount(0);
+	await expect(page.getByText('Birth care for Pat added.')).toHaveCount(0);
 
 	// #1511: the new Engagement has no Visit, Contract or Invoice yet, so
 	// Schedule, Contracts and Invoices have no row for it. Her record

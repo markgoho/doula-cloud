@@ -119,7 +119,7 @@ describe('what the Overview says on arrival (#2182)', () => {
 		const carried = carriedOnArrival();
 		await create();
 
-		expect(await carried).toBe(`You created your Practice, ${answers.practiceName}.`);
+		expect(await carried).toBe(`${answers.practiceName} is ready. Start with a Client you have now.`);
 		expect(goto).toHaveBeenCalledWith('/practices/practice-1');
 	});
 
@@ -130,7 +130,7 @@ describe('what the Overview says on arrival (#2182)', () => {
 		const carried = carriedOnArrival();
 		await create();
 
-		expect(await carried).toBe('You created your Practice, Anne-Marie Ochieng-Whitfield.');
+		expect(await carried).toBe('Anne-Marie Ochieng-Whitfield is ready. Start with a Client you have now.');
 	});
 });
 

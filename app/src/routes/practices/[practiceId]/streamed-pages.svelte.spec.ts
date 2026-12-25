@@ -207,10 +207,10 @@ it('hands the Engagement screen what the save that led here did', async () => {
 		await engagement.mount(landing.promise);
 	});
 
-	await gotoWithOutcome(engagementPath, 'Work with Pat started.');
+	await gotoWithOutcome(engagementPath, 'Birth care for Pat added.');
 	landing.resolve({ isLoaded: true });
 
 	await expect
 		.element(testPage.getByText('Loaded'))
-		.toHaveAttribute('title', expect.stringContaining('"outcome":"Work with Pat started."'));
+		.toHaveAttribute('title', expect.stringContaining('"outcome":"Birth care for Pat added."'));
 });

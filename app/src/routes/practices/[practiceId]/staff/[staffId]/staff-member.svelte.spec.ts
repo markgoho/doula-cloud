@@ -570,7 +570,7 @@ describe('adding a Doula to a Client from the page', () => {
 		await expect.element(drawer.getByRole('button', { name: 'Add to this Client' })).toHaveFocus();
 		await drawer.getByRole('button', { name: 'Add to this Client' }).click();
 
-		await expect.element(testPage.getByRole('status').filter({ hasText: `${busyDoula.name} is on this work.` })).toHaveFocus();
+		await expect.element(testPage.getByRole('status').filter({ hasText: `${busyDoula.name} is one of ${freeClient.name}'s Doulas.` })).toHaveFocus();
 		await expect.element(testPage.getByRole('link', { name: freeClient.name })).toBeVisible();
 		expect(requests('/attachments/')).toEqual([
 			[`/api/practices/practice-1/engagements/${freeEngagementId}/attachments/${busyDoula.staffId}`, expect.objectContaining({ method: 'PUT' })]
@@ -590,7 +590,7 @@ describe('adding a Doula to a Client from the page', () => {
 		await testPage.getByRole('dialog').getByRole('button', { name: freeClient.name }).click();
 		await testPage.getByRole('button', { name: 'Add to this Client' }).click();
 
-		await expect.element(testPage.getByText('You are on this work.')).toBeVisible();
+		await expect.element(testPage.getByText(`You're one of ${freeClient.name}'s Doulas.`)).toBeVisible();
 	});
 
 	it('offers one Add to a Client, in the empty list itself', async () => {
@@ -623,14 +623,14 @@ describe('adding a Doula to a Client from the page', () => {
 	it('keeps the refusal in the Drawer, and lets another Client be chosen', async () => {
 		await setup({
 			variant: asBusyDoula,
-			answer: (path, init) => (isAttach(path, init) ? refusal('This work has completed, so nobody can be put on it.') : picking(freeClient)(path, init))
+			answer: (path, init) => (isAttach(path, init) ? refusal('This care has ended, so nobody can be added to it.') : picking(freeClient)(path, init))
 		});
 
 		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
 		const drawer = testPage.getByRole('dialog');
 		await drawer.getByRole('button', { name: freeClient.name }).click();
 		await drawer.getByRole('button', { name: 'Add to this Client' }).click();
-		await expect.element(drawer.getByText('This work has completed, so nobody can be put on it.')).toBeVisible();
+		await expect.element(drawer.getByText('This care has ended, so nobody can be added to it.')).toBeVisible();
 
 		await drawer.getByRole('button', { name: 'Change whose care' }).click();
 		await expect.element(drawer.getByRole('button', { name: freeClient.name })).toHaveFocus();

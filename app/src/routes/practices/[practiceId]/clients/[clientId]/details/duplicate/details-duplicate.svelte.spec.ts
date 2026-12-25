@@ -99,7 +99,7 @@ describe('when gate two names a possible duplicate', () => {
 		await expect
 			.element(busiest)
 			.toHaveAccessibleDescription(/^Added Nov 14, 2023 · Birth, Postpartum · 1 piece of care under way · Doulas: Bethany Kroll, Priya Raman\s*The name you typed/);
-		await expect.element(empty).toHaveAccessibleDescription(/^Added Oct 20, 2026 · No work started yet\s*The name you typed/);
+		await expect.element(empty).toHaveAccessibleDescription(/^Added Oct 20, 2026 · No care yet\s*The name you typed/);
 	});
 
 	// #2154: which record is kept, from `wouldSurvive`, under each match --

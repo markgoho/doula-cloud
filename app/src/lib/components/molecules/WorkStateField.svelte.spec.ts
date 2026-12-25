@@ -24,7 +24,7 @@ describe('WorkStateField', () => {
 		const describedBy = control.getAttribute('aria-describedby');
 		expect(describedBy).toBeTruthy();
 		const hint = document.querySelector(`#${describedBy}`);
-		expect(hint?.textContent).toContain('not your address');
+		expect(hint?.textContent).toContain("We don't need your address");
 	});
 
 	it('offers every state, and starts on none of them', async () => {

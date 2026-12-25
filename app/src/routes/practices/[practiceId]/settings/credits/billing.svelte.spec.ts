@@ -201,11 +201,11 @@ describe('Credits history', () => {
 	it('opens the care a Credit was spent on, and gives an erased Client no name and no link', async () => {
 		await renderBilling();
 
-		const link = testPage.getByRole('link', { name: /^Work started, Anne-Marie/ });
+		const link = testPage.getByRole('link', { name: /^Care added, Anne-Marie/ });
 		await expect.element(link).toBeVisible();
 		await expect.element(link).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1');
-		expect(testPage.getByRole('link', { name: /Work started/ }).elements()).toHaveLength(1);
-		await expect.element(testPage.getByText('Work started', { exact: true }).last()).toBeVisible();
+		expect(testPage.getByRole('link', { name: /Care added/ }).elements()).toHaveLength(1);
+		await expect.element(testPage.getByText('Care added', { exact: true }).last()).toBeVisible();
 	});
 
 	it('says there is no history yet', async () => {
@@ -251,7 +251,7 @@ describe('a disputed purchase (#4320)', () => {
 		await renderBilling({ disputes: [{ openedAt: '2026-03-04T15:00:00Z', state: 'open', amountCents: 10_000 }] });
 
 		await expect.element(testPage.getByText('$100.00 purchase, open')).toBeVisible();
-		await expect.element(testPage.getByText('New work is paused')).toBeVisible();
+		await expect.element(testPage.getByText('Adding care is paused')).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Write to hello@doula.cloud' }))
 			.toHaveAttribute('href', 'mailto:hello@doula.cloud');
@@ -264,7 +264,7 @@ describe('a disputed purchase (#4320)', () => {
 
 		await expect.element(testPage.getByText('$100.00 purchase, lost')).toBeVisible();
 		await expect.element(testPage.getByText(/Opened .*, closed /)).toBeVisible();
-		await expect.element(testPage.getByText('New work is paused')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Adding care is paused')).not.toBeInTheDocument();
 	});
 
 	it('draws no Disputes heading where there has been none', async () => {

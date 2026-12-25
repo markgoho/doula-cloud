@@ -7,6 +7,7 @@
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { SectionState } from '#lib/sectionState.svelte.js';
 	import { FormSubmission, orThrownErrors, orThrownMessage } from '#lib/formSubmission.svelte.js';
+	import { doulaAdded } from '#lib/clientOutcomes.js';
 	import {
 		attachDoula,
 		attachDoulaWords,
@@ -472,11 +473,11 @@
 		let whoIsOn: Partial<EngagementSummary> = {};
 		const isAttached = await selfAttach.mutate(async () => {
 			whoIsOn = await attachSelf(apiFetchWithSession, reference);
-		}, 'We could not put you on this work. Try again.');
+		}, "We couldn't add you as a Doula. Try again.");
 		if (!isAttached) return;
 		const reread = facts.changed('doulaAttached', whoIsOn);
 		openChange = undefined;
-		recordActed.say('You are on this work.');
+		recordActed.say(doulaAdded(clientFirstName ?? detail.clientName));
 		await reread;
 	}
 
@@ -490,7 +491,7 @@
 	const FACT_DUE_DAY_ID = 'fact-due-day';
 	const FACT_DOULAS_ID = 'panel-doulas-heading';
 	const endCareTitle = $derived(`End care for ${detail.clientDisplayName}?`);
-	const endCareHint = $derived(`Do this when your work with ${detail.clientDisplayName} is over, after the last postpartum Visit.`);
+	const endCareHint = $derived(`Do this when your care for ${detail.clientDisplayName} is over, after the last postpartum Visit.`);
 
 	function statusMoveLabel(move: string): string {
 		if (move === 'completed') return 'End care';
@@ -778,7 +779,7 @@
 			whoIsOn = await attachDoula(apiFetchWithSession, reference, chosen.value);
 			openChange = undefined;
 			attachChoice = undefined;
-			recordActed.say(chosen.value === callerStaffId ? 'You are on this work.' : `${name} is on this work.`);
+			recordActed.say(doulaAdded(clientFirstName ?? detail.clientName, chosen.value === callerStaffId ? undefined : name));
 		}, orThrownMessage);
 		if (whoIsOn) await facts.changed('doulaAttached', whoIsOn);
 	}
@@ -1431,7 +1432,7 @@
 
 		{#if detail.startNote}
 			<figure class="quote">
-				<figcaption>Note when work started</figcaption>
+				<figcaption>Note when care was added</figcaption>
 				<blockquote class="start-note">{detail.startNote.text}</blockquote>
 				<p class="care-note">{detail.startNote.writtenBy}, {formatInstantDay(detail.startNote.writtenAt)}</p>
 			</figure>
@@ -1928,8 +1929,8 @@
 		clientName={detail!.clientName}
 		dueDate={displayDueDate ?? ''}
 		{...offerActs}
-		createRefusal={erasedBecause('this work cannot be offered') ??
-			(displayStatus === 'completed' ? 'Care is complete, so this work cannot be offered.' : undefined)}
+		createRefusal={erasedBecause('this care cannot be offered') ??
+			(displayStatus === 'completed' ? "Care has ended, so it can't be offered." : undefined)}
 	/>
 	{/if}
 {/snippet}
@@ -2103,7 +2104,7 @@
 	empty (#2015): Invoices before a Contract says what it waits for.
 -->
 <!-- #1611, #1710: a save that leads here says what it did, such as
-     "Work with Pat started." at the end of a new Client's flow. -->
+     "Birth care for Pat added." at the end of a new Client's flow. -->
 <RecordDetail
 	title={detail.clientDisplayName}
 	outcome={arrival.message}

@@ -363,10 +363,10 @@ describe('downloadClientSignedContractPdf', () => {
 	});
 
 	it('says the service has a problem on a server failure', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('no contract on this work has ever been signed', 404));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse('no contract for this care has ever been signed', 404));
 
 		await expect(downloadClientSignedContractPdf(fetcher, 'eng-1')).rejects.toThrow(
-			'no contract on this work has ever been signed'
+			'no contract for this care has ever been signed'
 		);
 	});
 });

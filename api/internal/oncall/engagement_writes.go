@@ -12,7 +12,7 @@ import (
 
 // The refusals the per-Engagement writes own.
 const (
-	MsgNotABirth      = "Only birth work has an on-call window."
+	MsgNotABirth      = "Only a birth has an on-call window."
 	MsgEngagementGone = "engagement not found"
 )
 

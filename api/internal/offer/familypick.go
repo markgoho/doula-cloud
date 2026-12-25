@@ -22,7 +22,7 @@ import (
 	"doula-cloud/api/internal/tasknudge"
 )
 
-// GetsWork is the answer to "Who gets this work?" (ADR-0008's 2026-12-23
+// GetsWork is the answer to "How is the Doula chosen?" (ADR-0008's 2026-12-23
 // amendment). It belongs to the Engagement's live Offers together, never to
 // one of them: GetsWorkFamilyPick is a family_picks row they share, and
 // GetsWorkFirstYes is having none.
@@ -49,11 +49,11 @@ const (
 
 // What a sender is told about the answer.
 const (
-	MsgSelectGetsWork    = "Select who gets this work"
+	MsgSelectGetsWork    = "Select how the Doula is chosen"
 	MsgEnterDecidesBy    = "Enter the day the family decides by"
 	MsgDecidesByPassed   = "The day the family decides by must be today or later"
-	MsgAlreadyFirstYes   = "This work already goes to the first Doula to say yes"
-	MsgAlreadyFamilyPick = "This work already goes to the Doula the family picks"
+	MsgAlreadyFirstYes   = "This already goes to the first Doula to say yes"
+	MsgAlreadyFamilyPick = "This already goes to the Doula the family picks"
 	MsgOtherDay          = "The family already has another day to decide by"
 	MsgEnterFamilyMetOn  = "Enter the date the family met this Doula"
 	MsgFamilyMetInFuture = "The date the family met this Doula must be today or earlier"

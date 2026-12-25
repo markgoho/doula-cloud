@@ -55,7 +55,10 @@ const REFUSED: readonly { pattern: RegExp; say: string }[] = [
 	{ pattern: /\bThere are no (?:invoices|Payments) for this care\b/, say: 'No invoices yet, No payments yet' },
 	{ pattern: /\bAccept your portal invite\b/, say: 'Accept your invite' },
 	{ pattern: /\b(?:Save|Add) Visit\b/, say: 'Add a Visit, as the opener says' },
-	{ pattern: /\bYou.ve been (?:put on|taken off)\b/, say: "You've been added to, removed from" }
+	{ pattern: /\bYou.ve been (?:put on|taken off)\b/, say: "You've been added to, removed from" },
+	{ pattern: /\b[Ss]tart(?:s|ed|ing)? (?:new |birth |postpartum )?work\b/, say: 'Add care' },
+	{ pattern: /\b(?:[Nn]o work yet|Kind of work|[Oo]n this work|[Oo]ffer this work)\b/, say: 'No care yet, Kind of care, one of the Doulas here, Offer to a Doula' },
+	{ pattern: /\b(?:Refuse(?:d by)?\b(?! to\b)|or refuse\b)/, say: 'Decline, Declined by' }
 ];
 const MARKER_WITH_REASON = /voice:ignore\W*\w/;
 

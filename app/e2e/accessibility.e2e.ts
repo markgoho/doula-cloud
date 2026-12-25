@@ -989,13 +989,13 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		// Unlike the Engagement Request form's anchored row below, no
 		// regex/exact match is needed here even though the h1 changes
 		// once the record loads (from "Approve an Engagement Request"
-		// to "Approve work with Casey Pending"): neither string is a
+		// to "Approve care for Casey Pending"): neither string is a
 		// substring of the other, so Playwright's default substring
 		// match can never lock onto the earlier, half-loaded heading.
 		key: 'practices/[practiceId]/engagement-requests/[requestId]',
 		archetype: 'D',
 		url: (s) => `/practices/${s.practiceId}/engagement-requests/${s.pendingRequestId}`,
-		h1: 'Approve work with Casey Pending'
+		h1: 'Approve care for Casey Pending'
 	},
 	{
 		// Anchored, unlike every other h1 here: the heading is the submit
@@ -1007,7 +1007,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/clients/[clientId]/engagement-requests/new',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}/engagement-requests/new`,
-		h1: /^Start new work with Jane Smith$/
+		h1: /^Add care for Jane Smith$/
 	},
 	{
 		// #1610: her details journey, opened through its door the way

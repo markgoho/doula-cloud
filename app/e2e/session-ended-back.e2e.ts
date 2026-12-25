@@ -89,7 +89,7 @@ test('Forward to the account screen asks the service first when another tab has 
 test('Back and Forward to a Practice draw nothing of it once the session has ended', async ({ page, request }) => {
 	const { email, practiceId, headers, goTo } = await setupStaff(page, request);
 	await goTo('Clients');
-	await page.getByRole('link', { name: 'No work yet', exact: true }).click();
+	await page.getByRole('link', { name: 'No care yet', exact: true }).click();
 	await expect(page.getByRole('link', { name: 'Millie Thornbury' })).toBeVisible();
 	await endSession(request, headers);
 	await goTo('Staff');

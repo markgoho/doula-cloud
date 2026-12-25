@@ -47,7 +47,7 @@
 
 	const columns: DataTableColumns<PendingRequestItem> = [
 		{ label: 'Client', accessor: (request: PendingRequestItem) => request.clientName },
-		{ label: 'Kind of work', accessor: (request: PendingRequestItem) => kindLabel(request.kind) },
+		{ label: 'Kind of care', accessor: (request: PendingRequestItem) => kindLabel(request.kind) },
 		{
 			label: 'Due date',
 			// "Not given" rather than an empty cell: a postpartum ask has no

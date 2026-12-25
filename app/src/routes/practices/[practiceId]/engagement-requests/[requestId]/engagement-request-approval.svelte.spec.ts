@@ -99,9 +99,9 @@ async function setup(options: MockOptions = {}) {
  * Answering is choosing a radio, then (for Refuse) the reason revealed
  * under it, then Continue -- the way a person does it.
  */
-const approveRadio = () => testPage.getByRole('radio', { name: 'Approve and start the work' });
-const refuseRadio = () => testPage.getByRole('radio', { name: 'Refuse' });
-const reasonField = () => testPage.getByLabelText('Why are you refusing this?');
+const approveRadio = () => testPage.getByRole('radio', { name: 'Approve' });
+const refuseRadio = () => testPage.getByRole('radio', { name: 'Decline' });
+const reasonField = () => testPage.getByLabelText('Why are you declining this?');
 const continueButton = () => testPage.getByRole('button', { name: 'Continue' });
 
 async function approve() {
@@ -138,7 +138,7 @@ describe('the approval screen', () => {
 		await expect.element(testPage.getByText('Birth', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Mar 1, 2027')).toBeVisible();
 		await expect.element(testPage.getByText(note)).toBeVisible();
-		await expect.element(testPage.getByText('1 credit', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('1 Credit', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Balance after')).toBeVisible();
 		await expect.element(testPage.getByText('2', { exact: true })).toBeVisible();
 	});
@@ -156,7 +156,7 @@ describe('the approval screen', () => {
 
 		await expect.element(testPage.getByText(`${clientName} — already known here`)).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: /^Postpartum work, started .+ — Completed$/ }))
+			.element(testPage.getByRole('link', { name: /^Postpartum care, added .+ — Completed$/ }))
 			.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-1`);
 	});
 
@@ -177,7 +177,7 @@ describe('the approval screen', () => {
 	it('draws no control that amends the kind, the due date or the Doula', async () => {
 		await setup();
 
-		await expect.element(testPage.getByLabelText('Kind of work')).not.toBeInTheDocument();
+		await expect.element(testPage.getByLabelText('Kind of care')).not.toBeInTheDocument();
 		await expect.element(testPage.getByLabelText('Due date')).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('combobox')).not.toBeInTheDocument();
 		// The only radios are the decision's own two answers (#2043).
@@ -187,7 +187,7 @@ describe('the approval screen', () => {
 
 	it('shows why approval was refused when the named Doula can no longer be attached', async () => {
 		const reason =
-			'Marguerite Throckmorton-Balasubramanian is now a contractor, and a contractor takes on work by accepting an Offer. Refuse this request, then start the work again and name another Doula or no Doula yet.';
+			'Marguerite Throckmorton-Balasubramanian is now a contractor, and a contractor takes on work by accepting an Offer. Decline this request, then add the care again and name another Doula or no Doula yet.';
 		await setup({ approveStatus: 409, approveBody: reason });
 
 		await approve();
@@ -200,9 +200,9 @@ describe('the approval screen', () => {
 	});
 
 	it('warns on a second live piece of work without blocking the decision', async () => {
-		await setup({ detail: { ...baseDetail, warning: 'this client already has live work' } });
+		await setup({ detail: { ...baseDetail, warning: 'this client is already in care' } });
 
-		await expect.element(testPage.getByText(`${clientFirstName} already has live work.`, { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText(`${clientFirstName} is already a Client in your care.`, { exact: false })).toBeVisible();
 		await expect.element(approveRadio()).toBeEnabled();
 	});
 
@@ -217,7 +217,7 @@ describe('the approval screen', () => {
 	it('offers Buy credits inline on an empty balance, before any press', async () => {
 		await setup({ detail: { ...baseDetail, balance: 0, balanceAfter: -1 } });
 
-		await expect.element(testPage.getByRole('link', { name: 'Buy credits' })).toHaveAttribute(
+		await expect.element(testPage.getByRole('link', { name: 'Buy Credits' })).toHaveAttribute(
 			'href',
 			`/practices/${practiceId}/settings/credits`
 		);
@@ -227,7 +227,7 @@ describe('the approval screen', () => {
 		await expect.element(testPage.getByText('-1', { exact: true })).not.toBeInTheDocument();
 
 		// The hint under Approve says so too, without the negative number.
-		await expect.element(testPage.getByText('Uses 1 credit. There are none left.')).toBeVisible();
+		await expect.element(testPage.getByText('Uses 1 Credit. There are none left.')).toBeVisible();
 	});
 
 	/*
@@ -239,7 +239,7 @@ describe('the approval screen', () => {
 	 * Either way the BFF is what refuses, so both press through to its 402.
 	 */
 	describe('a press the balance refuses (#2284)', () => {
-		const creditRefusal = `Buy credits to approve work with ${clientFirstName}. This Practice has none left.`;
+		const creditRefusal = `Buy Credits to approve care for ${clientFirstName}. You have none left.`;
 
 		it.each([
 			['empty when the screen opened', { balance: 0, balanceAfter: -1 }],
@@ -252,9 +252,9 @@ describe('the approval screen', () => {
 			await expectFocusedRefusal(creditRefusal, `/practices/${practiceId}/settings/credits`);
 			// Said once: the notice the screen opened with gives way to the
 			// summary, and no stale "Balance after" stays beside it.
-			expect(testPage.getByText("There are no Credits left on this Practice's balance.").elements()).toHaveLength(0);
+			expect(testPage.getByText("You're out of Credits. One covers this care.").elements()).toHaveLength(0);
 			expect(testPage.getByText('Balance after').elements()).toHaveLength(0);
-			await expect.element(testPage.getByText('Uses 1 credit. There are none left.')).toBeVisible();
+			await expect.element(testPage.getByText('Uses 1 Credit. There are none left.')).toBeVisible();
 			// The screen is still the same decision, and the way back from
 			// buying Credits is remembered.
 			await expect.element(testPage.getByText(`${baseDetail.requestedByName} on Aug 1, 2026`)).toBeVisible();
@@ -269,7 +269,7 @@ describe('the approval screen', () => {
 		await setup({ detail: { ...baseDetail, balance: 0, balanceAfter: -1 } });
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Buy credits' }))
+			.element(testPage.getByRole('link', { name: 'Buy Credits' }))
 			.toBeVisible();
 		expect(sessionStorage.getItem('engagement-request-approval-return')).toBe(
 			`/practices/${practiceId}/engagement-requests/${requestId}`
@@ -287,7 +287,7 @@ describe('the approval screen', () => {
 	it('says what Approve spends and what is left, under the answer itself', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('Uses 1 credit. 2 left after this.')).toBeVisible();
+		await expect.element(testPage.getByText('Uses 1 Credit. 2 left after this.')).toBeVisible();
 	});
 
 	it('opens with neither answer chosen and asks the reason only under Refuse', async () => {
@@ -308,7 +308,7 @@ describe('the approval screen', () => {
 		await continueButton().click();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Select whether you approve this work' }))
+			.element(testPage.getByRole('link', { name: 'Select whether you approve this care' }))
 			.toHaveAttribute('href', '#engagement-request-decision-approve');
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
 	});
@@ -319,7 +319,7 @@ describe('the approval screen', () => {
 		await refuse('');
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Enter why this request is being refused' }))
+			.element(testPage.getByRole('link', { name: "Enter why you're declining this request" }))
 			.toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
 	});
@@ -358,7 +358,7 @@ describe('the approval screen', () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('group', { name: 'Do you approve this work?' }))
+			.element(testPage.getByRole('group', { name: 'Do you approve this care?' }))
 			.toBeVisible();
 		await expect.element(approveRadio()).toBeVisible();
 		await refuseRadio().click();
@@ -375,13 +375,13 @@ describe('an approval refused for an unverified address', () => {
 	it('keeps her answer and offers the verification link again', async () => {
 		await setup({
 			approveStatus: 409,
-			approveBody: { code: 'EMAIL_NOT_VERIFIED', message: 'Verify your email address to start work.' }
+			approveBody: { code: 'EMAIL_NOT_VERIFIED', message: 'Verify your email address to add care.' }
 		});
 
 		await approve();
 
 		await expect
-			.element(testPage.getByText(`Verify your email address to approve work with ${clientFirstName}.`))
+			.element(testPage.getByText(`Verify your email address to approve care for ${clientFirstName}.`))
 			.toBeVisible();
 		await expect.element(approveRadio()).toBeChecked();
 		await expect.element(testPage.getByRole('button', { name: 'Send a new verification link' })).toBeVisible();
