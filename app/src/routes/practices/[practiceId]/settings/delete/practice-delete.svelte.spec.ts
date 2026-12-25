@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toApiResponder, toPageState, type RouteFixture } from '../../../../routeFixture.js';
-import { fixture, ownerWithoutSecondFactor } from './page.fixture.js';
+import { exported, fixture, ownerWithoutSecondFactor, pending, status } from './page.fixture.js';
 // The stack's gap is a token, which exists only once the tokens load; the
 // real app loads them in the root layout.
 import '#lib/styles/app.css';
@@ -29,7 +29,7 @@ describe('Delete-this-Practice settings screen, once deletion has started', () =
 	// The countdown is pending, so the badge is blue; amber is for what is owed
 	// or needs someone to act.
 	it('draws "Deletion pending" as the information badge', async () => {
-		await setup({ ...fixture, respond: () => jsonResponse({ pending: true, hasUnsettledInvoices: false, finalizeAt: '2027-02-01T00:00:00Z' }) });
+		await setup({ ...fixture, respond: () => jsonResponse({ pending: true, hasUnsettledInvoices: false, needsExport: false, finalizeAt: '2027-02-01T00:00:00Z' }) });
 
 		await expect.element(testPage.getByText('Deletion pending')).toHaveClass('accent');
 	});
@@ -44,7 +44,7 @@ describe('Delete-this-Practice settings screen, once deletion has started', () =
 			reads += 1;
 			return Promise.resolve(
 				reads === 1
-					? jsonResponse({ pending: true, hasUnsettledInvoices: false, finalizeAt: '2027-02-01T00:00:00Z' })
+					? jsonResponse({ pending: true, hasUnsettledInvoices: false, needsExport: false, finalizeAt: '2027-02-01T00:00:00Z' })
 					: jsonResponse({ message: 'Down' }, 503)
 			);
 		});
@@ -77,7 +77,7 @@ describe('Delete-this-Practice settings screen', () => {
 			"Deleting starts a 30-day countdown. After it, what's erased can't be recovered and what stays can't be opened."
 		);
 		await expect.element(warning).toBeVisible();
-		const exportLink = testPage.getByRole('link', { name: "Download this Practice's data first" });
+		const exportLink = testPage.getByRole('link', { name: "Download this Practice's data" });
 		await expect.element(exportLink).toHaveAttribute('href', 'https://api.example.test/api/practices/practice-1/export');
 		expect(warning.element().getBoundingClientRect().top).toBeLessThan(button.element().getBoundingClientRect().top);
 		expect(exportLink.element().getBoundingClientRect().top).toBeLessThan(button.element().getBoundingClientRect().top);
@@ -87,7 +87,7 @@ describe('Delete-this-Practice settings screen', () => {
 	// both say what the Privacy Policy says: records held for a Medicaid Claim
 	// are erased with the rest, so they are downloaded first.
 	it('says what is erased, what stays and who can open it, before the button and in the dialog', async () => {
-		await setup();
+		await setup({ ...fixture, ...exported });
 
 		const button = testPage.getByRole('button', { name: 'Delete this Practice' });
 		await expect.element(button).toBeVisible();
@@ -145,7 +145,122 @@ describe('Delete-this-Practice settings screen', () => {
 		// it is not offered as a link that would only be refused.
 		await expect.element(testPage.getByText(/Deleting starts a 30-day countdown/)).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: "Download this Practice's data first" }))
+			.element(testPage.getByRole('link', { name: "Download this Practice's data" }))
 			.not.toBeInTheDocument();
+	});
+});
+
+function answer({ reads, start }: { reads: object[]; start?: Response }) {
+	Object.assign(pageState, toPageState(fixture));
+	let read = 0;
+	apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) => {
+		if (init?.method === 'POST') return Promise.resolve(start!);
+		const body = reads[Math.min(read, reads.length - 1)];
+		read += 1;
+		return Promise.resolve(jsonResponse(body));
+	});
+}
+const current = { ...status, needsExport: false };
+
+function startBody(): unknown {
+	const call = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
+	return JSON.parse(call![1]!.body as string);
+}
+
+// #1462: deletion waits for a download nothing has changed since. #1401: it
+// asks one optional question.
+describe('Delete-this-Practice settings screen, before the dialog', () => {
+	const EXPORT_FIRST = "Download this Practice's data, then delete it. A download only counts until something here changes.";
+	const deleteButton = testPage.getByRole('button', { name: 'Delete this Practice' });
+	const dialog = testPage.getByRole('dialog');
+	const summary = testPage.getByRole('link', { name: EXPORT_FIRST });
+	const movingTo = testPage.getByLabelText('What are you moving to? (optional)');
+
+	it('asks for the download, and a press without one opens no dialog', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText(EXPORT_FIRST)).toBeVisible();
+		await deleteButton.click();
+
+		await expect.element(summary).toHaveAttribute('href', 'https://api.example.test/api/practices/practice-1/export');
+		await expect.element(dialog).not.toBeInTheDocument();
+	});
+
+	it('opens the dialog once the download is there, and sends the answer', async () => {
+		answer({ reads: [status, current, { ...current, pending: true, finalizeAt: '2027-02-01T00:00:00Z' }], start: jsonResponse({}) });
+		await render(Page, {});
+
+		await movingTo.fill('A spreadsheet');
+		await deleteButton.click();
+		await dialog.getByRole('button', { name: 'Delete this Practice' }).click();
+
+		await expect.element(testPage.getByText(/scheduled to be deleted on/)).toBeVisible();
+		expect(startBody()).toEqual({ movingTo: 'A spreadsheet' });
+	});
+
+	it('closes the dialog and says so in the summary when something changed while it was open', async () => {
+		answer({
+			reads: [current, current, status],
+			start: jsonResponse({ code: 'EXPORT_REQUIRED', message: EXPORT_FIRST }, 409)
+		});
+		await render(Page, {});
+
+		await deleteButton.click();
+		await dialog.getByRole('button', { name: 'Delete this Practice' }).click();
+
+		await expect.element(summary).toBeVisible();
+		await expect.element(dialog).not.toBeInTheDocument();
+	});
+
+	it('sends an answer that is too long back to its field', async () => {
+		const tooLong = "What you're moving to must be 500 characters or fewer";
+		answer({ reads: [current], start: jsonResponse({ message: tooLong, details: { movingTo: tooLong } }, 400) });
+		await render(Page, {});
+
+		await deleteButton.click();
+		await dialog.getByRole('button', { name: 'Delete this Practice' }).click();
+
+		await expect.element(testPage.getByRole('link', { name: tooLong })).toHaveAttribute('href', '#practice-delete-moving-to');
+		await expect.element(movingTo).toHaveAttribute('aria-invalid', 'true');
+	});
+
+	it('keeps any other refusal in the dialog', async () => {
+		answer({ reads: [current], start: jsonResponse({ message: 'Down' }, 503) });
+		await render(Page, {});
+
+		await deleteButton.click();
+		await dialog.getByRole('button', { name: 'Delete this Practice' }).click();
+
+		await expect.element(dialog.getByText('Down', { exact: true })).toBeVisible();
+	});
+
+	it('opens no dialog when an Invoice was raised since the page was read', async () => {
+		answer({ reads: [current, { ...current, hasUnsettledInvoices: true }] });
+		await render(Page, {});
+
+		await deleteButton.click();
+
+		await expect.element(testPage.getByText(/has an unsettled Invoice/)).toBeVisible();
+		await expect.element(dialog).not.toBeInTheDocument();
+	});
+
+	it('opens no dialog when the check itself fails', async () => {
+		Object.assign(pageState, toPageState(fixture));
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(current)).mockResolvedValue(jsonResponse({ message: 'Down' }, 503));
+		await render(Page, {});
+
+		await deleteButton.click();
+
+		await expect.element(testPage.getByRole('alert')).toBeVisible();
+		await expect.element(dialog).not.toBeInTheDocument();
+	});
+
+	it('says on the restore screen when the data can be downloaded', async () => {
+		await setup({ ...fixture, ...pending });
+
+		await expect
+			.element(testPage.getByText("You can download this Practice's data before a deletion starts or after you restore it, not in between."))
+			.toBeVisible();
+		await expect.element(movingTo).not.toBeInTheDocument();
 	});
 });
