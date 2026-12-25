@@ -93,10 +93,16 @@ export const PRIVACY: LegalDocument = {
 				"Says Pirsch counts visits to every page of doula.cloud, a practice's own page and its request page included, where it counted only the home page before."
 		},
 		{
+			effective: '2026-12-26',
+			material: false,
+			change:
+				'Says we use business tools, such as email and AI assistants, what they can handle, and that we do not put the records a practice keeps about its clients into them. Says which companies are added to the list of those that receive data.'
+		},
+		{
 			effective: '2027-01-01',
 			material: false,
 			change:
-				'Says a practice started from one of our links keeps the label in that link, to count where practices come from, and that every page of doula.cloud runs a script of ours that passes the label on. Says what happens when a client shares their care with one other person: what we hold about that person, what they see, and how it ends. Says the app keeps an encrypted copy of a person\'s own clients on their device while they are signed in, and names the cookie that opens it. Says which records keep a person\'s name after that person\'s login is deleted, what stays after a client\'s record is erased, what is kept for a Medicaid claim and for how long, and that we record who reads a client\'s most private details. Names Stedi, the payers and the national NPI registry, and corrects what Stripe receives. Names Anthropic, which receives a practice\'s name and facts about its account, and the email address of a person we let sign up early, when we use Claude to look after DoulaCloud. Says what the company behind an AI assistant receives if a practice connects one, and what we keep about the connection. Says what happens to a question asked at /ask: what we keep, for how long, and which companies receive it.'
+				'Says a practice started from one of our links keeps the label in that link, to count where practices come from, and that every page of doula.cloud runs a script of ours that passes the label on. Says what happens when a client shares their care with one other person: what we hold about that person, what they see, and how it ends. Says the app keeps an encrypted copy of a person\'s own clients on their device while they are signed in, and names the cookie that opens it. Says which records keep a person\'s name after that person\'s login is deleted, what stays after a client\'s record is erased, what is kept for a Medicaid claim and for how long, and that we record who reads a client\'s most private details. Names Stedi, the payers and the national NPI registry, and corrects what Stripe receives. Says we use business tools, such as email and AI assistants, what they can handle, and that we do not put the records a practice keeps about its clients into them. Says which companies are added to the list of those that receive data. Says what the company behind an AI assistant receives if a practice connects one, and what we keep about the connection. Says what happens to a question asked at /ask: what we keep, for how long, and which companies receive it.'
 		}
 	]
 };

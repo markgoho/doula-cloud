@@ -154,7 +154,7 @@ func TestSignupHandler_DuringANoticeRecordsTheVersionInForceAndTheComingOne(t *t
 		diffTermsVersion:   "2026-10-03",
 		diffTermsComing:    []any{"2027-01-01"},
 		diffPrivacyVersion: "2026-10-03",
-		diffPrivacyComing:  []any{"2026-10-22", "2026-10-27", "2026-12-11", "2026-12-17", "2026-12-25", "2027-01-01"},
+		diffPrivacyComing:  []any{"2026-10-22", "2026-10-27", "2026-12-11", "2026-12-17", "2026-12-25", "2026-12-26", "2027-01-01"},
 		diffIPAddress:      loopbackIP,
 	})
 }

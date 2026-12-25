@@ -408,16 +408,6 @@ site/src/lib/legalTexts.ts, all in one commit.
 			nobody, so it stays after the Feedback is erased or deleted.
 		</li>
 		<li>
-			<strong>Anthropic</strong> makes Claude, which we use to look after DoulaCloud. When we use
-			Claude to look something up, Anthropic can receive a practice's name and facts about its
-			account, such as when it signed up, how many people work there, the Credits it holds and spent,
-			whether it can take payments, and what is turned on for it. For a piece of Feedback, it can
-			receive the kind, the kind of page it was sent from and the time. What Claude looks up never holds the name,
-			contact details or words of a person who works at a practice or of a client, unless a
-			practice's own name includes a person's name. When we use Claude to let someone sign up before
-			signup is open to everyone, Anthropic receives that person's email address.
-		</li>
-		<li>
 			<strong>An AI assistant that a practice connects</strong> receives only what this
 			list says:
 			<ul>
@@ -431,8 +421,13 @@ site/src/lib/legalTexts.ts, all in one commit.
 		</li>
 	</ul>
 	<p>
-		A company is added to this list, in a new version of this policy, before it receives anyone's
-		data.
+		We also use everyday business tools, such as email and AI assistants. They can handle a
+		practice's name and account details, and messages people send us. We do not put the records a
+		practice keeps about its clients into them.
+	</p>
+	<p>
+		A company that receives data to run {PRODUCT_NAME} is added to this list, in a new version of
+		this policy, before it receives anyone's data.
 	</p>
 </PageSection>
 
