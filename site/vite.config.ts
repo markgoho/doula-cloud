@@ -3,7 +3,6 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { E2E_API_HOST, E2E_API_PORT } from '../app/e2e/ports.ts';
 
 export default defineConfig({
 	plugins: [
@@ -69,9 +68,11 @@ export default defineConfig({
 	server: {
 		// The local BFF, which `bun run --cwd app dev:full` starts, so that a
 		// page that posts to it can be walked. Hosting's rewrite does this in
-		// production, and the BFF answers doula.cloud's pages alone.
+		// production, and the BFF answers doula.cloud's pages alone. The port is
+		// the stack's own with no offset: importing it would run the site's CI
+		// for every change to that stack.
 		proxy: {
-			'/api/public': { target: `http://${E2E_API_HOST}:${E2E_API_PORT}`, headers: { origin: 'https://doula.cloud' } }
+			'/api/public': { target: 'http://127.0.0.1:18080', headers: { origin: 'https://doula.cloud' } }
 		},
 		fs: {
 			// The site's stylesheet and its atoms and molecules ($ui) are
