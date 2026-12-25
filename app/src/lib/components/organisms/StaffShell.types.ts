@@ -15,6 +15,10 @@ export interface Properties {
 	helpHref?: string;
 	onOpenFeedback?: () => void;
 	signOut: () => Promise<SignOutOutcome>;
+	/**
+	The search for a Client: under the lockup in the left nav, above the page on a phone.
+	*/
+	find?: Snippet;
 	children: Snippet;
 }
 

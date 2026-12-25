@@ -102,9 +102,7 @@
 		prefix,
 		suffix,
 		pill = false,
-		isGlassless = false,
-		end,
-		endTargets = 1
+		end
 	}: Properties = $props();
 
 	// Defaults to hidden (#470): a password field starts masked, and only
@@ -172,10 +170,8 @@
 {/snippet}
 
 {#if pill}
-	<span class="pill-field" class:glassed={!isGlassless} style:--end-targets={end ? endTargets : 0}>
-		{#if !isGlassless}
-			<span class="glass" aria-hidden="true"><Icon name="magnifying-glass" size={20} /></span>
-		{/if}
+	<span class="pill-field" style:--end-targets={end ? 1 : 0}>
+		<span class="glass" aria-hidden="true"><Icon name="magnifying-glass" size={20} /></span>
 		{@render field()}
 		{#if end}
 			<span class="end">{@render end()}</span>
@@ -298,12 +294,8 @@
 		}
 
 		input.pill {
-			padding-inline: var(--space-4) max(var(--space-4), calc(var(--end-targets) * var(--hit-target-min)));
+			padding-inline: calc(var(--space-4) + var(--space-5) + var(--space-2)) max(var(--space-4), calc(var(--end-targets) * var(--hit-target-min)));
 			border-radius: var(--radius-pill);
-		}
-
-		.glassed > input.pill {
-			padding-inline-start: calc(var(--space-4) + var(--space-5) + var(--space-2));
 		}
 
 		.end {

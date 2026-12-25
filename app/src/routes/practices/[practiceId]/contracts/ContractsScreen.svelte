@@ -454,7 +454,7 @@
 {/snippet}
 
 <TwoLayer
-	title="Contracts"
+	title="All Contracts"
 	{list}
 	{detail}
 	nothingChosen={detail}

@@ -102,7 +102,7 @@ describe('an empty list', () => {
 		await expect.element(testPage.getByText('No Invoices yet.')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: /Client Number0/ })).toHaveAttribute('href', `/practices/${practiceId}/engagements/e0#invoice-new`);
 		await expect.element(testPage.getByRole('link', { name: /Client Number1/ })).toHaveTextContent('Birth, left to bill');
-		expect(testPage.getByRole('link', { name: 'Contracts' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('link', { name: 'All Contracts' }).elements()).toHaveLength(0);
 	});
 
 	it('draws ten and leads to Clients for the rest', async () => {
@@ -116,7 +116,7 @@ describe('an empty list', () => {
 		await setupEmpty(signed(0), ['doula']);
 
 		await expect.element(testPage.getByText('No Invoices yet. You can make one once a Client signs a Contract.')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Contracts' })).toHaveAttribute('href', `/practices/${practiceId}/contracts`);
+		await expect.element(testPage.getByRole('link', { name: 'All Contracts' })).toHaveAttribute('href', `/practices/${practiceId}/contracts`);
 	});
 
 	it('draws no Doula filter over a list that holds nothing', async () => {
@@ -201,7 +201,7 @@ describe('New Invoice (#4728)', () => {
 		await press();
 
 		await expect.element(drawer.getByText('Nothing left to bill')).toBeVisible();
-		await expect.element(drawer.getByRole('link', { name: 'Contracts' })).toHaveAttribute('href', `/practices/${practiceId}/contracts`);
+		await expect.element(drawer.getByRole('link', { name: 'All Contracts' })).toHaveAttribute('href', `/practices/${practiceId}/contracts`);
 	});
 
 	it('reads again after a failure', async () => {
@@ -241,7 +241,7 @@ describe('New Invoice (#4728)', () => {
 		at('', ['doula']);
 		await setup();
 
-		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'All Invoices' })).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'New Invoice' }).elements()).toHaveLength(0);
 	});
 

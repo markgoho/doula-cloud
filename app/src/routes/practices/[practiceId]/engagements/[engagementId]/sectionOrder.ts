@@ -1,16 +1,11 @@
+import { TAB_HEADINGS, type TabHeading } from '#lib/clientPageTabs.js';
+
 /*
  * What a Client's page holds, and where (ADR-0089). The tabs are the same
  * seven, in the same order, whatever the care: a page whose parts move is
  * learned again every time. A section with no tab of its own stands in the
  * tab it belongs to, or on Summary, or is a page under Summary.
  */
-
-/**
-The tabs after Summary, each named for the section that leads it.
-*/
-export const TAB_HEADINGS = ['Visits', 'Care Plan', 'Birth Plan', 'Messages', 'Contract', 'Invoices'] as const;
-
-type TabHeading = (typeof TAB_HEADINGS)[number];
 
 export const SECTION_HEADINGS = [
 	'On call',

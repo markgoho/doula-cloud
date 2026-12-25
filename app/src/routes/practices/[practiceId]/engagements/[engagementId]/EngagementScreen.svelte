@@ -53,7 +53,8 @@
 	import { dayIn } from '#lib/zonedTime.js';
 	import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 	import { formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
-	import { recordHeadings, TAB_HEADINGS, tabOf, type LineHeading, type SectionHeading } from './sectionOrder.js';
+	import { TAB_HEADINGS } from '#lib/clientPageTabs.js';
+	import { recordHeadings, tabOf, type LineHeading, type SectionHeading } from './sectionOrder.js';
 	import { WAITING_IDS, sectionId, sectionOfHash } from './sectionAddress.js';
 	import {
 		activityLine,

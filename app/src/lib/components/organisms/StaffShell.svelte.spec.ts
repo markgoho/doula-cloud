@@ -39,16 +39,20 @@ const NARROW = [390, 844] as const;
 
 const pageContent = createRawSnippet(() => ({ render: () => '<p>The page</p>' }));
 
+const findContent = createRawSnippet(() => ({ render: () => '<input type="search" aria-label="Find a Client">' }));
+
 async function setup({
 	viewport = WIDE,
 	practices = PRACTICES,
 	navItems = NAV_ITEMS,
-	onOpenFeedback
+	onOpenFeedback,
+	hasFind = false
 }: {
 	viewport?: readonly [number, number];
 	practices?: PracticeOption[];
 	navItems?: StaffNavItem[];
 	onOpenFeedback?: () => void;
+	hasFind?: boolean;
 } = {}) {
 	await page.viewport(...viewport);
 	const signOut = vi.fn<() => Promise<SignOutOutcome>>().mockResolvedValue({ ok: true });
@@ -63,6 +67,7 @@ async function setup({
 		helpHref: 'https://doula.cloud/help/run-a-team/overview',
 		onOpenFeedback,
 		signOut,
+		...(hasFind && { find: findContent }),
 		children: pageContent
 	});
 	return { signOut };
@@ -405,5 +410,30 @@ describe('the folded nav (#3612)', () => {
 
 		await expect.element(page.getByRole('button', { name: 'More' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Overview' }).last()).toBeVisible();
+	});
+});
+
+const searchDrawn = () => page.getByRole('searchbox', { name: 'Find a Client' }).elements().filter((box) => box.checkVisibility());
+
+describe('StaffShell, the search for a Client', () => {
+	it.each([
+		{ where: 'left nav', viewport: WIDE, holder: '.side' },
+		{ where: 'top of a phone', viewport: NARROW, holder: '.find-top' }
+	])('stands once, in the $where', async ({ viewport, holder }) => {
+		await setup({ viewport, hasFind: true });
+
+		expect(searchDrawn()).toHaveLength(1);
+		expect(searchDrawn()[0]!.closest(holder)).not.toBeNull();
+	});
+
+	it('is an icon in the folded nav, which opens the nav at the field', async () => {
+		await setup({ hasFind: true });
+		await page.getByRole('button', { name: 'Collapse' }).click();
+		expect(searchDrawn()).toHaveLength(0);
+
+		await page.getByRole('button', { name: 'Find a Client' }).click();
+
+		await expect.element(page.getByRole('button', { name: 'Collapse' })).toBeVisible();
+		await vi.waitFor(() => expect(searchDrawn()[0]).toBe(document.activeElement));
 	});
 });
