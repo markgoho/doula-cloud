@@ -14,7 +14,7 @@ it("shows its page's three questions by name, and a link to ask another", async 
 		['Do twins cost more than one baby?', '/ask#twins'],
 		['What does postpartum care cost on its own?', '/ask#postpartum-only'],
 		["Can I get a refund for Credits I bought and haven't used?", '/ask#refund'],
-		['Ask your own question', '/ask']
+		['Ask another question and get an answer now', '/ask']
 	]);
 });
 

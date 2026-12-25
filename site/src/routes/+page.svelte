@@ -9,6 +9,7 @@ The root is indexable (#368) and names itself canonical (#3066): the two
 agree, and the canonical folds UTM-tagged links into one URL.
 -->
 <script lang="ts">
+	import AskLine from '#lib/components/AskLine.svelte';
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
@@ -223,6 +224,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 			can't book a visit or fill in an intake form, and you can't import clients from another tool. There's no app in an
 			app store.
 		</p>
+		<AskLine line="ask-needs" />
 	</EntrySection>
 
 	<EntrySection heading="Beta">

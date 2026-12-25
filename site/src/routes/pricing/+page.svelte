@@ -1,5 +1,6 @@
 <!-- The pricing page (#284), word for word from docs/copy/pricing-page.md. -->
 <script lang="ts">
+	import AskLine from '#lib/components/AskLine.svelte';
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import MedicaidBilling from '#lib/components/MedicaidBilling.svelte';
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
@@ -70,6 +71,7 @@
 		<p>
 			So is postpartum care you sell on its own. If you took on the birth too, keep the postpartum visits on that birth and there's nothing more to pay.
 		</p>
+		<AskLine line="ask-counts" />
 	</EntrySection>
 
 	<EntrySection heading="Your first three births are free">
