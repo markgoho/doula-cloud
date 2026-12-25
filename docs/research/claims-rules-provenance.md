@@ -49,11 +49,11 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 | New York fee-for-service | 84 | 56 | 1 | 27 | 0 | 0 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
 | Eligibility | 16 | 10 | 2 | 4 | 0 | 0 |
-| Sending, responses and money | 23 | 16 | 2 | 5 | 0 | 0 |
+| Sending, responses and money | 23 | 16 | 3 | 4 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 63 | 51 | 0 | 6 | 6 | 0 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **253** | **180** | **5** | **59** | **9** | **0** |
+| **All** | **253** | **180** | **6** | **58** | **9** | **0** |
 
 "Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 143 of 216.
 
@@ -107,7 +107,6 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | E9 | The Client's name and birth date go out as the payer last spelled them | The payer's own spelling is the one it matches on, and it came from the payer. Asked in Q-STEDI-2. | 2027-03-31 |
 | E14 | An eligibility check to New York fee-for-service needs the statement of the provider it names: the group's, or the individual doula's | The check is refused before it is asked, so it is not charged for, and the Practice needs the same statement before any Claim can go. Asked in Q-EMED-13. | 2027-03-31 |
 | S5a | Where the payer paid zero and no status answer says denied or paid, what it said by phone settles the Claim until it sends an answer. The call moves no deadline | It is asked only after a status check that did not settle it, or of a payer that takes none, and it is shown as spoken. A wrong answer is replaced by the payer's next one, and the payer refuses a send that does not fit. Asked in Q-EMED-15. | 2027-03-31 |
-| S9 | A Claim to a plan is filed as Medicaid coverage | Stedi has six kinds and Medicaid is the only one that describes a Medicaid plan. Asked in Q-STEDI-2. | 2027-03-31 |
 | S10a | An acceptance from a clearinghouse (sender AY) is not the payer's answer. One from the payer (PR), or with no sender named, is. A rejection from either is a refusal | The two codes are Stedi's own list. A payer's acknowledgment that names no sender still counts as its answer, as it did before. | 2027-03-31 |
 | S11a | An acknowledgment in category A4 or E is a refusal too, and anything else means the payer has the Claim | A4 says in X12's words that the claim was not taken. The E group is about a request with no answer about a claim; reading it as refused shows the Claim for a person to look at. | 2027-03-31 |
 | S19 | The registry's name for the billing NPI is the billing name or the doula's own, and for a doula's own NPI the doula's. One that is not is shown first, with a way to go on | A difference is never a refusal: the person is shown both names and may go on. | 2027-03-31 |
@@ -308,7 +307,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | S6 | Adjustment 45 is the contract write-off, not a problem | claim/status.go | [CARC] | "Charge exceeds fee schedule/maximum allowable or contracted/legislated fee arrangement." | quoted | generic |  |
 | S7 | A deposit is matched to its remittance by trace number | claimmoney/claimmoney.go | [STEDI-2026-12-24-TRN] | "Usually yes. The trace number in the 835 (TRN02, Check or EFT Trace Number) should match the trace number the payer sends with the deposit's record." | answered | generic | "Usually", so a deposit that matches nothing is shown as unmatched. Q-STEDI-2 |
 | S8 | Claim status is asked for in a window of 30 days | claim/checkstatus.go | [ST-ST] | "Keep the date range to 30 days or less." | quoted | generic | HIP takes no status check at all, so none is offered: [#3868](https://github.com/markgoho/doula-cloud/issues/3868) |
-| S9 | A Claim to a plan is filed as Medicaid coverage | claim/submission.go | [ST-CL] | "Pick the type that best matches the plan and payer." | inferred | generic | `MEDICAID` is defined only as "Medicaid". That it is right for a plan run by a commercial carrier is our reading. Q-STEDI-2. Stedi's answer of December 24, 2026 was about reading the type in an eligibility answer, not about what a Claim should carry, so this is still open |
+| S9 | A Claim to a plan is filed as Medicaid coverage | claim/submission.go, clearinghouse/stedi.go | [STEDI-2026-12-24-MC] | "Yes, in general, we recommend sending MEDICAID for claims to Medicaid Managed Care plans like Healthfirst and Fidelis." | answered | generic | It is sent as claim filing indicator MC. A plan may want another value, and then its 277CA refuses the Claim and usually says which. Q-STEDI-2 |
 | S10 | Status answers and remittances come under the claims id | payerenrollment/payerenrollment.go | [ST-PAY] | each payer has one id, with eligibility, claim status, claims and payment listed under it | quoted | generic | The list is data, and the row for each of the 13 payers was read |
 | S10a | An acceptance from a clearinghouse (sender AY) is not the payer's answer. One from the payer (PR), or with no sender named, is. A rejection from either is a refusal | clearinghouse/stedi.go, claim/withdrawal.go, claim/status.go | [ST-277], [ST-RCR] | "The payer or intermediary clearinghouse's business name."; "Note that this initial 277CA only indicates whether Stedi has accepted or rejected the claim submission." | inferred | generic | The two sender codes, AY for Clearinghouse and PR for Payer, are the reference's own allowed values. Reading a missing sender as the payer is ours. Built by [#4194](https://github.com/markgoho/doula-cloud/issues/4194) |
 | S11 | An acknowledgment in category A3, A6, A7 or A8, at any level of the report, is a refusal | clearinghouse/clearinghouse.go, clearinghouse/stedi.go | [STEDI-2026-12-24-277] | "A rejection at any level means the claim was rejected, even if the claim-level status shows A1 and 20." | answered | generic | The same answer names the four categories. Q-STEDI-2 |
@@ -640,7 +639,7 @@ The provider line for each plan is in [MC].
 Support, from the Practice-facing Stedi account. All four were asked in the support channel on December 24, 2026, and the reply came the same day.
 
 - **Q-STEDI-1** (M12): "Is each of these the id for the plan's New York Medicaid Managed Care members, for claims and for eligibility: CDPHP 141641028, Excellus 10323, Fidelis Care 11315, Healthfirst 80141, HIP 55247, Independent Health 95308, MetroPlusHealth 13265, Molina 16146, UnitedHealthcare 87726? The payer list names no Medicaid program for them." **Answered in part:** the ids look correct. Stedi is still checking that HIP's covers its Medicaid members, and whether UnitedHealthcare's remittances need an enrollment under 04567.
-- **Q-STEDI-2** (E3, E6, E7, E7a, E8, E9, S7, S9, S11, S11a): "Which AAA reject reasons mean the member was not found, and which mean try again? How do the New York plans spell their names in a 271? Does New York Medicaid answer any service type for doula care? Is the trace number on the remittance always the one on the deposit? Which 277CA categories mean the claim was refused? Is `insuranceType` `MEDICAID` right for a Medicaid Managed Care plan?" **Answered in part:** E7, E8, S7 and S11. How plans spell their names (E6) and the spelling sent back to a payer (E9) were not in the message, and the answer on `insuranceType` was about reading an eligibility answer, not about what a Claim carries (S9).
+- **Q-STEDI-2** (E3, E6, E7, E7a, E8, E9, S7, S9, S11, S11a): "Which AAA reject reasons mean the member was not found, and which mean try again? How do the New York plans spell their names in a 271? Does New York Medicaid answer any service type for doula care? Is the trace number on the remittance always the one on the deposit? Which 277CA categories mean the claim was refused? Is `insuranceType` `MEDICAID` right for a Medicaid Managed Care plan?" **Answered in part:** E7, E8, S7, S9 and S11. How plans spell their names (E6) and the spelling sent back to a payer (E9) were not in the message.
 - **Q-STEDI-3** (N46f): "When you enroll a New York Medicaid provider for remittances, does the enrollment make your ETIN the provider's Default ETIN at eMedNY, so the answers to paper claims come on the 835 too? Or does the provider have to file the Default ETIN Selection Form, EMEDNY-401103, naming your ETIN?" **Not answered yet:** Stedi is checking.
 - **Q-STEDI-4** (no rule; the weekly test claims, [#4192](https://github.com/markgoho/doula-cloud/issues/4192)): "Do you bill a claim submitted with a test API key? Your price list says test mode is free, and your page on claim submission billing makes no exception for tests. What is the fair use limit on test claims? We send 7 a week." **Answered:** claims sent with a test key are not billed. Stedi publishes no limit, and 7 a week with some runs by hand is fine.
 
@@ -697,6 +696,13 @@ An answer from a payer or a state is kept here in its own words, with who sent i
 - **Asked:** Is the trace number on the remittance always the one on the deposit?
 - **Answer:** "Usually yes. The trace number in the 835 (TRN02, Check or EFT Trace Number) should match the trace number the payer sends with the deposit's record."
 - **What is kept:** The part that answers this question, word for word. The rest of the message is in the support channel.
+- **Recorded in:** https://github.com/markgoho/doula-cloud/issues/4086
+
+### STEDI-2026-12-24-MC
+- **From:** Stedi support, by support channel, 2026-12-24
+- **Asked:** For a claim to a New York Medicaid Managed Care plan, such as Healthfirst or Fidelis, is MEDICAID the right value to send on the claim itself?
+- **Answer:** "Yes, in general, we recommend sending MEDICAID for claims to Medicaid Managed Care plans like Healthfirst and Fidelis. Use Claim Filing Indicator MC (Medicaid) on the 837P. Each plan sets its own requirements so we can't guarantee every plan will accept MC. If a plan wants a different value, the 277CA rejection should flag the claim filing indicator, usually with the value it expects."
+- **What is kept:** The whole message, word for word, without its links.
 - **Recorded in:** https://github.com/markgoho/doula-cloud/issues/4086
 
 <!-- end -->
@@ -887,5 +893,6 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 [STEDI-2026-12-24-AAA]: #stedi-2026-12-24-aaa
 [STEDI-2026-12-24-277]: #stedi-2026-12-24-277
 [STEDI-2026-12-24-TRN]: #stedi-2026-12-24-trn
+[STEDI-2026-12-24-MC]: #stedi-2026-12-24-mc
 
 <!-- end -->

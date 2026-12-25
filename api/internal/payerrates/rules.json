@@ -2364,17 +2364,14 @@
       "group": "sending",
       "rule": "A Claim to a plan is filed as Medicaid coverage",
       "where": [
-        "claim/submission.go"
+        "claim/submission.go",
+        "clearinghouse/stedi.go"
       ],
-      "source": "[ST-CL]",
-      "quote": "\"Pick the type that best matches the plan and payer.\"",
-      "tag": "inferred",
+      "source": "[STEDI-2026-12-24-MC]",
+      "quote": "\"Yes, in general, we recommend sending MEDICAID for claims to Medicaid Managed Care plans like Healthfirst and Fidelis.\"",
+      "tag": "answered",
       "scope": "generic",
-      "note": "`MEDICAID` is defined only as \"Medicaid\". That it is right for a plan run by a commercial carrier is our reading. Q-STEDI-2. Stedi's answer of December 24, 2026 was about reading the type in an eligibility answer, not about what a Claim should carry, so this is still open",
-      "allowed": {
-        "because": "Stedi has six kinds and Medicaid is the only one that describes a Medicaid plan. Asked in Q-STEDI-2.",
-        "until": "2027-03-31"
-      }
+      "note": "It is sent as claim filing indicator MC. A plan may want another value, and then its 277CA refuses the Claim and usually says which. Q-STEDI-2"
     },
     {
       "id": "S10",
@@ -5150,6 +5147,16 @@
       "question": "Is the trace number on the remittance always the one on the deposit?",
       "text": "Usually yes. The trace number in the 835 (TRN02, Check or EFT Trace Number) should match the trace number the payer sends with the deposit's record.",
       "kept": "The part that answers this question, word for word. The rest of the message is in the support channel.",
+      "recordedIn": "https://github.com/markgoho/doula-cloud/issues/4086"
+    },
+    {
+      "key": "STEDI-2026-12-24-MC",
+      "from": "Stedi support",
+      "by": "support channel",
+      "answered": "2026-12-24",
+      "question": "For a claim to a New York Medicaid Managed Care plan, such as Healthfirst or Fidelis, is MEDICAID the right value to send on the claim itself?",
+      "text": "Yes, in general, we recommend sending MEDICAID for claims to Medicaid Managed Care plans like Healthfirst and Fidelis. Use Claim Filing Indicator MC (Medicaid) on the 837P. Each plan sets its own requirements so we can't guarantee every plan will accept MC. If a plan wants a different value, the 277CA rejection should flag the claim filing indicator, usually with the value it expects.",
+      "kept": "The whole message, word for word, without its links.",
       "recordedIn": "https://github.com/markgoho/doula-cloud/issues/4086"
     }
   ],
