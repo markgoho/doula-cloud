@@ -369,7 +369,7 @@ test('An Owner decides a pending Engagement Request, with no pointer at any step
 	await tabTo(page, approveRadio, 'the Approve answer on the approval screen');
 	await expect(approveRadio).toBeFocused();
 	await page.keyboard.press('ArrowDown');
-	await expect(page.getByRole('radio', { name: 'Refuse' })).toBeChecked();
+	await expect(page.getByRole('radio', { name: 'Decline' })).toBeChecked();
 
 	await tabTo(
 		page,
