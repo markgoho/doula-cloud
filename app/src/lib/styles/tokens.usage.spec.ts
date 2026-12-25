@@ -44,7 +44,7 @@ const IGNORE = 'tokens:ignore';
 // same contract. Paths come back prefixed `../site/`, which `new URL`
 // below resolves against appRoot like any other.
 const componentFiles = globFiles(
-	['src/{lib/components,routes}/**/*.svelte', '../site/src/{lib/components,routes}/**/*.svelte'],
+	['src/{lib/components,routes}/**/*.svelte', '../site/src/{lib/components,lib/help,routes}/**/*.svelte'],
 	{ cwd: fileURLToPath(new URL('../../../', import.meta.url)) }
 );
 

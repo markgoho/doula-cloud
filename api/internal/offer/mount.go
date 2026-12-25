@@ -67,6 +67,9 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, nudge t
 	// and Doulas taken off. Owner-or-Admin here, the roster read's rule: it
 	// names who said no and who was taken off.
 	g.Get("/api/practices/{practiceId}/no-doula-yet", staffauth.OwnerAndAdmin, NoDoulaHandler())
+	ir.ExemptGated("POST /api/practices/{practiceId}/no-doula-yet/list",
+		"a read sent as a POST so the Client's name in its cursor stays out of the URL (#4011): it writes nothing, so a repeat has nothing to replay",
+		false, staffauth.OwnerAndAdmin, NoDoulaListHandler())
 	// #4367: the family's picks that need somebody, for the Overview. A Doula
 	// is not told of the family's choice before the booking.
 	g.Get("/api/practices/{practiceId}/family-picks-waiting", staffauth.OwnerAndAdmin, FamilyPicksWaitingHandler())

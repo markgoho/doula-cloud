@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { globFiles } from './globFiles';
 import { QUOTED, quotedStringsInSource, regionLines } from './quotedCopy';
+import { hasLogIn, hasLoginNoun } from '../copy/rules';
 
 /*
  * #2008's rule (`docs/design/brief.md`, Voice rule 9, and
@@ -42,11 +43,6 @@ import { QUOTED, quotedStringsInSource, regionLines } from './quotedCopy';
  * reads.
  */
 
-const LOG_IN = /\blog(?:ged|ging)?[ -](?:in|out)\b/i;
-const LOGIN_NOUN = /(?<![\w/.$-])logins?(?![\w/(=-]|\.\w)/i;
-const BARE_TOKEN = /(['"`])login\1/g;
-// A Go error opens with its package's name.
-const NOT_READ = /^[a-z]+: |^\s*(?:SELECT|INSERT|UPDATE|CREATE ROLE)\b/;
 const MARKER_WITH_REASON = /voice:ignore\W*\w/;
 
 const appRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -69,10 +65,6 @@ const siteFiles = globFiles('site/src/**/*.{svelte,ts}', { cwd: repoRoot })
 	.filter((file) => !/\.(?:test|spec)\.ts$/.test(file) && !/legalTexts\/\w+2026\d{4}\.svelte$/.test(file))
 	.map((file) => `../${file}`);
 
-const isLogInVerb = (text: string) => LOG_IN.test(text);
-const isLoginNoun = (text: string) =>
-	text.trim() !== 'login' && !NOT_READ.test(text) && LOGIN_NOUN.test(text.replaceAll(BARE_TOKEN, ''));
-
 interface Offense {
 	file: string;
 	line: number;
@@ -86,7 +78,7 @@ function isMarked(source: string, line: number): boolean {
 /**
 The rendered copy of a `.svelte` source that `isRefused` names.
 */
-function findInSvelte(file: string, source: string, isRefused = isLogInVerb): Offense[] {
+function findInSvelte(file: string, source: string, isRefused = hasLogIn): Offense[] {
 	return regionLines(source).flatMap(({ line, text, region }) => {
 		if (region === 'style' || isMarked(source, line)) return [];
 		const candidates =
@@ -103,7 +95,7 @@ function findInSvelte(file: string, source: string, isRefused = isLogInVerb): Of
 /**
 The quoted strings of a `.ts` or `.go` source that `isRefused` names.
 */
-function findInStrings(file: string, source: string, isRefused = isLogInVerb): Offense[] {
+function findInStrings(file: string, source: string, isRefused = hasLogIn): Offense[] {
 	return quotedStringsInSource(source)
 		.filter(({ line, text }) => isRefused(text) && !isMarked(source, line))
 		.map(({ line, text }) => ({ file, line, text }));
@@ -165,16 +157,16 @@ describe('a person signs in and signs out, and never logs in (#2008)', () => {
 	});
 
 	it('finds no "log in" anywhere a person reads', () => {
-		expect(offensesIn(appAndServer, isLogInVerb), 'say "sign in"').toEqual([]);
+		expect(offensesIn(appAndServer, hasLogIn), 'say "sign in"').toEqual([]);
 	});
 });
 
 describe('what a person signs in to is an account, never a login (#2148)', () => {
 	it('finds the noun in markup, a script string, a module string and a refusal the server writes', () => {
 		const svelte = ['<script>', "const title = 'Delete your login';", '</script>', '<p>Two logins, one person.</p>'].join('\n');
-		expect(findInSvelte('a.svelte', svelte, isLoginNoun).map((offense) => offense.line)).toEqual([2, 4]);
-		expect(findInStrings('a.go', 'const Msg = "This login is not on the list."', isLoginNoun)).toHaveLength(1);
-		expect(findInStrings('a.ts', "const said = 'Added to your login.';", isLoginNoun)).toHaveLength(1);
+		expect(findInSvelte('a.svelte', svelte, hasLoginNoun).map((offense) => offense.line)).toEqual([2, 4]);
+		expect(findInStrings('a.go', 'const Msg = "This login is not on the list."', hasLoginNoun)).toHaveLength(1);
+		expect(findInStrings('a.ts', "const said = 'Added to your login.';", hasLoginNoun)).toHaveLength(1);
 	});
 
 	it('leaves a path, a mode value, an identifier, a Go error, a statement and a line that carries the marker', () => {
@@ -187,17 +179,17 @@ describe('what a person signs in to is an account, never a login (#2148)', () =>
 			"{#if mode === 'login'}",
 			'<p>Login</p> <!-- voice:ignore: a quotation -->'
 		].join('\n');
-		expect(findInSvelte('a.svelte', svelte, isLoginNoun)).toEqual([]);
-		expect(findInStrings('a.ts', "const code = 'auth/invalid-login-credentials';", isLoginNoun)).toEqual([]);
-		expect(findInStrings('a.go', 'err := fmt.Errorf("staffauth: find login: %w", err)', isLoginNoun)).toEqual([]);
-		expect(findInStrings('a.go', 'x := "CREATE ROLE app LOGIN"', isLoginNoun)).toEqual([]);
+		expect(findInSvelte('a.svelte', svelte, hasLoginNoun)).toEqual([]);
+		expect(findInStrings('a.ts', "const code = 'auth/invalid-login-credentials';", hasLoginNoun)).toEqual([]);
+		expect(findInStrings('a.go', 'err := fmt.Errorf("staffauth: find login: %w", err)', hasLoginNoun)).toEqual([]);
+		expect(findInStrings('a.go', 'x := "CREATE ROLE app LOGIN"', hasLoginNoun)).toEqual([]);
 	});
 
 	it('finds no "login" anywhere a person reads', () => {
 		expect(siteFiles.some((file) => file.endsWith('PrivacyPolicy20270101.svelte'))).toBe(true);
 		expect(offensesIn(
 				[...appAndServer, ...siteFiles].filter((file) => !file.endsWith('.fixture.ts')),
-				isLoginNoun
+				hasLoginNoun
 			).join('\n'), 'say "account"').toBe('');
 	});
 });

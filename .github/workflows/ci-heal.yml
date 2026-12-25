@@ -34,6 +34,7 @@ on:
       - Claim payment differences
       - Claims rule sources
       - Deploy the marketing site to Firebase Hosting on merge
+      - Help alarm
       - Hosting edge check
       - Doula legislation sync
       - NYC ZIP list refresh

@@ -1,8 +1,8 @@
 // `bun run seed:scenario <name> [flags]` -- builds one walk's named
 // starting state (scenarios.ts) against a stack `bun run dev:full` already
 // started, at this worktree's port offset, then exits (#2686). It prints
-// the sign-in URL, the URL of the screen the walk starts on, and the path
-// of a file holding the accounts, the password and the Owner's session.
+// the sign-in URL, who to sign in as, the URL of the screen the walk starts
+// on, and the path of a file holding the accounts, the password and the Owner's session.
 // No secret is printed. With no name, or one it does not know, it lists
 // the scenarios and exits 1.
 import { request } from '@playwright/test';
@@ -43,7 +43,14 @@ if (scenario === undefined) {
 		await Bun.write(file, `${JSON.stringify({ scenario: name, flags, ...result, mailboxUrl: `${MAILBOX_URL}/` }, undefined, 2)}\n`);
 		await Bun.$`chmod 600 ${file}`;
 		console.log(
-			[`${name}: ready`, `  Sign in:     ${result.signInUrl}`, `  Start at:    ${result.startUrl}`, `  Credentials: ${file}`].join('\n')
+			[
+				`${name}: ready`,
+				`  Sign in:     ${result.signInUrl}`,
+				...result.accounts.map((account) => `  Sign in as:  ${account.name} (${account.role}), ${account.email}`),
+				...(result.signInNote === undefined ? [] : [`  Note:        ${result.signInNote}`]),
+				`  Start at:    ${result.startUrl}`,
+				`  Credentials: ${file}`
+			].join('\n')
 		);
 	} finally {
 		await context.dispose();

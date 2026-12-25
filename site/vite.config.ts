@@ -3,9 +3,14 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { leaveHelpOut } from './src/lib/help/leaveHelpOut.js';
+import { HELP_IS_SHOWN } from './src/lib/help/shown.js';
+
+const BUILD_FOLDER = process.env['HELP_TEST_BUILD'] === 'true' ? '.svelte-kit/help-test-build' : 'build';
 
 export default defineConfig({
 	plugins: [
+		...(HELP_IS_SHOWN ? [] : [leaveHelpOut]),
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
@@ -27,7 +32,10 @@ export default defineConfig({
 			// /p/[slug] with nothing to prerender, which strict mode refuses.
 			// handleUnseenRoutes below still refuses every other route that
 			// goes unbuilt.
-			adapter: adapter({ strict: false }),
+			//
+			// `bun run build:help` builds Help before it is open into a
+			// folder of its own, so nothing deploys it.
+			adapter: adapter({ strict: false, pages: BUILD_FOLDER }),
 
 			// eslint-disable-next-line @typescript-eslint/no-deprecated -- SvelteKit's subpath-imports replacement for `$ui` is a repo-wide move across app/, site/ and ops/, not a lint fix
 			alias: { '$ui': '../app/src/lib/components' },
@@ -51,14 +59,16 @@ export default defineConfig({
 				// other route that goes unbuilt is still an error. The request
 				// pages (#3178) are the same: a Practice's link is a file the
 				// sync writes, and a build with none builds none. So is a
-				// place's legislation page (#3242) in a build with no snapshot.
+				// place's legislation page (#3242) in a build with no snapshot,
+				// and so are Help's pictures before the first is taken (#4664).
 				handleUnseenRoutes: ({ routes, message }) => {
 					const mayBeEmpty = new Set([
 						'/p/[slug]',
 						'/p/[slug]/request',
 						'/p/[slug]/request/sent',
 						'/doula-legislation/[place]',
-						'/doula-legislation/[place]/[bill]'
+						'/doula-legislation/[place]/[bill]',
+						'/help/pictures/[...file]'
 					]);
 					if (routes.some((route) => !mayBeEmpty.has(route))) throw new Error(message);
 				}

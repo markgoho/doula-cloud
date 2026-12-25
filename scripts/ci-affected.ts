@@ -152,6 +152,10 @@ function resolveLiteral(
   return;
 }
 
+// The picture command in app/ reads Help's lists, and Help stands alone in the
+// site, so what reaches it stops there and not at all of site/src/lib/.
+const HELP = 'site/src/lib/help/';
+
 // A code file reached by an import brings what it imports with it, so a
 // reference to one widens to the directory three levels down (app/src/lib/,
 // app/e2e/) that it is part of. Root scripts/ stays one file at a time: its
@@ -165,6 +169,7 @@ function widen(target: string, from: string): string {
     return target;
   }
   if (!/\.(ts|js|mjs|cjs|svelte|css)$/.test(target)) return target;
+  if (target.startsWith(HELP)) return HELP;
   const segments = target.split('/');
   if (segments.length < 3) return target;
   return (
@@ -203,7 +208,7 @@ export function findEdges(
       CODE_EXTENSIONS.test(found) &&
       (CODE_EXTENSIONS.test(from) || /\.ya?ml$/.test(from));
     const key = `follow:${target}`;
-    if (isImported && !seen.has(key)) {
+    if (isImported && target !== HELP && !seen.has(key)) {
       seen.add(key);
       queue.push({ consumer, target });
     }
@@ -294,6 +299,17 @@ export function ciJobBlocks(ciYml: string): Map<string, string> {
 
 export type Change = { file: string; previous?: string };
 
+// What the daily run may change of Help. The check of Help's labels against
+// the app's text runs only with a change here, so an app change that renames
+// a button never fails on Help's words (#4665).
+const HELP_CONTENT = `${HELP}content/`;
+
+export function hasHelpChange(changes: readonly Change[]): boolean {
+  return changes.some(({ file, previous }) =>
+    [file, previous].some((changed) => changed?.startsWith(HELP_CONTENT))
+  );
+}
+
 export type Classification = { affected: Affected; reasons: string[] };
 
 export function classify(
@@ -378,7 +394,10 @@ if (import.meta.main) {
     result = classify(changes, edges);
   }
   for (const reason of result.reasons) console.log(reason);
-  const lines = JOBS.map((job) => `${job}=${result.affected[job]}`);
+  const lines = [
+    ...JOBS.map((job) => `${job}=${result.affected[job]}`),
+    `help=${hasHelpChange(changes)}`,
+  ];
   console.log(lines.join(' '));
   if (process.env.GITHUB_OUTPUT)
     appendFileSync(process.env.GITHUB_OUTPUT, lines.join('\n') + '\n');

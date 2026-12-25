@@ -250,6 +250,18 @@ func TestInstall_ReportsAnAlterRoleFailure(t *testing.T) {
 	}
 }
 
+// grantedRole makes a login role on db that reads simulated time.
+func grantedRole(t *testing.T, db *sql.DB, runtimeRole string) {
+	t.Helper()
+	ctx := t.Context()
+	if _, err := db.ExecContext(ctx, "CREATE ROLE "+runtimeRole+" LOGIN PASSWORD '"+runtimeRole+"'"); err != nil {
+		t.Fatalf("create runtime role: %v", err)
+	}
+	if err := simclock.Grant(ctx, db, runtimeRole); err != nil {
+		t.Fatalf("Grant: %v", err)
+	}
+}
+
 func TestGrant_LetsANonSuperuserRoleReadSimulatedTime(t *testing.T) {
 	ctx := context.Background()
 	db, dsn := freshDB(t)
@@ -259,13 +271,7 @@ func TestGrant_LetsANonSuperuserRoleReadSimulatedTime(t *testing.T) {
 	}
 
 	const runtimeRole = "app_e2e_test"
-	if _, err := db.ExecContext(ctx, "CREATE ROLE "+runtimeRole+" LOGIN PASSWORD '"+runtimeRole+"'"); err != nil {
-		t.Fatalf("create runtime role: %v", err)
-	}
-
-	if err := simclock.Grant(ctx, db, runtimeRole); err != nil {
-		t.Fatalf("Grant: %v", err)
-	}
+	grantedRole(t, db, runtimeRole)
 
 	if _, err := db.ExecContext(ctx, "UPDATE sim.offset_row SET delta = '30 days'"); err != nil {
 		t.Fatalf("advance offset: %v", err)
@@ -292,6 +298,81 @@ func TestGrant_ReportsAGrantFailure(t *testing.T) {
 	db, _ := freshDB(t)
 	if err := simclock.Grant(context.Background(), db, "does_not_exist"); err == nil {
 		t.Fatal("Grant should fail when the target role doesn't exist")
+	}
+}
+
+// repeatingDB is a database with simulated time and repeatable ids, migrated,
+// with a runtime role that reads both.
+func repeatingDB(t *testing.T, runtimeRole string) (*sql.DB, string) {
+	t.Helper()
+	// jscpd:ignore-start -- the install-then-reconnect preamble every simclock test on a fresh database opens with
+	ctx := t.Context()
+	db, dsn := freshDB(t)
+	if err := simclock.Install(ctx, db, superuserRole); err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	// jscpd:ignore-end
+	if err := simclock.RepeatIDs(ctx, db); err != nil {
+		t.Fatalf("RepeatIDs: %v", err)
+	}
+	migrate(t, dsn)
+	grantedRole(t, db, runtimeRole)
+	return db, dsn
+}
+
+func TestRepeatIDs_TwoFreshDatabasesGiveTheirRowsTheSameIDs(t *testing.T) {
+	made := func(runtimeRole string) (ids [3]string) {
+		_, dsn := repeatingDB(t, runtimeRole)
+		admin := openDSN(t, dsn)
+		for i := range 2 {
+			if err := admin.QueryRowContext(t.Context(), "INSERT INTO practices (name, timezone) VALUES ('P', 'America/New_York') RETURNING id").Scan(&ids[i]); err != nil {
+				t.Fatalf("insert practice: %v", err)
+			}
+		}
+		if err := openAs(t, dsn, runtimeRole).QueryRowContext(t.Context(), "SELECT gen_random_uuid()").Scan(&ids[2]); err != nil {
+			t.Fatalf("an id as %s: %v", runtimeRole, err)
+		}
+		return ids
+	}
+	first, second := made("repeat_a"), made("repeat_b")
+	if first != second {
+		t.Fatalf("ids = %v and %v, want the same", first, second)
+	}
+	if first[0] == first[1] || first[1] == first[2] {
+		t.Fatalf("one database repeated an id: %v", first)
+	}
+}
+
+func TestRepeatIDs_CalledAgainGoesOnCounting(t *testing.T) {
+	db, dsn := repeatingDB(t, "repeat_again")
+	fresh := openDSN(t, dsn)
+	var before, after string
+	if err := fresh.QueryRowContext(t.Context(), "SELECT gen_random_uuid()").Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+	if err := simclock.RepeatIDs(t.Context(), db); err != nil {
+		t.Fatalf("second RepeatIDs: %v", err)
+	}
+	if err := fresh.QueryRowContext(t.Context(), "SELECT gen_random_uuid()").Scan(&after); err != nil {
+		t.Fatal(err)
+	}
+	if before == after {
+		t.Fatalf("an id came back after a second call: %s", before)
+	}
+}
+
+func TestRepeatIDs_RefusesADatabaseMigratedWithoutIt(t *testing.T) {
+	db, dsn := freshDB(t)
+	migrate(t, dsn)
+	if err := simclock.RepeatIDs(t.Context(), db); !errors.Is(err, simclock.ErrAlreadyMigrated) {
+		t.Fatalf("RepeatIDs on a migrated database = %v, want ErrAlreadyMigrated", err)
+	}
+}
+
+func TestRepeatIDs_NeedsSimulatedTimeFirst(t *testing.T) {
+	db, _ := freshDB(t)
+	if err := simclock.RepeatIDs(t.Context(), db); err == nil {
+		t.Fatal("RepeatIDs should fail on a database with no sim schema")
 	}
 }
 
