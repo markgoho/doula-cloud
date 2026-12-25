@@ -39,8 +39,8 @@
 	 * AC4's "returns to the same, unlost form": Stripe's Checkout success
 	 * and cancel URLs are hardcoded to the Billing page
 	 * (billing/stripe_api_client.go), so there is no server-side way to
-	 * carry a return-to URL through that round trip. sessionStorage carries
-	 * the typed draft instead -- saved only at the moment an empty balance
+	 * carry a return-to URL through that round trip. `typedForms.ts`
+	 * carries the typed draft instead -- saved only at the moment an empty balance
 	 * is discovered, restored on the next mount, and cleared on a
 	 * successful submit, so a reader who never hits it never touches
 	 * storage at all.
@@ -72,6 +72,7 @@
 		type NewEngagementRequest,
 		type RequestDoulas
 	} from '#lib/engagementRequest.js';
+	import { forgetTyped, keepTyped, typed } from '#lib/typedForms.js';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { pageReadWords } from '#lib/readWords.js';
@@ -194,53 +195,31 @@
 	}
 
 	function draftKey(): string {
-		return `engagement-request-draft:${page.params.clientId}`;
+		return `engagement-request:${page.params.clientId}`;
 	}
 
 	interface Draft {
 		kind: '' | 'birth' | 'postpartum';
 		dueDate: string;
 		note: string;
-		// Optional: a draft saved before the question existed has none.
-		doula?: string;
+		doula: string;
 	}
 
 	// Saved at the moment an empty balance is discovered -- either the
 	// pre-submit $effect below, reading the balance already on screen, or
 	// the 402 branch, for the race where it was not yet empty at load --
-	// and read back once on mount, see the header comment. Wrapped in
-	// try/catch because sessionStorage can throw in a private window with
-	// site data blocked, and losing a draft is a far smaller failure than
-	// losing the screen.
+	// and read back once on mount, see the header comment.
 	function saveDraft() {
-		try {
-			sessionStorage.setItem(draftKey(), JSON.stringify({ kind, dueDate, note, doula } satisfies Draft));
-		} catch {
-			// Best effort: the round-trip back to Buy Credits still works,
-			// she just retypes.
-		}
+		keepTyped(draftKey(), { kind, dueDate, note, doula } satisfies Draft);
 	}
 
 	function restoreDraft() {
-		try {
-			const saved = sessionStorage.getItem(draftKey());
-			if (!saved) return;
-			const parsed = JSON.parse(saved) as Draft;
-			kind = parsed.kind;
-			dueDate = parsed.dueDate;
-			note = parsed.note;
-			doula = parsed.doula ?? '';
-		} catch {
-			// A corrupted or unreadable draft is no worse than no draft.
-		}
-	}
-
-	function clearDraft() {
-		try {
-			sessionStorage.removeItem(draftKey());
-		} catch {
-			// Nothing left to clean up if storage was never reachable.
-		}
+		const saved = typed<Draft>(draftKey());
+		if (!saved) return;
+		kind = saved.kind;
+		dueDate = saved.dueDate;
+		note = saved.note;
+		doula = saved.doula;
 	}
 
 	// Saved proactively whenever a zero balance is already on screen, not
@@ -356,7 +335,7 @@
 				saveDraft();
 				return [creditRefusal()];
 			}
-			clearDraft();
+			forgetTyped(draftKey());
 			// #1611: an approved start has an Engagement, and the flow ends
 			// on it with a message that the work started. A request that
 			// waits for an approver has none yet, so it lands on her record,

@@ -10,6 +10,8 @@ import { forgetHeldReads, holdScope } from '#lib/heldReads.svelte.js';
 import { rememberPracticeColors } from '#lib/personHue.js';
 import { rememberPracticePictures } from '#lib/personPictures.svelte.js';
 import type { BillingMode } from '#lib/invoice.js';
+import { openTypedForms } from '#lib/typedForms.js';
+import { holdDevice } from '#lib/deviceCopy.js';
 import type { LayoutLoad } from './$types';
 import { readRoute, routeRequest } from '#lib/bffRoute.js';
 import type { FlagKey, StaffauthDueVersion } from '#lib/bff.generated.js';
@@ -151,13 +153,25 @@ const agreementPath = (practiceId: string) => resolve('/practices/[practiceId]/a
  * `practices/+layout.svelte` (`practiceDetour`), and every read stays
  * refused by the service.
  */
-export const load: LayoutLoad = async ({
+export const load: LayoutLoad = async (event): Promise<PracticeRead> => {
+	const read = await readPractice(event);
+	// Before a form is drawn, so it opens with what was typed before a reload (#1934).
+	await openTypedForms(() => holdDevice(event.params.practiceId));
+	return read;
+};
+
+interface PracticeRead {
+	session: PracticeSession;
+	sessionRefused?: true;
+}
+
+async function readPractice({
 	params,
 	url,
 	depends,
 	fetch,
 	untrack
-}): Promise<{ session: PracticeSession; sessionRefused?: true }> => {
+}: Parameters<LayoutLoad>[0]): Promise<PracticeRead> {
 	depends(PRACTICE_SESSION_DEPENDENCY);
 	const { pathname, search } = untrack(() => ({ pathname: url.pathname, search: url.search }));
 	let response: Response;
@@ -221,7 +235,7 @@ export const load: LayoutLoad = async ({
 	rememberPracticeColors(body.colors);
 	holdScope(`staff ${body.staffId} ${params.practiceId}`);
 	return { session };
-};
+}
 
 /**
  * What her Membership says about this Practice, for a session read that was

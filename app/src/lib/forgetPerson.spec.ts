@@ -3,9 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { goto } from '#testing/routePage.js';
 import { accountRead } from './accountRead.svelte.js';
 import { apiFetch, apiFetchWithSession } from './api.js';
+import { cannotBeReachedDraft } from './cannotBeReachedDraft.svelte.js';
+import { blankClientFields } from './client.js';
 import { doulaRoster } from './doulaRoster.js';
+import { editMergeDraft } from './editMergeDraft.svelte.js';
 import { forgetPerson } from './forgetPerson.js';
 import { heldRead, hold, holdScope, writesSoFar } from './heldReads.svelte.js';
+import { intakeDraft } from './intakeDraft.svelte.js';
 import { handOffRequestToIntake, handOffToIntake, takeIntakeHandoff, takeIntakeRequest } from './intakeHandoff.js';
 import { DELETE_LOGIN } from './loginDeletion.js';
 import { automaticHue, hueOfPerson, rememberPracticeColors } from './personHue.js';
@@ -16,6 +20,7 @@ import { portalLoginAfterRefusal, staffLoginAfterRefusal, staffLoginAfterSession
 import { SIGN_OUT, SIGN_OUT_OF_EVERY_DEVICE } from './signOut.js';
 import { signOutTo } from './signOutTo.js';
 import { noteNoSignal, signalState } from './signalState.svelte.js';
+import { keepTyped, typed } from './typedForms.js';
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
@@ -39,6 +44,12 @@ function holdEverything() {
 	handOffToIntake(PRACTICE, CONTACT);
 	handOffRequestToIntake(PRACTICE, 'request-1');
 	noteNoSignal(1);
+	keepTyped('a form', { note: 'Millie' });
+	intakeDraft.start(PRACTICE);
+	intakeDraft.update({ givenName: 'Millie' });
+	editMergeDraft.open('client-1', { ...blankClientFields(), givenName: 'Millie' }, []);
+	cannotBeReachedDraft.start(PRACTICE);
+	cannotBeReachedDraft.update({ reason: "Millie's birth" });
 }
 
 function whatIsHeld(): string[] {
@@ -52,14 +63,18 @@ function whatIsHeld(): string[] {
 		color: hueOfPerson('s-1') === automaticHue('s-1') ? undefined : 'picked',
 		handoff: takeIntakeHandoff(PRACTICE),
 		request: takeIntakeRequest(PRACTICE),
-		savedAt: signalState.savedAt
+		savedAt: signalState.savedAt,
+		typed: typed('a form'),
+		intake: intakeDraft.answers.givenName || undefined,
+		duplicate: editMergeDraft.fields.givenName || undefined,
+		away: cannotBeReachedDraft.answers.reason || undefined
 	};
 	return Object.entries(held)
 		.filter(([, value]) => value !== undefined)
 		.map(([name]) => name);
 }
 
-const EVERYTHING = ['page', 'account', 'roster', 'session', 'name', 'picture', 'color', 'handoff', 'request', 'savedAt'];
+const EVERYTHING = ['page', 'account', 'roster', 'session', 'name', 'picture', 'color', 'handoff', 'request', 'savedAt', 'typed', 'intake', 'duplicate', 'away'];
 
 function answerWith(answer: () => Response) {
 	vi.stubGlobal('fetch', vi.fn(async () => answer()));

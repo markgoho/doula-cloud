@@ -1,3 +1,4 @@
+import { typed } from '#lib/typedForms.js';
 import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -512,7 +513,7 @@ describe('a draft left unanswered', () => {
 		leave({});
 
 		expect(editMergeDraft.matches).toEqual([]);
-		expect(sessionStorage.getItem(`doula-cloud:edit-merge:${clientId}`)).toBeNull();
+		expect(typed(`edit-merge:${clientId}`)).toBeUndefined();
 
 		await setup();
 		await expect.poll(() => goto.mock.calls.length).toBe(1);

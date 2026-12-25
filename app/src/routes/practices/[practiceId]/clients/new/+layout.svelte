@@ -43,7 +43,7 @@
 		if (isContractor) return;
 		untrack(() => {
 			// After a reload the module is empty, and this reads the draft
-			// back from its sessionStorage mirror -- a request's values with
+			// back from its mirror -- a request's values with
 			// it, since `carry` mirrors them (#1829).
 			intakeDraft.start(practiceId);
 			// Taken here, as the form mounts, and not in the door's load:

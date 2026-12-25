@@ -1,3 +1,4 @@
+import { forgetTypedForms } from './typedForms.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClientDetailsFlow, clientDetails } from './clientDetailsFlow.svelte.js';
 import { CONNECTION_PROBLEM } from './formErrors.js';
@@ -28,7 +29,7 @@ function fetcherFor(body: unknown = onFile, status = 200) {
 }
 
 beforeEach(() => {
-	sessionStorage.clear();
+	forgetTypedForms();
 });
 
 describe('ClientDetailsFlow', () => {
