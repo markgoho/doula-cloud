@@ -44,6 +44,19 @@ describe('apiFetchWithSession', () => {
 		return { fetchMock, location };
 	}
 
+	/**
+	A `goto` that lands on `screen` once the function returned is called.
+	*/
+	function setupHeldGoto(screen: string): () => void {
+		const { location } = setup({ pathname: '/practices/prac-1' });
+		const { promise, resolve: land } = Promise.withResolvers<void>();
+		goto.mockImplementation(async () => {
+			await promise;
+			location.pathname = screen;
+		});
+		return land;
+	}
+
 	afterEach(() => {
 		vi.unstubAllGlobals();
 	});
@@ -182,9 +195,7 @@ describe('apiFetchWithSession', () => {
 	 * trying to reach.
 	 */
 	it('lets a second concurrent MFA_REQUIRED refusal fall through instead of re-redirecting', async () => {
-		setup({ pathname: '/practices/prac-1' });
-		const resolveGoto = Promise.withResolvers<void>();
-		goto.mockImplementation(() => resolveGoto.promise);
+		const land = setupHeldGoto('/mfa/enroll');
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () => Response.json({ code: 'MFA_REQUIRED' }, { status: 403 }))
@@ -195,14 +206,13 @@ describe('apiFetchWithSession', () => {
 
 		// Fired while the first redirect is still in flight -- exactly the
 		// concurrent-call shape the race needs.
-		const second = await apiFetchWithSession('/api/practices/prac-1/invoices');
-
-		expect(goto).toHaveBeenCalledTimes(1);
-		expect(goto).toHaveBeenCalledWith('/mfa/enroll?returnTo=%2Fpractices%2Fprac-1');
-		expect(second.status).toBe(403);
-
-		resolveGoto.resolve();
+		const second = apiFetchWithSession('/api/practices/prac-1/invoices');
+		land();
 		await first;
+
+		const { status } = await second;
+		expect(status).toBe(403);
+		expect(goto).toHaveBeenCalledExactlyOnceWith('/mfa/enroll?returnTo=%2Fpractices%2Fprac-1');
 	});
 
 	/*
@@ -275,18 +285,16 @@ describe('apiFetchWithSession', () => {
 	);
 
 	it('lets a second concurrent TERMS_AGREEMENT_REQUIRED refusal fall through instead of re-redirecting', async () => {
-		setup({ pathname: '/practices/prac-1' });
-		const resolveGoto = Promise.withResolvers<void>();
-		goto.mockImplementation(() => resolveGoto.promise);
+		const land = setupHeldGoto('/practices/prac-1/agreement');
 		vi.stubGlobal('fetch', vi.fn(async () => Response.json({ code: 'TERMS_AGREEMENT_REQUIRED' }, { status: 403 })));
 
 		const first = apiFetchWithSession('/api/practices/prac-1/clients');
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledTimes(1));
-		await apiFetchWithSession('/api/practices/prac-1/schedule');
+		const second = apiFetchWithSession('/api/practices/prac-1/schedule');
+		land();
+		await Promise.all([first, second]);
 
-		expect(goto).toHaveBeenCalledTimes(1);
-		resolveGoto.resolve();
-		await first;
+		expect(goto).toHaveBeenCalledOnce();
 	});
 
 	/**
@@ -437,6 +445,107 @@ describe('apiFetchWithSession', () => {
 			await refuse('staff');
 
 			expect(goto).toHaveBeenCalledExactlyOnceWith(signInFrom('staff'));
+		});
+	});
+
+	describe.each([
+		['enrollment', 'MFA_REQUIRED', '/mfa/enroll', (from: string) => `/mfa/enroll?returnTo=${encodeURIComponent(from)}`],
+		['the Terms agreement', 'TERMS_AGREEMENT_REQUIRED', '/practices/prac-1/agreement', () => '/practices/prac-1/agreement']
+	])('a refusal while the way to %s is loading (#4606)', (_name, code, screen, hrefFrom) => {
+		const STAFF = '/practices/prac-1/staff';
+		const CLIENTS = '/practices/prac-1/clients';
+		const bar = () => didFollowSessionRefusal(Response.json({ code }, { status: 403 }));
+
+		it('goes again when Back was pressed, for the screen Back led to', async () => {
+			const browser = setupBrowser(STAFF);
+			const first = bar();
+			await browser.hasLeftFor(1);
+
+			browser.press(CLIENTS);
+			const second = bar();
+			browser.settle();
+			await browser.hasLeftFor(2);
+			browser.settle();
+
+			await expect(Promise.all([first, second])).resolves.toEqual([true, true]);
+			expect(goto).toHaveBeenCalledTimes(2);
+			expect(goto).toHaveBeenLastCalledWith(hrefFrom(CLIENTS));
+			expect(browser.location.pathname).toBe(screen);
+		});
+
+		it('goes again when Back then Forward led to the same screen, which asks for nothing', async () => {
+			const browser = setupBrowser(STAFF);
+			const first = bar();
+			await browser.hasLeftFor(1);
+
+			browser.press(CLIENTS);
+			browser.press(STAFF);
+			browser.settle();
+			await browser.hasLeftFor(2);
+			browser.settle();
+			await first;
+
+			expect(goto).toHaveBeenLastCalledWith(hrefFrom(STAFF));
+			expect(browser.location.pathname).toBe(screen);
+		});
+
+		it('goes for the screen a link opened meanwhile', async () => {
+			const browser = setupBrowser(STAFF);
+			const first = bar();
+			await browser.hasLeftFor(1);
+
+			browser.follow(CLIENTS);
+			const second = bar();
+			browser.settle();
+			await browser.hasLeftFor(2);
+			browser.settle();
+			await Promise.all([first, second]);
+
+			expect(goto).toHaveBeenLastCalledWith(hrefFrom(CLIENTS));
+			expect(browser.location.pathname).toBe(screen);
+		});
+
+		it('leaves a person who went Back out of the Practice where they are, and that screen draws', async () => {
+			const browser = setupBrowser(STAFF);
+			const first = bar();
+			await browser.hasLeftFor(1);
+
+			browser.press('/account');
+			await expect(didFollowSessionRefusal(new Response())).resolves.toBe(false);
+			browser.settle();
+			await first;
+
+			expect(goto).toHaveBeenCalledOnce();
+			expect(browser.location.pathname).toBe('/account');
+		});
+
+		it('sends a person Back in another Practice that bars them to its own screen', async () => {
+			const browser = setupBrowser(STAFF);
+			const first = bar();
+			await browser.hasLeftFor(1);
+
+			browser.press('/practices/prac-2/staff');
+			const second = bar();
+			await browser.hasLeftFor(2);
+			browser.settle();
+			await Promise.all([first, second]);
+
+			expect(goto).toHaveBeenLastCalledWith(hrefFrom('/practices/prac-2/staff').replace('prac-1', 'prac-2'));
+		});
+
+		it('gives way to a session that ended', async () => {
+			const browser = setupBrowser(STAFF);
+			const first = bar();
+			await browser.hasLeftFor(1);
+			const ended = refuse('staff');
+			await browser.hasLeftFor(2);
+
+			await expect(bar()).resolves.toBe(true);
+			browser.settle();
+			await Promise.all([first, ended]);
+
+			expect(goto).toHaveBeenCalledTimes(2);
+			expect(browser.location.pathname).toBe('/login');
 		});
 	});
 

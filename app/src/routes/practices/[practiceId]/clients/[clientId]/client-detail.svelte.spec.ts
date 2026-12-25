@@ -836,7 +836,7 @@ describe('Latest (#3624)', () => {
 		await expect.element(latest.getByText(/Jan 29(, 2027)?$/)).toBeVisible();
 		await expect.element(latest.getByText(/^\$2,000\.00, due Dec 14(, 2026)?$/)).toBeVisible();
 		await expect
-			.element(latest.getByRole('link', { name: 'Invoice created' }))
+			.element(latest.getByRole('link', { name: 'Invoice sent' }))
 			.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-2#invoice-invoice-1`);
 		await expect.element(latest.getByText('Invite refused')).toBeVisible();
 		await expect.element(latest.getByRole('link', { name: 'Invite refused' })).not.toBeInTheDocument();

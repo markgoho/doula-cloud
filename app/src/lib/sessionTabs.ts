@@ -59,7 +59,8 @@ in, so the service answers for them. Returns what stops it.
 
 `ended` is checked first. A refusal can be a late one from before a sign-in, or
 ask only for a fresh sign-in, and neither ends a live session. After a sign-out,
-in this tab or another, it is that sign-out's own doing.
+in this tab or another, it is that sign-out's own doing. A check the service did
+not answer ends nothing (#4606): this tab's next read finds out for itself.
 */
 export function followOtherTabs(tab: Tab): () => void {
 	const hear = async (news: unknown) => {
@@ -68,7 +69,7 @@ export function followOtherTabs(tab: Tab): () => void {
 		else if (news === 'signedOut') leave(tab, leaveFor(tab.location, false));
 		if (news !== 'ended') return;
 		const current = await probeSession('GET /api/session');
-		if (current !== undefined && current.signedInAs !== 'nobody') return;
+		if (current?.signedInAs !== 'nobody') return;
 		if (await isSigningOut()) return;
 		if (isStaying(tab)) leave(tab, leaveFor(tab.location, true));
 	};

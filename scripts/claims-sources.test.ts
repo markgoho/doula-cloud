@@ -59,6 +59,8 @@ const inventory = (over: Partial<Inventory> = {}): Inventory => ({
   choices: [],
   sources: [{ key: 'MAN', by: 'State', title: 'Manual', url: MANUAL }],
   answers: [],
+  offices: [],
+  questions: [],
   watch: [],
   indexes: [],
   ...over,

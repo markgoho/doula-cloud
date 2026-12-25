@@ -1,14 +1,11 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { enterPractice, signIn } from './auth';
 import { bffPath, bffUrl } from './bffUrl';
-import { portalEngagementSettled, staffLandingSettled } from './mountSettled';
-import { API_URL } from './ports';
-import { seedClient, seedPortalClient, signInPortalClient } from './portalClient';
+import { portalEngagementSettled } from './mountSettled';
+import { seedPortalClient, signInPortalClient } from './portalClient';
 import { seedFoundingOwner } from './staffSignup';
+import { NAME, PRACTICE, PRESSES, openRequestLink, pressWhileLeaving, setupStaff, watchFor } from './leaving';
 import { leaveUntold } from './untoldTab';
 
-const NAME = 'Rowan Ashdown';
-const PRACTICE = 'Lantern Hill Doulas';
 const SESSION_ENDED = /\/login\?sessionEnded=true/;
 const SIGN_IN_AGAIN = /\/login\?/;
 
@@ -25,20 +22,6 @@ async function cookieOf(page: Page): Promise<{ Cookie: string }> {
 	return { Cookie: `__session=${cookies.find(({ name }) => name === '__session')!.value}` };
 }
 
-/**
-Notes which of `texts` is in the document at any time from now on, for however short a time.
-*/
-async function watchFor(page: Page, texts: string[]): Promise<() => Promise<string[]>> {
-	const watching = await page.evaluateHandle((wanted) => {
-		const seen = new Set<string>();
-		new MutationObserver(() => {
-			for (const text of wanted) if (document.body.textContent.includes(text)) seen.add(text);
-		}).observe(document, { childList: true, subtree: true, characterData: true });
-		return { seen: () => [...seen] };
-	}, texts);
-	return () => watching.evaluate((each) => each.seen());
-}
-
 function countAccountReads(page: Page): { made: number } {
 	const reads = { made: 0 };
 	page.on('request', (sent) => {
@@ -52,19 +35,6 @@ async function openAccount(page: Page, email: string) {
 	await page.getByRole('link', { name: 'Account', exact: true }).first().click();
 	await expect(page).toHaveURL(/\/account$/);
 	await expect(page.getByText(email).filter({ visible: true }).first()).toBeVisible();
-}
-
-async function setupStaff(page: Page, request: APIRequestContext) {
-	const owner = await seedFoundingOwner(request, { practiceName: PRACTICE, staffName: NAME });
-	const headers = await signIn(request, API_URL, owner.idToken);
-	await seedClient(request, owner.practiceId, headers, { givenName: 'Millie', familyName: 'Thornbury' });
-	await Promise.all([
-		staffLandingSettled(page, owner.practiceId),
-		enterPractice(page.context(), page, headers, owner.practiceId)
-	]);
-	const goTo = (name: string) =>
-		page.getByRole('navigation', { name: 'Practice' }).getByRole('link', { name, exact: true }).first().click();
-	return { ...owner, headers, goTo };
 }
 
 test('Back to the account screen names nobody once a session ended by itself, and the next person sees their own', async ({
@@ -176,46 +146,16 @@ test("Back and Forward to a Client's portal draw nothing of it once the session 
 	expect(await seen()).toEqual([]);
 });
 
-/**
-Holds whatever the sign-in page has still to load, so a redirect to it stays under way until `release`.
-*/
-async function holdSignIn(page: Page) {
-	const asked = Promise.withResolvers<void>();
-	const released = Promise.withResolvers<void>();
-	await page.route('**/_app/immutable/**', async (route) => {
-		asked.resolve();
-		await released.promise;
-		await route.continue();
-	});
-	return { isUnderWay: asked.promise, release: () => released.resolve() };
-}
-
 test.describe('while the way to the sign-in page is still loading (#4520)', () => {
 	test.use({ serviceWorkers: 'block' });
 
-	for (const presses of [['Back'], ['Back', 'Forward']]) {
+	for (const presses of PRESSES) {
 		test(`${presses.join(' then ')} still ends at the sign-in page, on no error`, async ({ page, request }) => {
 			const { headers, goTo } = await setupStaff(page, request);
-			await goTo('Staff');
-			await expect(page.getByRole('heading', { level: 1, name: 'Staff' })).toBeVisible();
-			const answered = (route: string, status: number) =>
-				page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(route) && response.status() === status);
-			await goTo('Settings');
-			await page.getByRole('main').getByRole('link', { name: /^Request link/ }).first().click();
-			await expect(page).toHaveURL(/\/settings\/request-link$/);
-			await page.waitForLoadState('networkidle');
+			await openRequestLink(page, goTo);
 			await endSession(request, headers);
 			const seen = await watchFor(page, ['invalid session', 'Failed to load']);
-			const wayToSignIn = await holdSignIn(page);
-
-			await goTo('Staff');
-			await wayToSignIn.isUnderWay;
-			for (const press of presses) {
-				const read = answered(press === 'Back' ? '/request-link' : '/staff', 401);
-				await (press === 'Back' ? page.goBack() : page.goForward());
-				await read;
-			}
-			wayToSignIn.release();
+			await pressWhileLeaving(page, goTo, presses, 401);
 
 			await expect(page).toHaveURL(SESSION_ENDED);
 			await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();

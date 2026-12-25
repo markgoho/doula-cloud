@@ -20,6 +20,19 @@ describe('the claims rules document', () => {
     expect(render(document, inventory)).toContain('A rule nobody wrote down');
   });
 
+  test('moves a question that closed out from under its office', async () => {
+    const inventory = await readInventory();
+    const document = await Bun.file(DOC_FILE).text();
+    const [first] = inventory.questions;
+    if (first === undefined) throw new Error('no questions');
+    first.closed = { how: 'answered', because: 'The office wrote back.' };
+    const text = render(document, inventory);
+    expect(text.indexOf(`**${first.key}** (`)).toBeGreaterThan(
+      text.indexOf('### Answered by published sources')
+    );
+    expect(text).toContain(`"${first.ask}" The office wrote back.`);
+  });
+
   test('refuses a document with a part missing', async () => {
     const inventory = await readInventory();
     expect(() => render('# Nothing here', inventory)).toThrow(

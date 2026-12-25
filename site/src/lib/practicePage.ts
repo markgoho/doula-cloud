@@ -20,8 +20,8 @@
  *   characters.
  * - cancellationPolicy: her cancellation or refund position, up to 500
  *   characters.
- * - supportName: the Owner who published, shown as the contact.
- * - supportEmail: that Owner's address -- how a Client reaches the
+ * - supportName: the Owner or Admin who published, shown as the contact.
+ * - supportEmail: that person's address -- how a Client reaches the
  *   Practice.
  * - publishedAt: when the page was last published, RFC 3339.
  */
