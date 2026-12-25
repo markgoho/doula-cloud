@@ -65,10 +65,10 @@ export default {
 			key: 'needs-you',
 			heading: 'Needs you',
 			words: [
-				{ readers: ['work-alone'], text: 'Here is everything waiting on you, most pressing first. It could be a new message, a Contract with no signature, an overdue Invoice, or days away with no backup.' },
+				{ readers: ['work-alone'], text: 'Here is everything waiting on you, most pressing first. It could be a new message, a Contract with no signature, an overdue Invoice, or time away today with no backup. For days away later on, look at [On call](on-call).' },
 				{ readers: ['run-a-team'], text: 'Here is everything waiting on you, most pressing first. Births with no Doula come before messages, and messages before money.' },
-				{ readers: ['on-a-team'], text: "Here is what's waiting on you: new messages from your Clients, their unsigned Contracts, and any Offer to answer." },
-				{ readers: ['contractor'], text: "Here is what's waiting on you: Offers to answer, new messages from your Clients, and their unsigned Contracts." },
+				{ readers: ['on-a-team'], text: "Here is what's waiting on you, such as new messages from your Clients, their unsigned Contracts, and births you're covering tonight." },
+				{ readers: ['contractor'], text: "Here is what's waiting on you, such as Offers to answer, new messages from your Clients, and births you're covering tonight." },
 				{ readers: ['work-alone', 'run-a-team'], text: 'Press a row to open it. You can often deal with it right there, such as sending a reply or recording a payment. Then the row goes away.' },
 				{ readers: ['on-a-team'], text: 'Press a row to open it. You can often deal with it right there, such as sending a reply. Then the row goes away.' },
 				{ readers: ['contractor'], text: 'Press a row to open it. You can often deal with it right there, such as sending a reply or saying yes to an Offer. Then the row goes away.' }
@@ -101,6 +101,11 @@ export default {
 					answer: 'Only an Owner or an Admin can put someone on. Press the row to see if they have been told. If it doesn\'t say so, let one of them know.'
 				},
 				{
+					readers: ['on-a-team', 'contractor'],
+					question: "Can't cover a birth tonight after all?",
+					answer: "Press the row, then **I can't do this one**. The Practice hears right away."
+				},
+				{
 					readers: ['work-alone', 'run-a-team'],
 					question: "Don't want to take cards?",
 					answer: 'When you make your first Invoice, the app asks how Clients pay. Choose **By hand**, and **Card payments** leaves this list. [Stripe and invoices](settings#payments) has more.'
@@ -116,9 +121,13 @@ export default {
 		},
 		{
 			key: 'on-call-now',
-			readers: ['on-a-team'],
+			readers: ['on-a-team', 'contractor'],
 			heading: 'On call now',
-			words: "These are the births you're on call for tonight. If the list isn't there, it's not your night. [On call](on-call) has the days ahead, and who has the other births."
+			words: [
+				"These are the births you're on call for tonight. The list is here only on a night you have one. A birth you're covering for someone else is under **Needs you** instead.",
+				{ readers: ['on-a-team'], text: '[On call](on-call) has the days ahead, and who has the other births.' },
+				{ readers: ['contractor'], text: '[On call](on-call) has the days ahead.' }
+			]
 		},
 		{
 			key: 'notifications',

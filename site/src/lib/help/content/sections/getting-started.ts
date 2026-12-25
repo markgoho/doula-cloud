@@ -133,7 +133,7 @@ export default {
 			words: [
 				'An Offer from a Practice you have not worked with comes with a link and a 6-digit code. Open the link, enter the code, and press **Open offer**.',
 				'You see the fee, the area, the due date and the terms before you decide. To take the birth, press **Join and accept**. If the family picks the Doula, the button says **Join and answer**.',
-				"You then join the Practice, with the same steps as an invitation. After that, press **Accept** on the Offer. It isn't yours until you do. You'll find it on [Offers](offers#to-answer).",
+				"You then join the Practice, with the same steps as an invitation. After that, find the Offer on [Offers](offers#to-answer) and press **Accept**. It isn't yours until you do. If the family picks, press **I'm available** instead, and it's yours once the Practice books you.",
 				'To say no, press **Decline**. You need no account for that.'
 			]
 		},
@@ -159,8 +159,8 @@ export default {
 			words: [
 				{ readers: ['on-a-team'], text: "Start each day on [Overview](overview). It has your next Visits, new messages from your Clients, and tonight's births when you're on call." },
 				{ readers: ['on-a-team'], text: "Your Practice can put you on a birth, and you get an email when it does. Your [Clients](clients#find-a-client) list opens on your own, and you can look at everyone's." },
-				{ readers: ['contractor'], text: 'New births come to you as [Offers](offers), and you say yes or no to each. Once you say yes, that Client is on your [Clients](clients) list.' },
-				{ readers: ['contractor'], text: 'Start each day on [Overview](overview). It has the next Visits, new messages, and any Offer waiting for an answer.' },
+				{ readers: ['contractor'], text: 'New births come to you as [Offers](offers), and you say yes or no to each. Once a birth is yours, that Client is on your [Clients](clients) list.' },
+				{ readers: ['contractor'], text: 'Start each day on [Overview](overview). It has the next Visits, new messages, any Offer waiting for an answer, and tonight's births when you're on call.' },
 				"If there's a day you can't be reached, [add it as time away](on-call#add-time-away)."
 			],
 			notes: [
