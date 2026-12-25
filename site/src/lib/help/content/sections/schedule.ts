@@ -45,13 +45,13 @@ export default {
 				},
 				{
 					readers: ['on-a-team'],
-					text: "When a Client signs in and asks for a Visit, the days asked for wait here. If you're on that Client's care, you get an email."
+					text: "When a Client signs in and asks for a Visit, the days asked for wait here. If you're on that Client's care, you get an email. To see everyone's requests, press **You** and pick **Any Doula**."
 				},
 				{
 					readers: ['contractor'],
 					text: 'When one of your Clients signs in and asks for a Visit, you get an email. The days asked for wait here, at the top of the screen.'
 				},
-				'Press **Add a Visit** on the card, then pick one of those days or another one. The Client gets an email with the time, and the card goes away.',
+				'Press **Add a Visit** on the card, then pick one of those days or another one. The Client gets an email with a link to it, and the card goes away.',
 				"If none of the days work, press **Reply** and suggest others. The card stays until there's a Visit, unless you check **Close the request**."
 			],
 			pictures: [
@@ -69,7 +69,8 @@ export default {
 				{ readers: ['work-alone'], text: 'These are your Visits for today. On a day with none, you see **Next** instead, with the first one coming up.' },
 				{ readers: ['run-a-team'], text: "These are today's Visits, with the time and the Doula who's going. On a day with none, you see **Next** instead, with the first one coming up." },
 				{ readers: ['on-a-team'], text: 'These are your Visits for today. On a day with none, you see **Next** instead, with the first one coming up.' },
-				{ readers: ['contractor'], text: "These are today's Visits, with the time and the Doula who's going. On a day with none, you see **Next** instead, with the first one coming up." }
+				{ readers: ['contractor'], text: "These are today's Visits, with the time and the Doula who's going. On a day with none, you see **Next** instead, with the first one coming up." },
+				"It's there in **Month** and **Week**, as long as today is in the month or week you're looking at. **List** doesn't have it."
 			]
 		},
 		{
@@ -77,7 +78,7 @@ export default {
 			heading: 'The calendar',
 			words: [
 				'The arrows move you along, and **Today** brings you back. **Week** gives each day more room, and **List** has one Visit under another.',
-				{ readers: ['run-a-team'], text: 'Each Doula has a color. To see just one person, press **Any Doula** and pick a name.' },
+				{ readers: ['run-a-team'], text: 'Each Doula has a color. To see just one person, press **Any Doula** and pick a name. With more than ten Visits, you can also look for one with **Find a Visit by Client**.' },
 				{ readers: ['on-a-team'], text: "The menu opens this screen on your own Visits. To see everyone's, press **You** and pick **Any Doula**. Each Doula has a color." },
 				{ readers: ['contractor'], text: 'Each Doula has a color, so you can tell your Visits from the ones another Doula is making.' },
 				{
@@ -85,12 +86,28 @@ export default {
 					text: "An orange Visit was given to a Doula who's no longer on that [Client's care](a-clients-care#doulas). To find them all, check **Needs a Doula**."
 				},
 				{ readers: ['on-a-team', 'contractor'], text: "An orange Visit was given to a Doula who's no longer on that Client's care. An Owner or an Admin can give it to someone else." },
-				'On a phone you start with the list. **Month** has a dot for each Visit, and you press a day to see who it is.'
+				'On a phone you start with the list. **Month** has a dot for each Visit, or a number if there are more than three. Press a day to see who it is.'
 			],
 			pictures: [
 				{
-					name: 'phone',
+					name: 'phone-work-alone',
+					readers: ['work-alone'],
 					alt: 'March 2027, narrow as on a phone. Five days have a dot. Thursday, March 4 is pressed, and under the calendar it has Miriam Lindholm, 9:00am, Postpartum, and a plus button.'
+				},
+				{
+					name: 'phone-run-a-team',
+					readers: ['run-a-team'],
+					alt: 'March 2027, narrow as on a phone. Most days have dots, and four have a number, 4 or 5. Tuesday, March 9 is pressed. Under the calendar are Tessa Moreau with Priya, Morgan Grier with Marisol and Quinn Bishop with Rowan, each with a time.'
+				},
+				{
+					name: 'phone-on-a-team',
+					readers: ['on-a-team'],
+					alt: 'March 2027, narrow as on a phone. Three days have a dot. Tuesday, March 9 is pressed, and under the calendar it has Tessa Moreau, 10:00am, with Priya, and a plus button.'
+				},
+				{
+					name: 'phone-contractor',
+					readers: ['contractor'],
+					alt: 'March 2027, narrow as on a phone. Four days have a dot. Tuesday, March 9 is pressed, and under the calendar it has Morgan Grier, 10:00am, with Marisol, and a plus button.'
 				}
 			],
 			notes: [
@@ -137,7 +154,7 @@ export default {
 				'Press **Add a Visit**.',
 				'Choose the Client.',
 				'Enter the day and the time. You can leave the end time out.',
-				{ readers: ['run-a-team'], text: "Press **Choose a Doula**. If only one is on the Client's care, that name is already there." },
+				{ readers: ['run-a-team'], text: 'Press **Choose a Doula**, unless a name is already there.' },
 				'Press **Add a Visit**.'
 			],
 			pictures: [
@@ -159,8 +176,8 @@ export default {
 				}
 			],
 			notes: [
-				{ question: 'Does the Client get an email?', answer: 'Only when the Visit answers a request. For any other Visit, send a Message.' },
-				{ readers: ['run-a-team'], question: "Can't find a contractor?", answer: 'A contractor has to accept an Offer for that Client first. See [Offers](offers#send-an-offer).' },
+				{ question: 'Does the Client get an email?', answer: 'Only when it answers a request, or you add several at once with **Add several Visits**. For any other Visit, send a Message.' },
+				{ readers: ['run-a-team'], question: 'Does a contractor say **no accepted Offer**?', answer: 'That contractor has to accept an Offer for that Client first. See [Offers](offers#send-an-offer).' },
 				{ readers: ['on-a-team', 'contractor'], question: 'Is the Visit for another Doula?', answer: 'Ask an Owner or an Admin. Only they can add one for someone else.' }
 			]
 		}

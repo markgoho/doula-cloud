@@ -3,8 +3,10 @@ import type { ShotList } from '../../shots.js';
 // A doula who works alone, with Contracts sent and signed: the usual work-alone Practice has none.
 const SOLO = { practice: 'solo-practice' } as const;
 const CONTRACT = 'engagements/{engagement}#contract';
-const NOT_SIGNED = { part: 'where-each-one-is', at: { role: 'heading', name: 'Not signed' } } as const;
-const REMINDER = { part: 'send-a-reminder', at: { role: 'button', name: 'Send a reminder' } } as const;
+// Right of the heading and under the button: on a phone a number is as wide as a word.
+const PAST_HEADING = { x: 250, y: -25 };
+const NOT_SIGNED = { part: 'where-each-one-is', at: { role: 'heading', name: 'Not signed' }, nudge: PAST_HEADING } as const;
+const REMINDER = { part: 'send-a-reminder', at: { role: 'button', name: 'Send a reminder' }, nudge: { x: 85, y: 105 } } as const;
 
 export default {
 	page: 'contracts',
@@ -16,9 +18,10 @@ export default {
 			eachReader: ['run-a-team'],
 			path: 'contracts',
 			height: 900,
-			markers: [{ part: 'to-decide', at: { role: 'heading', name: '3 to decide' } }, NOT_SIGNED]
+			markers: [{ part: 'to-decide', at: { role: 'heading', name: '3 to decide' }, nudge: PAST_HEADING }, NOT_SIGNED]
 		},
-		{ name: 'screen', eachReader: ['on-a-team'], path: 'contracts', height: 900, markers: [NOT_SIGNED, REMINDER] },
+		// The menu opens an employed doula's Contracts on that doula's own Clients.
+		{ name: 'screen', eachReader: ['on-a-team'], path: 'contracts?mine=true', markers: [NOT_SIGNED, { ...REMINDER, at: { role: 'button', name: 'Remind again Mar 3' } }] },
 		{ name: 'screen', eachReader: ['contractor'], path: 'contracts', markers: [NOT_SIGNED, REMINDER] },
 		{
 			name: 'to-decide',
