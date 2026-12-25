@@ -29,6 +29,19 @@ func IPRule(maxRequests int, window time.Duration) Rule {
 	}
 }
 
+// SiteRule limits every request together, whoever sends it: its key is the
+// same for all of them (#4571). It bounds what an endpoint costs in all, so
+// one caller can spend it for everyone. Put each caller's own limit in front
+// of it, where a refused request never reaches this count.
+func SiteRule(maxRequests int, window time.Duration) Rule {
+	return Rule{
+		Dimension: "site",
+		Key:       func(*http.Request) (string, bool) { return "all", true },
+		Max:       maxRequests,
+		Window:    window,
+	}
+}
+
 // BearerTokenRule limits by a SHA-256 digest of the caller's presented
 // Bearer ID token -- signup, login, and both invitation-acceptance
 // endpoints all read one via authn.BearerToken before anything else,

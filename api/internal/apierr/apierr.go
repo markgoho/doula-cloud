@@ -311,6 +311,9 @@ type APIError struct {
 	Code    Code              `json:"code"`
 	Message string            `json:"message"`
 	Details map[string]string `json:"details,omitempty"`
+	// Reason tells apart refusals that share one Code, for a program and
+	// never for a person. Today only a 429 carries one: the limit reached.
+	Reason string `json:"reason,omitempty"`
 }
 
 // MsgInternalError is the body a caller sees for a failure that carries no
@@ -368,6 +371,12 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 // hand.
 func Write(w http.ResponseWriter, status int, code Code, message string, details map[string]string) {
 	writeJSON(w, status, APIError{Code: code, Message: message, Details: details})
+}
+
+// WriteRateLimited is the 429 a rate limit answers with. reason names the
+// limit that was reached (#4571).
+func WriteRateLimited(w http.ResponseWriter, message, reason string) {
+	writeJSON(w, http.StatusTooManyRequests, APIError{Code: CodeRateLimited, Message: message, Reason: reason})
 }
 
 // WriteFieldError is Write for a refusal about exactly one field: field is

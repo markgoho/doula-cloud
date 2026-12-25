@@ -393,3 +393,83 @@ func TestWrap_ForgedForwardedForDoesNotOpenAFreshBucket(t *testing.T) {
 		})
 	}
 }
+
+// siteLimits is an address's hour, its day and the whole site's day, one Wrap
+// each, as a public endpoint that costs money mounts them (#4571).
+func siteLimits(db *testdb.DB, hour, day, site int) http.Handler {
+	h := okHandler()
+	h = ratelimit.Wrap(db.App, "test_site", []ratelimit.Rule{ratelimit.SiteRule(site, 24*time.Hour)})(h)
+	h = ratelimit.Wrap(db.App, "test_site_day", []ratelimit.Rule{ratelimit.IPRule(day, 24*time.Hour).WithReason("address-day")})(h)
+	return ratelimit.Wrap(db.App, "test_site_hour", []ratelimit.Rule{ratelimit.IPRule(hour, time.Hour).WithReason("address-hour")})(h)
+}
+
+func serveFrom(t *testing.T, h http.Handler, address string) *httptest.ResponseRecorder {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", nil)
+	req.RemoteAddr = address + ":1234"
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func requireRefusedFor(t *testing.T, rec *httptest.ResponseRecorder, reason string) {
+	t.Helper()
+	resp := rec.Result()
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusTooManyRequests {
+		t.Fatalf("status = %d, want 429", resp.StatusCode)
+	}
+	body := apierrtest.Decode(t, resp)
+	if body.Code != apierr.CodeRateLimited || body.Reason != reason {
+		t.Fatalf("refusal = %+v, want %q with reason %q", body, apierr.CodeRateLimited, reason)
+	}
+	want := "too many requests -- try again in " + resp.Header.Get("Retry-After") + " seconds"
+	if body.Message != want {
+		t.Fatalf("message = %q, want %q", body.Message, want)
+	}
+}
+
+func TestSiteRule_CountsEveryAddressTogether(t *testing.T) {
+	db := testdb.New(t)
+	h := siteLimits(db, 10, 10, 2)
+
+	for _, address := range []string{"203.0.113.1", "203.0.113.2"} {
+		if rec := serveFrom(t, h, address); rec.Code != http.StatusOK {
+			t.Fatalf("%s: status = %d, want 200", address, rec.Code)
+		}
+	}
+
+	requireRefusedFor(t, serveFrom(t, h, "203.0.113.3"), "site")
+}
+
+func TestSiteRule_AnAddressOverItsOwnLimitDoesNotSpendTheSites(t *testing.T) {
+	db := testdb.New(t)
+	h := siteLimits(db, 1, 10, 2)
+
+	serveFrom(t, h, "203.0.113.1")
+	for range 3 {
+		requireRefusedFor(t, serveFrom(t, h, "203.0.113.1"), "address-hour")
+	}
+
+	if rec := serveFrom(t, h, "203.0.113.2"); rec.Code != http.StatusOK {
+		t.Fatalf("another address: status = %d, want 200", rec.Code)
+	}
+}
+
+func TestWithReason_TellsAnHoursLimitFromADays(t *testing.T) {
+	db := testdb.New(t)
+	h := siteLimits(db, 10, 1, 10)
+
+	serveFrom(t, h, "203.0.113.1")
+
+	requireRefusedFor(t, serveFrom(t, h, "203.0.113.1"), "address-day")
+}
+
+func TestWrap_ARefusalWithNoNameOfItsOwnGivesTheDimension(t *testing.T) {
+	db := testdb.New(t)
+	h := ratelimit.Wrap(db.App, "test_reason", []ratelimit.Rule{ratelimit.IPRule(1, time.Hour)})(okHandler())
+
+	serveFrom(t, h, "203.0.113.1")
+
+	requireRefusedFor(t, serveFrom(t, h, "203.0.113.1"), "ip")
+}

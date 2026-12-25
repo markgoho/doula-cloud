@@ -179,6 +179,10 @@ APIs run at code speed, not human click speed. Protect the backend against unthr
 
 `api/internal/ratelimit` is the one seam every limited handler wraps in, the same decorator shape as `idempotency.Wrap`: `ratelimit.Wrap(db, endpoint, rules)(handler)`. Counters live in Postgres (`rate_limit_buckets`, migration `00060`), not process memory — Cloud Run runs more than one instance, so an in-process counter would not actually limit anything (ADR-0004 made the same call for sessions and idempotency keys). A `Rule` is one dimension: a name, how to read its key off the request, a cap, and a window; an endpoint combines more than one so that evading any single dimension still runs into another. A refused request gets `429`, the headers above, and section 7's structured error body; the refusal is also appended to `rate_limit_refusals` (migration `00060`) so repeated refusals against one address can be seen after the fact. That table is not an `activity` row (ADR-0022) — every endpoint below runs before any Practice exists or is known, and `activity.practice_id` is `NOT NULL` — the same shape ADR-0022 itself names for `staff_work_state_events` (00043): where `activity` cannot hold the fact, the record lives on the table that owns it.
 
+**A limit on the whole site** is `ratelimit.SiteRule` ([#4571](https://github.com/markgoho/doula-cloud/issues/4571)): its key is the same for every request, so requests from different addresses count together. It bounds what an endpoint can cost in all. One caller could spend it for everyone, so each caller's own limit goes in front of it: a request refused there never reaches the site's count.
+
+**The refusal names the limit that was reached** in `reason`, a field for the caller's code and never for a person: `{"code": "RATE_LIMITED", "message": "...", "reason": "ip"}`. It is the rule's dimension (`ip`, `token`, `email`, `site`) unless the endpoint gives the rule a name with `WithReason`, which it does when a caller has to tell two limits on one dimension apart. Two such limits, an hour's and a day's on one address, are two `Wrap`s with two endpoint names, because the counter's row is the endpoint, the dimension and the key, and not the window.
+
 Every public unauthenticated endpoint that existed when this landed, and its disposition:
 
 | Route | Rules | Reason |
@@ -233,6 +237,7 @@ type APIError struct {
     Code    Code              `json:"code"`              // Machine-readable code, from apierr's enumeration: "NOT_FOUND", "INVALID_ARGUMENT", "UNAUTHORIZED"
     Message string            `json:"message"`           // Human-readable summary
     Details map[string]string `json:"details,omitempty"` // Field-level validation errors
+    Reason  string            `json:"reason,omitempty"`  // Which limit a 429 reached (section 6), for a program
 }
 ```
 2. **Standard Status Code Usage**:

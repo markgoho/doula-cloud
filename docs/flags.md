@@ -8,9 +8,11 @@ A Flag is on for a Practice when any of these is true:
 - it lists the Practice
 - it lists a Segment the Practice is in
 
-Everything else is off: a Flag nobody has touched, a request with no Practice, and a database that does not answer. Turning a Flag off for everyone leaves it on for whatever it still lists; remove those too to turn it off completely.
+Everything else is off: a Flag nobody has touched, a request with no Practice (a public page asks differently, below), and a database that does not answer. Turning a Flag off for everyone leaves it on for whatever it still lists; remove those too to turn it off completely.
 
 Claude can also turn a Flag on or off for one Practice, through [the connector in ops](adr/0062-the-platform-operator-works-in-a-separate-app-at-ops-doula-cloud-with-its-own-service-and-database-role.md#amendment-2026-12-24-claude-reads-ops-and-changes-a-flag-for-one-practice-through-a-connector), once the operator approves it in Claude. That change asks for no code, and the Operator log shows it as "through Claude". A Flag for everyone or for a Segment is changed only in ops.
+
+A public page has no Practice to ask about. `flag.EnabledForEveryone(ctx, db, flag.YourFlag)` is on only when the Flag is on for everyone ([#4571](https://github.com/markgoho/doula-cloud/issues/4571)): one that is on for a Practice or a Segment is off there, and so is a database that does not answer. For a Flag that only such a page reads, turning it on for one Practice or a Segment does nothing, so its description says so. `flag.Enabled` with no Practice still answers off, whatever the Flag.
 
 A change holds from the next request `doula-api` serves, because the answer is read from the database each time and never cached there. An app already open learns it the next time it reads the Practice's session.
 
@@ -18,7 +20,7 @@ A change holds from the next request `doula-api` serves, because the answer is r
 
 1. In `api/internal/flag/flag.go`, add a `Key` constant, a `Flag` variable with a one-line description and the number of the issue that owns it, and list the variable in `registered`.
 2. Run `go test -run TestResponses_AreCurrent -update-bff-types .` in `api/`, and `go test -run TestResponses_AreCurrent -update-ops-types .` in `api/cmd/ops`, so both apps' types know the key.
-3. Refuse the new write in the BFF: `flag.Enabled(ctx, tx, flag.YourFlag, practiceID)`. This is the check that counts. If the database fails inside a transaction, the answer is off and that transaction can do nothing more, so the write fails too.
+3. Refuse the new write in the BFF: `flag.Enabled(ctx, tx, flag.YourFlag, practiceID)`. A public page with no Practice asks `flag.EnabledForEveryone` instead. This is the check that counts. If the database fails inside a transaction, the answer is off and that transaction can do nothing more, so the write fails too.
 4. Leave the way in out of the app: `page.data.session.flags` holds the keys that are on for the Practice. It is kept when the connection drops, like the rest of the session, and it decides only what is drawn.
 5. On the owning issue, say what happens to the records made while the Flag was on, if it is turned off.
 
