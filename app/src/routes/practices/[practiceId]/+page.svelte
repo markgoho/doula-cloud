@@ -55,6 +55,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import NeedPanel from './NeedPanel.svelte';
+	import WhatBroughtYou from './WhatBroughtYou.svelte';
 	import { VisitRequestList } from '#lib/visitRequestList.svelte.js';
 	import { askedWhen } from '#lib/visitRequest.js';
 
@@ -689,6 +690,9 @@
 		<NotificationsOffer staffId={session.staffId} {practiceId} about={notifiedOf(session)} isOffered={false} />
 		{#if !isAmbientContractor(session)}
 			<SummaryList rows={newPracticeFacts} />
+			{#if isOwner(session)}
+				<WhatBroughtYou {practiceId} practiceName={session.practiceName} roles={session.roles} />
+			{/if}
 		{:else if openOffers.length > 0 || offerOutcome}
 			<OfferInbox
 				offers={openOffers}
