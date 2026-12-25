@@ -10,9 +10,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
@@ -27,7 +25,6 @@ import (
 
 const (
 	challengeLife       = 5 * time.Minute
-	maxPasskeyNameLen   = 60
 	maxChallengesAnHour = 120
 	fieldChallengeID    = "challengeId"
 	fieldCredential     = "credential"
@@ -39,8 +36,6 @@ const (
 	msgPasskeyNotSaved      = "The passkey wasn't saved. Try again."
 	msgPasskeyFields        = "Send the passkey's answer and the challenge it is for, and nothing else."
 	msgPasskeyNotFound      = "There is no passkey at this address."
-	msgPasskeyNameMissing   = "Enter a name"
-	msgPasskeyNameLong      = "Enter a name of 60 characters or fewer"
 )
 
 // errPasskeyRefused is an answer that does not prove a passkey: a spent or
@@ -397,15 +392,10 @@ func newPasskeyChallenge(d Deps) apierr.Endpoint[opsapi.PasskeyChallenge] {
 	})
 }
 
-type newPasskey struct {
-	passkeyAnswer
-	Name string `json:"name"`
-}
-
 func passkeyAddAct(d Deps) apierr.Endpoint[opsapi.PasskeyList] {
 	return apierr.Respond(func(w apierr.Reply[opsapi.PasskeyList], r *http.Request) {
-		var req newPasskey
-		requestKey, ok := changeRequest(w, r, map[string]bool{fieldChallengeID: true, fieldCredential: true, "name": true}, &req)
+		var req passkeyAnswer
+		requestKey, ok := changeRequest(w, r, map[string]bool{fieldChallengeID: true, fieldCredential: true}, &req)
 		if !ok {
 			return
 		}
@@ -452,14 +442,7 @@ func passkeyAct(w apierr.Reply[opsapi.PasskeyList], r *http.Request, db *sql.DB,
 	w.JSON(http.StatusOK, list)
 }
 
-func addPasskey(ctx context.Context, tx *sql.Tx, rp *webauthn.WebAuthn, op operator, req newPasskey, requestKey string) error {
-	name := strings.TrimSpace(req.Name)
-	if name == "" {
-		return refuseField("name", msgPasskeyNameMissing)
-	}
-	if utf8.RuneCountInString(name) > maxPasskeyNameLen {
-		return refuseField("name", msgPasskeyNameLong)
-	}
+func addPasskey(ctx context.Context, tx *sql.Tx, rp *webauthn.WebAuthn, op operator, req passkeyAnswer, requestKey string) error {
 	notSaved := &changeRefusedError{status: http.StatusConflict, code: apierr.CodeConflict, message: msgPasskeyNotSaved}
 	session, err := spendChallenge(ctx, tx, req.ChallengeID)
 	if errors.Is(err, errPasskeyRefused) {
@@ -482,7 +465,7 @@ func addPasskey(ctx context.Context, tx *sql.Tx, rp *webauthn.WebAuthn, op opera
 	if err != nil {
 		return notSaved
 	}
-	now := clock.Now(ctx)
+	now, name := clock.Now(ctx), passkeyName(made.Authenticator.AAGUID)
 	res, err := tx.ExecContext(ctx,
 		`INSERT INTO operator_passkeys (operator_id, name, credential_id, public_key, sign_count, backup_eligible, created_at)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (credential_id) DO NOTHING`,

@@ -2,9 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	arePasskeysSupported,
 	askNewPasskey,
-	PASSKEY_NAME_FIELD,
 	passkeyFacts,
-	passkeyNameErrors,
 	readPasskeys,
 	savePasskey,
 	sendPasskeyRemoval,
@@ -89,20 +87,14 @@ describe('the operator’s passkeys', () => {
 		expect(passkeyFacts({ ...passkey, lastUsedAt: '2026-12-26T01:00:00Z' })[1]?.value).toMatch(/December 25, 2026/);
 	});
 
-	it('needs a name of 60 characters or fewer', () => {
-		expect(passkeyNameErrors(' ')).toEqual([{ message: 'Enter a name', targetId: PASSKEY_NAME_FIELD }]);
-		expect(passkeyNameErrors('é'.repeat(61))).toEqual([{ message: 'Enter a name of 60 characters or fewer', targetId: PASSKEY_NAME_FIELD }]);
-		expect(passkeyNameErrors('é'.repeat(60))).toEqual([]);
-	});
-
-	it('asks to add one, makes it and saves it under its name', async () => {
+	it('asks to add one, makes it and saves it', async () => {
 		expect(await askNewPasskey(vi.fn<typeof fetch>(async () => Response.json(challenge)))).toEqual({ kind: 'ok', value: challenge });
 		vi.spyOn(navigator.credentials, 'create').mockResolvedValue(made);
 		const fetcher = vi.fn<typeof fetch>(async () => Response.json({ passkeys: [] }));
 
-		expect(await savePasskey(challenge, ' Phone ', 'key', fetcher)).toEqual({ kind: 'ok', value: { passkeys: [] } });
+		expect(await savePasskey(challenge, 'key', fetcher)).toEqual({ kind: 'ok', value: { passkeys: [] } });
 
-		expect(fetcher.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ challengeId: 'ch1', credential: { id: 'c1' }, name: 'Phone' }));
+		expect(fetcher.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ challengeId: 'ch1', credential: { id: 'c1' } }));
 	});
 
 	it('sends to the browser’s fetch when given none', async () => {
@@ -110,7 +102,7 @@ describe('the operator’s passkeys', () => {
 		const browserFetch = vi.fn<typeof fetch>(async () => Response.json({ passkeys: [] }));
 		vi.stubGlobal('fetch', browserFetch);
 
-		await savePasskey(challenge, 'Phone', 'key');
+		await savePasskey(challenge, 'key');
 
 		expect(browserFetch.mock.calls[0]?.[0]).toBe('/api/passkeys');
 	});
@@ -121,20 +113,20 @@ describe('the operator’s passkeys', () => {
 	])('words %s from the browser', async (name, message) => {
 		vi.spyOn(navigator.credentials, 'create').mockRejectedValue(refusedBy(name));
 
-		expect(await savePasskey(challenge, 'Phone', 'key', vi.fn())).toEqual({ kind: 'refused', errors: [{ message }] });
+		expect(await savePasskey(challenge, 'key', vi.fn())).toEqual({ kind: 'refused', errors: [{ message }] });
 	});
 
 	it('throws what it cannot word when making one', async () => {
 		vi.spyOn(navigator.credentials, 'create').mockRejectedValue(new TypeError('broken'));
 
-		await expect(savePasskey(challenge, 'Phone', 'key', vi.fn())).rejects.toThrow('broken');
+		await expect(savePasskey(challenge, 'key', vi.fn())).rejects.toThrow('broken');
 	});
 
 	it('says to start again once the confirmation has run out', async () => {
 		vi.spyOn(navigator.credentials, 'create').mockResolvedValue(made);
 		const fetcher = vi.fn<typeof fetch>(async () => Response.json({ code: 'SECOND_FACTOR_REQUIRED' }, { status: 403 }));
 
-		expect(await savePasskey(challenge, 'Phone', 'key', fetcher)).toEqual({
+		expect(await savePasskey(challenge, 'key', fetcher)).toEqual({
 			kind: 'refused',
 			errors: [{ message: 'That took more than 5 minutes. Go back to Passkeys and start again.' }]
 		});

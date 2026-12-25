@@ -212,6 +212,7 @@ Decided by the founder on 2026-12-25 and built on [#2426](https://github.com/mar
 - **An operator can hold several.** The founder changes computers often, so a passkey may sync through a password manager, and one may be added for each device that has none.
 - **The relying party is the host of the first `EXPECTED_ORIGINS`**, `ops.doula.cloud` in production. Moving ops to another host would strand every passkey.
 - **`operator_passkeys` holds a name, a public key, a use count and two dates**, none of which signs anyone in. A challenge lives in `operator_passkey_challenges` for five minutes and works once, in a table because Hosting strips every cookie but `__session`.
+- **Nobody is asked to name a passkey.** Its name is where it is kept, such as "Google Password Manager", which ops reads from the passkey itself, or "Passkey" when it cannot tell. Asking for one came first and lasted an hour: the founder, who uses passkeys on a dozen sites, found it an extra step (2026-12-25).
 - **Adding and removing are acts of their own, each confirmed first.** A removed passkey's row is deleted, and the Operator log keeps its name. A sign-in says which passkey it used, and a passkey refused at an act is recorded as a refused code is. A refused sign-in is not, as before: it names no operator.
 - **The connector is unchanged.** Its key opens no act behind a confirmation.
 

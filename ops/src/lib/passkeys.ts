@@ -8,10 +8,6 @@ import { refusalMessage } from './session.ts';
 
 export type { Passkey, PasskeyChallenge, PasskeyList } from './bff.generated.ts';
 
-export const PASSKEY_NAME_FIELD = 'passkey-name';
-
-const NAME_MAX = 60;
-
 const NOT_USED: FormError = { message: 'No passkey was used. Try again, or use your password and a code.' };
 
 export function arePasskeysSupported(): boolean {
@@ -70,26 +66,17 @@ export function passkeyFacts(passkey: Passkey): { label: string; value: string }
 	];
 }
 
-export function passkeyNameErrors(name: string): FormError[] {
-	if (name.trim() === '') return [{ message: 'Enter a name', targetId: PASSKEY_NAME_FIELD }];
-	if ([...name.trim()].length > NAME_MAX) {
-		return [{ message: `Enter a name of ${NAME_MAX} characters or fewer`, targetId: PASSKEY_NAME_FIELD }];
-	}
-	return [];
-}
-
 export async function askNewPasskey(fetcher: typeof fetch = fetch): Promise<StepUpOutcome<PasskeyChallenge>> {
 	const route = 'POST /api/passkeys/challenges';
 	return stepUpAnswer(route, await fetcher(...routeRequest(route)));
 }
 
 /**
- * Has the browser make the passkey, then saves it. A browser may make one
- * only on a press of its own, so this is a second press after askNewPasskey.
+ * Has the browser make the passkey, then saves it. Safari may refuse to make
+ * one when the press that asked was already spent on another passkey.
  */
 export async function savePasskey(
 	challenge: PasskeyChallenge,
-	name: string,
 	key: string,
 	fetcher: typeof fetch = fetch
 ): Promise<Outcome<PasskeyList>> {
@@ -106,8 +93,8 @@ export async function savePasskey(
 		throw error;
 	}
 	const route = 'POST /api/passkeys';
-	const body = { challengeId: challenge.id, credential: credential.toJSON() as unknown, name: name.trim() };
-	const outcome = await stepUpAnswer(route, await postAct(routeRequest(route), key, body, fetcher), { name: PASSKEY_NAME_FIELD });
+	const body = { challengeId: challenge.id, credential: credential.toJSON() as unknown };
+	const outcome = await stepUpAnswer(route, await postAct(routeRequest(route), key, body, fetcher));
 	if (outcome.kind !== 'step-up') return outcome;
 	return { kind: 'refused', errors: [{ message: 'That took more than 5 minutes. Go back to Passkeys and start again.' }] };
 }

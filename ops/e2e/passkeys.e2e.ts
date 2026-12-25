@@ -44,11 +44,13 @@ for (const width of [320, 1280]) {
 		await fits('Passkeys');
 		await page.getByRole('link', { name: 'Add a passkey' }).click();
 		await fits('Add a passkey');
-		await page.getByLabel('Name').fill('Work laptop');
 		await page.getByLabel('Password').fill(password);
 		await page.getByLabel('Authenticator app code').fill(STUB_TOTP_CODE);
-		await page.getByRole('button', { name: 'Continue' }).click();
-		await fits('Save Work laptop');
+		await authenticator.refuse();
+		await page.getByRole('button', { name: 'Add a passkey' }).click();
+		await expect(page.getByText('No passkey was made. Try again.')).toBeVisible();
+		await fits('Save your passkey');
+		await authenticator.allow();
 		await page.getByRole('button', { name: 'Save the passkey' }).click();
 		await fits('Passkey added');
 
@@ -71,8 +73,8 @@ for (const width of [320, 1280]) {
 		await openSection(page, 'Passkeys');
 		await fits('Passkeys');
 		await expect(page.getByText('Not used yet')).toHaveCount(0);
-		await page.getByRole('link', { name: 'Remove Work laptop' }).click();
-		await fits('Remove Work laptop');
+		await page.getByRole('link', { name: 'Remove Passkey' }).click();
+		await fits('Remove Passkey');
 		await page.getByRole('button', { name: 'Remove the passkey' }).click();
 		await fits('Passkey removed');
 		await page.getByRole('link', { name: 'Back to Passkeys' }).click();
@@ -82,7 +84,7 @@ for (const width of [320, 1280]) {
 		const mine = page.getByRole('listitem').filter({ hasText: name });
 		await expect(mine.getByRole('heading', { name: 'Added a passkey' })).toBeVisible();
 		await expect(mine.getByRole('heading', { name: 'Removed a passkey' })).toBeVisible();
-		await expect(mine.getByText('With the passkey Work laptop')).toBeVisible();
+		await expect(mine.getByText('With a passkey')).toBeVisible();
 
 		await pressSignOut(page);
 		await page.getByRole('link', { name: 'Sign in again' }).click();
