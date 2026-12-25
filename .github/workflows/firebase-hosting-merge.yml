@@ -8,6 +8,10 @@ on:
       # The site's stylesheet is app/'s own, by import (ADR-0051), so a
       # change to it changes the site.
       - "app/src/lib/styles/**"
+      # What the Q&A may say, which the build writes into
+      # /ask-source.json (#4573).
+      - "docs/copy/qa-facts.md"
+      - "docs/copy/ask-page.md"
       - "firebase.json"
       # The build unpacks the Practice-page bundle with this script (#3341).
       - "scripts/sync-practice-pages.ts"

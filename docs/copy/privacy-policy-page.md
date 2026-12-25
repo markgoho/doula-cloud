@@ -156,7 +156,7 @@ What you typed is deleted at once when the practice dismisses your request. If n
 
 ## If you visit this site
 
-This site sets no cookies. Every page of doula.cloud runs a short script of ours that passes the label in a link you arrived by along to the next page and to signup. It stores nothing. A page with the waitlist form also runs a script of ours, which copies any campaign tags in the address you arrived by, such as `utm_source`, into the form. The home page also runs one from Pirsch, which counts visits to that page. Each of the three calculators under `/tools` also runs a script of ours, which does its math in your browser and sends nothing. A practice's request page also runs a script of ours, which sends your request when you press the button; with scripts off, the form sends it without one. No page runs any other script.
+This site sets no cookies. Every page of doula.cloud runs a short script of ours that passes the label in a link you arrived by along to the next page and to signup. It stores nothing. A page with the waitlist form also runs a script of ours, which copies any campaign tags in the address you arrived by, such as `utm_source`, into the form. The home page also runs one from Pirsch, which counts visits to that page. Each of the three calculators under `/tools` also runs a script of ours, which does its math in your browser and sends nothing. A practice's request page also runs a script of ours, which sends your request when you press the button; with scripts off, the form sends it without one. The page at `/ask` also runs a script of ours, which sends your question when you ask it. No page runs any other script.
 
 Pirsch, a German company, counts how many people visit the home page, and holds its counts in Germany. It works out that two visits came from the same person by mixing your IP address, your browser's own description of itself, the date and a secret value into a fingerprint that cannot be unscrambled. Your IP address goes in and is thrown away, never stored. The secret changes daily and differs from site to site, so nothing can recognize you tomorrow or on another site. Your rough location comes from a list Pirsch holds on its own machines, not from keeping your address. Pirsch never sees your name or your email address, and it cannot connect a visit to a signup. We count visits because a waitlist number means little without knowing how many people saw the page. A tracker blocker stops the count, and nothing on the page breaks.
 
@@ -165,6 +165,18 @@ Firebase Hosting, a Google service, delivers each page, and receives your IP add
 If you join the waitlist, your email address and first name are kept by Buttondown, the service that runs the list, together with the campaign tags from the address you arrived by, if it had any. After you confirm your address, the list sends you a welcome email straight away, and then writes to you when DoulaCloud opens in January 2027. You can leave the list from any of its emails.
 
 DoulaCloud does not follow you across other sites, so it treats every visit the same whether or not your browser sends a Do Not Track signal.
+
+## If you ask a question on this site
+
+The page at `/ask` answers questions about DoulaCloud. The answers are automated.
+
+We keep your question, the answer, the time, and which question you asked before it. We do not ask for your name or email address, and we do not keep your IP address with your question. We use your IP address only to limit how many questions one address can ask, and keep it for up to a day.
+
+We remove email addresses, phone numbers and long numbers from your question before it is sent or kept. We cannot find everything, so leave out names and health details.
+
+We read questions and answers to correct mistakes and to decide what to write about next. If we write about a question, we use our own words.
+
+We delete each question and its answer 24 months after you asked. To have one deleted sooner, email [hello@doula.cloud](mailto:hello@doula.cloud) with the words you typed.
 
 ## Who else receives data
 
@@ -177,6 +189,7 @@ These companies and agencies receive data, and each receives only what its job n
 - **Pirsch**, a German company, counts visits to the home page of this site, and holds its counts in Germany. It sets no cookie and keeps no IP address.
 - **Mailgun** sends DoulaCloud's email. It receives each address and message, and deletes its logs of them within 30 days.
 - **Stripe** takes payments: a practice's payment for Credits, and a client's payment of an invoice. We send it the amount of a client's payment, and never the client's name. A client who pays from a bank account types a name and email address into Stripe's own form. Stripe also holds each practice's own Stripe account. Stripe processes data as [Stripe's Privacy Policy](https://stripe.com/privacy) explains.
+- **OpenRouter** receives each question asked at `/ask`, with up to three you asked before it and their answers, and passes them to the companies that run the models: Google, Cloudflare and Fireworks. We send them only where the company's terms say they are not kept or used for training.
 - **Stedi** is the clearinghouse that carries coverage checks and claims between a practice and a payer, such as Medicaid or a health plan. For a coverage check, it receives the client's name, date of birth and member ID, and the practice's NPI. For a claim, it also receives the client's address and sex, the visits, their diagnosis and billing codes and what they cost, and the name and NPI of each doula who gave the care. To enroll a practice with a payer, it receives the practice's tax ID, the name and contact details of the person to write to, and what else the payer asks for.
 - **The payer** receives the same details, from Stedi or in the mail from the practice.
 - **The national NPI registry**, which the federal government runs, receives an NPI and nothing else. We look up a person's NPI when that person saves it, and a practice's NPI before the practice enrolls with a payer. We keep the registry's answer. When a person's login is deleted, we take the NPI and the name off the answer we keep for that person. The answer we keep for a practice that bills under that name stays.
@@ -225,7 +238,8 @@ This site sets no cookies.
 - A login is deleted at once when the person it belongs to deletes it. The section “If you work at a practice” says which records keep the person's name.
 - A picture is deleted at once when you remove it or delete your login. The storage that holds it keeps a deleted file for up to 7 days, and it is then gone.
 - A request sent to a practice is deleted when the practice dismisses it, 90 days after the practice received it if nobody acts on it, and when the practice is deleted. If the practice adds the sender as a client, only the message stays, in the client's record, until that record is erased.
-- The IP address of a request is kept for up to a day, to limit how many requests one address can send.
+- The IP address of a request, or of a question asked at `/ask`, is kept for up to a day, to limit how many one address can send.
+- A question asked at `/ask`, and its answer, are deleted 24 months after it was asked.
 - The database is backed up each day, and each backup is kept for 7 days. Something erased can stay in a backup for up to 7 days after it was erased, and is then gone.
 - Mailgun deletes its logs of each email within 30 days.
 - Feedback is deleted 24 months after it was sent, unless it is erased sooner as described above. GitHub's note of it names nobody, and stays.
@@ -268,7 +282,7 @@ Email [hello@doula.cloud](mailto:hello@doula.cloud). That address reaches a pers
 
 ## Version history
 
-1. January 1, 2027. Not a material change. Says a practice started from one of our links keeps the label in that link, to count where practices come from, and that every page of doula.cloud runs a script of ours that passes the label on. Says what happens when a client shares their care with one other person: what we hold about that person, what they see, and how it ends. Says the app keeps an encrypted copy of a person's own clients on their device while they are signed in, and names the cookie that opens it. Says which records keep a person's name after that person's login is deleted, what stays after a client's record is erased, what is kept for a Medicaid claim and for how long, and that we record who reads a client's most private details. Names Stedi, the payers and the national NPI registry, and corrects what Stripe receives. Names Anthropic, which receives a practice's name and facts about its account, and the email address of a person we let sign up early, when we use Claude to look after DoulaCloud. Says what the company behind an AI assistant receives if a practice connects one, and what we keep about the connection.
+1. January 1, 2027. Not a material change. Says a practice started from one of our links keeps the label in that link, to count where practices come from, and that every page of doula.cloud runs a script of ours that passes the label on. Says what happens when a client shares their care with one other person: what we hold about that person, what they see, and how it ends. Says the app keeps an encrypted copy of a person's own clients on their device while they are signed in, and names the cookie that opens it. Says which records keep a person's name after that person's login is deleted, what stays after a client's record is erased, what is kept for a Medicaid claim and for how long, and that we record who reads a client's most private details. Names Stedi, the payers and the national NPI registry, and corrects what Stripe receives. Names Anthropic, which receives a practice's name and facts about its account, and the email address of a person we let sign up early, when we use Claude to look after DoulaCloud. Says what the company behind an AI assistant receives if a practice connects one, and what we keep about the connection. Says what happens to a question asked at `/ask`: what we keep, for how long, and which companies receive it.
 2. December 17, 2026. Not a material change. Says a person who works at a practice can add a picture of themselves, who sees it, and how it is deleted.
 3. December 11, 2026. Not a material change. Adds what happens to a request sent to a practice through its request link, says which pages run a script and how long an IP address is kept, and no longer mentions a waitlist question the form stopped asking.
 4. October 27, 2026. Not a material change. Says the waitlist keeps whether you asked to be in the pilot.
@@ -332,6 +346,11 @@ One row per claim that names a company, a cookie, a store on the device, or how 
 | If you send a request to a practice | If the practice adds the sender as a client, only the message stays on the request. | ADR-0070, "Two acts"; `consultation_requests_state_shape` (00187), state `added`. |
 | If you send a request to a practice | Deleted at once on dismissal, 90 days after receipt if nobody acts, and when the practice is deleted. | ADR-0070, "Retention and deletion"; `consultationrequest.Retention`; the `dismissed` and `expired` rows of `consultation_requests_state_shape`; `00191` (Practice deletion). |
 | If you send a request to a practice | To ask for deletion, write to the practice, then to us. | The same route the client section gives (ADR-0027: erasure is the practice's act); ADR-0070, "Privacy". |
+| If you ask a question on this site | What is kept: the question, the answer, the time and the question before it; no name, no email address, and no IP address beside it. The IP address only for rate limiting, kept up to a day. | Checked 2026-12-25: the `qa_questions` table, which has no column for who asked; `api/internal/question/mount.go` (the limits) and `sweep.go`. |
+| If you ask a question on this site | Email addresses, phone numbers and long numbers are removed before a question is sent or kept. | Checked 2026-12-25: `scrub` in `api/internal/question/scrub.go`, called before either model and before the record, and its test. |
+| If you ask a question on this site | A person reads questions and answers; a question is deleted after 24 months, or sooner by email. | ADR-0085. Checked 2026-12-25: `sweep_qa_questions`, and Questions in ops, which finds a question by its words and deletes it. |
+| If you visit this site | `/ask` runs a script of ours that sends the question; it sets no cookie and stores nothing in the browser. | Checked 2026-12-25: `site/src/lib/components/Ask.svelte`. |
+| Who else receives data | OpenRouter receives each question with up to three earlier ones and their answers, and passes them to Google, Cloudflare and Fireworks, only where they are not kept or used for training. | ADR-0085. Checked 2026-12-25: `api/internal/question/openrouter.go`, which names those hosts on every call and sends `zdr: true` and `data_collection: "deny"`. |
 | How long we keep data | A request, and the IP address of a request. | The rows above; ADR-0070. |
 | If you visit this site | Pirsch counts home-page visits from a daily-salted hash of IP address, user agent and date; the IP is not stored; no cookie; counts held in Germany. | ADR-0016; Pirsch's privacy documentation as recorded on [#363](https://github.com/markgoho/doula-cloud/issues/363). |
 | If you visit this site | Firebase Hosting delivers each page and receives the IP address. | `firebase.json` hosting targets. Buttondown appends `?email_address=<address>` to its signup redirects; both redirects end in `#_`, so the address lands in the fragment, which the browser does not send, and Firebase Hosting never receives it ([#1897](https://github.com/markgoho/doula-cloud/issues/1897); the comments in `site/src/routes/check-your-inbox/+page.svelte` and `site/src/routes/on-the-list/+page.svelte`). Firebase Hosting's request logs are not exported to Cloud Logging for this project (checked 2026-10-24 on #1897). |
@@ -364,39 +383,3 @@ One row per claim that names a company, a cookie, a store on the device, or how 
 | Where this policy applies | United States only, with no GDPR statement. | ADR-0027, ADR-0031 and ADR-0033 put every non-US jurisdiction out of scope. |
 | When this policy changes | 30 days' notice of a material change; a material change to data already held applies only after an Owner agrees. | ADR-0053; `changed-terms-notice-and-assent.md` §7 (FTC, _Gateway Learning_, and its 2024 restatement). |
 | Contact us | An address that reaches a person. | Spec #1556. |
-
-## Waiting for the Q&A
-
-**Not in the policy yet.** This is the text the policy gains when the Q&A opens at `/ask` ([ADR-0085](../adr/0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md); decided on [#4428](https://github.com/markgoho/doula-cloud/issues/4428), [#4507](https://github.com/markgoho/doula-cloud/issues/4507) and [#4513](https://github.com/markgoho/doula-cloud/issues/4513)). It waits here because each sentence of the policy has to be true of the product as built. It goes above and into the page in the same commit as `/ask`, with its rows under [Where each claim was checked](#where-each-claim-was-checked), and this section is then deleted.
-
-**Which version.** If `/ask` is on `trunk` before January 1, 2027, the text joins the version of that date, and it is not a material change, on the ground the device copy was added on 2026-12-23. If it is later, it is a new version dated the day the page opens.
-
-**A new section after "If you visit this site": "If you ask a question on this site"**
-
-> The page at `/ask` answers questions about DoulaCloud. The answers are automated.
->
-> We keep your question, the answer, the time, and which question you asked before it. We do not ask for your name or email address, and we do not keep your IP address with your question. We use your IP address only to limit how many questions one address can ask, and keep it for up to a day.
->
-> We remove email addresses, phone numbers and long numbers from your question before it is sent or kept. We cannot find everything, so leave out names and health details.
->
-> We read questions and answers to correct mistakes and to decide what to write about next. If we write about a question, we use our own words.
->
-> We delete each question and its answer 24 months after you asked. To have one deleted sooner, email [hello@doula.cloud](mailto:hello@doula.cloud) with the words you typed.
-
-**"If you visit this site", before "No page runs any other script."**
-
-> The page at `/ask` also runs a script of ours, which sends your question when you ask it.
-
-**"Who else receives data", a new entry**
-
-> **OpenRouter** receives each question asked at `/ask`, with up to three you asked before it and their answers, and passes them to the companies that run the models: Google, Cloudflare and Fireworks. We send them only where the company's terms say they are not kept or used for training.
-
-**"How long we keep data", a new entry, and the IP address entry reworded**
-
-> A question asked at `/ask`, and its answer, are deleted 24 months after it was asked.
-
-> The IP address of a request, or of a question asked at `/ask`, is kept for up to a day, to limit how many one address can send.
-
-**"Version history", added to the entry for the version it lands in**
-
-> Says what happens to a question asked at `/ask`: what we keep, for how long, and which companies receive it.

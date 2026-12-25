@@ -557,11 +557,11 @@ const OPS_E2E_ROLE_SQL =
 const OPEN_SIGNUP_GATE_SQL = 'UPDATE signup_gate SET opened_at = now() WHERE opened_at IS NULL';
 
 // Each Flag is off until the founder turns it on for a Practice (docs/flags.md).
-// Here Medicaid billing (#4608) and AI assistants (#4636) are on for every
-// Practice, so the specs, the demo Practice and local work on them all run
+// Here Medicaid billing (#4608), AI assistants (#4636) and the Q&A (#4568) are
+// on for every Practice, so the specs, the demo Practice and local work on them all run
 // without a turn in ops.
 const FLAGS_ON_SQL =
-	"INSERT INTO flags (flag_key, on_for_everyone) VALUES ('medicaid-billing', true), ('assistants', true) ON CONFLICT (flag_key) DO NOTHING";
+	"INSERT INTO flags (flag_key, on_for_everyone) VALUES ('medicaid-billing', true), ('assistants', true), ('qa', true) ON CONFLICT (flag_key) DO NOTHING";
 
 export function openSignupGate() {
 	execSQL(OPEN_SIGNUP_GATE_SQL);

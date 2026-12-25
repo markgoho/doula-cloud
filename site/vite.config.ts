@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { E2E_API_HOST, E2E_API_PORT } from '../app/e2e/ports.ts';
 
 export default defineConfig({
 	plugins: [
@@ -38,6 +39,12 @@ export default defineConfig({
 				// hand because no page links to it for the crawler to find.
 				entries: ['*', '/sitemap.xml'],
 
+				// /ask#twins names a question to press, which that page's
+				// script asks (#4578), and not an element on it.
+				handleMissingId: ({ path, message }) => {
+					if (path !== '/ask') throw new Error(message);
+				},
+
 				// A build with no Practice pages is a correct build: a local
 				// one has no database credential, and the
 				// sync script leaves practice-pages/ empty on purpose
@@ -60,6 +67,12 @@ export default defineConfig({
 		})
 	],
 	server: {
+		// The local BFF, which `bun run --cwd app dev:full` starts, so that a
+		// page that posts to it can be walked. Hosting's rewrite does this in
+		// production, and the BFF answers doula.cloud's pages alone.
+		proxy: {
+			'/api/public': { target: `http://${E2E_API_HOST}:${E2E_API_PORT}`, headers: { origin: 'https://doula.cloud' } }
+		},
 		fs: {
 			// The site's stylesheet and its atoms and molecules ($ui) are
 			// app/'s own (src/routes/+layout.svelte imports

@@ -294,8 +294,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 		Pirsch, which counts visits to that page. Each of the three calculators under
 		<code>/tools</code> also runs a script of ours, which does its math in your browser and sends
 		nothing. A practice's request page also runs a script of ours, which sends your request when you
-		press the button; with scripts off, the form sends it without one. No page runs any other
-		script.
+		press the button; with scripts off, the form sends it without one. The page at <code>/ask</code> also runs a script of ours, which sends your question when you ask it. No page runs any other script.
 	</p>
 	<p>
 		Pirsch, a German company, counts how many people visit the home page, and holds its counts in
@@ -319,6 +318,24 @@ site/src/lib/legalTexts.ts, all in one commit.
 	<p>
 		{PRODUCT_NAME} does not follow you across other sites, so it treats every visit the same whether or
 		not your browser sends a Do Not Track signal.
+	</p>
+</PageSection>
+
+<PageSection heading="If you ask a question on this site">
+	<p>
+		The page at <code>/ask</code> answers questions about {PRODUCT_NAME}. The answers are automated.
+	</p>
+	<p>
+		We keep your question, the answer, the time, and which question you asked before it. We do not ask for your name or email address, and we do not keep your IP address with your question. We use your IP address only to limit how many questions one address can ask, and keep it for up to a day.
+	</p>
+	<p>
+		We remove email addresses, phone numbers and long numbers from your question before it is sent or kept. We cannot find everything, so leave out names and health details.
+	</p>
+	<p>
+		We read questions and answers to correct mistakes and to decide what to write about next. If we write about a question, we use our own words.
+	</p>
+	<p>
+		We delete each question and its answer 24 months after you asked. To have one deleted sooner, email <a href="mailto:hello@doula.cloud">hello@doula.cloud</a> with the words you typed.
 	</p>
 </PageSection>
 
@@ -353,6 +370,9 @@ site/src/lib/legalTexts.ts, all in one commit.
 		</li>
 		<li>
 			<strong>Stripe</strong> takes payments: a practice's payment for Credits, and a client's payment of an invoice. We send it the amount of a client's payment, and never the client's name. A client who pays from a bank account types a name and email address into Stripe's own form. Stripe also holds each practice's own Stripe account. Stripe processes data as <a href="https://stripe.com/privacy">Stripe's Privacy Policy</a> explains.
+		</li>
+		<li>
+			<strong>OpenRouter</strong> receives each question asked at <code>/ask</code>, with up to three you asked before it and their answers, and passes them to the companies that run the models: Google, Cloudflare and Fireworks. We send them only where the company's terms say they are not kept or used for training.
 		</li>
 		<li>
 			<strong>Stedi</strong> is the clearinghouse that carries coverage checks and claims between a practice and a payer, such as Medicaid or a health plan. For a coverage check, it receives the client's name, date of birth and member ID, and the practice's NPI. For a claim, it also receives the client's address and sex, the visits, their diagnosis and billing codes and what they cost, and the name and NPI of each doula who gave the care. To enroll a practice with a payer, it receives the practice's tax ID, the name and contact details of the person to write to, and what else the payer asks for.
@@ -473,9 +493,9 @@ site/src/lib/legalTexts.ts, all in one commit.
 			is erased.
 		</li>
 		<li>
-			The IP address of a request is kept for up to a day, to limit how many requests one address
-			can send.
+			The IP address of a request, or of a question asked at <code>/ask</code>, is kept for up to a day, to limit how many one address can send.
 		</li>
+		<li>A question asked at <code>/ask</code>, and its answer, are deleted 24 months after it was asked.</li>
 		<li>
 			The database is backed up each day, and each backup is kept for 7 days. Something erased can
 			stay in a backup for up to 7 days after it was erased, and is then gone.
