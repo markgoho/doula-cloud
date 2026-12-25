@@ -15,15 +15,16 @@ export default {
 			key: 'picture-and-name',
 			heading: 'Your picture and name',
 			words: [
-				'To get to this screen, press your name at the foot of the menu, then **Account**. On a phone, press **More** first.',
-				'Everyone at your Practice sees your picture and name. So does a Client who has a Visit with you, or had one. For the picture, choose a JPG or a PNG. DoulaCloud cuts it to a square.'
+				'To get to this screen, press your name at the foot of the menu, then **Account**. On a phone, press **More**, then **Account**.',
+				'Everyone at your Practice sees your picture and name. A Client you work with sees your name, and your picture too once a Visit with you is booked.',
+				'For the picture, choose a JPG or a PNG. DoulaCloud cuts it to a square.'
 			]
 		},
 		{
 			key: 'where-you-work',
 			heading: 'Where you work',
 			words: [
-				"This is the state you work from. It sets the sales tax on your Practice's Credits, so change it when you move. Credits already bought keep the tax they had.",
+				"This is the state you work from. The sales tax on your Practice's Credits depends on how many of its Staff work in New York. So change this when you move. Credits already bought keep the tax they had.",
 				'An Owner or an Admin can see your state, but only you can change it.'
 			]
 		},
@@ -48,7 +49,7 @@ export default {
 				"If you haven't verified it yet, press **Send a new verification link** and open the link in the email. It works for 24 hours."
 			],
 			notes: [
-				{ question: 'Did no email come?', answer: 'If your address is already verified, DoulaCloud sends nothing. If it isn\'t, look in your spam folder.' },
+				{ question: 'Did no email come?', answer: "Look in your spam folder. DoulaCloud sends the link only if your address isn't verified yet." },
 				{ question: 'Do you need a different address?', answer: "You can't change it in the app. Write to hello@doula.cloud." }
 			]
 		},
@@ -71,7 +72,7 @@ export default {
 			notes: [
 				{
 					question: 'Asked to verify your email address first?',
-					answer: 'Open the link DoulaCloud sent you. Then come back and press **I have verified my email address**.'
+					answer: 'Open the link DoulaCloud sent you, then come back and press **I have verified my email address**. After 24 hours the link stops working, so press **Send a new verification link**.'
 				},
 				{
 					question: 'Do you have to turn it on?',
@@ -100,7 +101,7 @@ export default {
 				{
 					question: 'No **Turn on** button?',
 					answer:
-						"On an iPhone, [add DoulaCloud to your Home Screen](your-account#phone) first. If it says **Blocked by your browser**, allow notifications for DoulaCloud in your browser's settings, then reload."
+						"On an iPhone or iPad, [add DoulaCloud to your Home Screen](your-account#phone) first, and open it from there. If it says **Blocked by your browser**, allow notifications for DoulaCloud in your browser's settings, then reload. If it says **Not supported by this browser**, use a newer one, such as Chrome or Safari."
 				}
 			]
 		},
@@ -110,9 +111,21 @@ export default {
 			isOnScreen: false,
 			words: [
 				"DoulaCloud isn't in an app store. You add it to your Home Screen from your browser, and it opens like any other app.",
-				'On an iPhone or iPad, open DoulaCloud in Safari. Tap Share, then tap Add to Home Screen.',
-				'On an Android phone, open DoulaCloud in Chrome. Tap the menu, then tap Install app or Add to Home screen.',
-				'An iPhone sends you notifications only from the Home Screen. So add DoulaCloud there, open it from there, and then [turn them on](your-account#notifications).'
+				'On an Android phone, open DoulaCloud in Chrome and tap the menu with three dots. Tap Install and create shortcut, then Install. An older phone may say Install app or Add to Home screen.',
+				'On an iPhone or iPad, the steps are a little longer:'
+			],
+			steps: [
+				'Open DoulaCloud in Safari.',
+				"Tap the Share button. If you don't see it, tap the menu button next to the address, then Share.",
+				"Scroll down, and tap Add to Home Screen. If it isn't there, tap More or Edit Actions to find it.",
+				'If you see Open as Web App, turn it on.',
+				'Tap Add.'
+			],
+			notes: [
+				{
+					question: 'Want notifications on your iPhone or iPad?',
+					answer: 'They come only when you open DoulaCloud from the Home Screen. Open it from there, then [turn them on](your-account#notifications).'
+				}
 			]
 		},
 		{
@@ -130,6 +143,10 @@ export default {
 					question: 'No **Recovery codes** on your screen?',
 					answer:
 						"They're there only if you're a Practice's one Owner and have two-factor authentication on. Anyone else [gets a code from an Owner or an Admin](signing-in#lost-phone)."
+				},
+				{
+					question: 'Did your Practice get a second Owner?',
+					answer: 'The codes you saved stop working then. From that day, the other Owner can send you one.'
 				}
 			]
 		},
@@ -138,9 +155,10 @@ export default {
 			heading: 'Delete your login',
 			words: [
 				"This ends your place at every Practice at once, and signs you out on every device. You can't undo it, so DoulaCloud asks you to confirm.",
-				"Your name, picture, NPI and certification are deleted, and you can't sign in again. You come off the care of every Client you were with, and any open Offer to you is withdrawn. Your email address stays on your invitation and in the record of emails sent to you.",
+				"Your name, email address, picture, NPI and certification are deleted from your account, and you can't sign in again. Your email address stays only on your invitation and in the record of emails sent to you.",
+				'You come off the care of every Client you were with, and any open Offer to you is withdrawn.',
 				'The work you did stays with each Practice, such as Visits, Messages and Contracts. Staff see "a former colleague" where your name was. A Client sees that it came from your Practice.',
-				'A few things keep your name. A Superbill already issued does, with your NPI and certification. So do words someone typed, such as a Contract that names you. DoulaCloud also keeps a record that your account existed and that you deleted it. The [privacy policy](/privacy) says more.'
+				'A few things keep your name. A Superbill already issued does, with your NPI and certification. So do words someone typed, such as a Contract that names you or a Practice with your name. DoulaCloud also keeps a record that your account existed and that you deleted it. The [privacy policy](/privacy) says more.'
 			],
 			notes: [
 				{
@@ -150,7 +168,11 @@ export default {
 				},
 				{
 					question: 'Are you leaving just one Practice?',
-					answer: "Keep your login. Ask an Owner to remove you from that Practice. An Admin can do it too, unless you're an Owner."
+					answer: "Keep your login. Ask an Owner to remove you from that Practice. An Admin can do it too, unless you're an Owner. If you have an open Offer there, answer it first."
+				},
+				{
+					question: 'Are you an Owner or an Admin who is leaving?',
+					answer: 'You can remove yourself in [Staff](staff), as long as the Practice still has an Owner after that.'
 				},
 				{
 					question: 'Will your Practice know?',

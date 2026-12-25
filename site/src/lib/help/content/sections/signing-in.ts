@@ -17,7 +17,7 @@ export default {
 				{ name: 'code', alt: 'Sign in, after the password. It asks for the Authenticator app code. Below the Continue button is Use a recovery code.' }
 			],
 			notes: [
-				{ question: 'Were you signed out?', answer: "DoulaCloud signs you out after some hours away, 12 at most. That's to keep what you can see there private. Sign in again to go on." },
+				{ question: 'Were you signed out?', answer: "If you've been away for 6 to 12 hours, DoulaCloud signs you out. That keeps your Clients' details private." },
 				{ question: 'Are you a Client?', answer: 'Press **Client sign in**. You get a link by email, so you need no password.' }
 			]
 		},
@@ -54,7 +54,7 @@ export default {
 				'If two-factor authentication was off, sign in on another device as usual. If it was on, you need a recovery code. Where you get one depends on your role.',
 				"If you're the Practice's only Owner, use one of the codes you saved from [Your account](your-account#recovery-codes).",
 				"If you're one of two or more Owners, ask another Owner for a code. Only an Owner can send one for an Owner.",
-				'Everyone else can ask any Owner or Admin. That person opens your name in [Staff](staff), presses **Send a recovery code**, and gets the code by email. Then that person reads it to you on a call.'
+				'Everyone else can ask any Owner or Admin. That person opens your name in [Staff](staff), presses **Send a recovery code**, and confirms with a password. The code goes to that person by email, to read to you on a call.'
 			],
 			notes: [
 				{
