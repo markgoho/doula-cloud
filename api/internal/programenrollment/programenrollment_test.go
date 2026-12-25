@@ -284,8 +284,8 @@ func TestARecordLists_ThePrograms_TheEnrollments_AndTheCertification(t *testing.
 	if rec.Name != doulaName || len(rec.Enrollments) != 1 || !rec.CertificationRequired {
 		t.Fatalf("record = %+v, want her name, one enrollment, the certification required", rec)
 	}
-	if rec.Certification.SignedOn != "2027-01-15" || rec.Certification.DueOn != "2028-01-15" {
-		t.Fatalf("certification = %+v, want signed 2027-01-15, due one year on", rec.Certification)
+	if rec.Certification.SignedOn != "2027-01-15" || rec.Certification.DueOn != lastGoodDay {
+		t.Fatalf("certification = %+v, want signed 2027-01-15, due the day before the anniversary", rec.Certification)
 	}
 	ids := map[string]bool{}
 	for _, p := range rec.Programs {
@@ -300,7 +300,7 @@ func TestCertification_RecordedClearedAndRefused(t *testing.T) {
 	e := newEnv(t)
 
 	rec := e.sign(e.As(e.doula), e.doula.ID, "2027-01-15")
-	if rec.Certification.DueOn != "2028-01-15" {
+	if rec.Certification.DueOn != lastGoodDay {
 		t.Fatalf("certification = %+v", rec.Certification)
 	}
 	e.sign(e.As(e.doula), e.doula.ID, "2027-01-15")
@@ -344,11 +344,11 @@ func TestReady_NeedsAnActiveEnrollmentTheGroupAndACurrentStatement(t *testing.T)
 	if got := e.ready(program, on); !got.Ready || len(got.Reasons) != 0 {
 		t.Fatalf("everything in place = %+v, want ready", got)
 	}
-	if got := codes(e.readySent(program, on, "2028-01-16")); len(got) != 1 || got[0] != programenrollment.ReasonCertificationExpired {
-		t.Fatalf("sent a year and a day after signing = %v, want the statement expired", got)
+	if got := codes(e.readySent(program, on, "2028-01-15")); len(got) != 1 || got[0] != programenrollment.ReasonCertificationExpired {
+		t.Fatalf("sent on the anniversary = %v, want the statement expired", got)
 	}
-	if got := e.readySent(program, on, "2028-01-15"); !got.Ready {
-		t.Fatalf("sent on the renewal date = %+v, want ready", got)
+	if got := e.readySent(program, on, lastGoodDay); !got.Ready {
+		t.Fatalf("sent on the last good day = %+v, want ready", got)
 	}
 	testdb.SignStatements(t, e.DB, e.Practice.ID, "", startDate)
 	if got := codes(e.readySent(program, "2027-01-14", on)); len(got) != 1 || got[0] != programenrollment.ReasonCertificationGap {
@@ -625,7 +625,7 @@ func TestStatementStops_AsksOnlyThePayerWithTheRuleAndJudgesTheDayOfSending(t *t
 	}
 	e.sign(e.As(e.doula), e.doula.ID, "2027-01-15")
 	testdb.SignStatements(t, e.DB, e.Practice.ID, "", "2027-01-20")
-	for sentOn, want := range map[string]string{"2028-01-14": "", "2028-01-16": programenrollment.ReasonCertificationExpired} {
+	for sentOn, want := range map[string]string{lastGoodDay: "", "2028-01-16": programenrollment.ReasonCertificationExpired} {
 		if got := stops(e.doula.ID, program, sentOn); got != want {
 			t.Fatalf("sent %s = %q, want %q", sentOn, got, want)
 		}

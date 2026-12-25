@@ -50,12 +50,13 @@ func TestStatement_IsJudgedOnTheDayTheClaimIsSentAndOnTheDayOfCare(t *testing.T)
 		want   []string
 	}{
 		"lapsed between the Visit and the send":   {[]string{"2026-03-15"}, []string{codeStatementExpired}},
-		"lapsed the day before the send":          {[]string{"2026-03-19"}, []string{codeStatementExpired}},
-		"in its last day on the day it is sent":   {[]string{"2026-03-20"}, nil},
+		"sent on the anniversary":                 {[]string{"2026-03-20"}, []string{codeStatementExpired}},
+		"sent on the last good day":               {[]string{"2026-03-21"}, nil},
 		"care before the first one":               {[]string{dayAfter}, []string{codeStatementGap}},
 		"care on the day the first was signed":    {[]string{visitDay}, nil},
 		"care in the gap between two":             {[]string{"2026-03-09", signedAfter}, []string{codeStatementGap}},
-		"care on the last day of the earlier one": {[]string{"2026-03-10", signedAfter}, nil},
+		"care on the earlier one's anniversary":   {[]string{"2026-03-10", signedAfter}, []string{codeStatementGap}},
+		"care on the earlier one's last good day": {[]string{"2026-03-11", signedAfter}, nil},
 		"no gap: the earlier one still covers it": {[]string{"2026-06-01", signedAfter}, nil},
 	}
 	for name, tc := range cases {
@@ -86,7 +87,7 @@ func TestStatement_LapsesAtMidnightInThePracticesZone(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			e := newEnv(t, fixture.At(tc.at))
 			e.Exec(`UPDATE practices SET timezone = 'America/New_York' WHERE id = $1`, e.Practice.ID)
-			e.signStatement("2026-03-20")
+			e.signStatement("2026-03-21")
 
 			e.wantCodes(e.readyDraft(), tc.want...)
 		})

@@ -41,7 +41,7 @@ export const record: EnrollmentRecord = {
 			groupNpi: ''
 		}
 	],
-	certification: { signedOn: '2027-01-15', dueOn: '2028-01-15', dates: ['2027-01-15', '2026-01-20'] },
+	certification: { signedOn: '2027-01-15', dueOn: '2028-01-14', dates: ['2027-01-15', '2026-01-20'] },
 	biller: { billsAs: 'group', npi: '1234567893', name: '' },
 	npi: '1245319599',
 	certificationRequired: true

@@ -119,10 +119,10 @@ describe('Program enrollments', () => {
 	it('shows every Certification Statement and when the next is due, and adds one', async () => {
 		await setup();
 		apiFetchWithSession.mockResolvedValueOnce(
-			jsonResponse({ ...record, certification: { signedOn: '2027-02-01', dueOn: '2028-02-01', dates: ['2027-02-01', ...record.certification.dates] } })
+			jsonResponse({ ...record, certification: { signedOn: '2027-02-01', dueOn: '2028-01-31', dates: ['2027-02-01', ...record.certification.dates] } })
 		);
 
-		await expect.element(testPage.getByText('Jan 15, 2028', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Jan 14, 2028', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Jan 20, 2026', { exact: true })).toBeVisible();
 		await testPage.getByLabelText('Date signed').fill('2027-02-01');
 		await testPage.getByRole('button', { name: 'Add date' }).click();
@@ -130,7 +130,7 @@ describe('Program enrollments', () => {
 		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(sentPath).toBe(`${path}/certification-statement`);
 		expect(sentJson(init)).toEqual({ signedOn: '2027-02-01' });
-		await expect.element(testPage.getByText('Feb 1, 2028', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Jan 31, 2028', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Jan 20, 2026', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Date added.')).toBeVisible();
 		await expect.element(testPage.getByLabelText('Date signed')).toHaveValue('');
