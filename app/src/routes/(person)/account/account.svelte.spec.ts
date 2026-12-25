@@ -445,11 +445,11 @@ describe('when the account screen cannot do its job', () => {
 	// A verified identity with no staff row behind it. Signed in, but
 	// nobody here yet -- so there is nothing to change and no row to offer.
 	it('says so, and offers nothing to change, when there is no Staff account', async () => {
-		await setup({ sessionResponse: refusal(404, 'no matching staff account') });
+		await setup({ sessionResponse: refusal(404, 'No account at a Practice matches this sign-in') });
 
 		await expect
 			.element(testPage.getByRole('alert'))
-			.toHaveTextContent('no matching staff account');
+			.toHaveTextContent('No account at a Practice matches this sign-in');
 		expect(testPage.getByRole('link', { name: 'Change' }).elements()).toHaveLength(0);
 	});
 });
@@ -670,7 +670,7 @@ describe('deleting your own login', () => {
 		await setupDeleteLogin({
 			ok: false,
 			message:
-				"You can't delete your account while you're the only Owner of Riverside Doula Collective: hand ownership to someone else, or delete the Practice first"
+				"You're the only Owner of Riverside Doula Collective. Make someone else an Owner, or delete the Practice, before you delete your account."
 		});
 
 		await deleteButton().first().click();
@@ -802,13 +802,13 @@ describe('recovery codes for a sole Owner (#615)', () => {
 
 	it("shows the BFF's own refusal when she is no longer a sole Owner", async () => {
 		await setupCodes({
-			rotateResponse: refusal(403, "saved recovery codes are only issued to a practice's sole owner")
+			rotateResponse: refusal(403, "Saved recovery codes are only for a Practice's only Owner")
 		});
 
 		await revealSavedCodes();
 
 		await expect
-			.element(testPage.getByText("saved recovery codes are only issued to a practice's sole owner"))
+			.element(testPage.getByText("Saved recovery codes are only for a Practice's only Owner"))
 			.toBeVisible();
 	});
 });

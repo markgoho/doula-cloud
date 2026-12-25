@@ -52,7 +52,7 @@ type ListResponse struct {
 // answered. Owner and Admin only, declared at the mount.
 func ListHandler() apierr.Endpoint[ListResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
-		page, ok := pagecursor.Fetch(w, r, "invalid cursor", pageSize,
+		page, ok := pagecursor.Fetch(w, r, "This page of the list can't be found. Load the list again.", pageSize,
 			func(after *pagecursor.Cursor) ([]ListItem, error) {
 				return listWaiting(r.Context(), c.Tx, c.PracticeID, r.URL.Query().Get("unreplied") == "true", after)
 			},

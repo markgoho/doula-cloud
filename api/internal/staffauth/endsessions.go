@@ -95,7 +95,7 @@ func memberToActOn(w http.ResponseWriter, r *http.Request, c Call, staffID strin
 		c.PracticeID, staffID,
 	).Scan(&identityUID, &roles)
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "no membership found for that staff member at this practice", http.StatusNotFound)
+		apierr.WriteError(w, "That person isn't on this Practice's Staff", http.StatusNotFound)
 		return "", false
 	}
 	if err != nil {

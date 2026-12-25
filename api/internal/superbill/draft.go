@@ -325,7 +325,7 @@ func PostDraftHandler() apierr.Endpoint[DraftView] {
 			return
 		}
 		w.JSON(http.StatusCreated, view)
-	}, staffauth.EngagementReach("engagement not found"))
+	}, staffauth.EngagementReach("This Engagement can't be found"))
 }
 
 // draftedLines is a line for each Visit on the Engagement whose care has been
@@ -550,7 +550,7 @@ func GetHandler() apierr.Endpoint[DraftView] {
 			return
 		}
 		w.JSON(http.StatusOK, view)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("superbill", "superbillId"))
 }
 
 const (
@@ -601,7 +601,7 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 		}
 		resp.AmountPaidCents, resp.IssuedChargesCents, resp.OutOfDate = standing.AmountPaidCents, standing.IssuedChargesCents, standing.OutOfDate()
 		w.JSON(http.StatusOK, resp)
-	}, staffauth.EngagementReach("engagement not found"))
+	}, staffauth.EngagementReach("This Engagement can't be found"))
 }
 
 // DeleteHandler deletes a draft.
@@ -626,7 +626,7 @@ func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("superbill", "superbillId"))
 }
 
 // PutLinesHandler replaces a draft's lines with the ones sent, and its choices
@@ -684,7 +684,7 @@ func PutLinesHandler() apierr.Endpoint[DraftView] {
 			return
 		}
 		writeView(ctx, w, tx, superbillID)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("superbill", "superbillId"))
 }
 
 // writeView answers 200 with the Superbill as Staff read it.

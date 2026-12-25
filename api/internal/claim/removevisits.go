@@ -91,5 +91,5 @@ func RemoveVisitsHandler() apierr.Endpoint[RemoveVisitsResponse] {
 			return
 		}
 		w.JSON(http.StatusOK, RemoveVisitsResponse{ClaimDeleted: isGone})
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("claim", "claimId"))
 }

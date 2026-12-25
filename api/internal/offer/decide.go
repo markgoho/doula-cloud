@@ -397,7 +397,7 @@ func lockOwnOffer(ctx context.Context, tx *sql.Tx, offerID, staffID string) (eng
 		offerID, staffID,
 	).Scan(&engagementID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", http.StatusNotFound, "offer not found"
+		return "", http.StatusNotFound, "This Offer can't be found"
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

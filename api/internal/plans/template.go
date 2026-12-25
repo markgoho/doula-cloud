@@ -88,7 +88,7 @@ type TemplateRequest struct {
 // member with a 400, so a handler behind it reads Call.ID("planType").
 func planTypeGate() staffauth.Option {
 	return staffauth.PathValue("planType", IsType,
-		func(v string) string { return "unknown plan type: " + v })
+		func(v string) string { return "There's no plan named " + v })
 }
 
 // GetTemplateHandler lets any Staff member at the current Practice read
@@ -224,7 +224,7 @@ func requireTemplateFields(w http.ResponseWriter, r *http.Request, tx *sql.Tx, p
 		return nil, false
 	}
 	if !found {
-		apierr.WriteError(w, "no plan template found for this practice and plan type", http.StatusNotFound)
+		apierr.WriteError(w, "This Practice has no template for this plan yet", http.StatusNotFound)
 		return nil, false
 	}
 	return fields, true

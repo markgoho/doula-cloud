@@ -231,7 +231,7 @@ func CorrectHandler() apierr.Endpoint[View] {
 			return
 		}
 		writeView(w, r, c)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("claim", "claimId"))
 }
 
 // jscpd:ignore-end
@@ -342,7 +342,7 @@ func VoidHandler() apierr.Endpoint[View] {
 			return
 		}
 		sendWithdrawal(ctx, w, r, c, withdrawn)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("claim", "claimId"))
 }
 
 // jscpd:ignore-end
@@ -421,7 +421,7 @@ func EditLineHandler() apierr.Endpoint[View] {
 			}
 		}
 		writeView(w, r, c)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"), staffauth.PathID("line", "lineId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("claim", "claimId"), staffauth.PathID("line", "lineId"))
 }
 
 // jscpd:ignore-end

@@ -143,7 +143,7 @@ describe('MFA settings screen', () => {
 
 	it('shows an error and leaves the switch off when the confirmed request is refused', async () => {
 		const { puts } = await setup({
-			putResponse: () => jsonResponse({ message: 'this action requires confirmation' }, 400)
+			putResponse: () => jsonResponse({ message: 'Confirm this before you go on' }, 400)
 		});
 
 		await testPage.getByRole('button', { name: 'Require it for all Staff' }).click();
@@ -154,7 +154,7 @@ describe('MFA settings screen', () => {
 		// #804: ConfirmDialog stays open on the rejection and renders this
 		// inside itself, so the dialog is where the error now lives.
 		await expect.element(dialog).toBeVisible();
-		await expect.element(dialog.getByText('this action requires confirmation')).toBeVisible();
+		await expect.element(dialog.getByText('Confirm this before you go on')).toBeVisible();
 		await expect.element(testPage.getByText('Off', { exact: true })).toBeVisible();
 	});
 

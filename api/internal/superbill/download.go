@@ -41,7 +41,7 @@ func PreviewHandler() apierr.Endpoint[PreviewResponse] {
 			return
 		}
 		w.JSON(http.StatusOK, resp)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("superbill", "superbillId"))
 }
 
 // PDFHandler serves an issued Superbill's PDF to Staff and records the
@@ -63,5 +63,5 @@ func PDFHandler() apierr.Endpoint[apierr.Blob] {
 			return
 		}
 		ServePDF(w, f)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("superbill", "superbillId"))
 }

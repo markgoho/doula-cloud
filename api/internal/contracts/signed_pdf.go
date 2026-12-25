@@ -22,7 +22,7 @@ import (
 // Contract's PDF is still served (#299), so a refusal here is about a
 // document that was never produced, never about the Contract's status
 // right now.
-const MsgNoSignedContract = "no contract for this care has ever been signed"
+const MsgNoSignedContract = "No Contract for this care has been signed"
 
 // newSignedPDFObjectPath is a new object-store key for one attempt to sign
 // a Contract. No two attempts share one, so an upload that lands late, or

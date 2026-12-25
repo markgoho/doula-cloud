@@ -191,7 +191,7 @@ func EraseHandler() apierr.Endpoint[ErasureResponse] {
 				ids[i] = s.reference
 			}
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition,
-				"can't erase a client with unsettled invoices: settle or void "+strings.Join(ids, ", ")+" first",
+				"Settle or void "+strings.Join(ids, ", ")+" before you erase this Client",
 				nil)
 			return
 		}
@@ -222,7 +222,7 @@ func lookupErasedAt(w http.ResponseWriter, r *http.Request, tx *sql.Tx, clientID
 	var nullable sql.NullTime
 	err := tx.QueryRowContext(r.Context(), query, clientID, practiceID).Scan(&nullable)
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "client not found", http.StatusNotFound)
+		apierr.WriteError(w, "This Client can't be found", http.StatusNotFound)
 		return nil, false
 	}
 	if err != nil {

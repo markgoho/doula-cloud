@@ -211,7 +211,7 @@ func RefillLineHandler() apierr.Endpoint[View] {
 			return
 		}
 		writeView(w, r, c)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"), staffauth.PathID("line", "lineId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("claim", "claimId"), staffauth.PathID("line", "lineId"))
 }
 
 func refill(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view View, was Line) bool {

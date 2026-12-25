@@ -191,7 +191,7 @@ func PostInstanceHandler() apierr.Endpoint[InstanceResponse] {
 			c.EngagementID, planType, fieldsJSON, clock.Now(r.Context()),
 		); err != nil {
 			if pgerr.IsUniqueViolation(err) {
-				apierr.WriteError(w, "a plan instance already exists for this care and plan type", http.StatusConflict)
+				apierr.WriteError(w, "This care already has this plan", http.StatusConflict)
 				return
 			}
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -300,7 +300,7 @@ func PatchInstanceHandler() apierr.Endpoint[InstanceResponse] {
 		asked := Answers{}
 		for i, change := range req.Changes {
 			if _, twice := asked[change.FieldID]; twice {
-				apierr.WriteError(w, "field id named twice: "+change.FieldID, http.StatusBadRequest)
+				apierr.WriteError(w, "The same question was answered twice: "+change.FieldID, http.StatusBadRequest)
 				return
 			}
 			if canonical(change.Answer) == nil {
@@ -407,7 +407,7 @@ func canonical(a Answer) any {
 func validateChanges(fields []Field, asked Answers) string {
 	for id, answer := range asked {
 		if answer == nil && labelOf(fields, id) == "" {
-			return "unknown field id: " + id
+			return "This plan has no question " + id
 		}
 	}
 	return validateAnswers(fields, asked.nonEmpty())
@@ -541,35 +541,35 @@ func validateAnswers(fields []Field, answers Answers) string {
 	for id, val := range answers {
 		f, ok := fieldByID[id]
 		if !ok {
-			return "unknown field id: " + id
+			return "This plan has no question " + id
 		}
 
 		switch f.Type { //nolint:exhaustive // the two text types share the default
 		case fieldTypeSectionHeader:
-			return "field " + id + " of type section_header can't have an answer"
+			return "A heading can't have an answer: " + id
 		case fieldTypeCheckbox:
 			if _, ok := val.(bool); !ok {
-				return "field " + id + " requires a boolean answer"
+				return "Answer yes or no: " + id
 			}
 		case fieldTypeSingleSelect:
 			s, ok := val.(string)
 			if !ok || !slices.Contains(f.Options, s) {
-				return "field " + id + " requires one of its options"
+				return "Choose one of the answers offered: " + id
 			}
 		case fieldTypeMultiSelect:
 			values, ok := val.([]any)
 			if !ok {
-				return "field " + id + " requires an array of its options"
+				return "Choose from the answers offered: " + id
 			}
 			for _, v := range values {
 				s, ok := v.(string)
 				if !ok || !slices.Contains(f.Options, s) {
-					return "field " + id + " requires an array of its options"
+					return "Choose from the answers offered: " + id
 				}
 			}
 		default: // short_text, long_text
 			if _, ok := val.(string); !ok {
-				return "field " + id + " requires a string answer"
+				return "Answer in words: " + id
 			}
 		}
 	}

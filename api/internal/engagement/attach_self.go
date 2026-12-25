@@ -234,7 +234,7 @@ func AttachSelfHandler() apierr.Endpoint[AttachSelfResponse] {
 			return
 		}
 
-		status, standing, ok := lockEngagementStatus(w, r, c.Tx, c.EngagementID, c.PracticeID, "engagement not found")
+		status, standing, ok := lockEngagementStatus(w, r, c.Tx, c.EngagementID, c.PracticeID, "This Engagement can't be found")
 		if !ok {
 			return
 		}

@@ -385,13 +385,13 @@ describe('InvoiceSection.svelte', () => {
 	// #1775: a refusal is an error summary, as the Record payment form's
 	// is, never a bare alert line under the button.
 	it('shows a refusal from onCreate in an error summary', async () => {
-		const onCreate = vi.fn().mockRejectedValue(new Error('engagement not found'));
+		const onCreate = vi.fn().mockRejectedValue(new Error("This Engagement can't be found"));
 		await setup({ onCreate });
 
 		await page.getByRole('button', { name: 'Create Invoice' }).click();
 
 		await expect.element(page.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
-		await expect.element(page.getByRole('alert')).toHaveTextContent('engagement not found');
+		await expect.element(page.getByRole('alert')).toHaveTextContent("This Engagement can't be found");
 	});
 
 	it('falls back to a generic message when onCreate rejects with a non-Error', async () => {
@@ -1037,7 +1037,7 @@ describe('InvoiceSection.svelte', () => {
 			const onRecordPayment = vi
 				.fn()
 				.mockRejectedValue(
-					new RefusalError('note is required when method is "other"', {
+					new RefusalError('Enter a note for "Other"', {
 						note: 'Enter a note for "Other"'
 					})
 				);
@@ -1057,7 +1057,7 @@ describe('InvoiceSection.svelte', () => {
 			const onRecordPayment = vi
 				.fn()
 				.mockRejectedValue(
-					new RefusalError('paidOn must be a date in YYYY-MM-DD form', {
+					new RefusalError('Enter the date received as a real date, like 2027-04-23', {
 						paidOn: 'Enter the date received as a real date, like 2027-04-23'
 					})
 				);
@@ -1077,7 +1077,7 @@ describe('InvoiceSection.svelte', () => {
 
 		it('wires a method refusal from the BFF onto the Method group', async () => {
 			const onRecordPayment = vi.fn().mockRejectedValue(
-				new RefusalError('method must be "check", "bank_transfer", "cash", or "other"', {
+				new RefusalError('Select how the payment was made', {
 					method: 'Select how the payment was made'
 				})
 			);

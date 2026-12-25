@@ -88,7 +88,7 @@ func ListWorkStateHistoryHandler() apierr.Endpoint[WorkStateHistory] {
 			return
 		}
 
-		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "invalid cursor")
+		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "This page of the list can't be found. Load the list again.")
 		if !ok {
 			return
 		}
@@ -116,7 +116,7 @@ func ListWorkStateHistoryHandler() apierr.Endpoint[WorkStateHistory] {
 func requireMembershipCreatedAt(w http.ResponseWriter, r *http.Request, tx *sql.Tx, practiceID, staffID string) (time.Time, bool) {
 	createdAt, err := membershipCreatedAt(r.Context(), tx, practiceID, staffID)
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "staff member not found", http.StatusNotFound)
+		apierr.WriteError(w, "That person can't be found", http.StatusNotFound)
 		return time.Time{}, false
 	}
 	if err != nil {

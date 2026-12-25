@@ -26,7 +26,7 @@ const birthPlanType = "birth_plan"
 // pregnancy ended, she gets the same words. GLOSSARY.md's Birth Plan
 // entry: where it does not apply she meets no mention of it at all, so
 // the refusal must not distinguish the three cases for her.
-const msgNoBirthPlan = "no birth plan found for this engagement"
+const msgNoBirthPlan = "There's no birth plan here yet"
 
 // ClientGlance is the one line the portal's "Your care" page says about
 // her Birth Plan (#2007): when she last confirmed she read it, absent

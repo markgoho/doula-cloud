@@ -252,7 +252,7 @@ describe('RefundPaymentForm', () => {
 		it('reads a method refusal back onto the question and into the summary', async () => {
 			await confirmRefused(
 				byHand,
-				new RefusalError('method must be "check", "bank_transfer", "cash", or "other"', {
+				new RefusalError('Select how the money was refunded', {
 					method: 'Select how the money was refunded'
 				})
 			);
@@ -265,7 +265,7 @@ describe('RefundPaymentForm', () => {
 		it('reads a note refusal back onto the Note field and into the summary', async () => {
 			await confirmRefused(
 				byHand,
-				new RefusalError('note is required when method is "other"', { note: 'Enter a note for "Other"' })
+				new RefusalError('Enter a note for "Other"', { note: 'Enter a note for "Other"' })
 			);
 
 			await expect.element(summaryLink('Enter a note for "Other"')).toHaveAttribute('href', '#refund-payment-note');

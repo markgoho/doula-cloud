@@ -86,8 +86,7 @@ func InviteHandler(enq tasknudge.Enqueuer, suppressed SuppressionChecker) apierr
 		}
 		address := NormalizeAddress(req.Email)
 		if address == "" {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "email is required",
-				map[string]string{fieldEmail: MsgInviteAddressNeeded})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldEmail, MsgInviteAddressNeeded)
 			return
 		}
 		invited, ok := parseMembership(w, req.Roles, req.EmploymentType)
@@ -395,7 +394,7 @@ func lockInvitation(w http.ResponseWriter, r *http.Request, c Call, move staffin
 		c.ID("invitationId"), c.PracticeID,
 	).Scan(&inv.roles, &inv.employmentType, &inv.status, &inv.expiresAt)
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "no invitation found at this practice", http.StatusNotFound)
+		apierr.WriteError(w, "This invitation can't be found", http.StatusNotFound)
 		return invitation{}, false
 	}
 	if err != nil {

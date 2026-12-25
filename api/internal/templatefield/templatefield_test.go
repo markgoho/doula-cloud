@@ -29,10 +29,10 @@ func TestCheckIdentity(t *testing.T) {
 		want  string
 	}{
 		{"a valid field", map[string]bool{}, "f1", shortText, label, ""},
-		{"missing id", map[string]bool{}, "", shortText, label, "field id is required"},
-		{"duplicate id", map[string]bool{"f1": true}, "f1", shortText, label, "duplicate field id: f1"},
-		{"unknown type", map[string]bool{}, "f1", "date", label, "unknown field type: date"},
-		{"missing label", map[string]bool{}, "f1", shortText, "", "field label is required"},
+		{"missing id", map[string]bool{}, "", shortText, label, "Every question needs an id"},
+		{"duplicate id", map[string]bool{"f1": true}, "f1", shortText, label, "Two questions have the same id: f1"},
+		{"unknown type", map[string]bool{}, "f1", "date", label, "There's no kind of question named date"},
+		{"missing label", map[string]bool{}, "f1", shortText, "", "Enter the words of every question"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -57,10 +57,10 @@ func TestCheckOptions(t *testing.T) {
 		want    string
 	}{
 		{"a select with options", "single_select", []string{"a", "b"}, ""},
-		{"a select with none", "multi_select", nil, "field f1 requires at least one option"},
-		{"a select with a blank", "single_select", []string{"a", ""}, "field f1 has a blank option"},
+		{"a select with none", "multi_select", nil, "Enter at least one answer to choose from: f1"},
+		{"a select with a blank", "single_select", []string{"a", ""}, "Enter every answer to choose from, or remove the blank one: f1"},
 		{"a text field with none", shortText, nil, ""},
-		{"a text field with some", shortText, []string{"a"}, "field f1 of type short_text may not have options"},
+		{"a text field with some", shortText, []string{"a"}, "This kind of question has no answers to choose from: f1"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

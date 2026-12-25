@@ -404,7 +404,7 @@ func PostContractHandler() apierr.Endpoint[ContractResponse] {
 			agreed.overridden, agreed.hours.Minutes, agreed.hours.OvernightMinutes, agreed.hours.HourlyCents, agreed.hours.OvernightHourlyCents, agreed.includedOverridden,
 		).Scan(&contractID); err != nil {
 			if pgerr.IsUniqueViolation(err) {
-				apierr.WriteError(w, "a contract already exists for this care", http.StatusConflict)
+				apierr.WriteError(w, "This care already has a Contract", http.StatusConflict)
 				return
 			}
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -463,7 +463,7 @@ func PostContractHandler() apierr.Endpoint[ContractResponse] {
 func GetContractHandler() apierr.Endpoint[ContractResponse] {
 	return contractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
 		viewContract(w, r, c, http.StatusOK, ct)
-	}, staffauth.EngagementReach("no contract found for this engagement"))
+	}, staffauth.EngagementReach("This Engagement has no Contract"))
 }
 
 // PutContractHandler replaces the full Values map of the Contract for
@@ -490,7 +490,7 @@ func PutContractHandler() apierr.Endpoint[ContractResponse] {
 		req.Values = req.Values.nonEmpty()
 
 		if _, present := req.Values[priceMergeKey]; present {
-			apierr.WriteError(w, "price is resolved automatically from the practice's rate card and can't be set directly", http.StatusBadRequest)
+			apierr.WriteError(w, "The price comes from this Practice's rate card, so it can't be set here", http.StatusBadRequest)
 			return
 		}
 
@@ -731,7 +731,7 @@ func requireLockedContract(w http.ResponseWriter, r *http.Request, tx *sql.Tx, e
 
 func contractRead(w http.ResponseWriter, err error) bool {
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "no contract found for this engagement", http.StatusNotFound)
+		apierr.WriteError(w, "This Engagement has no Contract", http.StatusNotFound)
 		return false
 	}
 	if err != nil {
@@ -833,7 +833,7 @@ func validateMergeFieldValues(mergeFields []string, values MergeFieldValues) str
 
 	for key := range values {
 		if !known[key] {
-			return "unknown merge field key: " + key
+			return "The Contract has no blank named " + key
 		}
 	}
 	return ""

@@ -88,7 +88,7 @@ func Tx(ctx context.Context) (*sql.Tx, bool) {
 // Middleware and downstream handlers.
 func ParseUUID(w http.ResponseWriter, label, value string) (ok bool) {
 	if _, err := uuid.Parse(value); err != nil {
-		apierr.WriteError(w, "invalid "+label+" id", http.StatusBadRequest)
+		apierr.WriteError(w, "This "+label+" can't be found", http.StatusBadRequest)
 		return false
 	}
 	return true
@@ -105,7 +105,7 @@ func ParseUUID(w http.ResponseWriter, label, value string) (ok bool) {
 // package.
 func RequireConfirmed(w http.ResponseWriter, r *http.Request) (ok bool) {
 	if r.Header.Get("X-Confirmed") != "true" {
-		apierr.WriteError(w, "this action requires confirmation", http.StatusBadRequest)
+		apierr.WriteError(w, "Confirm this before you go on", http.StatusBadRequest)
 		return false
 	}
 	return true
@@ -197,7 +197,7 @@ func Enter(db *sql.DB, credential func(w http.ResponseWriter, r *http.Request) (
 				return
 			}
 			if !isMember {
-				apierr.WriteError(w, "no membership at this practice", http.StatusForbidden)
+				apierr.WriteError(w, "You aren't on this Practice's Staff", http.StatusForbidden)
 				return
 			}
 			reader := NewReader(staffID, roles, employmentType)
@@ -244,7 +244,7 @@ func Enter(db *sql.DB, credential func(w http.ResponseWriter, r *http.Request) (
 				deletionRoute := reader.Has(roleOwner) && isPracticeDeletionRoute(r, practiceID)
 				if !sessionRoute && !deletionRoute {
 					apierr.Write(w, http.StatusForbidden, apierr.CodePracticePendingDeletion,
-						"this practice's deletion is pending", nil)
+						"This Practice is waiting to be deleted", nil)
 					return
 				}
 			}
@@ -537,5 +537,5 @@ func isPracticeSessionRoute(r *http.Request, practiceID string) bool {
 // live, valid session that may not enter this Practice without a second
 // factor. 403, not 401 -- the session itself is fine.
 func writeMFARequired(w http.ResponseWriter) {
-	apierr.Write(w, http.StatusForbidden, apierr.CodeMFARequired, "this Practice requires two-factor authentication", nil)
+	apierr.Write(w, http.StatusForbidden, apierr.CodeMFARequired, "This Practice requires two-factor authentication. Set it up to go on.", nil)
 }

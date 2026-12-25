@@ -87,7 +87,7 @@ func TestWrite(t *testing.T) {
 
 	t.Run("with details", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		apierr.Write(rec, http.StatusBadRequest, apierr.CodeInvalidArgument, "invalid request body",
+		apierr.Write(rec, http.StatusBadRequest, apierr.CodeInvalidArgument, "We couldn't read this request",
 			map[string]string{"ownUrl": "Enter a web address in the correct format"})
 
 		out := apierrtest.Decode(t, rec.Result())
@@ -244,8 +244,8 @@ func TestDecoders_RefuseWhatTheyCannotRead(t *testing.T) {
 func TestDecodeJSON_RefusalIsTheSharedInvalidBodyMessage(t *testing.T) {
 	_, _, rec := decodeWith(t, apierr.DecodeJSON, strings.NewReader(`{not json`))
 
-	if got := apierrtest.Decode(t, rec.Result()); got.Message != "invalid request body" {
-		t.Fatalf("body = %+v, want {INVALID_ARGUMENT invalid request body}", got)
+	if got := apierrtest.Decode(t, rec.Result()); got.Message != "We couldn't read this request" {
+		t.Fatalf("body = %+v, want {INVALID_ARGUMENT We couldn't read this request}", got)
 	}
 }
 

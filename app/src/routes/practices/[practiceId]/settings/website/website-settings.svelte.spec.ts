@@ -237,7 +237,7 @@ describe('website settings screen', () => {
 				jsonResponse(
 					{
 						code: 'INVALID_ARGUMENT',
-						message: 'invalid request body',
+						message: "We couldn't read this request",
 						details: { ownUrl: 'Enter a web address in the correct format, like https://example.com/your-practice' }
 					},
 					400
@@ -626,7 +626,7 @@ describe('website settings screen', () => {
 		const refusal = 'Enter a description of what your Practice offers';
 		await setup({
 			put: () =>
-				jsonResponse({ code: 'INVALID_ARGUMENT', message: 'invalid request body', details: { serviceDescription: refusal } }, 400)
+				jsonResponse({ code: 'INVALID_ARGUMENT', message: "We couldn't read this request", details: { serviceDescription: refusal } }, 400)
 		});
 
 		await testPage.getByRole('radio', { name: 'Publish a page for me' }).click();

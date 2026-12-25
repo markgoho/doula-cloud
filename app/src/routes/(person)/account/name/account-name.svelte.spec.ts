@@ -72,7 +72,7 @@ describe('the name question', () => {
 	});
 
 	it('fills nothing when the read fails', async () => {
-		await setup({ sessionResponse: jsonResponse('no matching staff account', 404) });
+		await setup({ sessionResponse: jsonResponse('No account at a Practice matches this sign-in', 404) });
 
 		await expect.element(firstName()).toBeVisible();
 		await expect.element(firstName()).toHaveValue('');
@@ -142,13 +142,13 @@ describe('the name question', () => {
 	});
 
 	it("shows the server's own words when the save is refused, and stays", async () => {
-		await setup({ saveResponse: jsonResponse('firstName and lastName are required', 400) });
+		await setup({ saveResponse: jsonResponse('Enter your first name and last name', 400) });
 
 		await saveButton().click();
 
 		await expect
 			.element(testPage.getByRole('alert'))
-			.toHaveTextContent('firstName and lastName are required');
+			.toHaveTextContent('Enter your first name and last name');
 		expect(gotoWithOutcome).not.toHaveBeenCalled();
 	});
 

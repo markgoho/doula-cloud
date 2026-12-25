@@ -154,7 +154,7 @@ func holdOwnRow(ctx context.Context, tx *sql.Tx, staffID string) (bool, error) {
 // it used to differ between copies -- the two /api/staff/mfa routes
 // answered 403 for the identical condition. 404 is the right one and the
 // 403s moved to it: docs/api-design.md admits a 403 only with a code
-// from apierr.ForbiddenCodes, and "no matching staff account" is none of
+// from apierr.ForbiddenCodes, and "No account at a Practice matches this sign-in" is none of
 // the three kinds those name -- not a role refusal, not a Practice-level
 // condition, not a step the reader can take and retry. A bare 403
 // therefore renders on the app's error page as "your role does not have

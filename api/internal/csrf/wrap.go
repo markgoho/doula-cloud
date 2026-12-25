@@ -65,7 +65,7 @@ func WrapWithPublic(allowedOrigins, publicOrigins []string, next http.Handler) h
 				list = public
 			}
 			if origin := r.Header.Get("Origin"); origin != "" && !list[origin] {
-				apierr.WriteError(w, "cross-site request rejected", http.StatusForbidden)
+				apierr.WriteError(w, "This request came from another site, so it was refused", http.StatusForbidden)
 				return
 			}
 		}

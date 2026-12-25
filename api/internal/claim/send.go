@@ -81,7 +81,7 @@ func SendHandler(elig *engagement.Eligibility) apierr.Endpoint[View] {
 			return
 		}
 		sendDraft(ctx, w, r, c, elig, view, req)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("claim", "claimId"))
 }
 
 func loadForSend(ctx context.Context, w http.ResponseWriter, c staffauth.Call) (View, bool) {

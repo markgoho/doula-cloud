@@ -70,5 +70,5 @@ func RefileHandler() apierr.Endpoint[View] {
 			return
 		}
 		writeView(w, r, c)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("claim", "claimId"))
 }

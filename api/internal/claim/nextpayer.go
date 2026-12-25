@@ -216,7 +216,7 @@ func NextPayerHandler() apierr.Endpoint[View] {
 			return
 		}
 		w.JSON(http.StatusCreated, next.forReader(ctx))
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("claim", "claimId"))
 }
 
 func takeOff(ctx context.Context, tx *sql.Tx, view View, visitIDs []string) error {

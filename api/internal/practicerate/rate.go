@@ -205,7 +205,7 @@ func PutRateHandler() apierr.Endpoint[Rate] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Rate], r *http.Request, c staffauth.Call) {
 		kind := r.PathValue("kind")
 		if !validKind(kind) {
-			apierr.WriteError(w, "kind must be birth or postpartum", http.StatusBadRequest)
+			apierr.WriteError(w, "Choose birth or postpartum", http.StatusBadRequest)
 			return
 		}
 
@@ -214,7 +214,7 @@ func PutRateHandler() apierr.Endpoint[Rate] {
 			return
 		}
 		if req.AmountCents <= 0 {
-			apierr.WriteError(w, "amountCents must be a positive integer", http.StatusBadRequest)
+			apierr.WriteError(w, "Enter an amount greater than $0.00", http.StatusBadRequest)
 			return
 		}
 

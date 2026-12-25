@@ -394,7 +394,7 @@ describe('OfferSection.svelte', () => {
 	});
 
 	it.each([
-		['shows the error when onWithdraw throws', new Error('no open offer found at this practice'), 'no open offer found at this practice'],
+		['shows the error when onWithdraw throws', new Error("There's no open Offer to withdraw"), "There's no open Offer to withdraw"],
 		['falls back to a generic message when onWithdraw rejects with a non-Error', 'boom', "We couldn't withdraw the Offer. Try again."]
 	])('%s', async (_name, rejection, shown) => {
 		const onWithdraw = vi.fn().mockRejectedValue(rejection);

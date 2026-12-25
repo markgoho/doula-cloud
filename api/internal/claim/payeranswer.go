@@ -143,7 +143,7 @@ func RecordPayerAnswerHandler() apierr.Endpoint[View] {
 			return
 		}
 		writeView(w, r, c)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("claim", "claimId"))
 }
 
 // wrong is the first field at fault and why, both empty when the answer holds.

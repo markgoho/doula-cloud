@@ -94,7 +94,7 @@ func MergeHandler() apierr.Endpoint[MergeResponse] {
 		survivorID, absorbedID, survivorOnFile := plan.SurvivorID, plan.AbsorbedID, plan.SurvivorOnFile
 		if plan.PendingKind != "" {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition,
-				"both records have a pending "+plan.PendingKind+" request: decide one of them before merging", nil)
+				"Both records have a "+plan.PendingKind+" request waiting. Answer one of them before you merge the records.", nil)
 			return
 		}
 

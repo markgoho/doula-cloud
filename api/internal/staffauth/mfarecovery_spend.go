@@ -54,7 +54,7 @@ func SpendMFARecoveryHandler(accounts authn.AccountManager, db *sql.DB) apierr.E
 		}
 		address := NormalizeAddress(req.Email)
 		if address == "" || req.Code == "" {
-			apierr.WriteError(w, "email and code are required", http.StatusBadRequest)
+			apierr.WriteError(w, "Enter your email address and your code", http.StatusBadRequest)
 			return
 		}
 

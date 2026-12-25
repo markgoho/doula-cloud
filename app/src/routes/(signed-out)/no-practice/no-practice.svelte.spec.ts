@@ -66,7 +66,7 @@ describe('the no-Practice landing screen', () => {
 	});
 
 	it('sends a visitor with no session at all to the login screen instead', async () => {
-		apiFetch.mockResolvedValue(jsonResponse('missing credential', 401));
+		apiFetch.mockResolvedValue(jsonResponse('Sign in to continue', 401));
 
 		await setup();
 

@@ -178,7 +178,7 @@ func PostHandler() apierr.Endpoint[View] {
 			return
 		}
 		w.JSON(http.StatusCreated, view.forReader(ctx))
-	}, staffauth.EngagementReach("engagement not found"))
+	}, staffauth.EngagementReach("This Engagement can't be found"))
 }
 
 // draftLines fills a line from each Visit, writing the refusal itself. leaving

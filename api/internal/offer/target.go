@@ -78,7 +78,7 @@ const (
 )
 
 // msgOfferToSelf is the summary both refusals above share.
-const msgOfferToSelf = "an offer goes to another person -- the sender can't be its target"
+const msgOfferToSelf = "You can't send an Offer to yourself"
 
 // resolveTarget turns the request's staffId-or-email into an offerTarget,
 // minting an Invitation for the email path. Exactly one of the two must
@@ -88,13 +88,13 @@ func resolveTarget(ctx context.Context, tx *sql.Tx, c staffauth.Call, req Create
 	address := staffauth.NormalizeAddress(req.Email)
 	switch {
 	case req.StaffID != "" && address != "":
-		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, "name either a staff member or an email address, not both", nil
+		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, "Choose a person or enter an email address, not both", nil
 	case req.StaffID != "":
 		return resolveStaffTarget(ctx, tx, c.PracticeID, c.StaffID, req.StaffID)
 	case address != "":
 		return resolveEmailTarget(ctx, tx, c, address)
 	default:
-		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, "an offer needs a staffId or an email address", nil
+		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, "Choose a person or enter an email address", nil
 	}
 }
 
@@ -107,7 +107,7 @@ func resolveTarget(ctx context.Context, tx *sql.Tx, c staffauth.Call, req Create
 func resolveStaffTarget(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID, staffID string) (offerTarget, int, apierr.Code, string, map[string]string) {
 	parsed, err := uuid.Parse(staffID)
 	if err != nil {
-		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, "invalid staff id", nil
+		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, "That person can't be found", nil
 	}
 	// Asked before her Membership is read, and whatever it holds: no role
 	// and no Employment type makes an Offer to herself mean anything
@@ -131,14 +131,14 @@ func resolveStaffTarget(ctx context.Context, tx *sql.Tx, practiceID, actorStaffI
 		doulaRole, practiceID, staffID,
 	).Scan(&isDoula, &employmentType, &address)
 	if errors.Is(err, sql.ErrNoRows) {
-		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, "staff member not found at this practice", nil
+		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, "That person isn't on this Practice's Staff", nil
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return offerTarget{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 	}
 	if !isDoula {
-		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, "staff member doesn't hold the Doula role at this practice", nil
+		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, "That person isn't a Doula at this Practice", nil
 	}
 
 	// A suppressed address (ADR-0029) is refused here, before any row is
@@ -201,7 +201,7 @@ func resolveEmailTarget(ctx context.Context, tx *sql.Tx, c staffauth.Call, addre
 		return offerTarget{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 	}
 	if alreadyMember {
-		return offerTarget{}, http.StatusConflict, apierr.CodeConflict, "that address already holds a membership at this practice -- send the Offer to that staff member instead", nil
+		return offerTarget{}, http.StatusConflict, apierr.CodeConflict, "That address belongs to someone on this Practice's Staff. Send the Offer to that person by name.", nil
 	}
 
 	// A suppressed address (ADR-0029) is refused here, before

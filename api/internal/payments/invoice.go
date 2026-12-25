@@ -470,7 +470,7 @@ func startRaising(w http.ResponseWriter, r *http.Request, c staffauth.Call, cont
 		return nil, false
 	}
 	if errors.Is(err, errBillingModeInvalid) {
-		apierr.WriteError(w, `billingMode must be "stripe" or "by_hand"`, http.StatusBadRequest)
+		apierr.WriteError(w, "Choose how this Practice is paid, by card on Stripe or by hand", http.StatusBadRequest)
 		return nil, false
 	}
 	if err != nil {
@@ -616,7 +616,7 @@ func createInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID strin
 // staffauth.Middleware.
 func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ListInvoicesResponse], r *http.Request, c staffauth.Call) {
-		after, ok := pagecursor.FromQuery(w, r, decodeInvoiceCursor, "invalid cursor")
+		after, ok := pagecursor.FromQuery(w, r, decodeInvoiceCursor, "This page of the list can't be found. Load the list again.")
 		if !ok {
 			return
 		}
@@ -693,7 +693,7 @@ func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
 func resolveInvoiceContract(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagementID string) (contractID string, contractStatus contracts.Status, amountCents int64, ok bool) {
 	contractID, contractStatus, amountCents, err := contracts.LockCurrent(r.Context(), tx, engagementID)
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "no contract found for this engagement", http.StatusNotFound)
+		apierr.WriteError(w, "This Engagement has no Contract", http.StatusNotFound)
 		return "", "", 0, false
 	}
 	if err != nil {

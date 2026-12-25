@@ -98,7 +98,7 @@ describe('the NPI and certification question', () => {
 	});
 
 	it('fills nothing when the read fails', async () => {
-		await setup({ sessionResponse: jsonResponse('no matching staff account', 404) });
+		await setup({ sessionResponse: jsonResponse('No account at a Practice matches this sign-in', 404) });
 
 		await expect.element(npi()).toHaveValue('');
 	});

@@ -60,7 +60,7 @@ type ListResponse struct {
 // Request is history, and its history lives on the Client's record.
 func ListHandler() apierr.Endpoint[ListResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
-		page, ok := pagecursor.Fetch(w, r, "invalid cursor", pageSize,
+		page, ok := pagecursor.Fetch(w, r, "This page of the list can't be found. Load the list again.", pageSize,
 			func(after *pagecursor.Cursor) ([]ListItem, error) {
 				return listPending(r.Context(), c.Tx, c.PracticeID, after)
 			},

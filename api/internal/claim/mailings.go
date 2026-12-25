@@ -345,7 +345,7 @@ func claimEndpoint[T any](act claimAct[T], more ...staffauth.Option) apierr.Endp
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 		}
-	}, append([]staffauth.Option{staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId")}, more...)...)
+	}, append([]staffauth.Option{staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("claim", "claimId")}, more...)...)
 }
 
 // RecordNextMailingHandler records that the Practice mailed a Claim another

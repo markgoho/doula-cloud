@@ -51,7 +51,7 @@ func NotesHandler() apierr.Endpoint[NotesResponse] {
 			return
 		}
 		if req.Notes == nil {
-			apierr.WriteError(w, "notes is required", http.StatusBadRequest)
+			apierr.WriteError(w, "Enter a note", http.StatusBadRequest)
 			return
 		}
 

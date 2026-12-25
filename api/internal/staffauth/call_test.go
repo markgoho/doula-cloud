@@ -106,7 +106,7 @@ func TestHandler_HandsOverWhatMiddlewareResolvedAndGatesTheDeclaredIDs(t *testin
 	})
 	t.Run("a malformed id is the 400 ParseUUID writes", func(t *testing.T) {
 		status, _, msg := get(t, ownerUID, "/engagements/not-a-uuid/id")
-		if status != http.StatusBadRequest || msg != "invalid engagement id" {
+		if status != http.StatusBadRequest || msg != "That care can't be found" {
 			t.Fatalf("status %d, error %q; want 400, invalid engagement id", status, msg)
 		}
 	})
@@ -149,7 +149,7 @@ func TestHandler_HandsOverWhatMiddlewareResolvedAndGatesTheDeclaredIDs(t *testin
 			t.Fatalf("status %d, call %+v; want 200 with staff %s", status, got, ownerID)
 		}
 		status, _, msg := get(t, ownerUID, enc+"/staff/nope")
-		if status != http.StatusBadRequest || msg != "invalid staff id" {
+		if status != http.StatusBadRequest || msg != "That person can't be found" {
 			t.Fatalf("status %d, error %q; want 400 invalid staff id", status, msg)
 		}
 	})

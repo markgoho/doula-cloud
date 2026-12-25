@@ -164,7 +164,7 @@ func Enforce(w http.ResponseWriter, r *http.Request, conn Conn, endpoint string,
 			w.Header().Set("Retry-After", strconv.Itoa(retryAfter))
 			w.Header().Set("RateLimit-Limit", strconv.Itoa(maxRequests))
 			w.Header().Set("RateLimit-Remaining", "0")
-			apierr.WriteRateLimited(w, fmt.Sprintf("too many requests -- try again in %d seconds", retryAfter), rule.reason())
+			apierr.WriteRateLimited(w, fmt.Sprintf("Too many tries. Try again in %d seconds.", retryAfter), rule.reason())
 			return false
 		}
 

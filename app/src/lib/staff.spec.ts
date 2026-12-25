@@ -208,11 +208,11 @@ describe('updateMembership', () => {
 	it('throws with the response body text on a non-ok response', async () => {
 		const fetcher = vi
 			.fn()
-			.mockResolvedValue(response('a practice must keep at least one Owner', 409));
+			.mockResolvedValue(response('A Practice has to keep at least one Owner', 409));
 
 		await expect(
 			updateMembership(fetcher, 'practice-1', 'staff-1', [], 'employee')
-		).rejects.toThrow('a practice must keep at least one Owner');
+		).rejects.toThrow('A Practice has to keep at least one Owner');
 	});
 });
 
@@ -231,10 +231,10 @@ describe('removeMember', () => {
 	it('throws with the response body text on a non-ok response', async () => {
 		const fetcher = vi
 			.fn()
-			.mockResolvedValue(response('a practice must keep at least one Owner', 409));
+			.mockResolvedValue(response('A Practice has to keep at least one Owner', 409));
 
 		await expect(removeMember(fetcher, 'practice-1', 'staff-1')).rejects.toThrow(
-			'a practice must keep at least one Owner'
+			'A Practice has to keep at least one Owner'
 		);
 	});
 });

@@ -115,5 +115,5 @@ func VoidHandler() apierr.Endpoint[DraftView] {
 			return
 		}
 		writeView(ctx, w, tx, superbillID)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
+	}, staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("superbill", "superbillId"))
 }

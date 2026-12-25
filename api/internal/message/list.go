@@ -79,14 +79,14 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 		// senderName, for a sender whose Membership has ended (see
 		// listMessages' own doc comment).
 		writeThreadPage(w, r, c.Tx, c.EngagementID, activity.DepartedStaffName, false)
-	}, staffauth.EngagementReach("engagement not found"))
+	}, staffauth.EngagementReach("This Engagement can't be found"))
 }
 
 // writeThreadPage answers one page of an Engagement's thread, newest
 // first, for the cursor in the request. departedStaffName is what a
 // sender whose Membership has ended reads as to this reader.
 func writeThreadPage(w apierr.Reply[ListResponse], r *http.Request, tx *sql.Tx, engagementID, departedStaffName string, forClient bool) {
-	after, ok := pagecursor.FromQuery(w, r, decodeCursor, "invalid cursor")
+	after, ok := pagecursor.FromQuery(w, r, decodeCursor, "This page of the list can't be found. Load the list again.")
 	if !ok {
 		return
 	}

@@ -155,7 +155,7 @@ export function loadMembershipHistory(
 
 /** Saves a Membership's roles and employment type together, one change
  * (RA-G2, #261). Throws with the response body text on a non-2xx
- * response -- including the "a practice must keep at least one Owner"
+ * response -- including the "A Practice has to keep at least one Owner"
  * refusal, which the caller shows as-is. */
 export async function updateMembership(
 	fetcher: Fetcher,

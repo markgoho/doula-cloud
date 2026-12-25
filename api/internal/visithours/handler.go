@@ -82,7 +82,7 @@ func Handler() apierr.Endpoint[Response] {
 			return
 		}
 		w.JSON(http.StatusOK, resp)
-	}, staffauth.EngagementReach("engagement not found"))
+	}, staffauth.EngagementReach("This Engagement can't be found"))
 }
 
 func (r *Response) fill(h *Hours) {

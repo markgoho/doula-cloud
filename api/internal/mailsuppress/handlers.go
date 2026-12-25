@@ -85,7 +85,7 @@ func ClearHandler(clearer BounceClearer) apierr.Endpoint[apierr.NoBody] {
 		}
 		address := Normalize(req.Address)
 		if address == "" {
-			apierr.WriteError(w, "an address is required", http.StatusBadRequest)
+			apierr.WriteError(w, "Enter an email address", http.StatusBadRequest)
 			return
 		}
 
@@ -102,7 +102,7 @@ func ClearHandler(clearer BounceClearer) apierr.Endpoint[apierr.NoBody] {
 			// Deliberately the same answer as "no suppression on that
 			// address": a Practice must not learn from this endpoint
 			// that another Practice's Client complained.
-			apierr.WriteError(w, "no suppressed address of this Practice matches", http.StatusNotFound)
+			apierr.WriteError(w, "That address isn't blocked", http.StatusNotFound)
 			return
 		}
 
@@ -110,15 +110,15 @@ func ClearHandler(clearer BounceClearer) apierr.Endpoint[apierr.NoBody] {
 		case err == nil:
 			w.WriteHeader(http.StatusNoContent)
 		case errors.Is(err, ErrNotSuppressed):
-			apierr.WriteError(w, "no suppressed address of this Practice matches", http.StatusNotFound)
+			apierr.WriteError(w, "That address isn't blocked", http.StatusNotFound)
 		case errors.Is(err, ErrNotClearable):
 			apierr.Write(w, http.StatusConflict, apierr.CodeConflict,
-				"this address reported the email as spam, so it stays blocked", nil)
+				"This address reported the email as spam, so it stays blocked", nil)
 		default:
 			// Mailgun refused the delete. Nothing local changed, which
 			// is the point of doing the vendor call first.
 			log.Printf("mailsuppress.ClearHandler: %v", pgerr.Loggable(err))
-			apierr.WriteError(w, "couldn't reach the email provider; nothing was changed", http.StatusBadGateway)
+			apierr.WriteError(w, "We couldn't reach the email service. Nothing was changed.", http.StatusBadGateway)
 		}
 	}))
 }

@@ -176,7 +176,7 @@ func decodeMultipartCreate(w http.ResponseWriter, r *http.Request, engagementID,
 			apierr.WriteFieldError(w, http.StatusRequestEntityTooLarge, apierr.CodePayloadTooLarge, attachmentFormField, MsgAttachmentTooLarge)
 			return composed{}, false
 		}
-		apierr.WriteError(w, "malformed multipart request", http.StatusBadRequest)
+		apierr.WriteError(w, "We couldn't read this upload. Try again.", http.StatusBadRequest)
 		return composed{}, false
 	}
 
