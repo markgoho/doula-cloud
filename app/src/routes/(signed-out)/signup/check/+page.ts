@@ -28,12 +28,7 @@ const unread = 'the coming versions of the Terms could not be read';
  * `apiFetch`, not `apiFetchWithSession`: there is no session here.
  */
 export const load: PageLoad = async ({ fetch }): Promise<SignupData> => {
-	let response: Response;
-	try {
-		response = await apiFetch(routePath('GET /api/legal/coming', {}), {}, fetch);
-	} catch {
-		error(503, unread);
-	}
+	const response = await apiFetch(routePath('GET /api/legal/coming', {}), {}, fetch);
 	if (!response.ok) error(503, unread);
 	const { coming }: StaffauthComingVersionsResponse = await readRoute('GET /api/legal/coming', response);
 	return { coming };

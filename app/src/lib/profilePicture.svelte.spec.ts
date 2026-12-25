@@ -53,12 +53,12 @@ describe('savePicture', () => {
 		await expect(savePicture(fetcher, await wideFile())).rejects.toThrow('The selected file is a HEIC photo. Choose a JPG or PNG instead');
 	});
 
-	it('says the service has a problem when the request never arrives', async () => {
+	it('says the connection was lost when the request never arrives', async () => {
 		const fetcher = vi.fn(async () => {
 			throw new TypeError('offline');
 		});
 
-		await expect(savePicture(fetcher, await wideFile())).rejects.toThrow('There is a problem with the service');
+		await expect(savePicture(fetcher, await wideFile())).rejects.toThrow('We could not reach the service');
 	});
 });
 
@@ -71,17 +71,17 @@ describe('removePicture', () => {
 		expect(fetcher).toHaveBeenCalledWith('/api/staff/picture', { method: 'DELETE' });
 	});
 
-	it('says what the service said when it refuses', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn(async () => refusal(500, 'Something broke'));
 
 		await expect(removePicture(fetcher)).rejects.toThrow('There is a problem with the service');
 	});
 
-	it('says the service has a problem when the request never arrives', async () => {
+	it('says the connection was lost when the request never arrives', async () => {
 		const fetcher = vi.fn(async () => {
 			throw new TypeError('offline');
 		});
 
-		await expect(removePicture(fetcher)).rejects.toThrow('There is a problem with the service');
+		await expect(removePicture(fetcher)).rejects.toThrow('We could not reach the service');
 	});
 });

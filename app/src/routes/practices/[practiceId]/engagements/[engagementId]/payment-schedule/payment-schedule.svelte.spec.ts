@@ -1,4 +1,5 @@
 // jscpd:ignore-start -- the route spec's own imports, mocks of the page state, the API and navigation, which a spec file must declare itself
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -193,7 +194,7 @@ describe('The payment schedule screen (#3939)', () => {
 	it('says so when what is left cannot be read', async () => {
 		await setup({ respond: () => Response.json({ code: 'INTERNAL', message: 'billing read failed' }, { status: 500 }) });
 
-		await expect.element(page.getByText('billing read failed')).toBeVisible();
+		await expect.element(page.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 
 	it('reads an Engagement with no Contract as nothing to bill', async () => {

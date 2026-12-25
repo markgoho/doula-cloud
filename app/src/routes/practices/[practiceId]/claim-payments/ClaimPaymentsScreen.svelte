@@ -7,6 +7,7 @@
 	 * holds what Clients paid: a payer's money is never an Invoice's payment,
 	 * so nothing here changes an Invoice.
 	 */
+	import { failedAs } from '#lib/formErrors.js';
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -85,8 +86,8 @@
 		loadPage: async (cursor) => {
 			try {
 				return await loadClaimPayments(apiFetchWithSession, page.params.practiceId!, cursor, period);
-			} catch {
-				throw new Error(LOAD_MORE_FAILED);
+			} catch (error) {
+				throw failedAs(error, LOAD_MORE_FAILED);
 			}
 		},
 		failureMessage: LOAD_MORE_FAILED

@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -289,7 +290,7 @@ describe("a Staff member's histories", () => {
 			answer: (path) => (path.includes('/work-state-history') ? refusal('Failed to load work state history', 500) : undefined)
 		});
 
-		await expect.element(testPage.getByText('Failed to load work state history')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 		await expect.element(testPage.getByText('Joined as Owner, Admin, Doula (Employee)').first()).toBeVisible();
 	});
 
@@ -298,7 +299,7 @@ describe("a Staff member's histories", () => {
 			answer: (path) => (path.includes('/membership-history') ? refusal('Failed to load membership history', 500) : undefined)
 		});
 
-		await expect.element(testPage.getByText('Failed to load membership history')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 
 	it('says when nothing is recorded', async () => {

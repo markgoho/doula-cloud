@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM, CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -47,12 +48,7 @@ function jsonOK(body: unknown): Response {
 }
 
 function refusal(message: string, status = 400, code?: string): Response {
-	return {
-		ok: false,
-		status,
-		text: () => Promise.resolve(JSON.stringify({ message, code })),
-		json: () => Promise.resolve({ message, code })
-	} as Response;
+	return Response.json({ message, code }, { status });
 }
 
 interface SetupOptions {
@@ -255,15 +251,15 @@ describe('the token the tab keeps for a reload (#4169)', () => {
 	});
 
 	it.each([
-		['a wrong code', refusal('refused', 403, 'FORBIDDEN')],
-		['a rate limit', refusal('refused', 429, 'RATE_LIMITED')],
-		['a duplicate still running', refusal('refused', 409, 'IDEMPOTENCY_KEY_IN_FLIGHT')],
-		['a server failure', refusal('refused', 500, 'INTERNAL')],
-		['a lost connection', new TypeError('refused')]
-	])('is kept after %s', async (_, answer) => {
+		['a wrong code', refusal('refused', 403, 'FORBIDDEN'), 'refused'],
+		['a rate limit', refusal('refused', 429, 'RATE_LIMITED'), 'Too many tries in a short time. Try again later.'],
+		['a duplicate still running', refusal('refused', 409, 'IDEMPOTENCY_KEY_IN_FLIGHT'), 'refused'],
+		['a server failure', refusal('refused', 500, 'INTERNAL'), SERVICE_PROBLEM],
+		['a lost connection', new TypeError('refused'), CONNECTION_PROBLEM]
+	])('is kept after %s', async (_, answer, words) => {
 		await openWith(answer);
 
-		await expect.element(testPage.getByText('refused')).toBeVisible();
+		await expect.element(testPage.getByText(words)).toBeVisible();
 		expect(isLinkKept(fixture.url)).toBe(true);
 	});
 
@@ -292,13 +288,13 @@ describe('the token the tab keeps for a reload (#4169)', () => {
 	});
 
 	it.each([
-		['found answered already', 409, 'CONFLICT', false],
-		['refused by a server failure', 500, 'INTERNAL', true]
-	])('after a decline %s', async (_, status, code, isKept) => {
+		['found answered already', 409, 'CONFLICT', false, 'not declined'],
+		['refused by a server failure', 500, 'INTERNAL', true, SERVICE_PROBLEM]
+	])('after a decline %s', async (_, status, code, isKept, words) => {
 		keepLink(fixture.url);
 		await openAndDecline(refusal('not declined', status, code));
 
-		await expect.element(testPage.getByText('not declined')).toBeVisible();
+		await expect.element(testPage.getByText(words)).toBeVisible();
 		expect(isLinkKept(fixture.url)).toBe(isKept);
 	});
 

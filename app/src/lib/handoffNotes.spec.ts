@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { RefusalError } from './formErrors.js';
+import { CONNECTION_PROBLEM, RefusalError } from './formErrors.js';
 import { addHandoffNote, HANDOFF_NOTE_MAX_CHARS, handoffDraftWords, handoffFailureWords, loadHandoffNotes } from './handoffNotes.js';
 import { jsonResponse } from './testResponse.js';
 
@@ -49,8 +49,8 @@ describe('handoffFailureWords', () => {
 		expect(handoffFailureWords(new RefusalError('{"code":"x"}', undefined, 404))).toBe(TRY_AGAIN);
 	});
 
-	it('says a connection is needed when there is none', () => {
-		expect(handoffFailureWords(new TypeError('Failed to fetch'))).toBe('Adding a note needs a connection. Check your connection, then try again.');
+	it('says the service was not reached when there is no connection', () => {
+		expect(handoffFailureWords(new TypeError('Failed to fetch'))).toBe(CONNECTION_PROBLEM);
 		expect(handoffFailureWords(new Error('other'))).toBe(TRY_AGAIN);
 	});
 });

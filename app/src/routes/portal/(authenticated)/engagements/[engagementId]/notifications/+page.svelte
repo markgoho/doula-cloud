@@ -20,7 +20,7 @@
 	import { page } from '$app/state';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { readRoute, routePath, routeRequest } from '#lib/bffRoute.js';
-	import { RefusalError, refusalMessage, SERVICE_PROBLEM } from '#lib/formErrors.js';
+	import { connectionOr, RefusalError, refusalMessage, SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import {
 		isHomeScreenRequiredForPush,
@@ -82,7 +82,7 @@
 	onMount(() => {
 		isHomeScreenRequired = isHomeScreenRequiredForPush();
 		return preference.load(loadPreference, (error) =>
-			error instanceof RefusalError ? error.message : SERVICE_PROBLEM
+			error instanceof RefusalError ? error.message : connectionOr(error, SERVICE_PROBLEM)
 		);
 	});
 
@@ -136,8 +136,8 @@
 				notificationStatus = 'off';
 				savedNotice = 'Notifications are off.';
 			}
-		} catch {
-			saveError = SERVICE_PROBLEM;
+		} catch (error) {
+			saveError = connectionOr(error, SERVICE_PROBLEM);
 		} finally {
 			isSaving = false;
 		}

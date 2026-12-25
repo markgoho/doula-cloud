@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
@@ -160,7 +161,7 @@ describe('the Download CSV button (#2891)', () => {
 
 		await button().click();
 
-		await expect.element(testPage.getByText('Your Clients did not download. Nothing you saved is lost.')).toBeVisible();
+		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
 	});
 
 	it('is drawn for an Admin and not for a Doula', async () => {

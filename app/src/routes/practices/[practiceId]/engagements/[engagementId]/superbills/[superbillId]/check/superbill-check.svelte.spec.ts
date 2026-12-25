@@ -1,4 +1,5 @@
 // jscpd:ignore-start -- the route spec's own imports, mocks of the page state, the API and navigation, which a spec file must declare itself
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -145,6 +146,6 @@ describe('The Superbill check-your-answers screen (#3393)', () => {
 	it('says so when the Superbill cannot be read', async () => {
 		await setup(() => jsonResponse({ code: 'INTERNAL', message: 'preview read failed' }, 500));
 
-		await expect.element(page.getByText('preview read failed')).toBeVisible();
+		await expect.element(page.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 });

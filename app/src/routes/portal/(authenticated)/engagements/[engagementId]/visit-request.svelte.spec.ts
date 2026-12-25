@@ -1,4 +1,5 @@
 // jscpd:ignore-start -- the module mocks every route spec of this kind opens with
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -133,7 +134,7 @@ describe('A Client asks for a visit', () => {
 			path.includes('/visit-request') ? Promise.resolve(jsonResponse({ message: 'The service is busy' }, 500)) : base(path, init)
 		);
 		await render(Hub);
-		await expect.element(page.getByRole('alert').getByText('The service is busy')).toBeVisible();
+		await expect.element(page.getByRole('alert').getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 });
 

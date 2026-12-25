@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from './formErrors.js';
 import { defined } from '#testing/defined.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -64,10 +65,10 @@ describe('loadContract', () => {
 		expect(result).toBeUndefined();
 	});
 
-	it('throws with the response body text on any other non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('server error', 500));
 
-		await expect(loadContract(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('server error');
+		await expect(loadContract(fetcher, 'practice-1', 'eng-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 
@@ -102,7 +103,7 @@ describe('createContract', () => {
 		});
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('no contract template found for this practice', 404));
 
 		await expect(createContract(fetcher, 'practice-1', 'eng-1')).rejects.toThrow(
@@ -127,7 +128,7 @@ describe('saveContractValues', () => {
 		expect(result).toEqual(contract);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('contract is no longer a draft', 409));
 
 		await expect(saveContractValues(fetcher, 'practice-1', 'eng-1', { values: {} })).rejects.toThrow(
@@ -155,7 +156,7 @@ describe('sendContract', () => {
 		expect(result).toEqual(contract);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('contract is not a draft', 409));
 
 		await expect(sendContract(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('contract is not a draft');
@@ -211,7 +212,7 @@ describe('voidContract', () => {
 		expect(result).toEqual(contract);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('contract is not signed', 409));
 
 		await expect(voidContract(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('contract is not signed');
@@ -266,7 +267,7 @@ describe('requestContractVoid', () => {
 		expect(result).toEqual(contract);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('a void may only be requested for a signed contract: it is draft', 409));
 
 		await expect(requestContractVoid(fetcher, 'practice-1', 'eng-1', 'asking')).rejects.toThrow(
@@ -310,7 +311,7 @@ describe('declineContractVoidRequest', () => {
 		expect(result).toEqual(contract);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('no open void request found with this id for this contract', 404));
 
 		await expect(
@@ -344,10 +345,10 @@ describe('loadClientContract', () => {
 		expect(result).toBeNull();
 	});
 
-	it('throws with the response body text on any other non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('server error', 500));
 
-		await expect(loadClientContract(fetcher, 'eng-1')).rejects.toThrow('server error');
+		await expect(loadClientContract(fetcher, 'eng-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 
@@ -361,7 +362,7 @@ describe('downloadClientSignedContractPdf', () => {
 		expect(blob).toBeInstanceOf(Blob);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('no contract on this work has ever been signed', 404));
 
 		await expect(downloadClientSignedContractPdf(fetcher, 'eng-1')).rejects.toThrow(
@@ -380,7 +381,7 @@ describe('downloadSignedContractPdf', () => {
 		expect(blob).toBeInstanceOf(Blob);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('signed PDF not found', 404));
 
 		await expect(downloadSignedContractPdf(fetcher, 'practice-1', 'eng-1')).rejects.toThrow(
@@ -426,7 +427,7 @@ describe('signContract', () => {
 		expect(result).toEqual({ hasChanged: false, contract });
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
+	it('says the service has a problem on a server failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('contract is not awaiting signature', 409));
 
 		await expect(signContract(fetcher, 'eng-1', { id: 'con-1', version: 3 }, 'Jamie Doe', true)).rejects.toThrow(

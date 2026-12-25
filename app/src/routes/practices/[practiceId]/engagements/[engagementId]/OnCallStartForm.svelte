@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { unreadWords } from '#lib/signalState.svelte.js';
 	import type { Snippet } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatCalendarDayNear } from '#lib/dates.js';
@@ -57,7 +58,7 @@
 
 	const daysWords = $derived.by(() => {
 		if (days === undefined) return '';
-		if (days === 'failed') return 'We could not show the new days.';
+		if (days === 'failed') return unreadWords('We could not show the new days.');
 		const { window, noWindowReason } = days;
 		if (window) return `On call ${formatCalendarDayNear(window.start, timeZone, now)} to ${formatCalendarDayNear(window.end, timeZone, now)}`;
 		return noWindowReason ? describeNoWindow(noWindowReason) : '';

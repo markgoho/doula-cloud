@@ -16,7 +16,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { readRoute, routePath } from '#lib/bffRoute.js';
-	import { SERVICE_PROBLEM } from '#lib/formErrors.js';
+	import { connectionOr, SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import { SIGN_OUT_OF_EVERY_DEVICE } from '#lib/signOut.js';
 	import { signOutTo } from '#lib/signOutTo.js';
@@ -43,15 +43,14 @@
 
 	// onMount, not $effect: this reads once, and an effect would re-run
 	// every time the read changed state -- the sibling Notifications
-	// screen loads its own state the same way. Every failure, refused or
-	// unreached, is worded as the service's.
+	// screen loads its own state the same way.
 	onMount(() =>
 		address.load(async () => {
 			const response = await apiFetchWithSession(routePath('GET /api/portal/session', {}));
 			if (!response.ok) throw Object.assign(new Error(SERVICE_PROBLEM), { status: response.status });
 			const session = await readRoute('GET /api/portal/session', response);
 			return session.signInAddress;
-		}, () => SERVICE_PROBLEM)
+		}, (error) => connectionOr(error, SERVICE_PROBLEM))
 	);
 
 	function askToSignOutEverywhere() {

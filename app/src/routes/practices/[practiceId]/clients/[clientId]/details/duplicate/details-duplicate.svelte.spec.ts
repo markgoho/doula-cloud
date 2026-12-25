@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -400,9 +401,7 @@ describe('a refused save', () => {
 
 		await testPage.getByRole('button', { name: 'Join the two records' }).click();
 
-		await expect
-			.element(testPage.getByText('We could not join the two records. Check your connection, then try again.'))
-			.toBeVisible();
+		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
 	});
 
 	it('says the save could not be done when a different person is refused with a 500', async () => {

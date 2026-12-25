@@ -1,7 +1,7 @@
 import type { ApierrCode } from './bff.generated.js';
 import { routeRequest } from './bffRoute.js';
 import type { Fetcher } from './fetcher.js';
-import { refusalMessage, RefusalError, SERVICE_PROBLEM } from './formErrors.js';
+import { connectionOr, refusalMessage, RefusalError, SERVICE_PROBLEM } from './formErrors.js';
 
 const EMAIL_NOT_VERIFIED: ApierrCode = 'EMAIL_NOT_VERIFIED';
 
@@ -18,7 +18,7 @@ export async function requestVerificationLink(fetcher: Fetcher): Promise<string>
 	try {
 		const response = await fetcher(...routeRequest('POST /api/staff/verify-email/request', {}));
 		return response.ok ? '' : await refusalMessage(response);
-	} catch {
-		return SERVICE_PROBLEM;
+	} catch (error) {
+		return connectionOr(error, SERVICE_PROBLEM);
 	}
 }

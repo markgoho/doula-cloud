@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { unreadWords } from '#lib/signalState.svelte.js';
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '#lib/appState.svelte.js';
@@ -559,7 +560,7 @@
 {#snippet list()}
 	<stack-l space="var(--space-group)">
 		{#if hasFailedReads}
-			<Notice variant="error" message="Some of what needs you could not load." />
+			<Notice variant="error" message={unreadWords('Some of what needs you could not load.')} />
 		{/if}
 		{#if isTonightFirst}{@render tonightBlock()}{/if}
 		{@render needsBlock()}

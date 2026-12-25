@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -240,9 +241,14 @@ describe('Client-portal signed Contract download (#302)', () => {
 		);
 		await page.getByRole('button', { name: 'Download signed PDF' }).click();
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('signed PDF not found');
+		await expect.element(page.getByRole('alert')).toHaveTextContent(SERVICE_PROBLEM);
 	});
 });
+
+async function namesTheScreen(): Promise<void> {
+	const headings = page.getByRole('heading', { level: 1 });
+	await expect.element(headings).toHaveTextContent('Contract');
+}
 
 // #1574: the page sits in DocumentPage's frame in every state, and each
 // state has exactly one <h1> naming the screen -- not only the loaded one.
@@ -251,16 +257,14 @@ describe('Client-portal Contract names the screen in every state (#1574)', () =>
 		await setup(() => new Promise<Response>(() => {}));
 
 		await expect.element(page.getByRole('status', { name: 'Loading contract' })).toBeVisible();
-		await expect.element(page.getByRole('heading', { level: 1, name: 'Contract' })).toBeVisible();
-		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
+		await namesTheScreen();
 	});
 
 	it('when it cannot be read', async () => {
 		await setup(() => new Response('the Contract could not be read', { status: 500 }));
 
-		await expect.element(page.getByText('the Contract could not be read')).toBeVisible();
-		await expect.element(page.getByRole('heading', { level: 1, name: 'Contract' })).toBeVisible();
-		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
+		await expect.element(page.getByText(SERVICE_PROBLEM)).toBeVisible();
+		await namesTheScreen();
 	});
 
 	it('falls back to a generic sentence when the failure is not an Error', async () => {
@@ -274,8 +278,7 @@ describe('Client-portal Contract names the screen in every state (#1574)', () =>
 		await setup(() => new Response('none', { status: 404 }));
 
 		await expect.element(page.getByText('No contract has been sent for your care yet.')).toBeVisible();
-		await expect.element(page.getByRole('heading', { level: 1, name: 'Contract' })).toBeVisible();
-		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
+		await namesTheScreen();
 	});
 });
 

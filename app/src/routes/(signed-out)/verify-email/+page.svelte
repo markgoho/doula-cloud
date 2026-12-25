@@ -7,6 +7,7 @@
 import { postSignedOut } from '#lib/signedOutPost.js';
 	import type { SessionInfo } from '#lib/landing.js';
 	import {
+		connectionOr,
 		LINK_EXPIRED_OR_USED,
 		refusalMessage,
 		SERVICE_PROBLEM
@@ -64,8 +65,8 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 			const current = await probeSession('GET /api/session');
 			isSignedIn = current?.staff !== undefined;
 			status = 'verified';
-		} catch {
-			errorMessage = SERVICE_PROBLEM;
+		} catch (error) {
+			errorMessage = connectionOr(error, SERVICE_PROBLEM);
 			status = 'failed';
 		}
 	});

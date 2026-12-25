@@ -5,6 +5,7 @@
  * on the list with #2194's words.
  */
 // jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -219,6 +220,6 @@ describe('a Client field that cannot be changed here (#2193)', () => {
 			respond: () => jsonResponse({ message: 'The Client Field Template could not be read.' }, 500)
 		});
 
-		await expect.element(testPage.getByText('The Client Field Template could not be read.')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});
 });

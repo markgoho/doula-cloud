@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { unreadWords } from '#lib/signalState.svelte.js';
 	import { untrack } from 'svelte';
 	import {
 		coverGap,
@@ -204,7 +205,7 @@
 			{#if reading.state === 'reading'}
 				<Skeleton variant="row" lines={4} label="Loading who is available" />
 			{:else if reading.state === 'failed'}
-				<Notice message="Who is available did not load." variant="error" />
+				<Notice message={unreadWords('Who is available did not load.')} variant="error" />
 			{:else if reading.doulas.length === 0}
 				<Text text="No Doula is available for these days." tone="muted" />
 			{:else}

@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { failedAs } from './formErrors.js';
 import { PaginatedList, type CursorPage } from './paginatedList.svelte.js';
 
 export interface SearchableGroupedListOptions<Group extends string, Item, Pages extends Record<Group, CursorPage<Item>>> {
@@ -46,8 +47,8 @@ export class SearchableGroupedList<Group extends string, Item, Pages extends Rec
 					loadPage: async (cursor) => {
 						try {
 							return await options.readPage(group, this.#shownSearch, cursor);
-						} catch {
-							throw new Error(options.loadMoreFailed);
+						} catch (error) {
+							throw failedAs(error, options.loadMoreFailed);
 						}
 					},
 					failureMessage: options.loadMoreFailed

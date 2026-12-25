@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -199,7 +200,7 @@ describe('a record that cannot be read', () => {
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({ error: 'boom' }, 503)));
 		await render(Page, {});
 
-		await expect.element(testPage.getByText('We could not load this page. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 		await expect.element(testPage.getByText('boom')).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});

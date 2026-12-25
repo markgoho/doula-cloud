@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from './formErrors.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	awayWords,
@@ -351,7 +352,7 @@ describe('loaders', () => {
 
 	it('throws what the API said when a read is refused', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ error: 'No' }, 500));
-		await expect(loadNextVisits(fetcher, 'p1', ZONE, NOW, undefined)).rejects.toThrow('No');
+		await expect(loadNextVisits(fetcher, 'p1', ZONE, NOW, undefined)).rejects.toThrow(SERVICE_PROBLEM);
 	});
 });
 

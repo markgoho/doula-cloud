@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from './formErrors.js';
 import { describe, expect, it, vi } from 'vitest';
 import { CARD_PAYMENTS_NOT_SET_UP, loadClientPayment } from './clientPayment.js';
 
@@ -27,9 +28,15 @@ describe('loadClientPayment', () => {
 		await expect(loadClientPayment(fetcher, 'e1', 'i1')).rejects.toThrow('This Invoice is not waiting for a payment.');
 	});
 
-	it('throws the raw body when the refusal is not the JSON shape', async () => {
-		const fetcher = vi.fn().mockResolvedValue(new Response('We could not start this payment. Try again.', { status: 502 }));
+	it('says the service has a problem when a failure is not the JSON shape', async () => {
+		const fetcher = vi.fn().mockResolvedValue(new Response('<html>Bad gateway</html>', { status: 502 }));
 
-		await expect(loadClientPayment(fetcher, 'e1', 'i1')).rejects.toThrow('We could not start this payment. Try again.');
+		await expect(loadClientPayment(fetcher, 'e1', 'i1')).rejects.toThrow(SERVICE_PROBLEM);
+	});
+
+	it('throws the raw body of a refusal that is not the JSON shape', async () => {
+		const fetcher = vi.fn().mockResolvedValue(new Response('This Invoice is paid.', { status: 409 }));
+
+		await expect(loadClientPayment(fetcher, 'e1', 'i1')).rejects.toThrow('This Invoice is paid.');
 	});
 });

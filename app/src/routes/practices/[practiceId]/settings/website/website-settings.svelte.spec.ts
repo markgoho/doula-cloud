@@ -1,3 +1,4 @@
+import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -152,7 +153,7 @@ describe('website settings screen, reached from Getting paid', () => {
 
 		await saveOwnSite();
 
-		await expect.element(testPage.getByText('Something went wrong').first()).toBeVisible();
+		await expect.element(testPage.getByText(SERVICE_PROBLEM).first()).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
 	});
 });

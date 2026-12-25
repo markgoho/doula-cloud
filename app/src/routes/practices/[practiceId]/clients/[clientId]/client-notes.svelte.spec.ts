@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -454,9 +455,7 @@ describe('adding a note', () => {
 		await field('Add a note').fill('Typed on a train.');
 		await button('Add note').click();
 
-		await expect
-			.element(testPage.getByText('Adding a note needs a connection. Check your connection, then try again.'))
-			.toBeVisible();
+		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
 		await expect.element(field('Add a note')).toHaveValue('Typed on a train.');
 	});
 
@@ -561,9 +560,7 @@ describe('changing a note', () => {
 		await field('Change note').fill('Edited.');
 		await button('Save').click();
 
-		await expect
-			.element(testPage.getByText('Changing a note needs a connection. Check your connection, then try again.'))
-			.toBeVisible();
+		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
 	});
 });
 
@@ -616,8 +613,6 @@ describe('removing a note', () => {
 		await button('Remove').click();
 		await button('Remove note').click();
 
-		await expect
-			.element(testPage.getByText('Removing a note needs a connection. Check your connection, then try again.'))
-			.toBeVisible();
+		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
 	});
 });
