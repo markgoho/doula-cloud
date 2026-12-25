@@ -12,6 +12,8 @@
 		"seed:check": "bun scripts/seed-check.ts",
 		"walk:engagement": "bun scripts/walk-engagement-record.ts",
 		"seed:scenario": "bun scripts/seed-scenario.ts",
+		"help:pictures": "bun scripts/help-pictures.ts",
+		"help:pictures:compare": "bun scripts/help-pictures-compare.ts",
 		"sync-icons": "bun scripts/sync-icons.ts",
 		"sync-fonts": "bun scripts/sync-fonts.ts",
 		"sync-common-passwords": "bun scripts/sync-common-passwords.ts",

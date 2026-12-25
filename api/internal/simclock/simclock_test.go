@@ -250,6 +250,18 @@ func TestInstall_ReportsAnAlterRoleFailure(t *testing.T) {
 	}
 }
 
+// grantedRole makes a login role on db that reads simulated time.
+func grantedRole(t *testing.T, db *sql.DB, runtimeRole string) {
+	t.Helper()
+	ctx := t.Context()
+	if _, err := db.ExecContext(ctx, "CREATE ROLE "+runtimeRole+" LOGIN PASSWORD '"+runtimeRole+"'"); err != nil {
+		t.Fatalf("create runtime role: %v", err)
+	}
+	if err := simclock.Grant(ctx, db, runtimeRole); err != nil {
+		t.Fatalf("Grant: %v", err)
+	}
+}
+
 func TestGrant_LetsANonSuperuserRoleReadSimulatedTime(t *testing.T) {
 	ctx := context.Background()
 	db, dsn := freshDB(t)
@@ -259,13 +271,7 @@ func TestGrant_LetsANonSuperuserRoleReadSimulatedTime(t *testing.T) {
 	}
 
 	const runtimeRole = "app_e2e_test"
-	if _, err := db.ExecContext(ctx, "CREATE ROLE "+runtimeRole+" LOGIN PASSWORD '"+runtimeRole+"'"); err != nil {
-		t.Fatalf("create runtime role: %v", err)
-	}
-
-	if err := simclock.Grant(ctx, db, runtimeRole); err != nil {
-		t.Fatalf("Grant: %v", err)
-	}
+	grantedRole(t, db, runtimeRole)
 
 	if _, err := db.ExecContext(ctx, "UPDATE sim.offset_row SET delta = '30 days'"); err != nil {
 		t.Fatalf("advance offset: %v", err)
@@ -299,21 +305,18 @@ func TestGrant_ReportsAGrantFailure(t *testing.T) {
 // with a runtime role that reads both.
 func repeatingDB(t *testing.T, runtimeRole string) (*sql.DB, string) {
 	t.Helper()
+	// jscpd:ignore-start -- the install-then-reconnect preamble every simclock test on a fresh database opens with
 	ctx := t.Context()
 	db, dsn := freshDB(t)
 	if err := simclock.Install(ctx, db, superuserRole); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
+	// jscpd:ignore-end
 	if err := simclock.RepeatIDs(ctx, db); err != nil {
 		t.Fatalf("RepeatIDs: %v", err)
 	}
 	migrate(t, dsn)
-	if _, err := db.ExecContext(ctx, "CREATE ROLE "+runtimeRole+" LOGIN PASSWORD '"+runtimeRole+"'"); err != nil {
-		t.Fatalf("create runtime role: %v", err)
-	}
-	if err := simclock.Grant(ctx, db, runtimeRole); err != nil {
-		t.Fatalf("Grant: %v", err)
-	}
+	grantedRole(t, db, runtimeRole)
 	return db, dsn
 }
 

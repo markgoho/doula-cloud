@@ -512,7 +512,26 @@ async function prepareDatabase(step: StackStep, seededOperatorUid: string) {
 const PSQL = ['exec', '-T', 'db', 'psql', '-U', 'app', '-d', 'app', '-v', 'ON_ERROR_STOP=1'] as const;
 
 function execSQL(sql: string) {
-	psqlSync(['-c', sql], 'inherit');
+	psqlSync(['-c', stampOfNextWrite() + sql], 'inherit');
+}
+
+/**
+ * SQL that moves the stack's clock, the database's and the BFF's, to one
+ * instant. Unlike a jump, it can go back.
+ */
+export function clockAtSQL(instant: Date): string {
+	return `UPDATE sim.offset_row SET delta = timestamptz '${instant.toISOString()}' - pg_catalog.now();`;
+}
+
+let stampOfNextWrite: () => string = () => '';
+
+/**
+ * Has every statement this file writes happen at the instant `next` gives,
+ * so a seed run twice gives its rows the same times. Undefined stops it.
+ */
+export function stampWrites(next: (() => Date) | undefined): void {
+	// eslint-disable-next-line unicorn-js/no-top-level-assignment-in-function -- the one clock every statement here shares
+	stampOfNextWrite = next === undefined ? () => '' : () => clockAtSQL(next());
 }
 
 function psqlSync(arguments_: readonly string[], stdio: 'inherit' | 'pipe'): string {
