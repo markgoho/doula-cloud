@@ -54,7 +54,7 @@
 		cardPaymentsWait,
 		contractorInvoicesMessage,
 		formatAmount,
-		invoiceCreatedMessage,
+		raiseInvoiceWords,
 		type ContractBilling,
 		paymentRecordedMessage,
 		invoiceRefundedLine,
@@ -143,6 +143,7 @@
 		engagementKind,
 		engagementDueDate,
 		clientName = '',
+		notEmailed,
 		paymentsSettingsHref,
 		paymentScheduleHref,
 		landOnInvoiceId,
@@ -185,6 +186,10 @@
 		/** The Client's name as the list shows it, for what voiding, writing
 		 * off, refunding and reversing mean for her. Empty reads "the Client". */
 		clientName?: string;
+		/**
+		Why no email reaches the Client (`whyNotEmailed`); absent where one does (#4758).
+		*/
+		notEmailed?: string;
 		/** Gates Record payment/Void/Write off/Reverse payment/Refund payment -- ADR-0008's
 		 * Contract-money write row, Owner and Admin only. Also who is linked
 		 * to Getting paid while Stripe cannot take a card (#2200): its
@@ -328,6 +333,7 @@
 	// #4285: an Invoice filled in from the hours worked. The amount starts at
 	// what the hours on screen come to, held to what is left to bill.
 	let isHoursCanceled = $state(false);
+	let isChoosingDays = $state(false);
 	const hoursDaysId = 'invoice-hours';
 
 	function openHours() {
@@ -335,6 +341,7 @@
 		resetDefaults();
 		createError = undefined;
 		isHoursCanceled = false;
+		isChoosingDays = false;
 		fill = new HoursFill(onLoadHours!);
 		void fill.read();
 	}
@@ -349,6 +356,11 @@
 	function cancelHours() {
 		closeHours();
 		isHoursCanceled = true;
+	}
+
+	function toggleDays(current: HoursFill) {
+		isChoosingDays = !isChoosingDays;
+		if (!isChoosingDays) current.keepShown();
 	}
 
 	async function showHours(current: HoursFill) {
@@ -525,6 +537,11 @@
 	// #2200: what an Owner, an Admin and anyone else can do about it.
 	const cardPaymentsWaitWords = $derived(cardPaymentsWait({ isOwner, isOwnerOrAdmin }));
 
+	async function createNotCovered(service: string) {
+		await onCreateNotCovered!(service);
+		invoicesActed.say(raising.done);
+	}
+
 	async function handleCreate(event: SubmitEvent) {
 		event.preventDefault();
 		clearCreateErrors();
@@ -532,7 +549,7 @@
 
 		if (fill?.isStale) {
 			await showHours(fill);
-			if (!fill.isStale) createError = { message: 'The dates changed. Check the hours and create the Invoice again.', targetId: `${hoursDaysId}-from` };
+			if (!fill.isStale) createError = { message: `The dates changed. Check the hours and ${raising.verb.toLowerCase()} the Invoice again.`, targetId: `${hoursDaysId}-from` };
 			return;
 		}
 		if (billingMode === undefined && chosenBillingMode === undefined) {
@@ -563,7 +580,7 @@
 			fill = undefined;
 			isAskingBillingMode = false;
 			resetDefaults();
-			invoicesActed.say(invoiceCreatedMessage);
+			invoicesActed.say(raising.done);
 		} catch (error_) {
 			if (fill && error_ instanceof RefusalError && error_.code === HOURS_CHANGED) await showHours(fill);
 			applyCreateRefusal(error_);
@@ -697,6 +714,7 @@
 	]);
 
 	const createFormId = 'invoice-create-form';
+	const emailLineId = 'invoice-email';
 	const changeLabel = $derived(isAskingAmount ? 'Change when this Invoice is due and how much it bills' : 'Change when this Invoice is due');
 	let isChangeCanceled = $state(false);
 
@@ -732,6 +750,8 @@
 		error_ instanceof TypeError ? CONNECTION_PROBLEM : (error_ instanceof Error ? error_.message : fallback);
 
 	const who = $derived(clientName.trim() === '' ? 'the Client' : clientName.trim());
+	const raising = $derived(raiseInvoiceWords(who, notEmailed));
+	const raiseLabel = $derived(`${raising.verb} Invoice`);
 	const whoFirst = $derived(who.charAt(0).toUpperCase() + who.slice(1));
 
 	function startSettling(kind: Settling['kind'], invoiceId: string) {
@@ -1066,10 +1086,14 @@
 	{:else if createStanding === 'unbillable'}
 		<Notice variant="info" message={unbillableContractMessage(contractStatus)} />
 	{:else if createStanding === 'medicaid'}
-		<MedicaidInvoiceBlock block={medicaidBlock!} onOverride={onCreateNotCovered!} />
+		<MedicaidInvoiceBlock block={medicaidBlock!} raiseVerb={raising.verb} emailLine={raising.line} onOverride={createNotCovered} />
 	{:else if createStanding === 'cannot-pay'}
 		<Notice variant="info" message={cardPaymentsWaitWords.message} link={wayTo(cardPaymentsWaitWords.linkLabel, paymentsSettingsHref)} />
 	{/if}
+{/snippet}
+
+{#snippet emailLine()}
+	<p class="email" id={emailLineId}>{raising.line}</p>
 {/snippet}
 
 {#snippet createAction()}
@@ -1079,7 +1103,7 @@
 		<div><Button label="Create Invoice" variant={createVariant} focusOnAppearing={isAskCanceled} onClick={openBillingModeQuestion} /></div>
 	{:else if createStanding === 'form'}
 		<cluster-l space="var(--space-related)" align="center">
-			<Button label="Create Invoice" type="submit" form={createFormId} variant={createVariant} loading={isCreating} />
+			<Button label={raiseLabel} type="submit" form={createFormId} describedBy={emailLineId} variant={createVariant} loading={isCreating} />
 			<span>due {formatCalendarDayNear(termsDay, practiceTimezone)}</span>
 			<Button
 				label="Change"
@@ -1090,6 +1114,7 @@
 				onClick={toggleChange}
 			/>
 		</cluster-l>
+		{@render emailLine()}
 	{/if}
 	{#if isSoldByTheHour && (createStanding === 'ask-button' || createStanding === 'form')}
 		<div class="hours"><Button label="Bill hours worked" variant="secondary" focusOnAppearing={isHoursCanceled} onClick={openHours} /></div>
@@ -1114,8 +1139,9 @@
 			{/if}
 			{@render billingModeQuestion()}
 			{@render invoiceDefaults()}
+			{@render emailLine()}
 			<FormActions>
-				<Button label="Create Invoice" type="submit" variant={createVariant} loading={isCreating} />
+				<Button label={raiseLabel} type="submit" variant={createVariant} loading={isCreating} />
 				<Button label="Cancel" variant="secondary" onClick={closeBillingModeQuestion} />
 			</FormActions>
 		</StackedForm>
@@ -1126,10 +1152,18 @@
 			{#if createFormErrors.length > 0}
 				<ErrorSummary errors={createFormErrors} />
 			{/if}
-			<div class="days">
-				<DateRangeFields id={hoursDaysId} bind:from={current.from} bind:to={current.to} fromError={current.fromError || undefined} toError={current.toError || undefined} />
-				<Button label="Show hours" variant="secondary" loading={current.isLoading} onClick={() => showHours(current)} />
-			</div>
+			<!-- #4761: the hours come first, so the days are one line until Change opens them. -->
+			<SummaryList rows={[{ label: 'Dates', value: current.shownWords, changes: 'the dates', isDetailShown: isChoosingDays }]}>
+				{#snippet action(row, describedBy)}
+					<Button label="Change" variant="link" expanded={row.isDetailShown} {describedBy} onClick={() => toggleDays(current)} />
+				{/snippet}
+				{#snippet detail()}
+					<div class="days">
+						<DateRangeFields id={hoursDaysId} bind:from={current.from} bind:to={current.to} fromError={current.fromError || undefined} toError={current.toError || undefined} />
+						<Button label="Show hours" variant="secondary" loading={current.isLoading} onClick={() => showHours(current)} />
+					</div>
+				{/snippet}
+			</SummaryList>
 			{#if current.hours}
 				<HoursToBill hours={current.hours} timeZone={practiceTimezone} />
 				{#if hasHoursToBill(current.hours)}
@@ -1138,13 +1172,14 @@
 					{/if}
 					{@render amountQuestion()}
 					{@render dueQuestion()}
+					{@render emailLine()}
 				{/if}
 			{:else if current.isLoading}
 				<Skeleton label="Loading the hours worked" />
 			{/if}
 			<FormActions>
 				{#if current.hours && hasHoursToBill(current.hours)}
-					<Button label="Create Invoice" type="submit" variant={createVariant} loading={isCreating} />
+					<Button label={raiseLabel} type="submit" variant={createVariant} loading={isCreating} />
 				{/if}
 				<Button label="Cancel" variant="secondary" onClick={cancelHours} />
 			</FormActions>
@@ -1255,6 +1290,13 @@
 			font-variant-numeric: tabular-nums;
 			font-weight: var(--font-weight-semibold);
 			white-space: nowrap;
+		}
+
+		.email {
+			margin: 0;
+			color: var(--color-on-surface-muted);
+			font-size: var(--text-body-sm-size);
+			overflow-wrap: anywhere;
 		}
 
 		.figure {

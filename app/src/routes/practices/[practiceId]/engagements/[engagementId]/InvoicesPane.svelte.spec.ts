@@ -35,7 +35,7 @@ async function setup({ section, properties }: PaneSetup<Properties> = {}) {
 }
 
 const loading = () => page.getByRole('status', { name: 'Loading the Invoices' });
-const createButton = () => page.getByRole('button', { name: 'Create Invoice' });
+const createButton = () => page.getByRole('button', { name: 'Send Invoice' });
 
 describe('the Invoices pane', () => {
 	it('waits for the Contract read before saying anything', async () => {
@@ -111,7 +111,7 @@ describe('the Invoices pane', () => {
 
 		await createButton().click();
 
-		await expect.element(page.getByText('Invoice created.')).toBeVisible();
+		await expect.element(page.getByText('Invoice sent to Millie Boyd by email.')).toBeVisible();
 		expect(create).toHaveBeenCalledWith(undefined, undefined, undefined, undefined, undefined);
 	});
 
@@ -143,7 +143,7 @@ describe('the Invoices pane', () => {
 
 		await page.getByLabelText('Service', { exact: true }).selectOptions('Another service, written in');
 		await page.getByLabelText('Service this Invoice is for').fill('Lactation visit');
-		await page.getByRole('button', { name: 'Create Invoice for this service' }).click();
+		await page.getByRole('button', { name: 'Send Invoice for this service' }).click();
 
 		await vi.waitFor(() => expect(create).toHaveBeenCalledWith(undefined, undefined, undefined, 'Lactation visit'));
 	});

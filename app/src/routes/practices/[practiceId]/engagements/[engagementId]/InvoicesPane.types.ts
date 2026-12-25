@@ -35,6 +35,10 @@ export interface Properties {
 	session: PageData['session'];
 	reference: { practiceId: string; engagementId: string };
 	clientName: string;
+	/**
+	Why no email reaches the Client; absent where one does.
+	*/
+	notEmailed?: string;
 	clientsCanPay: boolean;
 	engagementKind: string;
 	engagementDueDate?: string;

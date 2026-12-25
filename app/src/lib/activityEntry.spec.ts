@@ -278,7 +278,8 @@ describe('entryValue', () => {
 			was: 'Dec 18, 10:00pm',
 			now: 'Dec 18, 10:00pm to Dec 19, 6:00am'
 		});
-		expect(value({ kind: 'change', values: { scheduledAtBefore: scheduledAtAfter } })).toBeUndefined();
+		expect(value({ kind: 'change', values: { scheduledAtBefore: scheduledAtAfter } })).toEqual({ was: 'Dec 18, 10:00pm', now: 'Not yet scheduled' });
+		expect(value({ kind: 'change', values: { scheduledAtAfter: undefined } })).toBeUndefined();
 		expect(value({ kind: 'doula', values: { visitScheduledAt: '2026-12-18T18:00:00Z', visitScheduledEndAt: '2026-12-18T20:00:00Z' } })).toEqual({
 			fact: 'Dec 18, 1:00pm to 3:00pm'
 		});
@@ -299,6 +300,12 @@ describe('entryValue', () => {
 			was: 'Delphine Roux',
 			now: 'Priya Raman, overlapped another Visit'
 		});
+	});
+
+	it('says the Client was emailed of a Visit added or moved (#4757)', () => {
+		const at = '2026-12-18T18:00:00Z';
+		expect(value({ kind: 'doula', values: { visitScheduledAt: at, clientEmailed: true } })).toEqual({ fact: 'Dec 18, 1:00pm, Client emailed' });
+		expect(value({ kind: 'change', values: { scheduledAtBefore: at, clientEmailed: true } })).toEqual({ was: 'Dec 18, 1:00pm', now: 'Not yet scheduled, Client emailed' });
 	});
 
 	it('reads roles and employment type', () => {

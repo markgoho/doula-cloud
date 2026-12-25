@@ -121,7 +121,7 @@ export class ContractSection {
 		return sold.price || (kind === 'postpartum' && sold.hour);
 	});
 
-	// The new Draft's merge fields are what is left to do, so creating one opens them at once, where it has any.
+	// A blank merge field is what is left to do on a new Draft, so creating one with any opens them at once.
 	#create = async (terms?: ContractTerms): Promise<void> => {
 		const { practiceId, engagementId } = this.#screen.reference();
 		const isCreated = await this.#contract.mutate(
@@ -129,7 +129,7 @@ export class ContractSection {
 			"We couldn't make the Contract. Try again."
 		);
 		if (!isCreated) return;
-		if (this.#editableFields.length > 0) this.openForm();
+		if (this.#missingFields.length > 0) this.openForm();
 		else this.#isFormOpen = false;
 		await this.#screen.facts.changed('contractChanged');
 	};
@@ -166,7 +166,9 @@ export class ContractSection {
 		event.preventDefault();
 		this.#formErrors = [];
 		this.#contract.error = '';
-		const asked = hasTermsToAsk(this.#offer) ? askedTerms(this.#terms, this.#offer, this.canDecide) : undefined;
+		// Terms nobody touched are left out, so the Contract keeps the ones it has.
+		const isAsked = hasTermsToAsk(this.#offer) && (this.#isStarting || Object.keys(this.#typedTerms).length > 0);
+		const asked = isAsked ? askedTerms(this.#terms, this.#offer, this.canDecide) : undefined;
 		if (isFormErrors(asked)) {
 			this.#formErrors = asked;
 			return;

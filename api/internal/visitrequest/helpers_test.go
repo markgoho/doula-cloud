@@ -31,12 +31,16 @@ func TestMain(m *testing.M) {
 var now = time.Date(2026, 12, 17, 17, 0, 0, 0, time.UTC)
 
 const (
-	evening      = visitrequest.TimeEvening
-	morning      = visitrequest.TimeMorning
-	mornings     = "Mornings"
-	secondClient = "Second Client"
-	fieldDays    = "days"
-	loggedAsked  = "visit_requested/client"
+	evening         = visitrequest.TimeEvening
+	morning         = visitrequest.TimeMorning
+	mornings        = "Mornings"
+	secondClient    = "Second Client"
+	fieldDays       = "days"
+	noWayIn         = "no way into the portal"
+	noAddress       = "no address on file"
+	endPortalAccess = `DELETE FROM client_portal_users WHERE client_id = $1`
+	removeAddress   = `UPDATE clients SET email = NULL WHERE id = $1`
+	loggedAsked     = "visit_requested/client"
 
 	today    = "2026-12-17"
 	lastDay  = "2026-12-30"

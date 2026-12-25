@@ -25,7 +25,7 @@ vi.mock('#lib/outcome.js', () => ({ gotoWithOutcome }));
 
 const DAYS = '/practices/practice-1/engagements/engagement-1/add-visits';
 const three: SeveralVisitsDraft = { ...draft, visits: draft.visits.slice(0, 3) };
-const added = (notifiedStaffIds: string[] = []) => jsonResponse({ visits: [], notifiedStaffIds }, 201);
+const added = (notifiedStaffIds: string[] = [], isClientEmailed = false) => jsonResponse({ visits: [], notifiedStaffIds, clientEmailed: isClientEmailed }, 201);
 
 async function setup({ held = three, respond = () => added() }: { held?: SeveralVisitsDraft | 'none'; respond?: () => Response } = {}) {
 	goto.mockReset();
@@ -59,14 +59,14 @@ describe('The several Visits check screen (#3936)', () => {
 	});
 
 	it('sends all of them in one request, then says so and who was emailed', async () => {
-		await setup({ respond: () => added([PRIYA]) });
+		await setup({ respond: () => added([PRIYA], true) });
 
 		await button('Add 3 Visits').click();
 
 		await vi.waitFor(() =>
 			expect(gotoWithOutcome).toHaveBeenCalledWith(
 				'/practices/practice-1/engagements/engagement-1#visits',
-				'3 Visits added. We emailed Priya Raman to say so.'
+				'3 Visits added. We emailed Priya Raman and the Client to say so.'
 			)
 		);
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);

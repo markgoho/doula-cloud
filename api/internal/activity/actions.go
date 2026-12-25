@@ -614,6 +614,10 @@ const (
 	// counted, on an ActionVisitLogged entry for one of several (#3936).
 	DiffKeyVisitsAddedTogether = "visitsAddedTogether"
 
+	// DiffKeyClientEmailed is there, and true, on a Visit added, moved or
+	// left with no day when the Client was emailed about it (#4757).
+	DiffKeyClientEmailed = "clientEmailed"
+
 	// DiffKeyCausedBy is the action whose write made an automatic
 	// ActionCarePhaseChanged move, beside the Visit it wrote (#3756). A
 	// manual move, and a row written before #3756, carries none.

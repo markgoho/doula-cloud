@@ -155,6 +155,21 @@ describe('the chosen Invoice', () => {
 		await expect.element(document).toHaveTextContent('$4,500.00');
 	});
 
+	it('calls or writes to the Client (#4729)', async () => {
+		await setup();
+
+		await expect.element(testPage.getByRole('link', { name: 'Phone: (585) 555-0142' })).toHaveAttribute('href', 'tel:+15855550142');
+		await expect.element(testPage.getByRole('link', { name: `Email: ${late.clientEmail}` })).toHaveAttribute('href', `mailto:${late.clientEmail}`);
+	});
+
+	it('draws no phone or email where the Client has none', async () => {
+		at('?invoice=inv-2');
+		await setup();
+
+		await expect.element(testPage.getByRole('article', { name: 'Invoice DC-0092' })).toBeVisible();
+		expect(testPage.getByRole('link', { name: /^(Phone|Email):/ }).elements()).toHaveLength(0);
+	});
+
 	it('draws no reminder, which no endpoint sends', async () => {
 		await setup();
 

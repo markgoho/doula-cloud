@@ -4,14 +4,15 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { practiceSession, bindPage, type RouteFixture } from '../../../../../routeFixture.js';
 import { instance } from '../birth-plan/page.fixture.js';
 import { engagementSummary } from '../engagementSummary.fixture.js';
-import type { PageProps as PageProperties, RouteParams as RouteParameters } from './$types';
-import Page from './+page.svelte';
+import type { RouteParams as RouteParameters } from './$types';
+import Page from './HandoffScreen.svelte';
+import type { Properties } from './HandoffScreen.types.js';
 
 const LONG_LINK = 'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake';
 const priya = { staffId: 'staff-2', name: 'Persephone Abernathy-Castellanos' };
 const lena = { staffId: 'staff-3', name: 'Lena Vasquez' };
 
-export const engagement: PageProperties['data'] = {
+export const engagement: Properties['data'] = {
 	...engagementSummary,
 	...practiceSession(['doula']),
 	statusMoves: [],

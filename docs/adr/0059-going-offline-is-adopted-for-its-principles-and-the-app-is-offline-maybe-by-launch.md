@@ -232,6 +232,14 @@ Rejected: a non-extractable key kept in IndexedDB, because it outlives the sessi
 - **"Saved 2:14pm" stands on a page the device answered.** The next page takes it away unless its own answers came from the device too; "No signal" stays.
 - **One more read is kept**: who a Visit can be given to, so an Owner or an Admin can add one with no signal.
 
+**Amended, 2026-12-25 ([#4763](https://github.com/markgoho/doula-cloud/issues/4763)):** a slow connection gets what a lost one gets, for what a Visit says. This is in `app/src/lib/unsentWrites.svelte.ts` and `app/src/lib/keptVisitChange.svelte.ts`.
+
+- **A change to a Visit's notes, start, length, type or place waits 200 ms for its answer.** Past that it is kept on the device as one of #1933's writes, the form closes, and the change stands on the screen as "Not sent yet" until the service has it. It is never drawn as saved before then.
+- **The request already sent is the one that counts.** Its answer settles what was kept, and nothing sends it a second time, or sends what was written after it, until that answer comes. Where none comes, it waits for the signal like the rest.
+- **A refusal opens the form again** with what was typed and the service's own words. Where the person is in another form by then, the Visit leads to "Not sent" instead.
+- **The hours left stay as they were** until the service has counted the length.
+- **A new Visit, its day and time, and a Message still wait for their answer**, because each can email somebody.
+
 **Amended, 2026-12-25 ([#1715](https://github.com/markgoho/doula-cloud/issues/1715)):** position 6's server draft for the intake is built, in `api/internal/client/drafts.go` and `app/src/lib/clientDrafts.ts`.
 
 - **It belongs to one Staff member at one Practice.** The `client_drafts_own` policy hides it from everyone else, an Owner included, and it goes with the Membership.

@@ -1,6 +1,7 @@
 package visit
 
 import (
+	"context"
 	"net/http"
 	"reflect"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientstanding"
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/visitrequest"
@@ -59,6 +61,8 @@ type CreateResponse struct {
 	ScheduledAt      *time.Time `json:"scheduledAt,omitzero"`
 	ScheduledEndAt   *time.Time `json:"scheduledEndAt,omitzero"`
 	NotifiedStaffIDs []string   `json:"notifiedStaffIds"`
+	// ClientEmailed is whether the Client is emailed about it (#4757).
+	ClientEmailed bool `json:"clientEmailed"`
 }
 
 // CreateHandler creates a Visit under an Engagement, assigned to the
@@ -128,7 +132,13 @@ func CreateHandler(enq tasknudge.Enqueuer) apierr.Endpoint[CreateResponse] {
 		// an entry that answers it only sometimes cannot be read back as an
 		// answer at all. The actor is the Entry's own Actor, so the two
 		// together say who did it and to whom.
-		if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitLogged, visitLoggedDiff(staffID, plan, overlaps)) {
+		clientEmailed, err := tellClientOfAdded(r.Context(), c, visitID, plan, req.VisitRequestID != nil)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitLogged, withClientEmailed(visitLoggedDiff(staffID, plan, overlaps), clientEmailed)) {
 			// coverage:ignore reason: recordVisitActivity only reports false on a DB write failure, not exercised by unit tests
 			return
 		}
@@ -178,8 +188,24 @@ func CreateHandler(enq tasknudge.Enqueuer) apierr.Endpoint[CreateResponse] {
 			ScheduledAt:      plan.Start,
 			ScheduledEndAt:   plan.End,
 			NotifiedStaffIDs: notified,
+			ClientEmailed:    clientEmailed,
 		})
 	}, staffauth.Engagement()).Also(reflect.TypeFor[OverlapResponse]())
+}
+
+// tellClientOfAdded emails the Client that a Visit still to come was added, as
+// several added together do (#4757). One that answers their request has an
+// email of its own, queued with the answer.
+func tellClientOfAdded(ctx context.Context, c staffauth.Call, visitID string, plan Plan, isAnswer bool) (bool, error) {
+	if isAnswer {
+		return visitrequest.CanEmail(ctx, c.Tx, c.EngagementID) //nolint:wrapcheck // visitrequest names its own failures
+	}
+	if plan.Start == nil || plan.isOver(clock.Now(ctx)) {
+		return false, nil
+	}
+	return visitrequest.OneVisit{ //nolint:wrapcheck // visitrequest names its own failures
+		PracticeID: c.PracticeID, EngagementID: c.EngagementID, StaffID: c.StaffID, VisitID: visitID,
+	}.Tell(ctx, c.Tx)
 }
 
 // visitLoggedDiff is who the Visit was put on and, when it has one, the

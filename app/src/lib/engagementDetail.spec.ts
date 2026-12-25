@@ -32,6 +32,7 @@ import {
 	saveVisitTiming,
 	saveVisitType,
 	scheduleVisit,
+	toldWords,
 	sendMessage,
 	sendPortalInvite,
 	takenOffMessage,
@@ -579,6 +580,17 @@ describe('createVisit', () => {
 	});
 });
 
+describe('toldWords', () => {
+	it.each([
+		[[], false, ''],
+		[[], true, ' We emailed the Client to say so.'],
+		[['Priya Raman'], true, ' We emailed Priya Raman and the Client to say so.'],
+		[['Priya Raman', 'Jordan Reyes'], false, ' We emailed Priya Raman and Jordan Reyes to say so.']
+	])('names %j and the Client (%s)', (doulas, isClientEmailed, words) => {
+		expect(toldWords(doulas, isClientEmailed)).toBe(words);
+	});
+});
+
 describe('scheduleVisit', () => {
 	it('patches the Visit with the new scheduledAt', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({}));
@@ -590,6 +602,12 @@ describe('scheduleVisit', () => {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ scheduledAt: '2027-03-15T14:30:00Z', was: {} })
 		});
+	});
+
+	it.each([true, false])('hands back whether the Client was emailed: %s', async (isEmailed) => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ clientEmailed: isEmailed }));
+
+		await expect(scheduleVisit(fetcher, reference, 'visit-1', {})).resolves.toEqual({ clientEmailed: isEmailed });
 	});
 
 	it('clears scheduledAt when given undefined', async () => {

@@ -24,17 +24,17 @@ vi.mock('#lib/outcome.js', () => ({ gotoWithOutcome }));
 
 const PARTS = '/practices/practice-1/engagements/engagement-1/payment-schedule';
 
-async function setup({ respond = () => jsonResponse({ invoices: [{}, {}, {}] }, 201), isHeld = true }: { respond?: () => Response; isHeld?: boolean } = {}) {
+async function setup({ respond = () => jsonResponse({ invoices: [{}, {}, {}] }, 201), isHeld = true, data = engagement }: { respond?: () => Response; isHeld?: boolean; data?: typeof engagement } = {}) {
 	goto.mockReset();
 	gotoWithOutcome.mockReset();
 	apiFetchWithSession.mockReset();
 	apiFetchWithSession.mockImplementation(async () => respond());
 	dropSchedule();
 	if (isHeld) holdSchedule(draft);
-	await render(Page, { data: engagement as PageProperties['data'], params: fixture.params });
+	await render(Page, { data: data as PageProperties['data'], params: fixture.params });
 }
 
-const create = () => page.getByRole('button', { name: 'Create 3 Invoices' }).click();
+const create = () => page.getByRole('button', { name: 'Send 3 Invoices' }).click();
 
 describe('The payment schedule check screen (#3939)', () => {
 	it('says every Invoice, the total, and what the Client gets and when, before sending anything', async () => {
@@ -55,10 +55,18 @@ describe('The payment schedule check screen (#3939)', () => {
 		await create();
 
 		await vi.waitFor(() =>
-			expect(gotoWithOutcome).toHaveBeenCalledWith('/practices/practice-1/engagements/engagement-1#invoices', '3 Invoices created.')
+			expect(gotoWithOutcome).toHaveBeenCalledWith('/practices/practice-1/engagements/engagement-1#invoices', `3 Invoices sent to ${engagement.clientName} by email.`)
 		);
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
 		expect(heldSchedule('engagement-1')).toBeUndefined();
+	});
+
+	it('promises no email to a Client none reaches (#4758)', async () => {
+		await setup({ data: { ...engagement, clientHasEmail: false } });
+
+		await page.getByRole('button', { name: 'Create 3 Invoices' }).click();
+
+		await vi.waitFor(() => expect(gotoWithOutcome).toHaveBeenCalledWith(expect.any(String), '3 Invoices created, not emailed. No email address on file.'));
 	});
 
 	it('names the Invoice a refusal is about, links back to it, and keeps what was typed', async () => {

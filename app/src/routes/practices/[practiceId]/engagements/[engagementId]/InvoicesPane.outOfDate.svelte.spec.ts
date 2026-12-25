@@ -103,7 +103,7 @@ async function setup({ row = openInvoice, reader = owner }: SetupOptions = {}) {
 const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 const press = (name: string | RegExp) => button(name).click();
 const notice = () => page.getByText("The Invoices may be out of date. They couldn't be refreshed.");
-const ACTS = [/Record payment/, /^More acts/, /^Create Invoice/, /Refund payment/, /Reverse payment/];
+const ACTS = [/Record payment/, /^More acts/, /^(Create|Send) Invoice/, /Refund payment/, /Reverse payment/];
 
 const standing = () => page.getByRole('article', { name: /INV-0001/ }).getByText(/^(Owed|Due |Paid|Refunded)/);
 
@@ -182,9 +182,9 @@ describe('the Invoices pane after a write whose re-read fails (#4152)', () => {
 			name: 'a new Invoice',
 			row: openInvoice,
 			isOvertaken: false,
-			said: 'Invoice created.',
+			said: 'Invoice sent to Millie Boyd by email.',
 			act: async () => {
-				await press('Create Invoice');
+				await press('Send Invoice');
 			}
 		}
 	])('keeps the rows, says $name went through, and offers nothing twice', async ({ row, said, act, isOvertaken }) => {
@@ -202,9 +202,9 @@ describe('the Invoices pane after a write whose re-read fails (#4152)', () => {
 	it("keeps a contractor's rows and offers no second Invoice", async () => {
 		await setup({ reader: contractor });
 
-		await press('Create Invoice');
+		await press('Send Invoice');
 
-		await expect.element(page.getByRole('status').filter({ hasText: 'Invoice created.' })).toBeVisible();
+		await expect.element(page.getByRole('status').filter({ hasText: 'Invoice sent to Millie Boyd by email.' })).toBeVisible();
 		await expect.element(page.getByText(/^Sent Aug 1(, 2026)?$/).last()).toBeVisible();
 		await expectNoSecondAct();
 	});

@@ -345,6 +345,24 @@ describe('a held Streamed (#3603)', () => {
 		stop();
 	});
 
+	it('starts from what another page holds of the same thing, and drops both when refused (#4762)', async () => {
+		hold('record /1?', 1, writesSoFar());
+		const behind = Promise.withResolvers<StreamedRead<number>>();
+		let streamed!: InstanceType<typeof Streamed<number>>;
+		const stop = $effect.root(() => {
+			streamed = new Streamed(() => behind.promise, { hold: 'part', holdSearch: [], startsFrom: () => 'record /1?' });
+		});
+		flushSync();
+		expect(streamed.value).toBe(1);
+
+		behind.resolve(refused(403));
+		await vi.waitFor(() => expect(streamed.failure).toBe('refused'));
+
+		expect(streamed.value).toBeUndefined();
+		expect(heldRead('record /1?')).toBeUndefined();
+		stop();
+	});
+
 	it('does not call the page out of date when the screen closes first, or while the browser is sent elsewhere', async () => {
 		hold(holdKey('list', []), 1, writesSoFar());
 		didFollowSessionRefusal.mockImplementation(async () => true);

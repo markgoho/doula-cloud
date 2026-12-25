@@ -64,6 +64,14 @@ function addedVisit(write: UnsentWrite): ShownVisit {
 	};
 }
 
+/**
+The length this device holds for a Visit, while the hours it counts for don't have it yet.
+*/
+export function heldLength(visitId: string): { minutes: number; unsent: ShownVisit['unsent'] } | undefined {
+	const write = unsentState.writes.findLast((each) => each.visitId === visitId && each.kind === 'timing' && typeof bodyOf(each).durationMinutes === 'number');
+	return write && { minutes: Number(bodyOf(write).durationMinutes), unsent: markOf(write) };
+}
+
 export interface VisitRuns {
 	upcoming: readonly Visit[];
 	earlier: readonly Visit[];

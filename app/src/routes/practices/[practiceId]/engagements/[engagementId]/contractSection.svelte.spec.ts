@@ -247,14 +247,15 @@ describe('ContractSection reads', () => {
 });
 
 describe('ContractSection writes', () => {
-	it('creates a Draft and opens its merge fields, then says the Contract changed', async () => {
-		const { section, changed, acted } = await loaded({ engagement: { hasContract: false } });
+	it('creates a Draft and opens it where something is blank, then says the Contract changed', async () => {
+		const stored = draftOf({ values: { ...draftOf().values, engagement_end_date: '' } });
+		const { section, changed, acted } = await loaded({ engagement: { hasContract: false }, stored });
 
 		await section.create();
 
 		expect(sent()[0]).toEqual(['POST', path, undefined]);
 		expect(section.isFormOpen).toBe(true);
-		expect(section.draft).toEqual(draftOf().values);
+		expect(section.draft).toEqual(stored.values);
 		expect(acted.clear).toHaveBeenCalled();
 		expect(changed).toHaveBeenCalledWith('contractChanged');
 	});
@@ -479,7 +480,7 @@ describe('ContractSection on care sold by the hour (#4282)', () => {
 			engagement: { ...postpartum, hasContract: false },
 			rateCard: bothWays,
 			hours: { hourlyCents: 4500 },
-			stored: byTheHour
+			stored: { ...byTheHour, values: { ...byTheHour.values, engagement_end_date: '' } }
 		});
 
 		await section.create();
@@ -525,6 +526,16 @@ describe('ContractSection on care sold by the hour (#4282)', () => {
 		await section.create();
 
 		expect(sent()[0]).toEqual(['POST', path, undefined]);
+	});
+
+	it('leaves terms nobody touched out of what it saves (#4759)', async () => {
+		const { section } = await loaded({ engagement: postpartum, hours: { hourlyCents: 4500 }, stored: byTheHour });
+		section.openForm();
+		section.changeValue('engagement_end_date', '2027-04-01');
+
+		await section.save(submit());
+
+		expect(defined(sent()[0])[2]).not.toHaveProperty('terms');
 	});
 
 	it('saves changed hours with the revision it read', async () => {
