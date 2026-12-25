@@ -632,6 +632,7 @@ export interface ClaimLatePaper {
 	accountField: string;
 	mailTo: string[];
 	answer: PayerratesPaperRemittance;
+	again: string;
 	correctsNumber?: string;
 }
 

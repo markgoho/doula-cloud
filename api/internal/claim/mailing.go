@@ -40,6 +40,8 @@ type LatePaper struct {
 	MailTo       []string `json:"mailTo"`
 	// Answer is what brings the payer's answer to DoulaCloud and not on paper.
 	Answer payerrates.PaperRemittance `json:"answer"`
+	// Again is what a second mailing has to be.
+	Again string `json:"again"`
 	// CorrectsNumber is the payer's number for the paid Claim a correction
 	// replaces.
 	CorrectsNumber string `json:"correctsNumber,omitempty"`
@@ -70,7 +72,7 @@ func (l *Late) addPaper(ctx context.Context, tx *sql.Tx, rules payerrates.LateCl
 		return nil
 	}
 	p := rules.Paper
-	l.Paper = &LatePaper{Form: p.Form, OrderFrom: p.OrderFrom, Cover: p.Cover, CoverURL: p.CoverURL, AccountField: p.AccountField, MailTo: p.MailTo, Answer: p.Answer}
+	l.Paper = &LatePaper{Form: p.Form, OrderFrom: p.OrderFrom, Cover: p.Cover, CoverURL: p.CoverURL, AccountField: p.AccountField, MailTo: p.MailTo, Answer: p.Answer, Again: p.Again.Form}
 	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(payer_claim_number, '') FROM claim_versions WHERE id = $1`, in.versionID).
 		Scan(&l.Paper.CorrectsNumber); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

@@ -63,6 +63,12 @@ describe('the mailings of a Claim (#4232)', () => {
 		await expect.element(page.getByText('Jun 1, 2027', { exact: true })).toBeVisible();
 	});
 
+	it('says what a second mailing has to be, before it is recorded', async () => {
+		await setup(mailed);
+		await expect.element(page.getByText('To mail it again')).toBeVisible();
+		await expect.element(page.getByText('A new original form, not a photocopy')).toBeVisible();
+	});
+
 	it('corrects a mailing, starting from what it says', async () => {
 		await setup(mailed);
 		const form = await open('Correct the mailing of Jun 1, 2027');
