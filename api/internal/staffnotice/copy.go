@@ -171,6 +171,19 @@ func voidText(sentence, link string) string {
 		"If you have questions, reply to this email.\n"
 }
 
+// contractSignedSubject and contractSignedText are the mail to whoever sent a
+// Contract its Client has now signed (#4047). ADR-0009 as the others keep it:
+// no Client, fee or word of the Contract; the page, one sign-in away, holds
+// them.
+const contractSignedSubject = "A client signed a contract on DoulaCloud"
+
+func contractSignedText(link string) string {
+	return "Hello,\n\n" +
+		"A client signed a contract from your practice on DoulaCloud. This link opens the contract:\n\n" +
+		link + "\n\n" +
+		"If you have questions, reply to this email.\n"
+}
+
 // superbillIssuedSubject and superbillIssuedText are the mail to a Doula a
 // Superbill names on a line (#3396), so an insurer's call is no surprise.
 // ADR-0009 as putOnEngagementText keeps it: no Client, colleague or

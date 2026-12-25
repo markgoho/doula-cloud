@@ -19,7 +19,8 @@ import { refusalError } from './formErrors.js';
 import { dollarsToCents } from './money.js';
 import { formatMoney } from './money.js';
 import type { InvoiceHoursChoice } from './invoiceHours.js';
-import { EVERY_DOULA, setDoulaNarrowing, type DoulaNarrowing } from './doulaNarrowing.js';
+import { DOULA_PARAMETERS, EVERY_DOULA, narrowedAddress, setDoulaNarrowing, type DoulaNarrowing } from './doulaNarrowing.js';
+import type { SentDays } from './sentPeriod.js';
 import type { NonEmpty } from './nonEmpty.js';
 import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
 import type {
@@ -79,9 +80,30 @@ export const invoiceGroupLabels: Readonly<Record<InvoiceGroup, string>> = {
 export type InvoiceGroupPages = Record<InvoiceGroup, PracticeInvoicePage>;
 
 /**
+ * What the Invoices list is narrowed to beside its search: whose care, and
+ * the two days the Invoices were paid between (#2895).
+ */
+export interface InvoicesNarrowing extends DoulaNarrowing {
+	days?: SentDays;
+}
+
+/**
+ * The parameters that name a narrowing, for a held read's `holdSearch`.
+ */
+export const INVOICES_PARAMETERS = [...DOULA_PARAMETERS, 'from', 'to'] as const;
+
+/**
+ * The list's address under a narrowing, with the Invoice chosen on it. The
+ * days are the payer payments screen's own `from` and `to`.
+ */
+export function invoicesAddress(path: string, { days, ...whose }: InvoicesNarrowing, invoice?: string): string {
+	return narrowedAddress(path, whose, { from: days?.from, to: days?.to, invoice });
+}
+
+/**
  * The first page of every group, read together.
  */
-export interface PracticeInvoiceGroupsData extends DoulaNarrowing {
+export interface PracticeInvoiceGroupsData extends InvoicesNarrowing {
 	groups: InvoiceGroupPages;
 	/**
 	 * What payers paid (#3477), read beside the groups for an Owner or an
@@ -136,13 +158,17 @@ const INVOICE_ORDER_NAMES = Object.keys(INVOICE_ORDERS) as NamedInvoiceOrder[];
  * role-gated read loads there rather than in `onMount`). */
 export function invoicesSearch(
 	view: InvoicesView | InvoiceGroup,
-	narrowing: DoulaNarrowing
+	narrowing: InvoicesNarrowing
 ): URLSearchParams {
 	const query = new URLSearchParams();
 	if (view !== 'all') {
 		query.set(view, 'true');
 	}
 	setDoulaNarrowing(query, narrowing);
+	if (narrowing.days) {
+		query.set('paidFrom', narrowing.days.from);
+		query.set('paidTo', narrowing.days.to);
+	}
 	return query;
 }
 
@@ -173,7 +199,7 @@ export async function loadPracticeInvoices(
 	cursor?: string,
 	view: InvoicesView | InvoiceGroup = 'all',
 	search = '',
-	narrowing: DoulaNarrowing = EVERY_DOULA
+	narrowing: InvoicesNarrowing = EVERY_DOULA
 ): Promise<PracticeInvoicePage> {
 	const isInBody = Boolean(search || cursor);
 	const response = isInBody
@@ -185,7 +211,8 @@ export async function loadPracticeInvoices(
 						search,
 						cursor: cursor ?? '',
 						...(narrowing.isMine && { mine: true }),
-						...(narrowing.doula && { doula: narrowing.doula })
+						...(narrowing.doula && { doula: narrowing.doula }),
+						...(narrowing.days && { paidFrom: narrowing.days.from, paidTo: narrowing.days.to })
 					})
 				})
 			)
@@ -204,7 +231,7 @@ export async function loadInvoiceGroups(
 	fetcher: Fetcher,
 	practiceId: string,
 	search = '',
-	narrowing: DoulaNarrowing = EVERY_DOULA
+	narrowing: InvoicesNarrowing = EVERY_DOULA
 ): Promise<InvoiceGroupPages> {
 	const pages = await Promise.all(
 		INVOICE_GROUPS.map((group) => loadPracticeInvoices(fetcher, practiceId, undefined, group, search, narrowing))

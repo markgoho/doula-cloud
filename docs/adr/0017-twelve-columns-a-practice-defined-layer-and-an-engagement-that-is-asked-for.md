@@ -578,3 +578,13 @@ Decided by the founder on 2026-12-16, after a prototype of four shapes ([#3597](
 **An email address or phone number that cannot be read is refused.** An invitation or a text sent to a misread value goes nowhere, and the person typing is the one who can fix it. One rule, `api/internal/contact`, decides both for the Client record's save (create, edit and join) and for the public request form ([ADR-0070](0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)), so adding a request as a Client is never refused on a value Staff did not type. A phone number is ten digits, eleven starting with 1, or 8 to 15 digits after a "+", with spaces and `( ) - .` between them. A number with an extension is refused; it was stored as typed before.
 
 **The route.** A new Client: *Clients → Add a Client → the add form → Start work*, with "Is this the same person?" between the save and Start work when the check finds a match. A returning Client: *the Clients list's search → her record → Start work*. A contractor Doula still meets the explain-only door ([#501](https://github.com/markgoho/doula-cloud/issues/501)).
+
+## Amendment, 2026-12-25: a birth needs a due date, and postpartum care may have none ([#1614](https://github.com/markgoho/doula-cloud/issues/1614))
+
+The records disagreed. [#372](https://github.com/markgoho/doula-cloud/issues/372) said the due date is always optional; [#496](https://github.com/markgoho/doula-cloud/issues/496) said a birth needs one, and the form was built to that. The endpoint took a birth without one.
+
+**The rule: a Request for a `birth` is refused with no due date, and a Request for `postpartum` care is not.** The endpoint holds it (`parseRequestBody` in `api/internal/engagementrequest/request.go`), names the `dueDate` field, and uses the form's own words, "Enter the due date". The reason is the **On-call window**, which is computed from the due date: a birth without one is a birth nobody can be shown to be on call for.
+
+Checked against the two hard cases of #372. A Client who wants postpartum care only has no due date to give, and is not refused. A Client whose pregnancy ended in loss, or whose baby is already born, is starting care after the birth, which is `postpartum`, and is not refused. A loss during an Engagement already under way is recorded on that Engagement (ADR-0015) and starts no Request.
+
+`engagements.due_date` and `engagement_requests.due_date` stay nullable, for postpartum care. The On call screen keeps its words for a birth with no date, because the column still allows one.

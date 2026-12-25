@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { RefusalError } from './formErrors.js';
 import {
 	PaginatedList,
 	type CursorPage,
@@ -101,26 +102,19 @@ describe('PaginatedList', () => {
 		expect(list.inFlight).toBeUndefined();
 	});
 
-	it("surfaces a thrown Error's own message", async () => {
-		const list = listOf(
-			page(['a'], 'cursor-1'),
-			vi.fn().mockRejectedValue(new Error('The practice was not found'))
-		);
-
-		await list.loadMore();
-
-		expect(list.loadMoreError).toBe('The practice was not found');
-		expect(list.items).toEqual(['a']);
-		expect(list.isLoadingMore).toBe(false);
-	});
-
-	// So a rejected non-Error never renders an empty error box.
-	it('falls back to the list its own failure message when something else is thrown', async () => {
-		const list = listOf(page(['a'], 'cursor-1'), vi.fn().mockRejectedValue('offline'));
+	// #3005: every refusal reads in the list's own words, a 4xx as a 5xx.
+	it.each([
+		['a 5xx', new RefusalError('internal error', undefined, 500)],
+		['a 4xx', new RefusalError('The practice was not found', undefined, 404)],
+		['anything else', 'offline']
+	])("says the list's own words after %s", async (_refusal, thrown) => {
+		const list = listOf(page(['a'], 'cursor-1'), vi.fn().mockRejectedValue(thrown));
 
 		await list.loadMore();
 
 		expect(list.loadMoreError).toBe("We couldn't load more.");
+		expect(list.items).toEqual(['a']);
+		expect(list.isLoadingMore).toBe(false);
 	});
 
 	// A fetch that never reached the service throws a TypeError whose words
@@ -142,7 +136,7 @@ describe('PaginatedList', () => {
 		const list = listOf(page(['a'], 'cursor-1'), loadPage);
 
 		await list.loadMore();
-		expect(list.loadMoreError).toBe('temporary');
+		expect(list.loadMoreError).toBe("We couldn't load more.");
 
 		await list.loadMore();
 		expect(list.loadMoreError).toBe('');
@@ -349,11 +343,11 @@ describe('PaginatedList', () => {
 				expect(list.hasMore).toBe(true);
 			});
 
-			it("surfaces a thrown Error's own message on the failure text, not just loadMore's", async () => {
+			it("says the list's own words when a page it walked to is refused", async () => {
 				const loadPage = vi.fn().mockRejectedValue(new Error('The practice was not found'));
 				const list = listOf(page([], 'cursor-1'), loadPage);
 
-				await vi.waitFor(() => expect(list.loadMoreError).toBe('The practice was not found'));
+				await vi.waitFor(() => expect(list.loadMoreError).toBe("We couldn't load more."));
 			});
 
 			it('drops a failure that arrives after the list moved on', async () => {
@@ -366,15 +360,6 @@ describe('PaginatedList', () => {
 				await vi.waitFor(() => expect(loadPage).toHaveBeenCalledTimes(1));
 
 				expect(list.loadMoreError).toBe('');
-			});
-
-			// So a rejected non-Error never renders an empty error box, the
-			// same guarantee loadMore's own catch makes.
-			it("falls back to the list's own failure message when something else is thrown", async () => {
-				const loadPage = vi.fn().mockRejectedValue('offline');
-				const list = listOf(page([], 'cursor-1'), loadPage);
-
-				await vi.waitFor(() => expect(list.loadMoreError).toBe("We couldn't load more."));
 			});
 
 			it('drops a still-empty page that resolves after the list moved on', async () => {
@@ -501,7 +486,7 @@ describe('PaginatedList.deferred', () => {
 		await list.ask();
 
 		expect(list.entries).toBeUndefined();
-		expect(list.loadMoreError).toBe('The member was not found');
+		expect(list.loadMoreError).toBe("We couldn't load more.");
 		expect(list.isLoadingMore).toBe(false);
 	});
 
@@ -561,6 +546,6 @@ describe('PaginatedList.deferred', () => {
 
 		expect(loadPage).toHaveBeenCalledTimes(2);
 		expect(list.entries).toEqual(['a']);
-		expect(list.loadMoreError).toBe('The network went away');
+		expect(list.loadMoreError).toBe("We couldn't load more.");
 	});
 });

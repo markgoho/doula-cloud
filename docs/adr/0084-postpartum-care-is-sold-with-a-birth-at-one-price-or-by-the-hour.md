@@ -1,6 +1,6 @@
 # Postpartum care is sold with a birth, at one price, or by the hour
 
-Status: accepted, 2026-12-23. Decided on [#3937](https://github.com/markgoho/doula-cloud/issues/3937). Rates and the Contract built on [#4282](https://github.com/markgoho/doula-cloud/issues/4282). Amended 2026-12-23: hours used and left built on [#4283](https://github.com/markgoho/doula-cloud/issues/4283), which settled what counts as overnight. Amended 2026-12-23: hours added to a signed Contract, and one Client's own included hours, built on [#4284](https://github.com/markgoho/doula-cloud/issues/4284). Amended 2026-12-23: an Invoice filled in from the hours worked, built on [#4285](https://github.com/markgoho/doula-cloud/issues/4285).
+Status: accepted, 2026-12-23. Decided on [#3937](https://github.com/markgoho/doula-cloud/issues/3937). Rates and the Contract built on [#4282](https://github.com/markgoho/doula-cloud/issues/4282). Amended 2026-12-23: hours used and left built on [#4283](https://github.com/markgoho/doula-cloud/issues/4283), which settled what counts as overnight. Amended 2026-12-23: hours added to a signed Contract, and one Client's own included hours, built on [#4284](https://github.com/markgoho/doula-cloud/issues/4284). Amended 2026-12-23: an Invoice filled in from the hours worked, built on [#4285](https://github.com/markgoho/doula-cloud/issues/4285). Amended 2026-12-25: the Contract sections a Practice starts from, on [#4625](https://github.com/markgoho/doula-cloud/issues/4625).
 
 Until now a Practice had two rates, one for a birth and one for postpartum care, and a Contract had one price. A Practice that sells 40 hours at $45 an hour, or that includes 12 hours after a birth, had to keep the hours somewhere else.
 
@@ -151,6 +151,15 @@ A Draft carries a revision that changes with every write to it. A save that sets
 - **The Signed PDF prints the hours and rates above the Contract's text**, because that text commonly ends by agreeing to "the terms described above". It prints the price with them where the text does not state it. The portal page shows the same lines in the same place before the Client signs. A Contract with no hours renders the same file as before, and one already signed is never rendered again.
 - **Every change is in the Activity log**, with who made it and when: each part of the rate card under "Rate changed", and a Contract's hours under "Contract hours changed". A change that came from Rates is recorded as DoulaCloud's.
 - **The Practice's export** holds the rate card's hours and the Contract's.
+
+## The Contract's words
+
+**Amended 2026-12-25 ([#4625](https://github.com/markgoho/doula-cloud/issues/4625)).** The sections a Practice's Contract Template starts from fit what the Practice sells.
+
+- **The first question is what care the Practice offers**: Births, Postpartum care, or Both. Its Rates pick the answer where one is set, and the Practice can change it.
+- **Postpartum care gets its own sections**: the shortest shift, notice to change one, hours not used, a baby who comes early or late, and sickness at home. A Practice that sells only postpartum care is offered none about prenatal visits, a birth or weeks pregnant.
+- **A Practice that sells both still has one Contract Template.** Its sections cover both, and a rule that belongs to one kind says so in its words: "For a birth, the rest is due by 36 weeks". What is included is filled in on each Contract, so each Client reads their own. Two templates would ask the Practice to keep every shared section right twice, and to pick one on each Contract.
+- **The section on hours not used says the two sides will agree**, and nothing more, because that is all the product does.
 
 ## Not built
 

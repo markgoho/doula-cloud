@@ -28,7 +28,9 @@ const (
 )
 
 // validKinds mirrors the engagement_kind enum (00042).
-var validKinds = map[string]bool{"birth": true, "postpartum": true}
+var validKinds = map[string]bool{kindBirth: true, "postpartum": true}
+
+const kindBirth = "birth"
 
 // DecisionResponse reports the state a Request ended up in -- the same
 // shape for refuse and withdraw, mirroring offer.DecisionResponse.

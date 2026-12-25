@@ -42,7 +42,7 @@ Every word in the middle column is a hypothesis.
 
 ### Stage 2 — Say what an hour costs, and what the agreement says
 
-**Thinking**: "Forty-five days, fifty-five nights. Where do I put that?" **Pain points**: the rate has a place, and it is a good one. The agreement does not fit: the sections offered are a birth's, so she unticks most of them and writes her own about the shortest shift, notice, sickness and a baby who comes early (GA-G1).
+**Thinking**: "Forty-five days, fifty-five nights. Where do I put that?" **Pain points**: the rate has a place, and it is a good one. The agreement has sections for the shortest shift, notice, hours not used, sickness and a baby who comes early or late, so she types her numbers and reads it through (GA-G1).
 
 **Budget**:
 
@@ -53,7 +53,7 @@ Every word in the middle column is a hypothesis.
 * **320px**: yes (ADR-0024)
 
 - **2.1** — In Settings, open **Rates**. Under "Postpartum care on its own", tick **By the hour**, give the daytime and the overnight rate, and save. The birth rate stays empty.
-- **2.2** — Open the Contract terms, answer "What should your Contract cover?", and save terms for postpartum care.
+- **2.2** — Open the Contract terms. "What care do you offer?" already has **Postpartum care**, from her Rates. Answer "What should your Contract cover?", type the numbers, and save.
 
 ### Stage 3 — Agree the hours with a family
 
@@ -91,7 +91,7 @@ Every word in the middle column is a hypothesis.
 
 ### Stage 5 — Walk in at ten at night
 
-**Thinking**: "Side door. Bottles are on the left. Don't wake the toddler." **Pain points**: she is on the step, on a phone, in the dark. On the first night nobody has asked the family the questions she needs answered, because the Care Plan a new Practice starts with does not hold them (GA-G2). From the second night on she wants the last night's note first, and her own notes are what she wrote at six in the morning.
+**Thinking**: "Side door. Bottles are on the left. Don't wake the toddler." **Pain points**: she is on the step, on a phone, in the dark. The Care Plan a new Practice starts with asks how baby is fed and where the bottles are, who wakes, where baby sleeps, and about older children, allergies and pets (GA-G2). From the second night on she wants the last night's note first, and her own notes are what she wrote at six in the morning.
 
 **Budget**:
 
@@ -158,8 +158,8 @@ Each was found by reading the code, not by a walk.
 
 | ID | Stage | Layer | Gap | Issue |
 | --- | --- | --- | --- | --- |
-| GA-G1 | 2 | Both | The Contract sections a new Practice is offered are written for a birth: prenatal visits, support at the birth, weeks pregnant, on call until the baby is born (`app/src/lib/contractTopics.ts`). Nothing offered covers a shift. | [#4625](https://github.com/markgoho/doula-cloud/issues/4625) |
-| GA-G2 | 5 | Experience | A new Practice's Care Plan asks nothing about how the baby is fed, who wakes, where anybody sleeps, or older children (`defaultCarePlanFields`, `api/internal/staffauth/signup.go`), and postpartum work is offered no Birth Plan to hold it. | [#4626](https://github.com/markgoho/doula-cloud/issues/4626) |
+| GA-G1 | 2 | Both | **Closed.** A Practice says what care it offers, and its Contract sections follow (`app/src/lib/contractTopics.ts`, ADR-0084). Before: every section offered was written for a birth, with prenatal visits, weeks pregnant and on call, and none covered a shift. | [#4625](https://github.com/markgoho/doula-cloud/issues/4625) |
+| GA-G2 | 5 | Experience | **Closed.** A new Practice's Care Plan has a **Once Baby Is Home** group (`defaultCarePlanFields`, `api/internal/staffauth/signup.go`). Before: it asked nothing about how the baby is fed, who wakes, where anybody sleeps, or older children, and postpartum work is offered no Birth Plan to hold it. | [#4626](https://github.com/markgoho/doula-cloud/issues/4626) |
 | GA-G3 | 6 | Interaction | **Closed.** Both places now ask in hours and minutes. Before: how long a Visit lasted was typed in minutes in **Change the Visit** (`VisitsPane.svelte`) and in hours in the Hours section (`MissingLength.svelte`). Typing 10 for a ten-hour night saved ten minutes, and the hours left and the Invoice followed. | [#4627](https://github.com/markgoho/doula-cloud/issues/4627) |
 | GA-G4 | 4 | Interaction | **Closed.** Every Visit on postpartum work is now postpartum (ADR-0015). Before: a Visit's type was derived from the day the pregnancy ended and never from the kind of work, so on postpartum work with no such day recorded every night read "Prenatal" (`DeriveType`, `api/internal/visit/type.go`). | [#4629](https://github.com/markgoho/doula-cloud/issues/4629) |
 

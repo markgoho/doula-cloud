@@ -25,7 +25,7 @@ describe('requestInvoicesExport', () => {
 		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/invoices/export', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ view: 'unpaid', search: 'Quinn', order: 'amount-largest', sentFrom: '2026-10-01', sentTo: '2026-10-31' })
+			body: JSON.stringify({ view: 'unpaid', search: 'Quinn', order: 'amount-largest', paidFrom: '2026-10-01', paidTo: '2026-10-31' })
 		});
 		expect(result).toMatchObject({ filename: 'invoices-2026-11-14.csv', count: 17 });
 		await expect((result as { blob: Blob }).blob.text()).resolves.toBe('a,b\n');
@@ -68,7 +68,7 @@ describe('requestInvoicesExport', () => {
 
 describe('invoicesExportedDetail', () => {
 	it.each([
-		[{ view: 'unpaid', sentFrom: '2026-10-01', sentTo: '2026-10-31', rows: 14, searched: true }, '14 Invoices: Unpaid, sent in October 2026, with a search'],
+		[{ view: 'unpaid', paidFrom: '2026-10-01', paidTo: '2026-10-31', rows: 14, searched: true }, '14 Invoices: Unpaid, paid in October 2026, with a search'],
 		[{ view: 'all', rows: 1, searched: false }, '1 Invoice: All'],
 		[{ view: 'overdue', order: 'amount-largest', rows: 6, searched: false }, '6 Invoices: Overdue, largest amount first'],
 		[{ view: 'all', mine: true, rows: 3, searched: false }, "3 Invoices: All, the downloader's own"],

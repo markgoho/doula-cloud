@@ -1063,10 +1063,23 @@ describe('Erase data', () => {
 			eligibility: { unsettledInvoices: [], holdsClaim: false }
 		});
 
-		await expect.element(testPage.getByText(/and Client page notes\. Visit and handoff notes stay\./)).toBeVisible();
+		await expect.element(testPage.getByText(/and Client page notes\. Contracts not yet signed are voided\./)).toBeVisible();
+		await expect.element(testPage.getByText(/Visit notes and handoff notes stay in your Practice's record\./)).toBeVisible();
 		await testPage.getByRole('button', { name: "Erase Persephone's data" }).click();
 		const dialog = testPage.getByRole('dialog', { name: "Erase Persephone's data" });
-		await expect.element(dialog.getByText(/deletes the notes on Persephone's Client page\. .*Visit notes and handoff notes stay in your Practice's record\./)).toBeVisible();
+		await expect.element(dialog.getByText(/details, answers and Client page notes\. .* stay\. This can't be undone\./)).toBeVisible();
+	});
+
+	it('fits the dialog and its buttons on a phone with every sentence showing', async () => {
+		await testPage.viewport(320, 740);
+		await setup({ isOwner: true, roles: ['owner'], eligibility: { unsettledInvoices: [], holdsClaim: true } });
+		await testPage.getByRole('button', { name: "Erase Persephone's data" }).click();
+		const dialog = testPage.getByRole('dialog', { name: "Erase Persephone's data" });
+
+		await expect.element(dialog.getByText(/What the Medicaid claim needs is kept for now\. This can't be undone\./)).toBeVisible();
+		const drawn = dialog.element();
+		expect(drawn.scrollHeight).toBeLessThanOrEqual(drawn.clientHeight);
+		expect(drawn.getBoundingClientRect().height).toBeLessThanOrEqual(740);
 	});
 
 	it('erases after the dialog, and reads the record as erased', async () => {
@@ -1085,8 +1098,8 @@ describe('Erase data', () => {
 	it('puts the words to pass on in front of the Owner, with the email and phone the Erasure destroyed', async () => {
 		await setup({ isOwner: true, roles: ['owner'], eligibility: { unsettledInvoices: [], holdsClaim: true } });
 		await expect.element(testPage.getByText(/^Because a Medicaid claim was sent, its records are kept until the payer's retention period ends, with Persephone's name/)).toBeVisible();
+		await expect.element(testPage.getByText(/The words to give Persephone about this come after you erase\./)).toBeVisible();
 		await testPage.getByRole('button', { name: "Erase Persephone's data" }).click();
-		await expect.element(testPage.getByText(/The words to give Persephone about this come next\./)).toBeVisible();
 		apiFetchWithSession.mockImplementation((path: string) => {
 			if (path.endsWith('/erasure')) {
 				return Promise.resolve(jsonResponse({ erasedAt: '2026-12-02T15:00:00Z', portalAccountQueued: false, held: { until: '2032-12-10', awaitingPayment: false, notice: heldWords } }));

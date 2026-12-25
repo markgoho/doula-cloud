@@ -150,10 +150,7 @@ export function pageOf(items: PracticeInvoice[], hasMore = false): PracticeInvoi
 		...(hasMore && { nextCursor: 'cursor-1' }),
 		outstandingCents: 630_000,
 		outstandingCount: 2,
-		invoiceCount: 4,
-		matchCount: items.length,
-		billedCents: 880_000,
-		billedCount: 3,
+		invoiceCount: items.length,
 		paidCents: 250_000,
 		refundedCents: 125_050,
 		overdueCents: 450_000,
@@ -163,8 +160,8 @@ export function pageOf(items: PracticeInvoice[], hasMore = false): PracticeInvoi
 }
 
 export function groupsOf(by: Partial<Record<keyof InvoiceGroupPages, PracticeInvoice[]>>): PracticeInvoiceGroupsData {
-	const matchCount = Object.values(by).flat().length;
-	const page = (items: PracticeInvoice[] = []) => ({ ...pageOf(items), matchCount });
+	const invoiceCount = Object.values(by).flat().length;
+	const page = (items: PracticeInvoice[] = []) => ({ ...pageOf(items), invoiceCount });
 	return {
 		groups: {
 			overdue: page(by.overdue),

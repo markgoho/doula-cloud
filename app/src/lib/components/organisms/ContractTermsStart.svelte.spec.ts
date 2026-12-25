@@ -1,18 +1,26 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { readTerms } from '#lib/contractProse.js';
-import { TOPICS } from '#lib/contractTopics.js';
+import { readTerms, termsProblems } from '#lib/contractProse.js';
+import { topicsFor, type CareSold } from '#lib/contractTopics.js';
 import ContractTermsStart from './ContractTermsStart.svelte';
 
-async function setup() {
+const TOPICS = topicsFor('birth');
+const press = (name: string) => page.getByRole('button', { name }).click();
+const topic = (name: string) => page.getByRole('checkbox', { name, exact: true });
+const careOption = (name: string) => page.getByRole('radio', { name });
+
+async function open(sold?: CareSold) {
 	const onDone = vi.fn();
-	await render(ContractTermsStart, { practiceName: 'Riverside Doulas', onDone });
+	await render(ContractTermsStart, { practiceName: 'Riverside Doulas', sold, onDone });
 	return { onDone, terms: () => readTerms(onDone.mock.lastCall![0] as string) };
 }
 
-const press = (name: string) => page.getByRole('button', { name }).click();
-const topic = (name: string) => page.getByRole('checkbox', { name, exact: true });
+async function setup(sold: CareSold = 'birth') {
+	const opened = await open(sold);
+	await press('Continue');
+	return opened;
+}
 
 async function pickOnly(...titles: string[]) {
 	for (const { title } of TOPICS) {
@@ -73,9 +81,52 @@ describe('ContractTermsStart.svelte', () => {
 	});
 
 	it('keeps the starting terms', async () => {
-		const { onDone } = await setup();
+		const { onDone } = await open('birth');
 		await press('Use the starting terms');
 
-		expect(onDone).toHaveBeenCalledExactlyOnceWith();
+		expect(onDone).toHaveBeenCalledExactlyOnceWith(undefined, 'birth');
+	});
+
+	it('asks what care is offered where no Rate says, and needs an answer', async () => {
+		await open();
+		await press('Continue');
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Pick one');
+
+		await careOption('Both').click();
+		await press('Continue');
+
+		await expect.element(topic('On call')).toBeChecked();
+		await expect.element(topic('Shifts')).toBeChecked();
+	});
+
+	it('drafts terms for postpartum care by the hour with nothing written but the numbers (#4625)', async () => {
+		const { onDone, terms } = await setup('postpartum');
+		await expect.element(topic('Shifts')).toBeChecked();
+		expect(topic('On call').query()).toBeNull();
+		await press('Continue');
+		for (const [label, answer] of [
+			['Due when the Client signs', '$400'],
+			['Days to pay each Invoice', '7'],
+			['Shortest shift, in hours', '4'],
+			['Hours of notice to change a shift', '24'],
+			['Days of notice to cancel', '14']
+		] as const) {
+			await page.getByLabelText(label).fill(answer);
+		}
+		await press('Make my Contract');
+
+		expect(termsProblems(terms())).toEqual([]);
+		expect(onDone.mock.lastCall![1]).toBe('postpartum');
+	});
+
+	it('goes back to the care, and offers what fits another answer', async () => {
+		await setup('postpartum');
+		await press('Back');
+		await expect.element(careOption('Postpartum care')).toBeChecked();
+		await careOption('Births').click();
+		await press('Continue');
+
+		await expect.element(topic('On call')).toBeChecked();
+		expect(topic('Shifts').query()).toBeNull();
 	});
 });

@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { SERVICE_PROBLEM, RefusalError } from '#lib/formErrors.js';
+import { RefusalError } from '#lib/formErrors.js';
 import type { Visit } from '#lib/engagementDetail.js';
 import type { Field } from '#lib/planInstance.js';
 import type { VisitAssignee } from '#lib/staff.js';
@@ -284,7 +284,7 @@ describe('Visits: what the read did not bring', () => {
 
 		await testPage.getByRole('button', { name: 'Show earlier Visits' }).click();
 
-		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load more Visits.")).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 		await expect.element(testPage.getByText('Walked through the plan.')).toBeVisible();
 	});

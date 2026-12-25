@@ -26,6 +26,9 @@ test('a new Practice answers what its Contract covers, changes the draft and sav
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/contract-template$`));
 
 	// Signup's own terms are still there, so the screen asks first.
+	// This Practice has set no Rates, so what it offers is asked too.
+	await page.getByRole('radio', { name: 'Births' }).check();
+	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page.getByRole('group', { name: 'What should your Contract cover?' })).toBeVisible();
 	await page.getByRole('checkbox', { name: 'Photos' }).check();
 	await page.getByRole('button', { name: 'Continue' }).click();
