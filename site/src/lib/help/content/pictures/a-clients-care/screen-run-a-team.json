@@ -1,0 +1,56 @@
+{
+	"width": 1280,
+	"height": 1500,
+	"markers": [
+		{
+			"key": "visits",
+			"x": 24.08,
+			"y": 16.07
+		},
+		{
+			"key": "birth-plan",
+			"x": 24.08,
+			"y": 23.74
+		},
+		{
+			"key": "care-plan",
+			"x": 39.39,
+			"y": 26.67
+		},
+		{
+			"key": "messages",
+			"x": 18.75,
+			"y": 39.23
+		},
+		{
+			"key": "record-the-birth",
+			"x": 24.08,
+			"y": 29.6
+		},
+		{
+			"key": "due-date",
+			"x": 43.06,
+			"y": 6.32
+		},
+		{
+			"key": "doulas",
+			"x": 73.43,
+			"y": 13.27
+		},
+		{
+			"key": "contract-and-invoices",
+			"x": 56,
+			"y": 13.27
+		},
+		{
+			"key": "handoff",
+			"x": 55.53,
+			"y": 3.54
+		},
+		{
+			"key": "end-care",
+			"x": 42.68,
+			"y": 13.27
+		}
+	]
+}
