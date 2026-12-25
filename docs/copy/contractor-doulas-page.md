@@ -137,7 +137,7 @@ You buy Credits when you need them, and there's no monthly fee. The price is the
 
 I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it.
 
-If you leave, you can download everything and delete your agency from DoulaCloud yourself. 
+If you leave, you can download everything and delete your agency from DoulaCloud yourself.
 
 ## If you have births under way now
 

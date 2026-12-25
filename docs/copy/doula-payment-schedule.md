@@ -55,7 +55,7 @@ DoulaCloud is software for running a doula practice, and it opens in January 202
 
 ## Ask once, at the start
 
-Money is hardest to bring up a few weeks before the birth, with someone whose living room you've been sitting in. 
+Money is hardest to bring up a few weeks before the birth, with someone whose living room you've been sitting in.
 
 Many doulas ask for a retainer when the contract is signed, and the rest between 34 and 38 weeks.
 
