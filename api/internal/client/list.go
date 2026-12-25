@@ -740,7 +740,7 @@ func listClientsQuery(practiceID string, filters listFilters, order string, afte
 	//nolint:gosec // from is built from this file's own constants and a numeric placeholder index; every value rides args as a bind parameter
 	query := `SELECT c.id, c.given_name, c.preferred_name, c.family_name, COALESCE(c.email, ''), ` + hasWorkExpr + `, c.standing::text,
 		        ` + portalinvite.HerAccessColumns + `, ` + emailSuppressedExpr + `, ` + pendingRequestKindsExpr + `, due.sort_at,
-		        ` + nameKeyExpr + `, ` + owedColumn(order) + `, ` + overdueColumn(order) + `
+		        ` + NameKeyExpr + `, ` + owedColumn(order) + `, ` + overdueColumn(order) + `
 		 ` + from
 	return withListPage(query, args, "AND", order, after, ambientKeys)
 }
@@ -858,7 +858,7 @@ func listAttachedClients(ctx context.Context, tx *sql.Tx, practiceID, staffID st
 		            ` + portalinvite.HerAccessColumns + `,
 		            ` + emailSuppressedExpr + ` AS email_suppressed,
 		            ` + pendingRequestKindsExpr + ` AS pending_request_kinds, due.sort_at,
-		            ` + nameKeyExpr + ` AS sort_name, ` + owedColumn(order) + ` AS owed_cents, ` + overdueColumn(order) + ` AS overdue_at
+		            ` + NameKeyExpr + ` AS sort_name, ` + owedColumn(order) + ` AS owed_cents, ` + overdueColumn(order) + ` AS overdue_at
 		     ` + from + `
 		 ) attached`
 	query, args = withListPage(query, args, "WHERE", order, after, attachedKeys)
