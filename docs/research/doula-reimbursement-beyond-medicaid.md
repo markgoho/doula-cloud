@@ -55,7 +55,7 @@ TRICARE (§2) pays in every row and is left out of the columns. "Medicaid FFS" i
 | New Hampshire | Pays | None found | n/a | |
 | New Jersey | Pays | None found | n/a | State employee plans do not cover doulas (fiscal note, search excerpt) |
 | New Mexico | Pays | None found | n/a | |
-| New York | Pays | None found | n/a | Senate passed a bill 28 April 2026; not enacted as found |
+| New York | Pays | None found | n/a | Senate passed a bill 29 April 2026; not enacted as found |
 | North Carolina | Doesn't pay | None found | Seen only in search summaries | |
 | North Dakota | Doesn't pay | None found | Not checked | |
 | Ohio | Pays | No statute found | n/a | UnitedHealthcare: ODM "announced that commercial plans are now covering doula services" |
@@ -157,7 +157,7 @@ Which states are in which region: tricare.mil offers only a ZIP lookup (https://
 Leads not confirmed, so not in the table:
 
 - **Ohio.** UnitedHealthcare's provider notice says "The Ohio Department of Medicaid recently announced that commercial plans are now covering doula services", making Medicaid the payer of last resort from 1 July 2026 (https://www.uhcprovider.com/en/resource-library/news/2026/oh-medicaid-doula-services-coverage.html). No Ohio statute requiring it was found (Ohio Revised Code chapter 3923 search, codes.ohio.gov). Ask ODM what it announced.
-- **New York.** The Senate passed a commercial doula coverage bill on 28 April 2026 (seen only in a news aggregator); no enactment found.
+- **New York.** The Senate passed a commercial doula coverage bill 57 to 1 on 29 April 2026 (S6494, https://www.nysenate.gov/legislation/bills/2025/S6494, read 2026-12-25) and it was still in the Assembly insurance committee on 25 December 2026; no enactment found.
 - **Minnesota.** HF 3779 (2026) would require all health plans to cover doulas from 1 January 2027 (bill text on revisor.mn.gov, seen in search); no enactment found.
 - **California.** AB 904 (2023) requires plans to build maternal health equity programs, not to cover doulas (tracker lead). CalPERS added doula benefits for 2025 (tracker lead, not read).
 - **New Jersey.** A 2024 legislative fiscal note says the State Health Benefits Program and School Employees' program "do not cover services rendered by doulas" (search excerpt of pub.njleg.gov); no enacted change found.

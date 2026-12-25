@@ -2,13 +2,13 @@ import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { searchPages } from '#lib/searchPages.js';
-import PageInLayout from '../PageInLayout.svelte';
-import { expectTheSiteFooter } from '../siteFooter.expect.js';
+import PageInLayout from '../../PageInLayout.svelte';
+import { expectTheSiteFooter } from '../../siteFooter.expect.js';
 import Page from './+page.svelte';
 import { across, allCounts, directoryCounts, down, linePoints } from './counts.js';
 import definition from './search.js';
 
-describe('/new-york-doula-medicaid-history', () => {
+describe('/doula-reimbursement/new-york', () => {
 	it('is registered as a search page, so the sitemap and the index list it', () => {
 		expect(searchPages).toContainEqual(definition);
 	});
@@ -18,7 +18,7 @@ describe('/new-york-doula-medicaid-history', () => {
 		expect(document.title).toBe(`${definition.title} — DoulaCloud`);
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-			'https://doula.cloud/new-york-doula-medicaid-history'
+			'https://doula.cloud/doula-reimbursement/new-york'
 		);
 	});
 
@@ -57,10 +57,10 @@ describe('/new-york-doula-medicaid-history', () => {
 		await expect.element(testPage.getByRole('row', { name: 'December 18, 2026 473 Doula directory' })).toBeVisible();
 	});
 
-	it('says the dashed line is not a count, and that DoulaCloud sends no claims', async () => {
+	it('says the dashed line is not a count, and that Medicaid billing is not on for everyone yet', async () => {
 		await render(Page);
 		await expect.element(testPage.getByText("so it isn't a count", { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText("It doesn't send claims to Medicaid.", { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('one practice at a time', { exact: false })).toBeVisible();
 	});
 
 	it('carries the site footer', async () => {

@@ -1,7 +1,7 @@
 /**
  * Every dated count of doulas enrolled in New York Medicaid that the state
  * published and we found, oldest first. Where each was read is in
- * docs/copy/new-york-doula-medicaid-history.md.
+ * docs/copy/doula-reimbursement-new-york.md.
  */
 export interface EnrolledCount {
 	date: string;

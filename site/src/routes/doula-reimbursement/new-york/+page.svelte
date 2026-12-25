@@ -1,7 +1,7 @@
 <!--
-/new-york-doula-medicaid-history: how New York Medicaid came to pay doulas,
-with a graph of every enrollment count the state published. Copy, and the
-source of each fact: docs/copy/new-york-doula-medicaid-history.md.
+/doula-reimbursement/new-york: who pays a doula in New York, how that came to
+be, and a graph of every enrollment count the state published. Copy, and the
+source of each fact: docs/copy/doula-reimbursement-new-york.md.
 -->
 <script lang="ts">
 	import PageSection from '#lib/components/PageSection.svelte';
@@ -13,13 +13,42 @@ source of each fact: docs/copy/new-york-doula-medicaid-history.md.
 </script>
 
 <SearchPageFrame {page}>
-	<p>
-		On December 18, 2026, New York had 473 doulas enrolled in Medicaid. In April 2024, a month after the state
-		opened enrollment to doulas in every county, it had 57. The history starts in 2018 with a pilot planned
-		for two counties, and only one of them got it.
-	</p>
+	<div class="opening">
+		<p>
+			New York Medicaid pays for a doula. Since March 1, 2024 it has paid doulas in every county, up to $1,500 a
+			pregnancy in New York City and up to $1,350 in the rest of the state. Private insurance doesn't have to pay.
+		</p>
+		<p>
+			On December 18, 2026, 473 doulas were enrolled in New York Medicaid. In April 2024, a month after enrollment
+			opened to doulas in every county, there were 57. The history starts in 2018 with a pilot planned for two
+			counties, and only one of them got it.
+		</p>
+	</div>
 
 	<EnrolledGraph />
+
+	<PageSection heading="Does private insurance pay for a doula in New York?">
+		<p>
+			<a href="https://www.nyc.gov/health/doula?utm_source=doula.cloud&amp;utm_medium=referral">Some plans do</a>, but I found no New York law that makes them. Bills to do it go back to the 2017-2018
+			session. The newest,
+			<a href="https://www.nysenate.gov/legislation/bills/2025/S6494?utm_source=doula.cloud&amp;utm_medium=referral">S6494</a>, passed the State Senate
+			57 to 1 on April 29, 2026, and went to the Assembly's insurance committee. It was still there on
+			December 25, 2026.
+		</p>
+		<p>
+			Some employers pay through a benefit program, such as Carrot, Maven or Progyny. Your client usually pays
+			you first, then sends the program your itemized invoice and proof of payment.
+		</p>
+	</PageSection>
+
+	<PageSection heading="Does TRICARE pay for a doula in New York?">
+		<p>
+			Yes. TRICARE, the health plan for military families,
+			<a href="https://tricare.mil/FAQs/General/GEN_Doula?utm_source=doula.cloud&amp;utm_medium=referral">pays for birth doulas</a> in every state. You
+			have to meet its requirements and sign an agreement with it first, and it doesn't pay if the birth is in
+			a military hospital. It started as a trial on January 1, 2022, and now runs to December 31, 2031.
+		</p>
+	</PageSection>
 
 	<PageSection heading="2018: New York plans a pilot">
 		<p>
@@ -184,15 +213,25 @@ source of each fact: docs/copy/new-york-doula-medicaid-history.md.
 		</div>
 	</PageSection>
 
-	<PageSection heading="About DoulaCloud">
+	<PageSection heading="Bill New York Medicaid from DoulaCloud">
 		<p>
-			I'm Mark, and I make DoulaCloud, software for running a doula business. It doesn't send claims to
-			Medicaid.
+			I'm Mark, and I make DoulaCloud, software for running a doula business. Medicaid billing for New York is
+			built into it and included in the price. I'm turning it on for one practice at a time after DoulaCloud
+			opens in January 2027. If you bill Medicaid, or want to start, <a href="mailto:hello@doula.cloud">email
+			me</a> now.
+		</p>
+		<p>
+			For a client with private insurance, DoulaCloud makes a superbill, the itemized receipt your client sends
+			to the insurance company to ask for money back.
 		</p>
 	</PageSection>
 </SearchPageFrame>
 
 <style>
+	.opening > p + p {
+		margin-block-start: var(--space-4);
+	}
+
 	.scroll {
 		overflow-x: auto;
 	}

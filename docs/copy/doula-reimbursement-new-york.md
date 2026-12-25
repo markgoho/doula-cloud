@@ -1,12 +1,24 @@
-# `/new-york-doula-medicaid-history`: how New York Medicaid came to pay doulas
+# `/doula-reimbursement/new-york`: who pays a doula in New York, and since when
 
 **Written 2026-12-25.** The founder asked for a short history of Medicaid billing for doulas in New York with a graph of how many have signed up, read it as a draft, and approved it for the site the same day. His read-aloud (pass two of [copy review](../agents/copy-review.md)) has not happened.
 
-The words are in `site/src/routes/new-york-doula-medicaid-history/+page.svelte` and are not repeated here. This file holds who the page is for and where each fact was read.
+The words are in `site/src/routes/doula-reimbursement/new-york/+page.svelte` and are not repeated here. This file holds who the page is for and where each fact was read.
+
+## Why this address and title
+
+A state's page sits at `/doula-reimbursement/<state>`, the way its fees sit at `/tools/medicaid-doula-fees/<state>` and its bills at `/doula-legislation/<state>`. The founder asked on 2026-12-25 whether Medicaid was too narrow, since the page is about how a doula comes to be reimbursed in a state, and asked for the address and heading to be chosen for search and for the assistants that answer questions.
+
+- **Reimbursement, not Medicaid.** Medicaid is not the only payer: some states make private insurance pay, and TRICARE pays in all of them ([research](../research/doula-reimbursement-beyond-medicaid.md)).
+- **No "history" in the address.** People look for who pays. Searches on 2026-12-25 for "doula reimbursement New York", "does insurance cover a doula in New York" and "how many doulas enrolled" returned state documents, bill texts and news, and no page that answered all three. How often each is searched was not measured.
+- **The title is a pattern for each state:** "Doula reimbursement in New York: who pays, and since when".
+- **The first paragraph is the whole answer,** so it can be quoted alone. Two sections are headed with the question a person would type.
+- **What Medicaid pays, in detail, belongs to the fee page,** so the two don't compete: this one gives the most a pregnancy pays and links there.
+
+The page spent its first hours at `/new-york-doula-medicaid-history`, which redirects here for good. `/doula-reimbursement` alone redirects here until a second state has a page, and then becomes the list of them.
 
 ## The reader
 
-A New York doula deciding whether to enroll in Medicaid, who searches for how it works and how many others have. The page opens with the number enrolled, since that is the question. It is a page of facts, like [`/how-many-doulas`](doula-registers-page.md), and not a sales page: one short section at the end says who made it, and that DoulaCloud doesn't send claims to Medicaid. It leads to the New York fee calculator.
+A New York doula who wants to know whether anyone but the client will pay, and is deciding whether to enroll in Medicaid. The page opens with who pays and how much, then how many doulas have enrolled. It is a page of facts, like [`/how-many-doulas`](doula-registers-page.md), and not a sales page: one short section at the end says who made it, that Medicaid billing for New York is built and included, and that it is being turned on for one practice at a time. It leads to the New York fee calculator.
 
 ## The counts on the graph
 
@@ -58,6 +70,11 @@ The directory's own sentence says 473. Its list held 458 different National Prov
 | Billing health plans from April 1, 2025 | [Slides of April 8, 2025](https://www.health.ny.gov/health_care/medicaid/program/doula/docs/town_hall/2025-04-08.pdf) |
 | 144 doulas paid as of October 31, 2025 | [Slides of December 9, 2025](https://www.health.ny.gov/health_care/medicaid/program/doula/docs/town_hall/2025-12-09.pdf) |
 | Eight plans in New York City, and the $2,100 the City Health Department wants | [The State of Doula Care in NYC 2026](https://www.nyc.gov/assets/doh/downloads/pdf/csi/doula-report-2026.pdf) |
+| S6494: the vote, the committee, and the bills before it from the 2017-2018 session | [The Senate's page for the bill](https://www.nysenate.gov/legislation/bills/2025/S6494), read 2026-12-25 |
+| No New York law found that makes private insurance pay | [Research of 2026-12-13](../research/doula-reimbursement-beyond-medicaid.md), and S6494 still in committee on 2026-12-25 |
+| Some private plans pay for a doula; employer programs by name | [The State of Doula Care in NYC 2026](https://www.nyc.gov/assets/doh/downloads/pdf/csi/doula-report-2026.pdf) and [NYC Health's doula page](https://www.nyc.gov/health/doula) |
+| Employer programs pay the client back on an itemized invoice | [Research](../research/doula-reimbursement-beyond-medicaid.md), section 6 |
+| TRICARE: birth doulas only, not in a military hospital, ends December 31, 2031 | [TRICARE's own page](https://tricare.mil/FAQs/General/GEN_Doula), read 2026-12-25; the start date is in the [research](../research/doula-reimbursement-beyond-medicaid.md) |
 
 New York City's report counts 268 enrolled doulas working in the city on May 31, 2026. It is one city, so it is not on the graph.
 
@@ -65,4 +82,4 @@ The page's one guess, that the renewal deadline is why the count fell in Februar
 
 ## Keeping it true
 
-A new count goes in `counts.ts` and in the table above. The first and last headings, the opening line, the description in `search.ts` and the label on the graph all name the newest count, so they change with it. "It doesn't send claims to Medicaid" comes off the page when DoulaCloud's Medicaid billing opens to everyone.
+A new count goes in `counts.ts` and in the table above. The second paragraph, the 2026 heading and the paragraph on the directory's list name the newest count, so they change with it. The last section changes when the `medicaid-billing` Flag ([flags](../flags.md)) is on for everyone: "one practice at a time" and "after DoulaCloud opens" stop being true. The founder said on 2026-12-25 that copy shouldn't send people away because Medicaid billing isn't on yet.

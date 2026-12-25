@@ -46,6 +46,16 @@
           "source": "/tools/ny-medicaid-doula-fees",
           "destination": "/tools/medicaid-doula-fees/new-york",
           "type": 301
+        },
+        {
+          "source": "/new-york-doula-medicaid-history",
+          "destination": "/doula-reimbursement/new-york",
+          "type": 301
+        },
+        {
+          "source": "/doula-reimbursement",
+          "destination": "/doula-reimbursement/new-york",
+          "type": 302
         }
       ],
       "rewrites": [
