@@ -20,6 +20,12 @@ type DataTable struct {
 	Erased  []string
 	Kept    map[string][]string
 
+	// A covered Practice's Deletion (#4696) deletes the rows, unless
+	// AfterDeletion says why DoulaCloud keeps them. Then it empties the
+	// columns in ErasedByDeletion, beyond what Erasure already had.
+	AfterDeletion    string
+	ErasedByDeletion []string
+
 	// Moves says a merge re-points client_id at the surviving record.
 	// Otherwise Stays says why the rows need no move.
 	Moves bool
@@ -53,6 +59,11 @@ const (
 	heldForClaim  = "what a submitted Claim carried, held until the Owner finishes the Erasure (ADR-0031)"
 	loginOwn      = "the account's own, not tied to one Client record"
 
+	ledgerHangs = "the Credit ledger, the Invoices or the audit trail names the row"
+	ourAccounts = "DoulaCloud's own accounts: amounts, dates and what was sent"
+	auditTrail  = "who did what, and when"
+	notOfOne    = "not a record of one Practice"
+
 	notARecord = "a send queue, not a record the Practice owns (#288)"
 	credential = "a sign-in secret or session, never exported (#288)"
 )
@@ -74,10 +85,18 @@ func noticeTable(name string) DataTable {
 	return t
 }
 
+// sentRecord is an outbox whose rows a covered Practice's Deletion leaves,
+// because the row each one hangs on stays.
+func sentRecord(t DataTable) DataTable {
+	t.AfterDeletion = ourAccounts
+	return t
+}
+
 //nolint:goconst // a table of column names, where a repeated name shares no meaning
 var dataTables = []DataTable{
 	{
-		Name: "clients",
+		Name:          "clients",
+		AfterDeletion: ledgerHangs,
 		Erased: []string{"given_name", "family_name", "preferred_name", factEmail, factPhone, "address_line1", "address_line2",
 			"address_locality", "address_region", "address_postal_code", "date_of_birth", "field_values"},
 		Stays:      "a merge tombstones the absorbed row, which is never deleted (ADR-0040)",
@@ -90,7 +109,8 @@ var dataTables = []DataTable{
 		NotExported: "key material (#288)",
 	},
 	{
-		Name: "client_erasure_holds",
+		Name:          "client_erasure_holds",
+		AfterDeletion: auditTrail,
 		Kept: map[string][]string{
 			heldForClaim: {"given_name", "family_name", "preferred_name", "address_line1", "address_line2", "address_locality", "address_region", "address_postal_code"},
 			"fixed wording that names no one (ADR-0031)": {"client_notice"},
@@ -114,16 +134,18 @@ var dataTables = []DataTable{
 		ExportFile: "written_recommendation.csv",
 	},
 	{
-		Name:        portalUsers,
-		Erased:      []string{"identity_uid", "accepted_given_name_digest", "accepted_family_name_digest", "accepted_email_digest"},
-		Moves:       true,
-		NotExported: credential,
+		Name:          portalUsers,
+		AfterDeletion: auditTrail,
+		Erased:        []string{"identity_uid", "accepted_given_name_digest", "accepted_family_name_digest", "accepted_email_digest"},
+		Moves:         true,
+		NotExported:   credential,
 	},
 	{
-		Name:       "support_people",
-		Erased:     []string{"name", factEmail, "identity_uid"},
-		Stays:      followsEngagement,
-		ExportFile: "support_person.csv",
+		Name:          "support_people",
+		AfterDeletion: auditTrail,
+		Erased:        []string{"name", factEmail, "identity_uid"},
+		Stays:         followsEngagement,
+		ExportFile:    "support_person.csv",
 		Omitted: map[string][]string{
 			credential: {"identity_uid", "invite_token", "invite_token_expires_at"},
 			"given to DoulaCloud by the Client and not shown to the Practice (ADR-0083)": {factEmail},
@@ -146,11 +168,13 @@ var dataTables = []DataTable{
 		NotExported: "an Add a Client form nobody has saved yet, its writer's own (#1715)",
 	},
 	{
-		Name:       "engagements",
-		Kept:       map[string][]string{careRecord: {"ending_note"}},
-		Omitted:    map[string][]string{"what the locks read; the file carries the status and due date": {"ever_completed", "first_due_date"}},
-		Moves:      true,
-		ExportFile: "engagement.csv",
+		Name:             "engagements",
+		AfterDeletion:    ledgerHangs,
+		ErasedByDeletion: []string{"due_date", "first_due_date", "pregnancy_ended_on", "ending_note"},
+		Kept:             map[string][]string{careRecord: {"ending_note"}},
+		Omitted:          map[string][]string{"what the locks read; the file carries the status and due date": {"ever_completed", "first_due_date"}},
+		Moves:            true,
+		ExportFile:       "engagement.csv",
 	},
 	{
 		Name:       "engagement_requests",
@@ -169,16 +193,19 @@ var dataTables = []DataTable{
 		NotExported: notARecord,
 	},
 	{
-		Name:       "activity",
-		Kept:       map[string][]string{"the audit log takes no update; a Client's own diffs are sealed (ADR-0022, ADR-0027)": {"diff"}, closedSet: {"subject_kind", "action"}},
-		Stays:      "append-only, and sealed under the record's own key (ADR-0040)",
-		ExportFile: "activity.csv",
+		Name:             "activity",
+		AfterDeletion:    auditTrail,
+		ErasedByDeletion: []string{"diff"},
+		Kept:             map[string][]string{"the audit log takes no update; a Client's own diffs are sealed (ADR-0022, ADR-0027)": {"diff"}, closedSet: {"subject_kind", "action"}},
+		Stays:            "append-only, and sealed under the record's own key (ADR-0040)",
+		ExportFile:       "activity.csv",
 	},
 	{
-		Name:       "sealed_reads",
-		Kept:       map[string][]string{closedSet: {"source", "fields"}},
-		Stays:      "append-only, and read from the surviving record (ADR-0040)",
-		ExportFile: "sealed_read.csv",
+		Name:          "sealed_reads",
+		AfterDeletion: auditTrail,
+		Kept:          map[string][]string{closedSet: {"source", "fields"}},
+		Stays:         "append-only, and read from the surviving record (ADR-0040)",
+		ExportFile:    "sealed_read.csv",
 	},
 
 	{
@@ -208,29 +235,33 @@ var dataTables = []DataTable{
 		ExportFile: "contract_added_hours.csv",
 	},
 	{
-		Name:       "contracts",
-		Erased:     []string{"merge_field_values"},
-		Kept:       map[string][]string{contractual: {"prose", "signed_pdf_object_path", "signer_full_name", "signer_ip"}},
-		Stays:      followsEngagement,
-		ExportFile: "contract.csv",
+		Name:             "contracts",
+		AfterDeletion:    ledgerHangs,
+		ErasedByDeletion: []string{"prose", "signed_pdf_object_path", "signer_full_name", "signer_ip"},
+		Erased:           []string{"merge_field_values"},
+		Kept:             map[string][]string{contractual: {"prose", "signed_pdf_object_path", "signer_full_name", "signer_ip"}},
+		Stays:            followsEngagement,
+		ExportFile:       "contract.csv",
 		Omitted: map[string][]string{
 			"computed by the database from the status and the dates the file carries": {"stepped_at"},
 		},
 	},
 	{
-		Name:       "credit_ledger",
-		Kept:       map[string][]string{billingRecord: {"billing_state", "refund_request_key", "stripe_payment_intent_id", "stripe_refund_id"}},
-		Stays:      followsEngagement,
-		ExportFile: "credit_ledger.csv",
-		Omitted:    map[string][]string{"what Stripe charged DoulaCloud, which no Practice screen shows": {"stripe_fee_cents"}},
+		Name:          "credit_ledger",
+		AfterDeletion: ourAccounts,
+		Kept:          map[string][]string{billingRecord: {"billing_state", "refund_request_key", "stripe_payment_intent_id", "stripe_refund_id"}},
+		Stays:         followsEngagement,
+		ExportFile:    "credit_ledger.csv",
+		Omitted:       map[string][]string{"what Stripe charged DoulaCloud, which no Practice screen shows": {"stripe_fee_cents"}},
 	},
 	{
-		Name:       "credit_disputes",
-		Kept:       map[string][]string{billingRecord: {"stripe_dispute_id", "stripe_payment_intent_id"}},
-		Stays:      followsRow,
-		ExportFile: "credit_disputes.csv",
+		Name:          "credit_disputes",
+		AfterDeletion: ourAccounts,
+		Kept:          map[string][]string{billingRecord: {"stripe_dispute_id", "stripe_payment_intent_id"}},
+		Stays:         followsRow,
+		ExportFile:    "credit_disputes.csv",
 	},
-	outboxTable("dispute_alert_outbox", nil),
+	sentRecord(outboxTable("dispute_alert_outbox", nil)),
 	{
 		Name:       "eligibility_checks",
 		Erased:     []string{"reported_first_name", "reported_last_name", "reported_date_of_birth", "plan_name", "raw"},
@@ -269,11 +300,12 @@ var dataTables = []DataTable{
 	},
 	outboxTable("engagement_request_outbox", nil),
 	{
-		Name:       "invoices",
-		Kept:       map[string][]string{billingRecord: {"currency", "reference", "stripe_payment_intent_id"}},
-		Stays:      followsEngagement,
-		ExportFile: "invoice.csv",
-		Omitted:    map[string][]string{"a counter for retrying a charge with Stripe": {"payment_intent_attempt"}},
+		Name:          "invoices",
+		AfterDeletion: ourAccounts,
+		Kept:          map[string][]string{billingRecord: {"currency", "reference", "stripe_payment_intent_id"}},
+		Stays:         followsEngagement,
+		ExportFile:    "invoice.csv",
+		Omitted:       map[string][]string{"a counter for retrying a charge with Stripe": {"payment_intent_attempt"}},
 	},
 	{
 		Name:       "invoice_visit_hours",
@@ -306,7 +338,7 @@ var dataTables = []DataTable{
 		Stays:      followsEngagement,
 		ExportFile: "plan_instance.csv",
 	},
-	outboxTable("portal_invite_outbox", nil),
+	sentRecord(outboxTable("portal_invite_outbox", nil)),
 	{
 		Name:   "superbills",
 		Erased: []string{"client_given_name", "client_family_name", "client_date_of_birth", "client_address_line1", "client_address_line2", "client_address_locality", "client_address_region", "client_address_postal_code", "void_reason"},
@@ -413,16 +445,17 @@ var dataTables = []DataTable{
 		Kept:  map[string][]string{closedSet: {"withdrawal"}},
 		Stays: followsRow, ExportFile: "claim_visit.csv",
 	},
-	noticeTable("contract_notice_outbox"),
+	sentRecord(noticeTable("contract_notice_outbox")),
 	outboxTable("coverage_gap_outbox", nil),
 	outboxTable("engagement_offer_outbox", map[string][]string{credential: {"access_code"}}),
-	noticeTable("invoice_notice_outbox"),
+	sentRecord(noticeTable("invoice_notice_outbox")),
 	{
-		Name:       "payments",
-		Erased:     []string{"note", "reason"},
-		Kept:       map[string][]string{billingRecord: {"stripe_payment_reference"}},
-		Stays:      followsRow,
-		ExportFile: "payment.csv",
+		Name:          "payments",
+		AfterDeletion: ourAccounts,
+		Erased:        []string{"note", "reason"},
+		Kept:          map[string][]string{billingRecord: {"stripe_payment_reference"}},
+		Stays:         followsRow,
+		ExportFile:    "payment.csv",
 	},
 	{
 		Name:       "superbill_lines",
@@ -451,7 +484,7 @@ var dataTables = []DataTable{
 		Stays:      followsRow,
 		ExportFile: "claim_payment_line.csv",
 	},
-	outboxTable("payment_received_outbox", nil),
+	sentRecord(outboxTable("payment_received_outbox", nil)),
 
 	{
 		Name: "claim_files", NoForeignKey: true,
@@ -462,16 +495,18 @@ var dataTables = []DataTable{
 	},
 	{
 		Name: "email_suppressions", NoForeignKey: true,
-		Kept:       map[string][]string{"DoulaCloud's do-not-send list, keyed on the address": {"address", "cause", "mailgun_event_id"}},
-		Stays:      "keyed on the address, not on a record",
-		ExportFile: "email_suppression.csv",
-		Omitted:    map[string][]string{reference: {"mailgun_event_id"}},
+		AfterDeletion: notOfOne,
+		Kept:          map[string][]string{"DoulaCloud's do-not-send list, keyed on the address": {"address", "cause", "mailgun_event_id"}},
+		Stays:         "keyed on the address, not on a record",
+		ExportFile:    "email_suppression.csv",
+		Omitted:       map[string][]string{reference: {"mailgun_event_id"}},
 	},
 	{
 		Name: "push_subscriptions", NoForeignKey: true,
-		Kept:        map[string][]string{"a browser's own subscription, left by Erasure (00067)": {"endpoint", "p256dh_key", "auth_key"}},
-		Stays:       "owner_id names the record it was registered under, and the browser registers again",
-		NotExported: credential,
+		AfterDeletion: notOfOne,
+		Kept:          map[string][]string{"a browser's own subscription, left by Erasure (00067)": {"endpoint", "p256dh_key", "auth_key"}},
+		Stays:         "owner_id names the record it was registered under, and the browser registers again",
+		NotExported:   credential,
 	},
 	{Name: "portal_accounts", NoForeignKey: true, Deleted: true, Stays: loginOwn, NotExported: credential},
 	{Name: "sessions", NoForeignKey: true, Deleted: true, Stays: loginOwn, NotExported: credential},
@@ -481,22 +516,26 @@ var dataTables = []DataTable{
 	{Name: "portal_address_change_outbox", NoForeignKey: true, Deleted: true, Stays: loginOwn, NotExported: credential},
 	{
 		Name: "auth_tokens", NoForeignKey: true,
-		Kept:  map[string][]string{"a hashed one-time token that expires": {"token_hash", "identity_uid"}},
-		Stays: loginOwn, NotExported: credential,
+		AfterDeletion: notOfOne,
+		Kept:          map[string][]string{"a hashed one-time token that expires": {"token_hash", "identity_uid"}},
+		Stays:         loginOwn, NotExported: credential,
 	},
 	{
 		Name: "session_notice_outbox", NoForeignKey: true,
-		Kept:  map[string][]string{retryState: {"last_error"}, loginOwn: {"identity_uid"}},
-		Stays: loginOwn, NotExported: notARecord,
+		AfterDeletion: notOfOne,
+		Kept:          map[string][]string{retryState: {"last_error"}, loginOwn: {"identity_uid"}},
+		Stays:         loginOwn, NotExported: notARecord,
 	},
 	{
 		Name: "rate_limit_buckets", NoForeignKey: true,
-		Kept:  map[string][]string{"short-lived abuse counting": {"key"}},
-		Stays: loginOwn, NotExported: notARecord,
+		AfterDeletion: notOfOne,
+		Kept:          map[string][]string{"short-lived abuse counting": {"key"}},
+		Stays:         loginOwn, NotExported: notARecord,
 	},
 	{
 		Name: "rate_limit_refusals", NoForeignKey: true,
-		Kept:  map[string][]string{"the record of a refused request": {"endpoint", "dimension", "key_value"}},
-		Stays: loginOwn, NotExported: notARecord,
+		AfterDeletion: notOfOne,
+		Kept:          map[string][]string{"the record of a refused request": {"endpoint", "dimension", "key_value"}},
+		Stays:         loginOwn, NotExported: notARecord,
 	},
 }

@@ -153,6 +153,24 @@ func Read(ctx context.Context, tx *sql.Tx, practiceID string) (Status, error) {
 	return st, nil
 }
 
+// Covered reports whether the Practice is a HIPAA covered entity as far as
+// DoulaCloud knows: an Owner has accepted the business associate agreement,
+// whichever version. RequireClaimsAgreement lets no eligibility check, Payer
+// enrollment or Claim go before that, so no Practice is covered through
+// DoulaCloud without it. A Practice that takes the signing consent back, or
+// has a later version still to accept, is covered all the same. A Deletion
+// asks it before it decides what to erase (#4696, ADR-0031).
+func Covered(ctx context.Context, tx *sql.Tx, practiceID string) (bool, error) {
+	var covered bool
+	if err := tx.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM activity WHERE practice_id = $1 AND subject_kind = 'practice' AND subject_id = $1 AND action = $2)`,
+		practiceID, actionAccepted).Scan(&covered); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("claimsagreement: read whether the Practice is covered: %w", err)
+	}
+	return covered, nil
+}
+
 // RequireClaimsAgreement is the one server check every covered act calls
 // first: an eligibility check, a Payer enrollment request and a claim
 // submission. It returns ErrClaimsAgreementRequired until an Owner has

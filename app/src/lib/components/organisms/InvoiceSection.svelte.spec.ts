@@ -38,6 +38,7 @@ interface SetupOptions {
 	hasUnbilled?: boolean;
 	practiceTimezone?: string;
 	landOnInvoiceId?: string;
+	isRaising?: boolean;
 	paymentTermsDays?: number;
 	engagementKind?: string;
 	engagementDueDate?: string;
@@ -171,6 +172,7 @@ async function setup({
 	notEmailed,
 	paymentScheduleHref,
 	landOnInvoiceId,
+	isRaising,
 	owed,
 	medicaidBlock,
 	onCreateNotCovered = vi.fn().mockResolvedValue(undefined),
@@ -206,6 +208,7 @@ async function setup({
 		paymentsSettingsHref,
 		paymentScheduleHref,
 		landOnInvoiceId,
+		isRaising,
 		owed,
 		medicaidBlock,
 		onCreateNotCovered,
@@ -221,6 +224,32 @@ async function setup({
 	if (isMenusOpened) await openMenus();
 	return { rerender, onCreate, onRecordPayment, onVoidInvoice, onWriteOffInvoice, onReversePayment, onRefundPayment };
 }
+
+describe('a reader who came to raise an Invoice (#4728)', () => {
+	it('reads the amount and the due day already open, and closed for good once canceled', async () => {
+		const { rerender } = await setup({ isRaising: true, isOwnerOrAdmin: true });
+
+		await expect.element(page.getByRole('heading', { name: 'Change the amount and the due day' })).toHaveFocus();
+		await expect.element(page.getByLabelText('Amount to bill (USD)')).toHaveValue('150.00');
+
+		await page.getByRole('button', { name: 'Cancel' }).click();
+		await rerender({ billing: { priceCents: 15_000, billedCents: 5000, unbilledCents: 10_000 } });
+
+		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
+	});
+
+	it('is asked how the Practice bills first, where it never has', async () => {
+		await setup({ isRaising: true, billingMode: 'unset' });
+
+		await expect.element(page.getByRole('heading', { name: 'Create an Invoice' })).toHaveFocus();
+	});
+
+	it('reads why none can be raised in its place', async () => {
+		await setup({ isRaising: true, billing: { priceCents: 15_000, billedCents: 15_000, unbilledCents: 0 } });
+
+		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
+	});
+});
 
 /* #2106: the billing-mode question is on the page only once Create Invoice
  * asks for it, so a test of the question opens it first. */
@@ -2351,6 +2380,13 @@ describe('An Invoice filled in from the hours worked (#4285)', () => {
 		await open.click();
 		return { ...callbacks, onLoadHours };
 	}
+
+	it('opens by itself for a reader who came to raise an Invoice (#4728)', async () => {
+		await setup({ isSoldByTheHour: true, isOwnerOrAdmin: true, isRaising: true, onLoadHours: vi.fn().mockResolvedValue(worked) });
+
+		await expect.element(page.getByRole('heading', { name: 'Bill hours worked' })).toHaveFocus();
+		await expect.element(amount).toHaveValue('140.00');
+	});
 
 	it('is not offered on a Contract with one price', async () => {
 		await setup({ isOwnerOrAdmin: true });

@@ -109,8 +109,7 @@
 		 * column at its minimum -- its longest word -- not its longest line
 		 * (`floor.ts`'s `measureTableFit`). One per table: a second would
 		 * share the room by content again, which is what this exists to
-		 * stop. It does not combine with `columnWidths="even"`, whose fixed
-		 * layout gives every column the same share whatever it holds.
+		 * stop.
 		 */
 		wraps?: boolean;
 	}
@@ -119,12 +118,11 @@
 </script>
 
 <script lang="ts" generics="T">
-	import { headingOrder, type ColumnOrder } from '#lib/headingOrder.js';
 	import { rowTarget } from '#lib/rowTarget.js';
 	import Button from '../atoms/Button.svelte';
 	import Link from '../atoms/Link.svelte';
 	import Notice from '../atoms/Notice.svelte';
-	import EmptyState, { type EmptyStateAction } from '../molecules/EmptyState.svelte';
+	import EmptyState from '../molecules/EmptyState.svelte';
 	import SummaryList, { type SummaryListRow } from '../molecules/SummaryList.svelte';
 
 	interface RowActions<T> {
@@ -170,45 +168,9 @@
 		/**
 		 * What an empty list shows (#2015): the `EmptyState` line, drawn in
 		 * place of the whole table, so no header row stands over a list with
-		 * nothing in it. `emptyAction` is the one action that makes the first
-		 * row, where the screen has one that is not already beside the list.
+		 * nothing in it.
 		 */
 		emptyMessage: string;
-		emptyAction?: EmptyStateAction;
-		/**
-		 * False where the list's own live result line (`FilterRow`'s status,
-		 * hidden from sight while the list is empty) says `emptyMessage`
-		 * word for word: the line is then read there and drawn here, never
-		 * heard twice (`EmptyState`'s `isMessageSpoken`).
-		 */
-		isEmptyMessageSpoken?: boolean;
-		/**
-		 * How the table's columns take their widths (#2038). `content`, the
-		 * default, is the shrink-to-fit #542 chose: each column as wide as
-		 * its longest value, so a table stops where its columns are
-		 * satisfied. `even` gives every column an equal share of one width
-		 * the content does not decide, for sibling tables of the same
-		 * columns read one under the next -- the portal's three Invoice
-		 * sections -- so a column starts at the same place in each (Law of
-		 * Similarity). It changes the table only; the record view is already
-		 * one card width.
-		 */
-		columnWidths?: 'content' | 'even';
-		/**
-		 * The table takes the frame's whole width, the columns sharing what its
-		 * values leave (#3034): for a table that stands under a strip of figures
-		 * as wide as its section, so both end at one edge. A section's frame is
-		 * already its own width, never the window's.
-		 */
-		isFilling?: boolean;
-		/**
-		 * How the records sit in the room the frame has. `auto`, the default,
-		 * is cards at the reading measure, two to a line where the frame holds
-		 * two. `fill` lets each card take its share of the whole frame, in as
-		 * many columns as hold 38ch. `one` is one card to a line at every
-		 * width, for a list read in time order, down and never across.
-		 */
-		recordColumns?: 'auto' | 'fill' | 'one';
 		/**
 		 * What the table is, in a few words a screen reader reads on reaching
 		 * it, never drawn: a visually hidden `<caption>`, and the same words
@@ -221,65 +183,6 @@
 		 * group.
 		 */
 		caption?: string;
-		/**
-		 * The id of the element that says what the table holds right now (a
-		 * list's result line, "Showing 30 Clients, soonest due first."), so a
-		 * screen reader reads the count and the order on reaching the table.
-		 * Set on the `<table>` and on the record view's group.
-		 */
-		describedBy?: string;
-		/**
-		 * Whether the first column's cells are row headers
-		 * (`<th scope="row">`), so a screen reader that lands on a cell in
-		 * any column hears whose row it is. The first column is the row's
-		 * identity: it is the one `rowHref` links, and the record view's
-		 * title. On by default; a table whose first column is not what names
-		 * its rows turns it off. Drawn exactly as a `<td>` is.
-		 */
-		hasRowHeader?: boolean;
-		/**
-		 * Whether a newer page of rows is on its way while these stay on
-		 * screen, so a filter change does not blank the list. Set as
-		 * `aria-busy` on the table and on the record view's group.
-		 */
-		isBusy?: boolean;
-		/**
-		 * Draws a heading over each run of consecutive rows that share a key
-		 * (the Schedule's days). Rows are never reordered or regrouped: a key
-		 * that comes back after another one is a second heading, and a run
-		 * that continues onto a later page stays under its one heading. In
-		 * the table each run is its own `<tbody>` opened by a heading row,
-		 * one `<th scope="rowgroup">` across every column at the row height;
-		 * in the record view the heading sits above its cards. Absent, the
-		 * table is one `<tbody>` and nothing is drawn.
-		 */
-		rowGroup?: (row: T) => { key: string; label: string };
-		/**
-		 * The column the rows are in order by, named by its `label`, and which
-		 * way (#2869): `aria-sort` on that column's header and nowhere else.
-		 * With `sortOrders` and `onSort`, a heading whose column has an order
-		 * to move to is also a button (#2955); the bar's Order select stays,
-		 * as the cards' only control.
-		 */
-		orderedBy?: { column: string; direction: 'ascending' | 'descending' };
-		/**
-		 * The orders each column can be read in (#2955), the first listed for a
-		 * column being what a press on its heading asks for. A column with none
-		 * has a plain heading; the sorted column with none to move to keeps its
-		 * button, unavailable, so focus is not lost when a press lands on it.
-		 */
-		sortOrders?: readonly ColumnOrder[];
-		/**
-		 * Called with the order a press on a heading asks for: the value the
-		 * bar's Order select holds for that order.
-		 */
-		onSort?: (order: string) => void;
-		/**
-		 * The heading level of a group's heading in the record view, which
-		 * only the page can know. The table's own heading row is a row group
-		 * header and has no level.
-		 */
-		groupHeadingLevel?: 2 | 3;
 	}
 
 	let {
@@ -293,52 +196,8 @@
 		isLoadingMore = false,
 		loadMoreError,
 		emptyMessage,
-		emptyAction,
-		isEmptyMessageSpoken = true,
-		columnWidths = 'content',
-		isFilling = false,
-		recordColumns = 'auto',
-		caption,
-		describedBy,
-		hasRowHeader = true,
-		isBusy = false,
-		rowGroup,
-		orderedBy,
-		sortOrders,
-		onSort,
-		groupHeadingLevel = 2
+		caption
 	}: Properties<T> = $props();
-
-	interface Entry<T> {
-		row: T;
-		index: number;
-		opensGroup: boolean;
-	}
-
-	interface Group<T> {
-		start: number;
-		key?: string;
-		label?: string;
-		entries: Entry<T>[];
-	}
-
-	/*
-	 * Runs of consecutive rows with the same key, each row keeping its place
-	 * in `rows`. Without `rowGroup` the rows are one run with no heading.
-	 */
-	const groups = $derived.by(() => {
-		const runs: Group<T>[] = [];
-		for (const [index, row] of rows.entries()) {
-			const group = rowGroup?.(row);
-			let run = runs.at(-1);
-			if (!run || (group && group.key !== run.key)) {
-				run = { start: index, key: group?.key, label: group?.label, entries: [] };
-				runs.push(run);
-			}
-			run.entries.push({ row, index, opensGroup: group !== undefined && run.entries.length === 0 });
-		}
-		return runs;
-	});
 
 	/*
 	 * Where focus goes after "Load more" (#2105): to the first row it
@@ -462,15 +321,11 @@
 	     the total above it has said it all (#982). -->
 	{#if rows.length === 0}
 		{#if emptyMessage}
-			<EmptyState message={emptyMessage} action={emptyAction} isMessageSpoken={isEmptyMessageSpoken} />
+			<EmptyState message={emptyMessage} />
 		{/if}
 	{:else}
 		<table
 			class="table-view"
-			aria-describedby={describedBy}
-			aria-busy={isBusy}
-			class:even={columnWidths === 'even'}
-			class:filling={isFilling}
 			class:has-wrapping-column={columns.some((column) => column.wraps)}
 		>
 			{#if caption}
@@ -479,28 +334,7 @@
 			<thead>
 				<tr>
 					{#each columns as column (column.label)}
-						{@const isSortable = Boolean(onSort && sortOrders?.some((entry) => entry.column === column.label))}
-						{@const next = isSortable ? headingOrder(sortOrders!, orderedBy, column.label) : undefined}
-						<th
-							scope="col"
-							aria-sort={orderedBy?.column === column.label ? orderedBy.direction : undefined}
-							class:numeric={column.numeric}
-							class:wraps={column.wraps}
-							>{#if isSortable}
-								<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a column heading's sort button takes the header's own type and no chrome (MOJ sortable table, #2955); Button has no such variant and this is its one user -->
-								<button
-									type="button"
-									class="sort"
-									class:ordered={orderedBy?.column === column.label}
-									class:descending={orderedBy?.column === column.label && orderedBy.direction === 'descending'}
-									aria-disabled={next === undefined || isBusy ? 'true' : undefined}
-									onclick={() => {
-										if (next !== undefined && !isBusy) onSort!(next);
-									}}
-									>{column.label}<span class="arrow" aria-hidden="true"></span></button
-								>
-							{:else}{column.label}{/if}</th
-						>
+						<th scope="col" class:numeric={column.numeric} class:wraps={column.wraps}>{column.label}</th>
 					{/each}
 					{#if rowActions}
 						<!-- `actions` names the column of this table's own controls for
@@ -510,17 +344,10 @@
 					{/if}
 				</tr>
 			</thead>
-			{#each groups as group (group.start)}
 			<tbody>
-				{#if group.label !== undefined}
-					<tr class="group-heading">
-						<th scope="rowgroup" colspan={columns.length + (rowActions ? 1 : 0)}>{group.label}</th>
-					</tr>
-				{/if}
-				{#each group.entries as { row, index, opensGroup } (index)}
+				{#each rows as row, index (index)}
 					<tr
 						data-row-index={index}
-						class:opens-group={opensGroup}
 						class:row-target={rowHref}
 						{@attach rowHref ? rowTarget : undefined}
 					>
@@ -530,8 +357,8 @@
 							     all it turns on is `td.content`'s vertical padding,
 							     which a `<dd>` already carries for every cell. -->
 							<svelte:element
-								this={columnIndex === 0 && hasRowHeader ? 'th' : 'td'}
-								scope={columnIndex === 0 && hasRowHeader ? 'row' : undefined}
+								this={columnIndex === 0 ? 'th' : 'td'}
+								scope={columnIndex === 0 ? 'row' : undefined}
 								class:numeric={column.numeric}
 								class:meta={column.variant === 'meta'}
 								class:variant-body={column.variant === 'body'}
@@ -550,7 +377,6 @@
 					</tr>
 				{/each}
 			</tbody>
-			{/each}
 		</table>
 
 		<!--
@@ -565,12 +391,8 @@
 		     rule (below) never actually hid, in both the browser this was
 		     built against and the test suite -- a real div doesn't have that
 		     failure mode. -->
-		<div class="record-view" class:fill={recordColumns === 'fill'} class:one={recordColumns === 'one'} role={caption ? 'group' : undefined} aria-label={caption} aria-describedby={describedBy} aria-busy={isBusy}>
-			{#each groups as group (group.start)}
-			{#if group.label !== undefined}
-				<svelte:element this={`h${groupHeadingLevel}`} class="group-title">{group.label}</svelte:element>
-			{/if}
-			{#each group.entries as { row, index } (index)}
+		<div class="record-view" role={caption ? 'group' : undefined} aria-label={caption}>
+			{#each rows as row, index (index)}
 				<!-- Each record is a card (#2022): its first column as the
 				     title, the thing a reader finds a record by (Serial
 				     Position), the rest as `SummaryList` rows (#2021), and its
@@ -611,7 +433,6 @@
 						</cluster-l>
 					{/if}
 				</div>
-			{/each}
 			{/each}
 		</div>
 	{/if}
@@ -687,28 +508,6 @@
 			align-self: start;
 		}
 
-		/* `columnWidths="even"` (#2038): `table-layout: fixed` with no
-		   column widths shares the table's width equally, whatever the
-		   rows hold, so two tables of the same columns line up. The width
-		   is the reading width, --measure, and never past the frame: a
-		   whole-frame width is #542's row that crosses the screen. */
-		.table-view.even {
-			inline-size: min(100%, var(--measure));
-			table-layout: fixed;
-		}
-
-		.table-view.filling {
-			inline-size: 100%;
-		}
-
-		/* Rows that are about to be replaced (`isBusy`) dim a little, so a
-		   filter that has been applied is seen to be working before its result
-		   lands. They stay readable and in place; no delay, no animation. */
-		.table-view[aria-busy='true'],
-		.record-view[aria-busy='true'] {
-			opacity: 0.6;
-		}
-
 		/* A table with a wrapping column (#2091). The auto table layout
 		   shares the room between a column's one-word width and its
 		   one-line width in proportion to the gap between the two, so
@@ -736,18 +535,6 @@
 			grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(36 * var(--digit-width))), 1fr));
 			gap: var(--space-group);
 			align-items: start;
-		}
-
-		.record-view.fill {
-			grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(38 * var(--digit-width))), 1fr));
-		}
-
-		.record-view.fill .record {
-			max-inline-size: none;
-		}
-
-		.record-view.one {
-			grid-template-columns: minmax(0, 1fr);
 		}
 
 		/* "Compact rows, airy forms": the brief's Density section fixes a
@@ -802,49 +589,6 @@
 			overflow-wrap: normal;
 		}
 
-		/* #2955: a heading that is also a sort button draws as the heading does,
-		   with a quiet arrow after the label (before it in a numeric column,
-		   whose header ends on the amounts' edge). The arrow is drawn in every
-		   state, so a press never changes the cell's width. */
-		button.sort {
-			display: inline-flex;
-			align-items: center;
-			gap: var(--space-1);
-			block-size: 100%;
-			padding: 0;
-			border: 0;
-			background: none;
-			color: inherit;
-			font: inherit;
-			cursor: pointer;
-			text-align: inherit;
-			white-space: inherit;
-		}
-
-		button.sort .arrow::before {
-			content: '\2195';
-		}
-
-		button.sort.ordered .arrow::before {
-			content: '\2191';
-		}
-
-		button.sort.ordered.descending .arrow::before {
-			content: '\2193';
-		}
-
-		th.numeric button.sort .arrow {
-			order: -1;
-		}
-
-		button.sort:not([aria-disabled='true']):hover {
-			text-decoration: underline;
-		}
-
-		button.sort[aria-disabled='true'] {
-			cursor: default;
-		}
-
 		/* #2839: the header row stays at the top of the window while its
 		   table's rows scroll, and leaves with the table. Above the body's
 		   positioned boxes (a cell's visually hidden words), on an opaque
@@ -891,35 +635,10 @@
 			scroll-margin-block-start: calc(var(--row-height) + var(--border-thin));
 		}
 
-		/* A row that opens a group keeps its heading row clear as well. */
-		.table-view > tbody > tr.opens-group :global(:is(a, button, input, select, textarea, [tabindex])),
-		.table-view > tbody > tr.opens-group:global([tabindex]) {
-			scroll-margin-block-start: calc(2 * var(--row-height) + var(--border-thin));
-		}
-
-		/* A group's heading row: the row height, no tint and no rule, so it is never mistaken for the header or a hover. */
-		.group-heading th {
-			color: var(--color-on-surface);
-			font-weight: var(--font-weight-semibold);
-		}
-
-		.group-title {
-			margin: 0;
-			grid-column: 1 / -1;
-			color: var(--color-on-surface);
-			font-size: var(--text-body-sm-size);
-			font-weight: var(--font-weight-semibold);
-			line-height: var(--text-body-sm-leading);
-		}
-
-		.group-title:not(:first-child) {
-			margin-block-start: var(--space-related);
-		}
-
 		/* A row hover tint, never the only cue for anything. A row with a
 		   link is a click target as a whole (#2888): the pointer says so, and
 		   the row's own controls, which are not part of it, say they are not. */
-		tbody tr:not(.group-heading):hover > :is(td, th) {
+		tbody tr:hover > :is(td, th) {
 			background-color: var(--color-surface-container);
 		}
 

@@ -1885,6 +1885,7 @@ export interface ContractListItem {
 	birthOutcome?: string;
 	doulaNames?: string[];
 	amountCents?: number;
+	unbilledCents?: number;
 	hasSignedPdf: boolean;
 	voidRequested: boolean;
 }
@@ -3404,6 +3405,7 @@ export interface PracticedeletionStatusResponse {
 	finalizeAt?: string;
 	hasUnsettledInvoices: boolean;
 	needsExport: boolean;
+	erasesRecordsOfCare: boolean;
 }
 
 export interface PracticenameResponse {

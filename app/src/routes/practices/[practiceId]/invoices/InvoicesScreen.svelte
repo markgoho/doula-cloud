@@ -9,9 +9,8 @@
 	import StaffName from '#lib/components/molecules/StaffName.svelte';
 	import { showAllLabel } from '#lib/emptyFilter.js';
 	import { NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
-	import { contractRowLine, type ContractListItem } from '#lib/contract.js';
-	import { formatCalendarDayNear } from '#lib/dates.js';
-	import { loadSignedContracts, type Offers } from '#lib/emptyOffers.js';
+	import type { ContractListItem } from '#lib/contract.js';
+	import { loadContractsToBill, type Offers } from '#lib/emptyOffers.js';
 	import { downloadedWords as downloadedWordsOf, requestInvoicesExport } from '#lib/invoiceExport.js';
 	import { isSearchShown, searchResultWords } from '#lib/listSearch.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
@@ -47,11 +46,12 @@
 	import DownloadCsvButton from '#lib/components/molecules/DownloadCsvButton.svelte';
 	import DownloadCsvNotices from '#lib/components/molecules/DownloadCsvNotices.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import type { PracticeSession } from '../+layout.js';
+	import BillableRows from './BillableRows.svelte';
 	import InvoicePanel from './InvoicePanel.svelte';
+	import NewInvoiceDrawer from './NewInvoiceDrawer.svelte';
 	import PaidDaysFilter from './PaidDaysFilter.svelte';
 	import PayerPaymentsTotals from './PayerPaymentsTotals.svelte';
 
@@ -114,7 +114,7 @@
 	const isBookEmpty = $derived(book.firstPages !== undefined && book.shownSearch === '' && !isNarrowed && entries.length === 0);
 	let offers = $state.raw<Offers<ContractListItem>>();
 	async function readOffers(practiceId: string) {
-		offers = await loadSignedContracts(apiFetchWithSession, practiceId);
+		offers = await loadContractsToBill(apiFetchWithSession, practiceId);
 	}
 	$effect(() => {
 		offers = undefined;
@@ -165,6 +165,8 @@
 		await book.readAgain();
 	}
 
+	let isChoosingClient = $state(false);
+
 	const csv = new CsvDownload<string>();
 	const exportKey = $derived(invoicesAddress(book.shownSearch, narrowing));
 	const downloadedWords = $derived(csv.wordsWhile((key) => key === exportKey));
@@ -188,7 +190,11 @@
 	);
 </script>
 
-{#snippet actions()}
+{#snippet newInvoice()}
+	<Button label="New Invoice" icon="plus" onClick={() => (isChoosingClient = true)} />
+{/snippet}
+
+{#snippet exportAct()}
 	<DownloadCsvButton
 		isExporting={csv.isExporting}
 		description={exportDescription}
@@ -267,21 +273,7 @@
 				action={offers?.rows.length === 0 ? { label: 'Contracts', href: resolve('/practices/[practiceId]/contracts', { practiceId: page.params.practiceId! }) } : undefined}
 			/>
 			{#if offers && offers.rows.length > 0}
-				<ul>
-					{#each offers.rows as contract (contract.contractId)}
-						<li>
-							<ListRow
-								href="{resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId: page.params.practiceId!, engagementId: contract.engagementId })}#invoices"
-								name={contract.clientName}
-								status={contractRowLine(contract, (day) => formatCalendarDayNear(day, timeZone))}
-							>
-								{#snippet lead()}
-									<Avatar size="md" personId={isAvatarNeutral ? undefined : contract.clientId} />
-								{/snippet}
-							</ListRow>
-						</li>
-					{/each}
-				</ul>
+				<BillableRows contracts={offers.rows} practiceId={page.params.practiceId!} hasManyDoulas={isAvatarNeutral} />
 			{/if}
 			{#if offers?.hasMore}
 				<div><Link href={resolve('/practices/[practiceId]/clients', { practiceId: page.params.practiceId! })} label="All Clients" /></div>
@@ -326,7 +318,7 @@
 
 		{#if isExportDrawn}
 			<cluster-l space="var(--space-related)" align="center">
-				{@render actions()}
+				{@render exportAct()}
 			</cluster-l>
 		{/if}
 	</stack-l>
@@ -380,6 +372,7 @@
 
 <TwoLayer
 	title="Invoices"
+	actions={canRecord ? newInvoice : undefined}
 	{intro}
 	{list}
 	{detail}
@@ -390,6 +383,10 @@
 	listLabel={isNarrowed ? 'Invoices' : 'All Invoices'}
 	read={pageRead}
 />
+
+{#if canRecord}
+	<NewInvoiceDrawer bind:open={isChoosingClient} practiceId={page.params.practiceId!} hasManyDoulas={isAvatarNeutral} />
+{/if}
 
 <style>
 	@layer components {

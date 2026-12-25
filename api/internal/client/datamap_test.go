@@ -14,12 +14,16 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/export"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/mail"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/practicedeletion"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
@@ -476,12 +480,18 @@ func TestDataTables_GuardNamesWhatIsUndeclared(t *testing.T) {
 		"client_notes has a foreign key to clients")
 }
 
-func TestDataTables_ErasureAndExportDoWhatTheyDeclare(t *testing.T) {
+// seededDataEnv is newDataEnv with a row in every table, and those rows.
+func seededDataEnv(t *testing.T) (*env, []client.DataTable, snapshot) {
+	t.Helper()
 	e := newDataEnv(t)
 	tables := client.DataTables()
 	baseline := takeSnapshot(t, e.DB, tables)
 	seedDataTables(t, e.DB, e.Practice.ID, e.Staff.ID)
-	before := seeded(baseline, takeSnapshot(t, e.DB, tables))
+	return e, tables, seeded(baseline, takeSnapshot(t, e.DB, tables))
+}
+
+func TestDataTables_ErasureAndExportDoWhatTheyDeclare(t *testing.T) {
+	e, tables, before := seededDataEnv(t)
 
 	files := readDataArchive(t, reqtest.ExpectBody(t, http.MethodGet, e.PracticeURL("/export"), http.StatusOK, e.SignedIn))
 	report(t, exportProblems(before, files, tables))
@@ -554,4 +564,56 @@ func TestDataTables_MergeMovesWhatItDeclares(t *testing.T) {
 		"client_notes: Moves is false")
 	named(t, mergeProblems(s, before, after, survivorID, altered("idempotency_keys", func(d *client.DataTable) { d.Moves = true })),
 		"idempotency_keys: Moves is true")
+}
+
+// deletionProblems compares the seeded rows with what the Deletion of a
+// covered Practice left of them (#4696).
+func deletionProblems(before, after snapshot, tables []client.DataTable) []string {
+	var problems []string
+	add := func(format string, args ...any) { problems = append(problems, fmt.Sprintf(format, args...)) }
+	for _, d := range tables {
+		goes := d.Deleted || d.AfterDeletion == ""
+		for id, was := range before[d.Name] {
+			is, stayed := after[d.Name][id]
+			if stayed == goes {
+				add("%s: declared gone after a covered Practice's Deletion is %t, and the Deletion did otherwise", d.Name, goes)
+			}
+			if !stayed {
+				continue
+			}
+			for _, column := range slices.Concat(d.Erased, d.ErasedByDeletion) {
+				if !empty(was[column]) && is[column] == was[column] {
+					add("%s.%s is declared erased by a covered Practice's Deletion, and is still there", d.Name, column)
+				}
+			}
+		}
+	}
+	slices.Sort(problems)
+	return slices.Compact(problems)
+}
+
+func TestDataTables_ACoveredPracticesDeletionDoesWhatItDeclares(t *testing.T) {
+	e, tables, before := seededDataEnv(t)
+	// Erased by hand first, so the Deletion has a hold to finish as well.
+	reqtest.ExpectStatus(t, http.MethodPost, e.clientURL(seedClient, "/erasure"), http.StatusOK, e.SignedIn)
+	testdb.SeedActivity(t, e.DB, e.Practice.ID, activity.SubjectPractice, e.Practice.ID, string(activity.ActionBAAAccepted), activity.StaffActor(e.Staff.ID))
+	testdb.SeedPendingDeletion(t, e.DB, e.Practice.ID)
+	if _, err := e.DB.Admin.ExecContext(t.Context(),
+		`INSERT INTO practice_deletion_outbox (practice_id, act, next_attempt_at) VALUES ($1, 'finalize', now() - interval '1 hour')`, e.Practice.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	worker := practicedeletion.Worker{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: "https://app.example.test", From: "a@b.test", ReplyTo: "a@b.test"}
+	e.DB.RunAsRosterWorker(t, worker.ProcessPending)
+	if got := testdb.Scalar[string](t, e.DB.Admin,
+		`SELECT status::text || COALESCE(' ' || last_error, '') FROM practice_deletion_outbox WHERE practice_id = $1`, e.Practice.ID); got != "sent" {
+		t.Fatalf("the finalization is %q, want it done", got)
+	}
+
+	after := takeSnapshot(t, e.DB, tables)
+	report(t, deletionProblems(before, after, tables))
+	named(t, deletionProblems(before, after, altered("visits", func(d *client.DataTable) { d.AfterDeletion = "untrue" })),
+		"visits: declared gone")
+	named(t, deletionProblems(before, after, altered("invoices", func(d *client.DataTable) { d.ErasedByDeletion = []string{"reference"} })),
+		"invoices.reference is declared erased")
 }

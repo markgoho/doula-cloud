@@ -6,6 +6,8 @@ Ten people the journey maps (`docs/journeys/`) and test plans (`docs/test-plans/
 
 A simulation needs more people than this — a fourteen-doula agency is eleven colleagues Priya works beside — and those are **Extras**, not another persona: a name, a Practice, a role and a reason to open the app, with no journey map, no test plan, and no friction log in their voice. See `GLOSSARY.md` and [the World](../simulation/worlds/rooted-birth-collective.md).
 
+The four invented doulas who read the website before it changes are not personas either. They have not signed up, know nothing but the page in front of them, and live in [`docs/readers`](../readers/README.md).
+
 ## These are proto-personas
 
 Nine of them are built from the founder's own knowledge of the work, which is not research, and from what the schema and handlers actually do. The tenth, [Gwen Abara](postpartum-doula.md), was written by Claude from general knowledge and a few published pages, and her file says which facts have a source. None of them comes from interviews, surveys, or analytics. That is a legitimate and named practice, but it carries an obligation: treat every one of them as a hypothesis to be falsified, never as evidence of what users do. Do not cite them as user research.

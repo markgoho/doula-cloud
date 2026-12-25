@@ -23,7 +23,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
-import { practiceExportHref } from '#lib/practiceExport.js';
+	import { practiceExportHref } from '#lib/practiceExport.js';
 	import { hasMedicaidBilling } from '#lib/medicaidBilling.js';
 	import { hasSecondFactor as checkHasSecondFactor, isOwner as checkIsOwner } from '#lib/roles.js';
 	import {
@@ -145,12 +145,23 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 	// #4623: the Privacy Policy and this screen say the same thing about
 	// what a Deletion leaves. ADR-0031 lists it; practicedeletion/outbox.go
 	// does it, and erases what was held for a Medicaid Claim with the rest.
+	// A covered Practice's records of care are erased too (#4696).
+	const isCareErased = $derived(status?.erasesRecordsOfCare === true);
+	const hasClaimRecords = $derived(isBillingOn || isCareErased);
 	const afterDeletion = $derived([
 		{
 			label: 'Erased',
 			value: "Every Client's name, contact details, address, date of birth, answers to your questions and the notes on the Client's page"
 		},
-		...(isBillingOn
+		...(isCareErased
+			? [
+					{
+						label: 'Records of care',
+						value: 'Erased. Visits and Visit notes, plans, Messages and files, and the words and signed copies of Contracts.'
+					}
+				]
+			: []),
+		...(hasClaimRecords
 			? [
 					{
 						label: 'Medicaid Claim records',
@@ -160,8 +171,9 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 			: []),
 		{
 			label: 'Stays with DoulaCloud',
-			value:
-				'Visits and Visit notes, plans, Messages and files, Contracts, Invoices and Payments, as they were written, even where they name a Client'
+			value: isCareErased
+				? 'The amounts and dates of Contracts, Invoices and Payments, your Credits, and who did what and when'
+				: 'Visits and Visit notes, plans, Messages and files, Contracts, Invoices and Payments, as they were written, even where they name a Client'
 		},
 		{ label: 'Who can open what stays', value: 'Nobody at this Practice' }
 	]);
@@ -170,7 +182,7 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 	// the window before either happens. DoulaCloud's own business records are
 	// in it because they are not the Practice's to delete.
 	let deleteConsequence = $derived(
-		`This starts a 30-day countdown to delete ${session.practiceName}. Nobody can use this Practice during it, but any Owner can come back here to restore it. After it, every Client's personal details${isBillingOn ? ', everything kept for Medicaid Claims' : ''} and any unspent Credits are gone for good. The rest of this Practice's records and DoulaCloud's own billing records stay with DoulaCloud, and nobody at this Practice can open them.`
+		`This starts a 30-day countdown to delete ${session.practiceName}. Nobody can use this Practice during it, but any Owner can come back here to restore it. After it, every Client's personal details${isCareErased ? ", this Practice's records of care" : ''}${hasClaimRecords ? ', everything kept for Medicaid Claims' : ''} and any unspent Credits are gone for good. ${isCareErased ? 'The amounts and dates of its Contracts, Invoices and Payments' : "The rest of this Practice's records"} and DoulaCloud's own billing records stay with DoulaCloud, and nobody at this Practice can open them.`
 	);
 
 	// #288: a download the browser fetches on its own, so the BFF's own

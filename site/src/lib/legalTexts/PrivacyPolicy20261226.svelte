@@ -498,6 +498,9 @@ site/src/lib/legalTexts.ts, all in one commit.
 			The rest of a deleted practice's records stay with us: its visits, plans, messages and files, contracts, invoices and payments. Nobody at the practice can open them.
 		</li>
 		<li>
+			If an Owner of the practice agreed to our business associate agreement, which a practice needs before it checks a client's Medicaid coverage or sends a claim through {PRODUCT_NAME}, its visits, plans, messages and files are erased too, and so are the words, signatures and signed copies of its contracts. The amounts, dates and status of its contracts, invoices and payments stay, with no client's name in them.
+		</li>
+		<li>
 			An account is deleted at once when the person it belongs to deletes it. The section “If you work at a practice” says which records keep the person's name.
 		</li>
 		<li>

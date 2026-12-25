@@ -39,20 +39,14 @@
 	interface Properties {
 		message: string;
 		action?: EmptyStateAction;
-		/**
-		 * False where a live line above already says the same sentence (a
-		 * list's filter bar result line): the line is drawn here and read
-		 * there, so a screen reader hears it once.
-		 */
-		isMessageSpoken?: boolean;
 	}
 
-	let { message, action, isMessageSpoken = true }: Properties = $props();
+	let { message, action }: Properties = $props();
 </script>
 
 <div class="empty-state">
 	<span class="icon"><Icon name="tray" size={32} /></span>
-	<div class="message" aria-hidden={isMessageSpoken ? undefined : 'true'}><Text text={message} /></div>
+	<div class="message"><Text text={message} /></div>
 	{#if action && 'href' in action}
 		<div class="action"><Link href={action.href} label={action.label} /></div>
 	{:else if action}

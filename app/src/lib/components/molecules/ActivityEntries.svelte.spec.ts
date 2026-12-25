@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { ActivityEntryView } from '#lib/activityEntry.js';
@@ -106,5 +106,57 @@ describe('ActivityEntries.svelte', () => {
 		await expect.element(page.getByText('Title g')).toBeVisible();
 		await expect.element(page.getByText('Title h')).toBeVisible();
 		await expect.element(page.getByText(/small changes/)).not.toBeInTheDocument();
+	});
+
+	it('keeps a date inside a plain title on one line, with or without its year', async () => {
+		await setup({ entries: [entry('i', { title: 'Due date moved to Jan 1, 2027 from Dec 25' })] });
+
+		expect(page.getByText('Due date moved to').element().textContent).toBe('Due date moved to Jan\u{A0}1,\u{A0}2027 from Dec\u{A0}25');
+	});
+});
+
+const LONG_LABEL = 'Consents to photos at the birth: Hospitalbirthcenterorhomebirthphotographyconsentquestion';
+const counted = entry('counted', {
+	title: 'Answers changed: Allergies, Birth setting, Care provider and 2 more',
+	lists: [{ summary: 'All 5 answers changed', items: ['Allergies', 'Birth setting', 'Care provider', 'Pronouns', LONG_LABEL] }]
+});
+
+/*
+ * A native <summary> is reached by its text, not a button role, and its
+ * focus and the element's `open` are the facts under test: see
+ * atoms/Details.svelte.spec.ts.
+ */
+describe('ActivityEntries.svelte, an entry that counts what it did not name (#3212)', () => {
+	it('opens by keyboard to list every item, focus staying on the summary, and closes again', async () => {
+		const { container } = await setup({ entries: [counted] });
+		const summary = container.querySelector('summary')!;
+		await expect.element(page.getByText('Pronouns')).not.toBeVisible();
+
+		summary.focus();
+		await userEvent.keyboard('{Enter}');
+
+		await expect.element(page.getByText('Pronouns')).toBeVisible();
+		expect(page.getByRole('listitem').elements()).toHaveLength(6);
+		expect(document.activeElement).toBe(summary);
+
+		await userEvent.keyboard('{Enter}');
+
+		await expect.element(page.getByText('Pronouns')).not.toBeVisible();
+	});
+
+	it('draws no summary for an entry that names everything', async () => {
+		const { container } = await setup({ entries: [entry('j')] });
+
+		expect(container.querySelector('summary')).toBeNull();
+	});
+
+	it('keeps the opened list inside a 320px screen', async () => {
+		await page.viewport(320, 700);
+		await setup({ entries: [counted] });
+
+		await page.getByText('All 5 answers changed').click();
+
+		await expect.element(page.getByText(LONG_LABEL)).toBeVisible();
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
 	});
 });

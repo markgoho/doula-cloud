@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/claimsagreement"
@@ -282,6 +283,35 @@ func TestRequireClaimsAgreement_AnOlderVersionDoesNotCount(t *testing.T) {
 
 	if err := e.requireAgreement(); err != nil {
 		t.Fatalf("gate = %v, want a later version to count", err)
+	}
+}
+
+// A Practice is covered from the acceptance on, whichever version it was and
+// whatever the Owner takes back later (#4696).
+func TestCovered_FromAnyAcceptanceOn(t *testing.T) {
+	e := newEnv(t)
+	covered := func() bool {
+		t.Helper()
+		got, err := claimsagreement.Covered(t.Context(), e.DB.BeginAdmin(t), e.Practice.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if covered() {
+		t.Fatal("covered before an Owner accepts")
+	}
+	testdb.SeedActivityWithDiff(t, e.DB, e.Practice.ID, "practice", e.Practice.ID, "baa_accepted", activity.StaffActor(e.Staff.ID), []byte(`{"baaVersion":"2026-01-01"}`))
+	if err := e.requireAgreement(); !errors.Is(err, claimsagreement.ErrClaimsAgreementRequired) {
+		t.Fatalf("the gate answers %v for an older version, want it shut", err)
+	}
+	if !covered() {
+		t.Error("not covered after an older version was accepted, want covered: checks were sent under it")
+	}
+	e.accept(e.SignedIn)
+	e.withdraw(e.SignedIn)
+	if !covered() {
+		t.Error("not covered after the signing consent was withdrawn, want covered")
 	}
 }
 

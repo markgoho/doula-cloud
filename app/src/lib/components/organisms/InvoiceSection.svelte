@@ -82,7 +82,7 @@
 		type RefundPaymentInput
 	} from '#lib/invoice.js';
 	import { dayIn } from '#lib/zonedTime.js';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { formatCalendarDay, formatCalendarDayNear } from '#lib/dates.js';
 	import { centsToDollars, dollarsToCents } from '#lib/money.js';
 	import RecordPaymentForm from '#lib/components/organisms/RecordPaymentForm.svelte';
@@ -147,6 +147,7 @@
 		paymentsSettingsHref,
 		paymentScheduleHref,
 		landOnInvoiceId,
+		isRaising = false,
 		medicaidBlock,
 		onCreate,
 		onLoadHours,
@@ -238,6 +239,10 @@
 		/** The Invoice a link named (#2240): its row takes focus, once,
 		 * when it arrives, so the Invoices list lands on it. */
 		landOnInvoiceId?: string;
+		/**
+		The reader came to raise an Invoice (#4728), so its questions open once, as soon as they can be asked.
+		*/
+		isRaising?: boolean;
 		/**
 		A Medicaid Payer on the Engagement (#3478): Create Invoice is replaced by the refusal and, for an Owner or an Admin, the statement that lets one through.
 		*/
@@ -727,6 +732,17 @@
 		isChangeCanceled = false;
 		toggleDefaults();
 	}
+
+	let hasOpenedToRaise = false;
+	$effect(() => {
+		if (hasOpenedToRaise || !isRaising || (createStanding !== 'form' && createStanding !== 'ask-button')) return;
+		hasOpenedToRaise = true;
+		untrack(() => {
+			if (isSoldByTheHour) openHours();
+			else if (createStanding === 'form') isChangingDefaults = true;
+			else openBillingModeQuestion();
+		});
+	});
 
 	function contractorFacts(invoice: ContractorInvoice): RecordFact[] {
 		return [

@@ -98,7 +98,7 @@ No ePHI goes to a vendor without a written agreement that meets 164.504(e), or a
 ## P14. Changes, new features and data lifecycle
 
 - Every feature carries the cross-cutting expectations in `CLAUDE.md` (audit trail, security, performance); a feature that adds an outbound channel or a field that carries ePHI updates the risk analysis in the same pull request.
-- **Return or destruction** at the end of a Practice (164.504(e)(2)(ii)(J)): ADR-0048's archive is the return; ADR-0031's erasure cascade is the destruction, with the exceptions the Practice BAA names (backups for up to 7 days; the claim-carried fields held under #1094 until the payer's retention period ends).
+- **Return or destruction** at the end of a Practice (164.504(e)(2)(ii)(J)): ADR-0048's archive is the return; ADR-0031's erasure cascade is the destruction, and for a Practice whose Owner accepted the agreement it takes the records of care too ([#4696](https://github.com/markgoho/doula-cloud/issues/4696)), with the exceptions the Practice BAA names (backups for up to 7 days; the claim-carried fields held under #1094 until the payer's retention period ends).
 - **Requests from a Practice:** access, amendment and an accounting of disclosures (164.524, 164.526, 164.528) are met through the product. The access deadline in the 2026 amendment (91 FR 74848) is **15 calendar days**, effective 2027-01-19, compliance 2027-07-19; the Practice BAA is written to it from the start (research file).
 
 ## P15. Evaluation (164.308(a)(8)) and documentation (164.316)

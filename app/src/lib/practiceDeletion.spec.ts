@@ -4,7 +4,7 @@ import { jsonResponse as response } from './testResponse.js';
 
 describe('loadDeletionStatus', () => {
 	it('reads the status for a Practice with nothing pending', async () => {
-		const body = { pending: false, hasUnsettledInvoices: false, needsExport: true };
+		const body = { pending: false, hasUnsettledInvoices: false, needsExport: true, erasesRecordsOfCare: false };
 		const fetcher = vi.fn().mockResolvedValue(response(body));
 
 		const result = await loadDeletionStatus(fetcher, 'practice-1');
@@ -14,7 +14,7 @@ describe('loadDeletionStatus', () => {
 	});
 
 	it('names an unsettled Invoice standing in the way', async () => {
-		const body = { pending: false, hasUnsettledInvoices: true, needsExport: true };
+		const body = { pending: false, hasUnsettledInvoices: true, needsExport: true, erasesRecordsOfCare: false };
 		const fetcher = vi.fn().mockResolvedValue(response(body));
 
 		const result = await loadDeletionStatus(fetcher, 'practice-1');
@@ -28,7 +28,8 @@ describe('loadDeletionStatus', () => {
 			deletionRequestedAt: '2027-01-01T00:00:00Z',
 			finalizeAt: '2027-01-31T00:00:00Z',
 			hasUnsettledInvoices: false,
-			needsExport: false
+			needsExport: false,
+			erasesRecordsOfCare: false
 		};
 		const fetcher = vi.fn().mockResolvedValue(response(body));
 

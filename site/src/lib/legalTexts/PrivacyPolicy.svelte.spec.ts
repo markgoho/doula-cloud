@@ -31,7 +31,8 @@ describe('the Privacy Policy of 2026-12-26 (#1393)', () => {
 		'and when it was last used, until it is disconnected',
 		'Only an Owner or an Admin of the practice can connect one',
 		"What we send never holds a client's name, contact details, messages or record",
-		"At the end of a practice's 30-day deletion window"
+		"At the end of a practice's 30-day deletion window",
+		'If an Owner of the practice agreed to our business associate agreement'
 	];
 
 	it.each(sentences)('says: %s', async (sentence) => {

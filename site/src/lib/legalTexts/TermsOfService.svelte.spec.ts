@@ -81,6 +81,7 @@ describe('the Terms of 2026-12-26 (#3409)', () => {
 		['transaction standards', 'we comply with 45 CFR part 162'],
 		['the Secretary', 'available to the Secretary of Health and Human Services'],
 		['termination', 'If we break a material term of this agreement, your practice may end these terms'],
+		['destruction of the records of care', "your practice's records of care are erased as well when deletion finishes"],
 		['destruction', 'When your practice is deleted, we destroy what Leaving says is erased'],
 		[
 			'what is not destroyed',

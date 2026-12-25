@@ -912,10 +912,10 @@ describe('History, in the Details drawer', () => {
 		await setup();
 
 		const log = testPage.getByRole('dialog', { name: 'Details' });
-		await expect.element(log.getByText('You', { exact: true }).first()).toBeVisible();
-		await expect.element(log.getByText('Bethany Kroll').first()).toBeVisible();
-		await expect.element(log.getByText('DoulaCloud').first()).toBeVisible();
-		await expect.element(log.getByText('Anne-Marie Ochieng-Whitfield', { exact: true })).not.toBeInTheDocument();
+		await expect.element(log.getByText(/^You, \d/).first()).toBeVisible();
+		await expect.element(log.getByText(/^Bethany Kroll, \d/).first()).toBeVisible();
+		await expect.element(log.getByText(/^DoulaCloud, \d/).first()).toBeVisible();
+		await expect.element(log.getByText(/^Anne-Marie Ochieng-Whitfield, \d/)).not.toBeInTheDocument();
 	});
 
 	it('opens an entry that counted answers to name every one, and no other entry opens (#3212)', async () => {
