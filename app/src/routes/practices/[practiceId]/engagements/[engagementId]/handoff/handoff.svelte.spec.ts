@@ -1,6 +1,8 @@
 import { page } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
+import { forgetSignal, noteNoSignal } from '#lib/signalState.svelte.js';
 import '#lib/styles/app.css';
 import { inReaderZone } from '#lib/testZone.js';
 import { jsonResponse } from '#lib/testResponse.js';
@@ -108,6 +110,15 @@ describe('the handoff view', () => {
 		await expect.element(page.getByText(/^Room 4/)).toBeVisible();
 		expect(page.getByRole('button', { name: 'Add a note' }).elements()).toHaveLength(0);
 		expect(asked().some((path) => path.includes('/clients/'))).toBe(false);
+	});
+
+	it('says the connection was lost where a read did not reach the service (#1937)', async () => {
+		noteNoSignal();
+		await setup({ answers: { '/clients/': refused, '/on-call': refused } });
+
+		await expect.element(page.getByText(CONNECTION_PROBLEM).nth(1)).toBeVisible();
+		expect(page.getByText("We couldn't load").elements()).toHaveLength(0);
+		forgetSignal();
 	});
 
 	it('keeps every other fact when one read isDown, and reads that one again', async () => {

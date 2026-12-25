@@ -101,6 +101,7 @@ Identical to Priya's stages 6–8 and marked there; walk [employed-doula.md](emp
 | 6.B-time | Time each routine act on the stage's device, from the input to the result settled on screen | **Time**: 400 ms, 100 ms (Doherty Threshold) | `manual` |
 | 6.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule) | `manual` |
 | 6.B-320px | Sweep the stage's screens from 320px up | **320px**: yes (ADR-0024) | `automated (route-continuum.svelte.spec.ts)` |
+| 6.O-offline | Signed in as Lena at the agency, with the Engagement she took opened once, set the browser to `Offline` and open the app at its address. Read the Client, a Visit and the Messages; write a Visit's notes and a Message; open **Offers**; then set it back to `No throttling` | The app opens to its own screens, on the Clients list, under "No signal" and the time the page was saved. The Client, the Visits and the Messages read as they did, with no amount anywhere. The notes and the Message each say "Not sent yet", and **2 not sent yet** leads to both. **Offers** says "We couldn't reach the service. Check your connection and try again." With the signal back, both are sent once and the count goes | `manual` |
 
 ### Stage 7 — Get paid
 
@@ -125,12 +126,16 @@ Identical to Priya's stages 6–8 and marked there; walk [employed-doula.md](emp
 | Mark | Steps |
 | --- | --- |
 | `automated` | 9 (8 of them [budget steps](README.md#budget-steps)) |
-| `manual` | 52 (13 on the plan as drafted, plus 2.3-a, 2.3-b, 4.1-a and 5.2-a appended by the first walk, plus 1.2-a re-marked 2026-09-20, plus 1.3, 2.2-a, 3.1, 3.2, 3.3, 5.3 and 8.1 re-marked by the second walk, plus 7.1 and 7.B-screens re-marked 2026-10-31; 26 of them [budget steps](README.md#budget-steps)) |
+| `manual` | 53 (13 on the plan as drafted, plus 2.3-a, 2.3-b, 4.1-a and 5.2-a appended by the first walk, plus 1.2-a re-marked 2026-09-20, plus 1.3, 2.2-a, 3.1, 3.2, 3.3, 5.3 and 8.1 re-marked by the second walk, plus 7.1 and 7.B-screens re-marked 2026-10-31; 26 of them [budget steps](README.md#budget-steps), and one the [Offline step](README.md#the-offline-step)) |
 | `missing-feature` | 0 |
 
 LV-G5 is observed at 4.2 rather than given a step of its own: the list opens, and what it shows is the finding. On the second walk it shows only her own work.
 
 ## Run log
+
+### 2026-12-25 — Offline step added and walked ([#1937](https://github.com/markgoho/doula-cloud/issues/1937))
+
+6.O-offline is the plan's one step with no signal ([The Offline step](README.md#the-offline-step)). Walked by script in Chromium on the local stack, with a Practice made for it and the browser's own offline switch: **6.O-offline passed**. The app opened on the Clients list, and the Client, the Visit and the Messages were there, with no amount on the page. A Message and a Visit's notes read "2 not sent yet", **Offers** said the connection was lost, and with the signal back the service held each once. No other step was walked.
 
 ### 2026-12-19 — walked again after the visual overhaul ([#3747](https://github.com/markgoho/doula-cloud/issues/3747))
 
