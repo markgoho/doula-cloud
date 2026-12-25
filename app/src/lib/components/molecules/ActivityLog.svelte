@@ -17,8 +17,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
-	import Link from '#lib/components/atoms/Link.svelte';
-	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
+	import Tabs from '#lib/components/molecules/Tabs.svelte';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 	import { formatActivityClock, formatActivityDay } from '#lib/dates.js';
 	import type { Properties } from './ActivityLog.types.js';
@@ -69,17 +68,15 @@
 
 <div class="log" bind:this={log}>
 	{#if kinds}
-		<JoinedChoices isRow label="Show">
-			{#each kinds.options as option (option.kind)}
-				<Link
-					href={option.href}
-					label={option.label}
-					variant="part"
-					current={option.kind === kinds.current ? 'true' : false}
-					onClick={(event) => kinds.onPick?.(option.kind, event)}
-				/>
-			{/each}
-		</JoinedChoices>
+		<Tabs
+			label="Show"
+			tabs={kinds.options.map((option) => ({
+				href: option.href,
+				label: option.label,
+				current: option.kind === kinds.current ? 'true' : false,
+				onClick: (event) => kinds.onPick?.(option.kind, event)
+			}))}
+		/>
 	{/if}
 	{#each days as group, index (index)}
 		<section>

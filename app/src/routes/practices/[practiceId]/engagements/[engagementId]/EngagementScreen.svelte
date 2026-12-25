@@ -49,7 +49,7 @@
 	import { EngagementFacts } from './engagementFacts.svelte.js';
 	import { landOnSection } from '#lib/landOnRow.js';
 	import ActivityEntries from '#lib/components/molecules/ActivityEntries.svelte';
-	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
+	import Tabs from '#lib/components/molecules/Tabs.svelte';
 	import { isSearchShown } from '#lib/listSearch.js';
 	import { formatActivityTimestamp, formatCalendarDayNear, formatPostpartum, weeksAlong } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
@@ -2063,21 +2063,18 @@
 	{@const isActivityReady = activityLoad.hasSettled && !activityError}
 	<stack-l space="var(--space-4)">
 		{#if isSearchShown({ count: activity.items.length, hasNextPage: activity.hasMore, isSearching: activityKind !== '' })}
-			{#snippet activityPicks()}
-				{#each ACTIVITY_CARE_KINDS.filter((option) => isMultiDoula || option.kind !== 'doulas') as option (option.kind)}
-					<Link
-						href={activityKindHref(option.kind)}
-						label={option.label}
-						variant="part"
-						current={option.kind === activityKind ? 'true' : false}
-						onClick={(event) => {
-							event.preventDefault();
-							void goto(activityKindHref(option.kind), { reset: false });
-						}}
-					/>
-				{/each}
-			{/snippet}
-			<FilterRow action={page.url.pathname} label="Which activity" picks={activityPicks} />
+			<Tabs
+				label="Which activity"
+				tabs={ACTIVITY_CARE_KINDS.filter((option) => isMultiDoula || option.kind !== 'doulas').map((option) => ({
+					href: activityKindHref(option.kind),
+					label: option.label,
+					current: option.kind === activityKind ? 'true' : false,
+					onClick: (event) => {
+						event.preventDefault();
+						void goto(activityKindHref(option.kind), { reset: false });
+					}
+				}))}
+			/>
 		{/if}
 		{#if isActivityReady && shownActivity.length > 0}
 			<ActivityEntries

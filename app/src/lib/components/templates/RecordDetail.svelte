@@ -989,6 +989,11 @@
 			gap: var(--space-4);
 		}
 
+		/* No row of names to pick from: no gap for one either. */
+		.rp-panels:not(:has(:global(a, details, .grid))) {
+			display: none;
+		}
+
 		.rp-sections > :global(section:not([hidden]) ~ section:not([hidden])) {
 			margin-block-start: var(--space-section);
 		}

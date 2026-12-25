@@ -416,6 +416,28 @@
 			font-weight: inherit;
 		}
 
+		/* One part of a page in `Tabs`. The mark is always there and only takes
+		   its color, and the weight never changes, so nothing moves. */
+		a.tab {
+			border-block-end: var(--border-active) solid transparent;
+			color: var(--color-on-surface-variant);
+			font-weight: var(--font-weight-medium);
+			/* A name shorter than 44px stays centered over its mark. */
+			text-align: center;
+			text-decoration: none;
+		}
+
+		a.tab:hover {
+			border-block-end-color: var(--color-outline);
+			color: var(--color-on-surface);
+		}
+
+		a.tab[aria-current] {
+			border-block-end-color: var(--color-primary);
+			color: var(--color-primary);
+			font-weight: var(--font-weight-medium);
+		}
+
 		/*
 		 * One answer of a pick-any question: its own outlined box with a check
 		 * square that is always drawn, so pressing it moves nothing. Chosen
