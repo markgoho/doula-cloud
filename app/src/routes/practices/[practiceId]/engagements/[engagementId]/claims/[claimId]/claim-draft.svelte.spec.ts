@@ -90,7 +90,7 @@ describe('The Claim draft screen (#3473)', () => {
 		await expect.element(page.getByText('Your Practice has no live claims enrollment with New York Medicaid yet')).toBeVisible();
 		await expect.element(page.getByRole('heading', { level: 2, name: 'What stops this Claim' })).toBeVisible();
 		await expect.element(page.getByRole('group', { name: 'What stops line 2' })).toBeVisible();
-		await expect.element(page.getByText('A visit that is not kept is not reimbursed.')).toBeVisible();
+		await expect.element(page.getByText('Your charge for T1032 is below the New York Medicaid rate, so the payer may pay only your charge')).toBeVisible();
 	});
 
 	describe('where each reason is settled', () => {

@@ -312,11 +312,13 @@ func (p Payer) ExceptionLabel(id string) string {
 	return id
 }
 
-// Unmodeled is a limit the model cannot express yet. It is recorded with its
-// source and a check that meets it warns and never refuses.
+// Unmodeled is a limit the claim check does not count. It is recorded with its
+// source, and a check that meets it warns and never refuses. Because is why it
+// is left as a warning (#4534), for whoever edits the file.
 type Unmodeled struct {
-	Text   string `json:"text"`
-	Source string `json:"source"`
+	Text    string `json:"text"`
+	Source  string `json:"source"`
+	Because string `json:"because"`
 }
 
 // AdjustmentKind is which code list an Adjustment belongs to.
@@ -364,11 +366,12 @@ func (p Payer) namesClaimServices() bool {
 }
 
 // uncounted is whether a service has a limit claim.checkLimits does not
-// count. It counts Visits in a pregnancy, and a line is one Visit or birth.
+// count. It counts Visits in a pregnancy or a day, and a line is one Visit or
+// birth.
 func uncounted(s Service) bool {
 	oneToALine := s.Unit == "visit" || s.Unit == "birth"
 	return slices.ContainsFunc(s.Limits, func(l Limit) bool {
-		counted := l.Kind == KindMinimumMinutes || (l.Kind == KindCount && l.Per == PerPregnancy && oneToALine)
+		counted := l.Kind == KindMinimumMinutes || (l.Kind == KindCount && (l.Per == PerPregnancy || l.Per == PerDay) && oneToALine)
 		return !counted
 	})
 }
@@ -702,8 +705,8 @@ func (p Payer) validateClaimsFacts() error {
 		}
 	}
 	for _, limit := range p.Unmodeled {
-		if limit.Text == "" || (!listed(limit.Source) && !slices.ContainsFunc(p.Sources, func(s Source) bool { return s.URL == limit.Source })) {
-			return fail("unmodeled", "needs its text and a source the payer lists")
+		if limit.Text == "" || limit.Because == "" || (!listed(limit.Source) && !slices.ContainsFunc(p.Sources, func(s Source) bool { return s.URL == limit.Source })) {
+			return fail("unmodeled", "needs its text, why it is not counted and a source the payer lists")
 		}
 	}
 	return nil

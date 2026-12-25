@@ -248,7 +248,7 @@
       "facts": [
         "medicaid-ny.services.*.limits.count"
       ],
-      "pin": "f3031c3aec6b",
+      "pin": "a18e6ed82591",
       "code": [
         "claim.CodeLimitExceeded"
       ],
@@ -306,33 +306,47 @@
     {
       "id": "N13",
       "group": "ny-limits",
-      "rule": "A visit that is not kept is not paid (shown as a warning)",
-      "facts": [
-        "medicaid-ny.unmodeled.0"
+      "rule": "A Visit goes on a Claim only once it is over, so one that is not kept is not billed",
+      "where": [
+        "claim/visits.go",
+        "claim/draft.go",
+        "claim/send.go"
       ],
-      "pin": "1b2d24e3c060",
+      "code": [
+        "claim.ReasonNotYet",
+        "claim.MsgVisitNotYet"
+      ],
       "source": "[PM] §13.2.1",
       "quote": "\"Reimbursement is not available for doula service visits/appointments that are not kept.\"",
       "tag": "quoted",
-      "scope": "data"
+      "scope": "generic",
+      "note": "A Visit whose planned time has passed looks over. A perinatal one that was not kept has no recorded length, and N12 refuses it. A birth needs its attestation"
     },
     {
       "id": "N14",
       "group": "ny-limits",
-      "rule": "Two visits in a day are paid only as one perinatal visit and one birth (shown as a warning)",
+      "rule": "Two visits in a day are paid only as one perinatal visit and one birth, so a second perinatal visit in a day is refused",
       "facts": [
-        "medicaid-ny.unmodeled.1"
+        "medicaid-ny.services.perinatal.limits.count"
       ],
-      "pin": "d4ca7ca66e3f",
+      "pin": "04eaefe991e8",
       "source": "[PM] §13.2.3",
       "quote": "\"Multiple visits are not allowed in the same day except for the following instances: A perinatal doula visit occurs early in the day, and a Labor & Delivery doula visit occurs later in the day\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "The manual lists the reverse order too. The code could check this and only warns, on every Claim",
+      "note": "The manual lists the reverse order too, so the order is not checked. A second birth in the day is past N10's one in a pregnancy",
       "against": [
         "97",
         "N20"
-      ]
+      ],
+      "where": [
+        "claim/check.go"
+      ],
+      "shown": {
+        "as": "Limit in a day",
+        "says": "1 perinatal visit, and the birth",
+        "service": "perinatal"
+      }
     },
     {
       "id": "N15",
@@ -429,7 +443,7 @@
     {
       "id": "N18",
       "group": "ny-limits",
-      "rule": "No Claim is drafted for a payer with a limit the check does not count: one in a year, a day, or a run of days or months, one in units of time, a shared pool or a dollar cap",
+      "rule": "No Claim is drafted for a payer with a limit the check does not count: one in a year, or a run of days or months, one in units of time, a shared pool or a dollar cap",
       "where": [
         "claim/check.go",
         "claim/draft.go"
@@ -441,9 +455,9 @@
       "tag": "inferred",
       "scope": "hardcoded",
       "stays": "[#4531](https://github.com/markgoho/doula-cloud/issues/4531) counts the rest",
-      "note": "The check counts Visits in a pregnancy and the least minutes of each. `Billable` in the rates package refuses the rest, and a test fails when a payer with a clearinghouse id has one. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)",
+      "note": "The check counts Visits in a pregnancy and in a day, and the least minutes of each. `Billable` in the rates package refuses the rest, and a test fails when a payer with a clearinghouse id has one. A limit under `unmodeled` stops no Claim and says why in `because` ([#4534](https://github.com/markgoho/doula-cloud/issues/4534)). [#3872](https://github.com/markgoho/doula-cloud/issues/3872)",
       "allowed": {
-        "because": "All of New York's limits are for a pregnancy and are counted, so nothing is left out for a payer a Claim goes to. A payer with any other limit gets no Claim.",
+        "because": "All of New York's limits are for a pregnancy or a day and are counted, so nothing is left out for a payer a Claim goes to. A payer with any other limit gets no Claim.",
         "until": "2027-03-31"
       }
     },
@@ -1803,7 +1817,7 @@
     {
       "id": "M4",
       "group": "ny-plans",
-      "rule": "Each plan pays for 8 visits and 1 birth, 30 minutes at least",
+      "rule": "Each plan pays for 8 visits, 1 in a day, and 1 birth, 30 minutes at least",
       "where": [
         "payerrates/claimsfacts.go"
       ],
@@ -1811,7 +1825,7 @@
         "mmc-ny-*.services.*.limits",
         "mmc-ny-*.pools"
       ],
-      "pin": "ae2df89d3e48",
+      "pin": "75f8b5e46dfe",
       "source": "[PM] §4",
       "quote": "\"New York State Medicaid covers doula services for Medicaid fee-for-service (FFS) and Medicaid Managed Care (MMC) members\"",
       "tag": "inferred",
@@ -3151,7 +3165,7 @@
         "medicaid-az.pools",
         "medicaid-az.unmodeled"
       ],
-      "pin": "444c1eb668af",
+      "pin": "bde9440d13bc",
       "quote": "\"per 15 minutes (up to 2 hours)\"; \"per diem (once per day, once every 9 months)\"",
       "tag": "quoted",
       "scope": "data",
@@ -3287,11 +3301,11 @@
         "medicaid-de.pools",
         "medicaid-de.unmodeled"
       ],
-      "pin": "a57122ef1afe",
+      "pin": "cbc33ec9d63b",
       "quote": "\"Max of three (3) prenatal visits up to 90 minutes\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "3 visits of 6 units. The 5 more after a recommendation, and one plan's 2 more before the birth, are recorded as `unmodeled`"
+      "note": "3 visits of 6 units. The 5 more after a recommendation are recorded as `unmodeled`. One plan's 2 more before the birth are in `notes`"
     },
     {
       "id": "DE3",
@@ -3330,11 +3344,11 @@
         "medicaid-dc.pools",
         "medicaid-dc.unmodeled"
       ],
-      "pin": "7ede1b239761",
+      "pin": "59049a1c21f3",
       "quote": "\"The District will pay for up to 12 total visits\"; \"One postpartum visit cannot be longer than 24 units, which equals 6 hours.\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "Recorded as unmodeled, so it only warns"
+      "note": "Recorded as `unmodeled`, each with its reason, so it only warns"
     },
     {
       "id": "IL1",
@@ -3368,14 +3382,13 @@
       "rule": "8 units a day of S9445, S9445 HQ, S9444 HQ and T1032, and 16 of S9444, from 2026-05-01; one birth, 2 postpartum visits and one newborn visit in a pregnancy",
       "facts": [
         "medicaid-il.services.*.limits",
-        "medicaid-il.pools",
-        "medicaid-il.unmodeled"
+        "medicaid-il.pools"
       ],
-      "pin": "c34185ac6f5d",
+      "pin": "3137b07b04e2",
       "quote": "\"Effective May 1, 2026, the Department will implement limits on the number of daily units for doula services\"; \"for individual prenatal educational sessions.\", 8 units; \"Daily limit of four (4) hours (16 units - billable in 15 min increments per unit) for individual postpartum educational sessions\"; \"for group prenatal and postpartum educational sessions.\", 8 units; \"for Medicaid customers that experience a loss due to miscarriage or have an abortion.\", 8 units; \"limit of two (2) postpartum visits per customer per pregnancy\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "The daily limits and the 2 postpartum visits are quoted. The schedule gives the birth and the newborn visit \"1\" a day and no period, so once in a pregnancy is our reading. A limit has no start date of its own, so 2026-05-01 is recorded as `unmodeled`. Q-STATE"
+      "note": "The daily limits and the 2 postpartum visits are quoted. The schedule gives the birth and the newborn visit \"1\" a day and no period, so once in a pregnancy is our reading. A limit has no start date of its own, so 2026-05-01 is in `notes`. Q-STATE"
     },
     {
       "id": "KS1",
@@ -3577,7 +3590,7 @@
         "medicaid-mt.pools",
         "medicaid-mt.unmodeled"
       ],
-      "pin": "6988d295dae1",
+      "pin": "15eb879f5f1d",
       "quote": "\"Limited to six antepartum visits and two postpartum visits per 12-month period\"; \"Each visit is limited to 90 minutes (6 units)\"; \"Total billed units per pregnancy should not exceed 48 units\"; \"Limited to one per-diem labor and delivery visit per 12-month period\"",
       "tag": "quoted",
       "scope": "data",
@@ -3617,7 +3630,7 @@
         "medicaid-nv.pools",
         "medicaid-nv.unmodeled"
       ],
-      "pin": "4089ff598a13",
+      "pin": "4cd6a1ae1fc1",
       "quote": "\"Doula services for the same recipient and pregnancy are limited to a maximum of the following:\"; \"Four (4) visits during the prenatal, antepartum, and/or postpartum period up to 90 days postpartum\"; \"Code S9445 also has a limitation of one (1) visit per day.\"; \"One (1) visit at the time of labor and delivery\"; \"up to two (2) additional doula visits may be reimbursed\"",
       "tag": "quoted",
       "scope": "data",
@@ -3674,7 +3687,7 @@
         "medicaid-nj.pools",
         "medicaid-nj.unmodeled"
       ],
-      "pin": "d8462164f62d",
+      "pin": "5d8374ef1b02",
       "quote": "\"The 8-1 or 12-1 visit limits apply to each doula-member pair.\"; \"Multiple visits are not allowed in the same day except for the following instances\"; \"Incentive payment 1 unit (flat rate) $100\"",
       "tag": "inferred",
       "scope": "data",
@@ -3798,7 +3811,7 @@
         "medicaid-or.pools",
         "medicaid-or.unmodeled"
       ],
-      "pin": "41ca0f7e12f1",
+      "pin": "45d1a0c347e6",
       "quote": "\"Bill only once per pregnancy.\"; \"OHA will pay up to four additional support visits\"; \"Bill once for each visit actually provided (up to two prenatal and two postpartum visits).\"; \"For labor and delivery support, bill only one of the following delivery codes per patient.\"",
       "tag": "inferred",
       "scope": "data",
@@ -3835,14 +3848,13 @@
       "group": "states-rate",
       "rule": "2 of U9 in a calendar year",
       "facts": [
-        "medicaid-pa.services.other.limits",
-        "medicaid-pa.unmodeled"
+        "medicaid-pa.services.other.limits"
       ],
-      "pin": "d37941eb7e64",
+      "pin": "352aba2c4a46",
       "quote": "\"$175.00 2 total “other services” per calendar year\"; \"is limited to a total of two visits for “other services” per 365 days\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "The bulletin says both. Its fee table and its covered services chart say a calendar year, so that is counted, and the 365 days are recorded as `unmodeled`"
+      "note": "The bulletin says both. Its fee table and its covered services chart say a calendar year, so that is counted, and the 365 days are in `notes`"
     },
     {
       "id": "RI1",
@@ -3988,7 +4000,7 @@
         "medicaid-wa.pools",
         "medicaid-wa.unmodeled"
       ],
-      "pin": "a84e1bb8f304",
+      "pin": "6d0f054cfae9",
       "quote": "\"A maximum of 20 hours (80 units) is available across the prenatal and postpartum periods.\"; \"1.5 hours (6 units) are designated\"; \"Limited to 18.5 hours (74 units)\"; \"a minimum of 2 hours\"",
       "tag": "quoted",
       "scope": "data",

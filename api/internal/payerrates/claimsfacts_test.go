@@ -312,7 +312,7 @@ func TestRetentionCountsFromTheLatestDayFeeForServiceNamesAndFromServiceForManag
 	}
 }
 
-func TestPerinatalMinimumIsALimitAndAnUnmodeledOneOnlyWarns(t *testing.T) {
+func TestPerinatalMinimumIsALimitAndTheBirthHasNone(t *testing.T) {
 	payer := newYork(t)
 	perinatal, _ := payer.Service("perinatal")
 	birth, _ := payer.Service("birth")
@@ -322,14 +322,6 @@ func TestPerinatalMinimumIsALimitAndAnUnmodeledOneOnlyWarns(t *testing.T) {
 	}
 	if _, ok := birth.MinimumMinutes(); ok {
 		t.Error("the birth has a minimum the manual does not set")
-	}
-	if len(payer.Unmodeled) == 0 {
-		t.Fatal("no unmodeled limit recorded")
-	}
-	for _, limit := range payer.Unmodeled {
-		if limit.Text == "" || limit.Source == "" {
-			t.Errorf("an unmodeled limit with no text or source: %+v", limit)
-		}
 	}
 }
 
@@ -502,7 +494,7 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a region rule listing a place that is not a ZIP": withFact(`"regionRule":{"default":"all","areas":[{"region":"all","places":["Kings"]}],"source":"https://s.example"}`),
 		"a region rule area citing an unlisted source":    withFact(`"regionRule":{"default":"all","areas":[{"region":"all","places":["12345"],"source":"https://other.example"}],"source":"https://s.example"}`),
 		"a region rule with a default the payer lacks":    withFact(`"regionRule":{"default":"mars","areas":[],"source":"https://s.example"}`),
-		"an unmodeled limit with no source":               withFact(`"unmodeled":[{"text":"t","source":""}]`),
+		"an unmodeled limit with no source":               withFact(`"unmodeled":[{"text":"t","because":"b","source":""}]`),
 		"a place twice":                                   withFact(`"placesOfService":[{"visit":"home","code":"12","source":"https://s.example"},{"visit":"home","code":"11","source":"https://s.example"}]`),
 		"a place with no two-digit code":                  withFact(`"placesOfService":[{"visit":"home","code":"home","source":"https://s.example"}]`),
 		"a place from an unlisted page":                   withFact(`"placesOfService":[{"visit":"home","code":"12","source":"https://elsewhere.example"}]`),
