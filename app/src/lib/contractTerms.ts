@@ -10,10 +10,12 @@ import {
 	hourlyToCents,
 	hoursPriceCents,
 	hoursToMinutes,
+	hoursWords,
 	minutesToHours,
 	type EngagementKind,
 	type RatesResponse
 } from './rates.js';
+import { formatAmount } from './invoice.js';
 import { centsToDollars, dollarsToCents } from './money.js';
 
 export type SoldBy = 'price' | 'hour';
@@ -76,6 +78,8 @@ export const TERMS_FIELD_IDS = {
 	overnightHourlyCents: 'contract-overnight-rate',
 	includedHours: 'contract-included-hours'
 } as const;
+
+const NOTHING_YET = 'None yet';
 
 const isByTheHour = (contract: Contract | undefined) => contract?.postpartumHours !== undefined && !contract.postpartumHours.included;
 
@@ -152,6 +156,26 @@ export function termsPriceCents(draft: TermsDraft, { hasOvernight }: TermsOffer)
 	let total = 0;
 	for (const { minutes, cents } of parts) total += hoursPriceCents(minutes!, cents!);
 	return total;
+}
+
+/**
+The terms as facts, for a form that is not asking for them.
+*/
+export function termsRows(draft: TermsDraft, { hasOvernight }: TermsOffer, canReadMoney: boolean): { label: string; value: string }[] {
+	if (draft.soldBy === 'price') {
+		const cents = dollarsToCents(draft.price);
+		return canReadMoney ? [{ label: 'Price', value: cents === undefined ? NOTHING_YET : formatAmount(cents) }] : [];
+	}
+	const rowOf = (label: string, hours: string, rate: string) => {
+		const minutes = hoursToMinutes(hours);
+		const cents = canReadMoney ? hourlyToCents(rate) : undefined;
+		const price = cents === undefined ? '' : ` at ${formatAmount(cents)} an hour`;
+		return { label, value: minutes === undefined ? NOTHING_YET : `${hoursWords(minutes)}${price}` };
+	};
+	return [
+		rowOf(hasOvernight ? 'Daytime' : 'Hours', draft.hours, draft.hourlyRate),
+		...(hasOvernight ? [rowOf('Overnight', draft.overnightHours, draft.overnightRate)] : [])
+	];
 }
 
 const isNone = (hours: string) => Number(hours) === 0;

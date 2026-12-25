@@ -10,26 +10,10 @@
 	 * first built for the Feedback form (#1519) but owning the
 	 * behavior on its own -- the form is a consumer, not its definition.
 	 *
-	 * Built on a native <dialog> the way `molecules/Dialog.svelte` (#473)
-	 * is, sharing that component's open/close sync (`nativeDialog.ts`) so
-	 * there is one hand-rolled guard against a hidden duplicate's
-	 * showModal() (#508) rather than two. What Drawer adds on top: it
-	 * picks `showModal()` or `show()` depending on how much room it has,
-	 * because those are the two different browser behaviors the AC asks
-	 * for -- an inert, focus-trapped background at the full width, and a
-	 * background that stays readable and scrollable once the panel is
-	 * narrower than the screen -- and there is no CSS that can choose
-	 * between two different JS calls.
-	 *
-	 * No hand-written focus trap and no hand-written focus return either:
-	 * the HTML spec's `close()` steps restore focus to whatever was
-	 * focused before `show()`/`showModal()` was called, for both --
-	 * verified directly (removing an earlier explicit `opener` variable
-	 * changed nothing this component's own spec asserts). `showModal()`
-	 * additionally traps focus and closes on Escape for the modal case; a
-	 * non-modal `show()` dialog never enters the top layer, so
-	 * `handleKeydown` below supplies only the one thing that path is
-	 * missing -- Escape closing it.
+	 * A native modal <dialog>, like `molecules/Dialog.svelte` (#473), at
+	 * every width: `showModal()` gives the top layer, the dimmed and inert
+	 * page (`::backdrop`), the focus trap, Escape and focus return, so none
+	 * of them is written here.
 	 */
 	interface Properties {
 		open?: boolean;
@@ -65,72 +49,18 @@
 
 	let dialog = $state<HTMLDialogElement>();
 
-	/*
-	 * Whether the room this instance was given is under 30rem -- the same
-	 * number the stylesheet below sizes the panel with
-	 * (`inline-size: min(30rem, 100%)`), so the CSS and this decision
-	 * stay in step. A container query, per ADR-0024 rule 2 ("the only
-	 * sanctioned escape hatch" for a space decision) rather than a
-	 * viewport media query: `.scope` below (a plain wrapper in normal
-	 * flow, wherever a caller places this component) is the named
-	 * container -- the same `container: name / inline-size` shape
-	 * `StaffTopBar.svelte` already uses, and named for the same reason:
-	 * an unnamed query that failed to find it would silently fall back to
-	 * the page as its container and read as a viewport query again, with
-	 * no test able to tell.
-	 *
-	 * `--drawer-full-width` is set on `dialog` itself, never on `.scope`:
-	 * a size container query cannot restyle the element that establishes
-	 * the container (verified directly -- self-targeting compiled and ran
-	 * with no error, but the condition silently never matched, in every
-	 * width this component's own spec tries). `dialog` is `.scope`'s
-	 * child, so this reads the value the cascade already resolved onto it
-	 * rather than re-deriving it from `window.innerWidth`, which would
-	 * answer for the window and not for wherever this component actually
-	 * sits.
-	 */
-	function isFullWidth(): boolean {
-		/* istanbul ignore next -- dialog is bound via bind:this before this
-		   function is ever called from the effect below. */
-		if (!dialog) return true;
-		return getComputedStyle(dialog).getPropertyValue('--drawer-full-width').trim() === '1';
-	}
-
 	// Closed before the content updates: a caller that unmounts its form on
-	// close would take focus out of the panel first, and a `show()`n dialog
-	// gives focus back to its opener only while focus is still inside it.
+	// close would take focus out of the panel first.
 	$effect.pre(() => {
 		if (!open && dialog?.open) dialog.close();
 	});
 
-	// Read once, at the moment the effect below opens the dialog -- not
-	// re-read on a later resize while it stays open. A native <dialog>
-	// cannot switch between showModal() and show() without closing and
-	// reopening, so there is nothing this could retoggle live anyway; a
-	// person who resizes past 30rem mid-conversation sees the drawer stay
-	// however it opened until they close and reopen it.
+	/*
+	 * `showModal()` alone would focus the Close button. The panel carries the
+	 * name (`aria-label`), so focusing it announces what opened.
+	 */
 	$effect(() => {
-		syncDialogOpen(dialog, open, (d) => {
-			if (isFullWidth()) {
-				d.showModal();
-			} else {
-				d.show();
-			}
-			/*
-			 * `showModal()` would otherwise focus the first focusable
-			 * descendant (the Close button) rather than announce the
-			 * dialog's own name first, and `show()` moves focus nowhere
-			 * at all -- neither is what the reviewed prototype does. Its
-			 * own doc comment on `prototype/1502-feedback`'s
-			 * `VariantE.svelte` (#1502) states it plainly: "Focus goes to
-			 * the drawer's heading, and back to the banner link on
-			 * close." The dialog itself carries that name (`aria-label`),
-			 * so focusing it (via the `tabindex="-1"` below) announces it,
-			 * and a keyboard user starts inside the panel rather than on
-			 * the trigger behind it.
-			 */
-			landFocus(d);
-		});
+		syncDialogOpen(dialog, open, landFocus);
 	});
 
 	function landFocus(d: HTMLDialogElement) {
@@ -145,33 +75,14 @@
 		});
 	});
 
-	// Fires on Escape, on light dismiss, and on any close() call -- the one
-	// place that needs to sync `open` back, whichever of those closed the
-	// dialog.
+	// Fires on Escape and on any close() call: the one place that syncs
+	// `open` back.
 	function handleClose() {
 		open = false;
 	}
-
-	// The browser's own Escape handling only exists for a dialog in the top
-	// layer (`showModal()`). A non-modal one (`show()`) is a plain element
-	// with no such handling, so this supplies exactly the part that is
-	// missing rather than duplicating what `:modal` already does for free.
-	//
-	// On the window, not on the dialog: the non-modal case leaves the
-	// uncovered screen interactive, so focus can be out there when Escape
-	// is pressed, and a keydown there never bubbles through the dialog.
-	function handleKeydown(event: KeyboardEvent) {
-		if (didHoldPanel(event, dialog)) return;
-		// A modal opened from inside the drawer (a confirmation) takes its own
-		// Escape; the drawer stays.
-		if (event.key !== 'Escape' || document.querySelector('dialog:modal') !== null) return;
-		if (dialog?.open && !dialog.matches(':modal')) {
-			open = false;
-		}
-	}
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
+<svelte:window onkeydown={(event) => didHoldPanel(event, dialog)} />
 
 <div class="scope">
 	<dialog {id} bind:this={dialog} aria-label={heading} tabindex="-1" oncancel={holdPanelOnCancel} onclose={handleClose}>
@@ -210,27 +121,13 @@
 			container: drawer-scope / inline-size;
 		}
 
-		/* `--drawer-full-width` lives on `dialog` below, not here: a size
-		   container query cannot restyle the element that establishes the
-		   container -- verified directly, self-targeting `.scope` compiled
-		   and ran with no error, but the condition silently never matched
-		   at any width this component's own spec tried. `dialog` is
-		   `.scope`'s child, so it is a legal target. Full width is the
-		   default and this narrows it, rather than the other way round,
-		   because `layout.usage.spec.ts`'s own tooling (ADR-0025) only
-		   recognizes a `min-width` shape -- there is no `max-width` form of
-		   this rule to hold the opposite direction. */
-		dialog {
-			--drawer-full-width: 1;
-		}
-
-		/* The same 30rem the panel is sized with, below: at or past it,
-		   `min(30rem, 100%)` resolves to 30rem and the panel sits beside a
-		   space that stays readable and scrollable, so that is exactly
-		   when it must stop behaving as a modal. */
+		/* Set on `dialog`, not on `.scope`: a container query cannot restyle
+		   the element that is the container. Full width is the default and
+		   the query narrows it, because `layout.usage.spec.ts` (ADR-0025)
+		   recognizes only `min-width`. */
+		/* The same 30rem the panel is sized with, below. */
 		@container drawer-scope (min-width: 30rem) {
 			dialog {
-				--drawer-full-width: 0;
 				border-start-start-radius: var(--radius-panel);
 				border-end-start-radius: var(--radius-panel);
 			}
@@ -239,9 +136,7 @@
 		/*
 		 * Over the screen, never beside it (AC1): fixed to the viewport
 		 * rather than sized by a layout parent, so the screen under it
-		 * keeps its own layout and never reflows. 30rem is the AC's own
-		 * number (AC2); the `@container drawer-scope` rule above reads the
-		 * same value so the two stay in step.
+		 * keeps its own layout and never reflows.
 		 *
 		 * The UA's own modal caps (`max-inline-size`/`max-block-size`)
 		 * have to go the same way `StaffTopBar`'s full-screen sheet
@@ -250,7 +145,6 @@
 		 */
 		dialog {
 			position: fixed;
-			z-index: 4;
 			inset-block: 0;
 			/* The UA stylesheet centers a <dialog> with `inset: 0` (all
 			   four sides) plus `margin: auto`; overriding `margin` alone
@@ -316,9 +210,6 @@
 		 * layer) for the slide's duration instead of vanishing on the
 		 * first frame -- `allow-discrete` is what lets a property with no
 		 * in-between values (`display: none` <-> `block`) animate at all.
-		 * `overlay` only matters to the modal path (a `show()`d dialog is
-		 * never promoted to the top layer), and is a harmless no-op on
-		 * the non-modal path the rest of this rule shares with it.
 		 */
 		@media (prefers-reduced-motion: no-preference) {
 			dialog {
@@ -335,18 +226,33 @@
 			}
 		}
 
-		/* Only ever painted behind the modal (full-width) case -- a
-		   non-modal `show()`d dialog has no ::backdrop at all -- and even
-		   there it sits behind a panel already covering the whole screen,
-		   so this is for the sliver a sub-pixel rounding might leave
-		   rather than something a person is expected to see. */
 		/* The panel takes focus so its name is announced; it is not a control, so it draws no ring around the whole panel. */
 		dialog:focus-visible {
 			outline: none;
 		}
 
 		dialog::backdrop {
-			background-color: color-mix(in oklch, var(--color-scrim) 60%, transparent);
+			background-color: transparent;
+		}
+
+		dialog[open]::backdrop {
+			background-color: color-mix(in oklch, var(--color-scrim) 45%, transparent);
+		}
+
+		/* The page dims and clears with the slide. */
+		@media (prefers-reduced-motion: no-preference) {
+			dialog::backdrop {
+				transition:
+					background-color var(--motion-enter) var(--ease-out),
+					display var(--motion-enter) allow-discrete,
+					overlay var(--motion-enter) allow-discrete;
+			}
+
+			dialog[open]::backdrop {
+				@starting-style {
+					background-color: transparent;
+				}
+			}
 		}
 
 		.head {
@@ -354,7 +260,7 @@
 			align-items: flex-start;
 			justify-content: space-between;
 			gap: var(--space-3);
-			padding: var(--space-6) var(--space-4) var(--space-4);
+			padding: var(--space-6) var(--space-4) var(--space-3);
 		}
 
 		.title {
@@ -386,7 +292,8 @@
 			gap: var(--space-4);
 			flex: 1 1 auto;
 			min-block-size: 0;
-			padding: 0 var(--space-4) var(--space-8);
+			/* Room for the focus ring of what comes first, which the scroll would cut. */
+			padding: var(--space-1) var(--space-4) var(--space-8);
 			overflow-y: auto;
 		}	}
 </style>

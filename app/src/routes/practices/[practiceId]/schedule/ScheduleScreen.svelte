@@ -416,6 +416,8 @@
 	 * let go, so it shows at once. The write itself dropped every held read
 	 * (ADR-0078), so this one read is the only one.
 	 */
+	const savedWords = (saved: string, isClientEmailed: boolean) => (isClientEmailed ? `${saved}, Client emailed` : saved);
+
 	async function land({ visitId, scheduledAt, staffId }: { visitId: string; scheduledAt: string; staffId?: string }, words: string) {
 		const day = dayIn(new Date(scheduledAt), timeZone);
 		const month = monthOfDay(day);
@@ -745,10 +747,10 @@
 		day={addDay}
 		request={answering}
 		onRequestMovedOn={movedOn}
-		onAdded={async ({ visitId, scheduledAt, staffId }) => {
+		onAdded={async ({ visitId, scheduledAt, staffId, isClientEmailed }) => {
 			void requests.read();
 			if (isUnsentId(visitId)) savedMessage = KEPT_NOT_SENT;
-			else if (scheduledAt) await land({ visitId, scheduledAt, staffId }, 'Visit added');
+			else if (scheduledAt) await land({ visitId, scheduledAt, staffId }, savedWords('Visit added', isClientEmailed));
 		}}
 	/>
 {/if}
@@ -772,13 +774,13 @@
 	description={movingVisit ? `${movingVisit.clientName}, ${whenWords(movingVisit, timeZone, now)}` : undefined}
 	{timeZone}
 	{zoneHint}
-	onMoved={({ scheduledAt, isKept }) => {
+	onMoved={({ scheduledAt, isKept, isClientEmailed }) => {
 		if (isKept) {
 			savedMessage = KEPT_NOT_SENT;
 			return;
 		}
 		hasMoved = true;
-		return scheduledAt ? land({ visitId: movingVisit!.visitId, scheduledAt, staffId: movingVisit!.staffId }, 'Visit moved') : undefined;
+		return scheduledAt ? land({ visitId: movingVisit!.visitId, scheduledAt, staffId: movingVisit!.staffId }, savedWords('Visit moved', isClientEmailed)) : undefined;
 	}}
 />
 

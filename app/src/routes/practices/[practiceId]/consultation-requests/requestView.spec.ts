@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ConsultationRequestDetail } from '#lib/consultationRequest.js';
 import {
-	contactFacts,
 	decidedFacts,
 	dismissWarning,
 	keptLine,
@@ -48,14 +47,6 @@ describe('the words a Consultation Request is drawn with', () => {
 		expect(requestBadge({ ...decided, state: 'added' })?.label).toBe('Added as a Client');
 		expect(requestBadge({ ...decided, state: 'dismissed' })?.label).toBe('Dismissed');
 		expect(requestBadge({ ...decided, state: 'expired' })?.label).toBe('Deleted');
-	});
-
-	it('gives the email to write to and the phone to call, and leaves out what is missing', () => {
-		expect(contactFacts(waiting)).toEqual([
-			{ label: 'Email', icon: 'envelope-simple', value: 'dana@example.com', href: 'mailto:dana@example.com' },
-			{ label: 'Phone', icon: 'phone-call', value: '(585) 555-0147', href: 'tel:+15855550147' }
-		]);
-		expect(contactFacts({ ...decided, state: 'dismissed' })).toEqual([]);
 	});
 
 	it('keeps the deletion day quiet until its last two weeks', () => {

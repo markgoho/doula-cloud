@@ -28,7 +28,7 @@ async function setup(options: { visit?: typeof scheduled | typeof overnight | ty
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
-	apiFetchWithSession.mockResolvedValue(jsonResponse({}));
+	apiFetchWithSession.mockImplementation(async () => jsonResponse({ clientEmailed: true }));
 });
 
 describe('MoveVisitDrawer', () => {
@@ -41,7 +41,7 @@ describe('MoveVisitDrawer', () => {
 		await page.getByLabelText('Time', { exact: true }).fill('16:00');
 		await page.getByRole('button', { name: 'Move the Visit' }).click();
 
-		await vi.waitFor(() => expect(onMoved).toHaveBeenCalledWith({ scheduledAt: '2026-12-17T21:00:00.000Z', isKept: false }));
+		await vi.waitFor(() => expect(onMoved).toHaveBeenCalledWith({ scheduledAt: '2026-12-17T21:00:00.000Z', isKept: false, isClientEmailed: true }));
 		expect(apiFetchWithSession.mock.calls[0]?.[0]).toBe('/api/practices/p1/engagements/e1/visits/v1/schedule');
 	});
 
@@ -63,7 +63,7 @@ describe('MoveVisitDrawer', () => {
 
 		await page.getByRole('button', { name: 'Clear the day' }).click();
 
-		await vi.waitFor(() => expect(onMoved).toHaveBeenCalledWith({ scheduledAt: undefined, isKept: false }));
+		await vi.waitFor(() => expect(onMoved).toHaveBeenCalledWith({ scheduledAt: undefined, isKept: false, isClientEmailed: true }));
 	});
 
 	it('asks for what is missing and sends nothing', async () => {
@@ -84,7 +84,7 @@ describe('MoveVisitDrawer', () => {
 		await page.getByRole('button', { name: 'Move the Visit' }).click();
 
 		await vi.waitFor(() =>
-			expect(onMoved).toHaveBeenCalledWith({ scheduledAt: '2026-12-21T03:00:00.000Z', scheduledEndAt: '2026-12-21T11:00:00.000Z', isKept: false })
+			expect(onMoved).toHaveBeenCalledWith({ scheduledAt: '2026-12-21T03:00:00.000Z', scheduledEndAt: '2026-12-21T11:00:00.000Z', isKept: false, isClientEmailed: true })
 		);
 	});
 

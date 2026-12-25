@@ -1,3 +1,4 @@
+import { formatCalendarDay } from './dates.js';
 import { CONNECTION_PROBLEM, RefusalError } from './formErrors.js';
 import type { HoursDays, InvoiceHours, InvoiceHoursChoice } from './invoiceHours.js';
 
@@ -7,7 +8,7 @@ The hours an Invoice is about to bill: the days typed, and what those days hold 
 export class HoursFill {
 	readonly #load: (days: HoursDays) => Promise<InvoiceHours>;
 	#read = 0;
-	#shown: HoursDays = {};
+	#shown = $state.raw<HoursDays>({});
 	from = $state('');
 	to = $state('');
 	hours = $state.raw<InvoiceHours>();
@@ -37,6 +38,26 @@ export class HoursFill {
 	*/
 	get isStale(): boolean {
 		return this.#typed.from !== this.#shown.from || this.#typed.to !== this.#shown.to;
+	}
+
+	/**
+	The days the hours on screen are for, in words.
+	*/
+	get shownWords(): string {
+		const { from, to } = this.#shown;
+		if (from && to) return `${formatCalendarDay(from)} to ${formatCalendarDay(to)}`;
+		if (from) return `From ${formatCalendarDay(from)}`;
+		return to ? `Up to ${formatCalendarDay(to)}` : 'All not billed yet';
+	}
+
+	/**
+	Drops days typed and not shown.
+	*/
+	keepShown(): void {
+		this.from = this.#shown.from ?? '';
+		this.to = this.#shown.to ?? '';
+		this.fromError = '';
+		this.toError = '';
 	}
 
 	get choice(): InvoiceHoursChoice {

@@ -15,6 +15,7 @@
 		session,
 		reference,
 		clientName,
+		notEmailed,
 		clientsCanPay,
 		engagementKind,
 		engagementDueDate,
@@ -58,6 +59,7 @@
 				isOutOfDate={section.isOutOfDate}
 				contractStatus={section.signedContractStatus}
 				{clientName}
+				{notEmailed}
 				billingMode={section.billingMode}
 				{clientsCanPay}
 				{createRefusal}

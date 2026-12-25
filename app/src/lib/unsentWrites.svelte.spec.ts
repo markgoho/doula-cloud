@@ -12,7 +12,9 @@ import {
 	forgetUnsentWrites,
 	loadUnsent,
 	noteListRead,
+	SLOW_MS,
 	sendAllTheSame,
+	takeRefused,
 	unsentState,
 	wasKept
 } from './unsentWrites.svelte.js';
@@ -220,6 +222,104 @@ describe('a write made with no signal', () => {
 		expect(await wasKept(() => writeMessage('Sent'))).toBe(false);
 		noteNoSignal();
 		expect(await wasKept(() => writeMessage('Kept'))).toBe(true);
+	});
+});
+
+/**
+A service that has the write and takes its time to say so.
+*/
+function slowService() {
+	const answer = Promise.withResolvers<Response>();
+	const asked = service((_, count) => (count === 1 ? answer.promise : Response.json({})));
+	return { asked, answer };
+}
+
+describe('what a Visit says, on a slow connection (#4763)', () => {
+	it('is let go as not sent yet, then sent once the answer comes, and never sent twice', async () => {
+		const { asked, answer } = slowService();
+
+		expect(await wasKept(() => write(`${VISITS}/v-1/timing`, 'PATCH', { startedAt: '2027-01-04T15:00:00Z', durationMinutes: 480 }))).toBe(true);
+		expect(unsentState.count).toBe(2);
+		expect(await rawRows('unsent')).toHaveLength(2);
+
+		const sending = didSendUnsent(apiFetch);
+		answer.resolve(Response.json({}));
+		expect(await sending).toBe(true);
+
+		expect(asked).toHaveLength(1);
+		expect(unsentState.count).toBe(0);
+		expect(unsentState.sent).toBeGreaterThan(0);
+		expect(await rawRows('unsent')).toEqual([]);
+	});
+
+	it('is not kept where the answer comes in time', async () => {
+		service(() => Response.json({}));
+
+		expect(await wasKept(() => writeNotes('Slept well'))).toBe(false);
+	});
+
+	it('holds what is written after it until its own answer comes', async () => {
+		const { asked, answer } = slowService();
+		await writeNotes('First');
+		await writeNotes('Second', { notes: 'First' });
+		const sending = didSendUnsent(apiFetch);
+		await new Promise((resolve) => { setTimeout(resolve, 20); });
+		expect(asked).toHaveLength(1);
+
+		answer.resolve(Response.json({}));
+		await sending;
+
+		expect(asked.map(({ body }) => body.notes)).toEqual(['First', 'Second']);
+	});
+
+	it('is given back, with why, where the service would not have it', async () => {
+		const { answer } = slowService();
+		await writeNotes('Slept well');
+		expect(await takeRefused('v-1')).toBeUndefined();
+
+		answer.resolve(Response.json({ code: 'INVALID_ARGUMENT', message: 'That is too long.' }, { status: 400 }));
+		await vi.waitFor(() => expect(first().problem).toMatchObject({ kind: 'refused' }));
+
+		expect(await takeRefused('v-1')).toBe('That is too long.');
+		expect(unsentState.writes).toEqual([]);
+		expect(await rawRows('unsent')).toEqual([]);
+	});
+
+	it('waits to be sent again where the service has no answer yet', async () => {
+		const { asked, answer } = slowService();
+		await writeNotes('Slept well');
+		answer.resolve(new Response('', { status: 503 }));
+		await new Promise((resolve) => { setTimeout(resolve, 20); });
+
+		expect(unsentState.count).toBe(1);
+		await didSendUnsent(apiFetch);
+		expect(asked).toHaveLength(2);
+		expect(unsentState.count).toBe(0);
+	});
+
+	it('waits for the signal where the connection goes in the end', async () => {
+		const { answer } = slowService();
+		await writeNotes('Slept well');
+		answer.reject(new TypeError('Failed to fetch'));
+
+		await vi.waitFor(() => expect(signalState.isLost).toBe(true));
+		expect(unsentState.count).toBe(1);
+	});
+
+	it('waits for its answer where the device cannot store it', async () => {
+		const { answer } = slowService();
+		await emptyDevice();
+		giveSecret(LATER_SECRET);
+		setTimeout(() => answer.resolve(Response.json({})), SLOW_MS * 5);
+
+		expect(await wasKept(() => writeNotes('Slept well'))).toBe(false);
+	});
+
+	it('makes a Message wait for its answer, slow or not', async () => {
+		const { answer } = slowService();
+		setTimeout(() => answer.resolve(Response.json({ messageId: 'm-1' }, { status: 201 })), SLOW_MS * 2);
+
+		expect(await wasKept(() => writeMessage('On my way'))).toBe(false);
 	});
 });
 

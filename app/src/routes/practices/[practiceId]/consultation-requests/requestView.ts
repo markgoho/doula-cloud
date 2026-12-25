@@ -5,7 +5,6 @@
  */
 import type { RecordFact } from '#lib/components/molecules/RecordFacts.types.js';
 import { dismissalReasonLabel, type ConsultationRequestDetail, type ConsultationRequestItem } from '#lib/consultationRequest.js';
-import { callHref, formatPhoneNumber } from '#lib/contactDetails.js';
 import { formatActivityDay, formatInstantThisYear } from '#lib/dates.js';
 
 /**
@@ -83,21 +82,6 @@ export function repliedFacts(request: ConsultationRequestDetail, timeZone: strin
 			value: `Replied by ${request.repliedByName}, ${formatInstantThisYear(request.repliedAt, timeZone, now)}`
 		}
 	];
-}
-
-/**
- * The email and the phone, each pressed to write or to call: replying is
- * what a doula does first.
- */
-export function contactFacts(request: ConsultationRequestDetail): RecordFact[] {
-	const facts: RecordFact[] = [];
-	if (request.email) {
-		facts.push({ label: 'Email', icon: 'envelope-simple', value: request.email, href: `mailto:${request.email}` });
-	}
-	if (request.phone) {
-		facts.push({ label: 'Phone', icon: 'phone-call', value: formatPhoneNumber(request.phone), href: callHref(request.phone) });
-	}
-	return facts;
 }
 
 /**

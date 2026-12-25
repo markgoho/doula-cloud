@@ -99,8 +99,10 @@
 			gap: var(--space-5) var(--space-8);
 		}
 
+		/* A ring, not a deeper fill: the doors' own fill is the next step up,
+		   and the icon's tile is the step below, so either would vanish. */
 		.card:has(.open:hover) {
-			background-color: var(--color-surface-container-high);
+			box-shadow: inset 0 0 0 var(--border-active) var(--color-outline-variant);
 		}
 
 		.head {

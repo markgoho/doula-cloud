@@ -89,10 +89,16 @@ export class Streamed<Value> {
 	/**
 	 * `hold` holds what the read returns, in memory, under that name and the
 	 * page's address (#3603, ADR-0078): the screen draws it at once when
-	 * opened again, and the read runs behind it.
+	 * opened again, and the read runs behind it. `startsFrom` is the key
+	 * another page holds the same thing under, drawn first where it is held.
 	 */
-	constructor(read: () => Promise<StreamedRead<Value>>, { hold: name, holdSearch }: HoldOptions = {}) {
-		const held = name === undefined ? undefined : heldRead<Value>(holdKey(name, holdSearch));
+	constructor(
+		read: () => Promise<StreamedRead<Value>>,
+		{ hold: name, holdSearch, startsFrom }: HoldOptions & { startsFrom?: () => string } = {}
+	) {
+		const borrowedKey = startsFrom?.();
+		const borrowed = borrowedKey === undefined ? undefined : heldRead<Value>(borrowedKey);
+		const held = borrowed ?? (name === undefined ? undefined : heldRead<Value>(holdKey(name, holdSearch)));
 		if (held !== undefined) this.value = held.value;
 		let last: { read: Promise<StreamedRead<Value>>; writes: number } | undefined;
 		$effect(() => {
@@ -104,7 +110,7 @@ export class Streamed<Value> {
 			this.isPending = true;
 			const key = name === undefined ? undefined : holdKey(name, holdSearch);
 			const endRefresh = held !== undefined && untrack(() => this.value) === held.value ? beginRefresh() : undefined;
-			void this.#settle(pending, () => isCurrent, { key, writes, endRefresh });
+			void this.#settle(pending, () => isCurrent, { key, borrowedKey, writes, endRefresh });
 			return () => {
 				isCurrent = false;
 				endRefresh?.('gone');
@@ -115,7 +121,12 @@ export class Streamed<Value> {
 	async #settle(
 		pending: Promise<StreamedRead<Value>>,
 		isCurrent: () => boolean,
-		{ key, writes, endRefresh }: { key?: string; writes: number; endRefresh?: (outcome: 'fresh' | 'failed' | 'gone') => void }
+		{
+			key,
+			borrowedKey,
+			writes,
+			endRefresh
+		}: { key?: string; borrowedKey?: string; writes: number; endRefresh?: (outcome: 'fresh' | 'failed' | 'gone') => void }
 	): Promise<void> {
 		const read = await pending;
 		if (!isCurrent()) return;
@@ -145,7 +156,7 @@ export class Streamed<Value> {
 			return;
 		}
 		endRefresh?.('gone');
-		if (key !== undefined) dropHeld(key);
+		for (const refused of [key, borrowedKey]) if (refused !== undefined) dropHeld(refused);
 		this.value = undefined;
 		this.refusal = failure.refusal;
 		this.failure = failure.kind;

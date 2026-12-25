@@ -708,6 +708,23 @@ export async function createVisit(
 }
 
 /**
+Who a write about a Visit emailed: Staff by id, and whether the Client.
+*/
+export interface Told {
+	emailed: string[];
+	isClientEmailed: boolean;
+}
+
+/**
+ * The sentence after what was saved that says who was emailed, or nothing
+ * (#2436): never that anyone knows, since an email can go unread.
+ */
+export function toldWords(doulas: readonly string[], isClientEmailed: boolean): string {
+	const names = isClientEmailed ? [...doulas, 'the Client'] : doulas;
+	return names.length > 0 ? ` We emailed ${new Intl.ListFormat('en-US').format(names)} to say so.` : '';
+}
+
+/**
  * Adds several Visits to this Engagement at once (#3936), all or none, and
  * answers with who was emailed. A `VisitOverlapError` names each by its place
  * in `visits`.
@@ -716,13 +733,13 @@ export async function createVisits(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	request: { visits: { scheduledAt: string; scheduledEndAt?: string; staffId?: string }[]; allowOverlap?: true }
-): Promise<string[]> {
+): Promise<Told> {
 	const response = await fetcher(
 		...routeRequest(CREATE_VISITS, reference, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) })
 	);
 	if (!response.ok) throw await visitWriteRefusal(CREATE_VISITS, response);
-	const created = await readRoute(CREATE_VISITS, response);
-	return created.notifiedStaffIds;
+	const { notifiedStaffIds, clientEmailed } = await readRoute(CREATE_VISITS, response);
+	return { emailed: notifiedStaffIds, isClientEmailed: clientEmailed };
 }
 
 /**
@@ -748,7 +765,8 @@ export async function reassignVisit(
 
 /**
  * Sets, changes or clears visitId's own plan (#250, #3935). The plan is sent
- * whole: a `scheduledAt` or a `scheduledEndAt` left out is cleared.
+ * whole: a `scheduledAt` or a `scheduledEndAt` left out is cleared. Answers
+ * with whether the Client was emailed.
  */
 export async function scheduleVisit(
 	fetcher: Fetcher,
@@ -756,7 +774,7 @@ export async function scheduleVisit(
 	visitId: string,
 	plan: VisitPlan,
 	was: VisitWas = {}
-): Promise<void> {
+): Promise<{ clientEmailed: boolean }> {
 	const response = await fetcher(
 		...routeRequest(SCHEDULE_VISIT, { ...reference, visitId }, {
 			headers: { 'Content-Type': 'application/json' },
@@ -764,6 +782,7 @@ export async function scheduleVisit(
 		})
 	);
 	if (!response.ok) throw await visitWriteRefusal(SCHEDULE_VISIT, response);
+	return readRoute(SCHEDULE_VISIT, response);
 }
 
 /**

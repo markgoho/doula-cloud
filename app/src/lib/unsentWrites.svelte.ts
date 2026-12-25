@@ -79,6 +79,14 @@ export const KEY_STANDS_MS = 47 * 60 * 60 * 1000;
 
 const SEND_LIMIT_MS = 15_000;
 
+/**
+How long what a Visit says waits for its answer before the form is let go (#4763): the write is kept here, and says
+"Not sent yet", until the answer comes.
+*/
+export const SLOW_MS = 200;
+
+const SAID_OF_A_VISIT: ReadonlySet<UnsentKind> = new Set(['notes', 'timing', 'type', 'place']);
+
 const CARE = '^/api/practices/(?<practiceId>[^/]+)/engagements/(?<engagementId>[^/]+)';
 const VISIT = `${CARE}/visits/(?<visitId>[^/]+)`;
 const KINDS: readonly { method: string; pattern: RegExp; kind: UnsentKind }[] = [
@@ -110,6 +118,20 @@ export const unsentState = new Unsent();
 
 function isWaiting(write: UnsentWrite): boolean {
 	return write.sent === undefined && write.problem === undefined;
+}
+
+/**
+Whether a write is one of what a Visit says.
+*/
+export function isSaidOf(write: UnsentWrite, visitId: string): boolean {
+	return write.visitId === visitId && SAID_OF_A_VISIT.has(write.kind);
+}
+
+/**
+Whether the service has answered a write, one way or the other.
+*/
+export function isUnsettledOrSent(write: UnsentWrite): boolean {
+	return !isWaiting(write);
 }
 
 /**
@@ -195,6 +217,7 @@ export function forgetUnsentWrites(): void {
 	unsentState.writes = [];
 	unsentState.writer = undefined;
 	named.clear();
+	onItsWay.clear();
 }
 
 type NewWrite = Omit<StoredWrite, 'at' | 'isTried' | 'problem'>;
@@ -236,17 +259,63 @@ function oneFieldEach(write: NewWrite): NewWrite[] {
 	return names.map((name) => ({ ...write, body: JSON.stringify({ [name]: fields[name], was }) }));
 }
 
-async function keep(write: NewWrite, isTried: boolean): Promise<UnsentWrite | undefined> {
+async function keep(write: NewWrite, isTried: boolean, answer?: Promise<Outcome>): Promise<readonly [UnsentWrite, ...UnsentWrite[]] | undefined> {
 	const at = new Date().toISOString();
-	let kept: UnsentWrite | undefined;
+	const kept: UnsentWrite[] = [];
 	for (const each of oneFieldEach(write)) {
 		const { id, name } = nextId();
-		kept = { ...each, ...(each.kind === 'visit' && { visitId: name }), ...(isTried && { isTried }), id, at };
-		if (!(await didStore(kept))) return undefined;
-		put(kept);
+		const made = { ...each, ...(each.kind === 'visit' && { visitId: name }), ...(isTried && { isTried }), id, at };
+		if (!(await didStore(made))) return undefined;
+		if (answer) onItsWay.set(id, answer);
+		put(made);
 		unsentState.kept += 1;
+		kept.push(made);
 	}
-	return kept;
+	return kept as [UnsentWrite, ...UnsentWrite[]];
+}
+
+/*
+ * What is kept while its first send still waits for an answer, by its id: nothing
+ * sends it a second time, or sends what was written after it, until that is known.
+ */
+// eslint-disable-next-line svelte/prefer-svelte-reactivity -- awaited, never drawn
+const onItsWay = new Map<string, Promise<Outcome>>();
+
+async function hasAnsweredWithin(ms: number, sending: Promise<unknown>): Promise<boolean> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const slow = new Promise<undefined>((resolve) => {
+		timer = setTimeout(() => resolve(undefined), ms);
+	});
+	const answered = await Promise.race([Promise.allSettled([sending]), slow]);
+	clearTimeout(timer);
+	return answered !== undefined;
+}
+
+async function keepWhileSent(write: NewWrite, sending: Promise<Response>, onAnswer: (response: Response) => void): Promise<UnsentWrite | undefined> {
+	const outcome = Promise.withResolvers<Outcome>();
+	const kept = await keep(write, true, outcome.promise);
+	if (kept === undefined) return undefined;
+	async function follow(written: readonly UnsentWrite[]) {
+		const settled = await settle(written, sending, onAnswer);
+		for (const { id } of written) onItsWay.delete(id);
+		outcome.resolve(settled);
+	}
+	void follow(kept);
+	return kept[0];
+}
+
+async function settle(kept: readonly UnsentWrite[], sending: Promise<Response>, onAnswer: (response: Response) => void): Promise<Outcome> {
+	let response: Response;
+	try {
+		response = await sending;
+	} catch {
+		noteNoSignal();
+		return 'unreached';
+	}
+	if (isForLater(response)) return 'later';
+	onAnswer(response);
+	for (const write of kept) await (response.ok ? noteSent(write, response.clone()) : noteRefused(write, response.clone()));
+	return 'done';
 }
 
 const nameOf = ({ id }: UnsentWrite) => `${TEMPORARY}${id.slice(id.indexOf('-') + 1)}`;
@@ -275,9 +344,9 @@ export function heldMessage(write: UnsentWrite): Message {
  */
 function answerFor(write: UnsentWrite): Response {
 	if (write.kind === 'message') return Response.json(heldMessage(write), { status: 201 });
-	if (write.kind !== 'visit') return Response.json({});
+	if (write.kind !== 'visit') return Response.json({ clientEmailed: false });
 	const { staffId = writerNow().staffId } = bodyOf(write);
-	return Response.json({ visitId: write.visitId, staffId, notifiedStaffIds: [] }, { status: 201 });
+	return Response.json({ visitId: write.visitId, staffId, notifiedStaffIds: [], clientEmailed: false }, { status: 201 });
 }
 
 /**
@@ -286,9 +355,13 @@ A write the device may keep.
 export interface HeldWrite {
 	/**
 	 * Sends it, or keeps it where the service gives no answer. Throws as `fetch` does
-	 * where neither can be done.
+	 * where neither can be done. `onAnswer` is given the service's own answer to a write
+	 * that was kept because it was slow to come.
 	 */
-	ask(send: (signal: AbortSignal) => Promise<Response>): Promise<{ response: Response; isKept: boolean }>;
+	ask(
+		send: (signal: AbortSignal) => Promise<Response>,
+		onAnswer: (response: Response) => void
+	): Promise<{ response: Response; isKept: boolean }>;
 }
 
 /**
@@ -299,25 +372,32 @@ export function heldWrite(path: string, init: RequestInit): HeldWrite | undefine
 	const write = deviceSecret() === undefined ? undefined : writeOf(path, init);
 	if (write === undefined) return undefined;
 	return {
-		async ask(send) {
+		async ask(send, onAnswer) {
 			// Behind what is waiting for the same piece of care, so the order stands.
 			const isBehind = unsentState.writes.some((each) => isWaiting(each) && each.engagementId === write.engagementId);
 			if (isBehind || signalState.isLost || path.includes(TEMPORARY)) {
 				const kept = await keep(write, false);
+				if (kept) return { response: answerFor(kept[0]), isKept: true };
+			}
+			const sending = answerWithin(SEND_LIMIT_MS, new TypeError(CONNECTION_PROBLEM), send);
+			if (SAID_OF_A_VISIT.has(write.kind) && !(await hasAnsweredWithin(SLOW_MS, sending))) {
+				const kept = await keepWhileSent(write, sending, onAnswer);
 				if (kept) return { response: answerFor(kept), isKept: true };
 			}
 			try {
-				return { response: await answerWithin(SEND_LIMIT_MS, new TypeError(CONNECTION_PROBLEM), send), isKept: false };
+				return { response: await sending, isKept: false };
 			} catch (error) {
 				if (!(error instanceof TypeError)) throw error;
 				noteNoSignal();
 				const kept = await keep(write, true);
 				if (kept === undefined) throw error;
-				return { response: answerFor(kept), isKept: true };
+				return { response: answerFor(kept[0]), isKept: true };
 			}
 		}
 	};
 }
+
+type Outcome = 'done' | 'later' | 'unreached';
 
 type Send = (path: string, init: RequestInit) => Promise<Response>;
 
@@ -335,7 +415,7 @@ export async function didSendUnsent(send: Send): Promise<boolean> {
 		for (const { id } of unsentState.writes) {
 			const write = unsentState.writes.find((each) => each.id === id);
 			if (write === undefined || !isWaiting(write) || isAboutUnsent(write)) continue;
-			const outcome = await sendOne(write, send);
+			const outcome = await (onItsWay.get(id) ?? sendOne(write, send));
 			if (outcome !== 'done') return outcome === 'later';
 		}
 		return true;
@@ -345,7 +425,7 @@ export async function didSendUnsent(send: Send): Promise<boolean> {
 const isForLater = ({ status, headers }: Response) =>
 	status === 401 || status === 429 || status >= 500 || (status === 409 && headers.has('Retry-After'));
 
-async function sendOne(write: UnsentWrite, send: Send): Promise<'done' | 'later' | 'unreached'> {
+async function sendOne(write: UnsentWrite, send: Send): Promise<Outcome> {
 	if (write.isTried && write.key !== undefined && Date.now() - Date.parse(write.at) > KEY_STANDS_MS) {
 		await didChange(write, { problem: { kind: 'maybe' } });
 		return 'done';
@@ -429,6 +509,24 @@ export function deleteUnsent(id: string): Promise<void> {
 		const about = write.kind === 'visit' ? unsentState.writes.filter((each) => each.visitId === write.visitId) : [write];
 		await forget(about);
 	});
+}
+
+/**
+Takes back what the service would not have of a Visit, for the form that wrote it to be opened again, and
+answers with why. Undefined where it refused nothing, or somebody else's change is to be chosen between.
+*/
+export async function takeRefused(visitId: string): Promise<string | undefined> {
+	const refused = unsentState.writes.filter((write) => write.visitId === visitId && refusalOf(write) !== undefined);
+	const words = refused.map((write) => refusalOf(write)).at(-1);
+	await inTurn(() => forget(refused));
+	return words;
+}
+
+/**
+Why the service would not have what a Visit says, in its own words.
+*/
+export function refusalOf(write: UnsentWrite): string | undefined {
+	return SAID_OF_A_VISIT.has(write.kind) && write.problem?.kind === 'refused' ? write.problem.words : undefined;
 }
 
 /**

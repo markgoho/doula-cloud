@@ -95,7 +95,7 @@ describe('a Visit request on the Client’s page (#3687)', () => {
 		await setup(() => (isAnswered ? [] : [request]), (path, init) => {
 			if (!path.endsWith('/visits') || init?.method !== 'POST') return;
 			isAnswered = true;
-			return Promise.resolve(jsonResponse({ visitId: 'v-new', notifiedStaffIds: [] }, 201));
+			return Promise.resolve(jsonResponse({ visitId: 'v-new', notifiedStaffIds: [], clientEmailed: true }, 201));
 		});
 
 		await testPage.getByRole('button', { name: `Add a Visit for ${detail.clientDisplayName}` }).click();
@@ -111,7 +111,7 @@ describe('a Visit request on the Client’s page (#3687)', () => {
 			expect(JSON.parse((call![1] as RequestInit).body as string)).toMatchObject({ visitRequestId: 'r1' });
 		});
 		await expect.element(testPage.getByRole('heading', { name: 'Visit requests' })).not.toBeInTheDocument();
-		await expect.element(testPage.getByRole('status').getByText('Visit added')).toHaveFocus();
+		await expect.element(testPage.getByRole('status').getByText('Visit added, Client emailed')).toHaveFocus();
 	});
 
 	it('is replied to, closing the request with the Message', async () => {

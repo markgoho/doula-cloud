@@ -10,6 +10,7 @@ page's own: DoulaCloud opens in January 2027, and the one ask until then is
 to put a name down.
 -->
 <script lang="ts">
+	import AskLine from '#lib/components/AskLine.svelte';
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
@@ -97,6 +98,7 @@ to put a name down.
 			You can't import clients from a spreadsheet or another tool, so start with your next client. {PRODUCT_NAME} runs
 			in the browser on your phone or your computer. There's no app in an app store.
 		</p>
+		<AskLine line="ask-needs" />
 	</EntrySection>
 
 	<EntrySection heading="If you change your mind">

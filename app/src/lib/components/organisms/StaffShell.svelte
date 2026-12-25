@@ -426,12 +426,18 @@
 				flex-direction: column;
 				align-self: start;
 				block-size: 100dvh;
-				padding: var(--space-5) var(--space-3) var(--space-2);
+				padding: calc(var(--shell-ground) + var(--panel-inset)) var(--space-3) var(--space-2);
 				background-color: var(--color-surface-dim);
 			}
 
+			/* The logo shares its line with the page's heading and the panel's
+			   header, which start at the same height and center in the same row. */
 			.brand {
-				padding: 0 var(--space-3) var(--space-5);
+				display: flex;
+				align-items: center;
+				box-sizing: content-box;
+				min-block-size: var(--shell-first-row);
+				padding: 0 var(--space-3) var(--space-2);
 			}
 
 			.side .foot {
@@ -511,7 +517,8 @@
 
 			main {
 				margin: var(--shell-ground) var(--shell-ground) var(--shell-ground) 0;
-				--page-top: var(--panel-top);
+				--page-top: var(--panel-inset);
+				--first-row-block-size: var(--shell-first-row);
 				border-radius: var(--radius-panel);
 				--panel-radius: var(--radius-panel);
 				--stage-block-size: calc(100dvh - 2 * var(--shell-ground));

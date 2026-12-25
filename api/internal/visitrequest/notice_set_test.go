@@ -108,9 +108,9 @@ func TestSetNotice_ReadsTheVisitsAsTheyStandWhenItIsSent(t *testing.T) {
 // can be counted, never dropped.
 func TestSetNotice_AClientItCannotReachIsDeadLettered(t *testing.T) {
 	for name, remove := range map[string]string{
-		"no way into the portal": `DELETE FROM client_portal_users WHERE client_id = $1`,
-		"no address on file":     `UPDATE clients SET email = NULL WHERE id = $1`,
-		"erased":                 "",
+		noWayIn:   endPortalAccess,
+		noAddress: removeAddress,
+		"erased":  "",
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := newEnv(t, fixture.Attached())

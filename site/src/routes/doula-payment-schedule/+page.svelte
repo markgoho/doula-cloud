@@ -6,6 +6,7 @@ docs/copy/doula-payment-schedule.md.
 The price is printed from the Terms in force (#1841), never typed.
 -->
 <script lang="ts">
+	import AskLine from '#lib/components/AskLine.svelte';
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
 	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
@@ -83,6 +84,7 @@ The price is printed from the Terms in force (#1841), never typed.
 		</p>
 		<p>Your client can't pay part of an invoice. For smaller payments, set up more of them.</p>
 		<p>You can't set up payments until your client has signed the contract.</p>
+		<AskLine line="ask-needs" />
 	</EntrySection>
 
 	<EntrySection heading="What it costs">

@@ -6,6 +6,7 @@ docs/copy/postpartum-doula-hours.md.
 The price is printed from the Terms in force (#1841), never typed.
 -->
 <script lang="ts">
+	import AskLine from '#lib/components/AskLine.svelte';
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
 	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
@@ -84,6 +85,7 @@ The price is printed from the Terms in force (#1841), never typed.
 			The contract wording {PRODUCT_NAME} suggests was written with births in mind. You'd write your own lines about
 			your shortest shift, or a night canceled late.
 		</p>
+		<AskLine line="ask-needs" />
 	</EntrySection>
 
 	<EntrySection heading="What it costs">

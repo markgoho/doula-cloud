@@ -52,6 +52,8 @@ type BatchVisit struct {
 type BatchResponse struct {
 	Visits           []AddedVisit `json:"visits"`
 	NotifiedStaffIDs []string     `json:"notifiedStaffIds"`
+	// ClientEmailed is whether the Client is emailed about them (#4757).
+	ClientEmailed bool `json:"clientEmailed"`
 }
 
 // AddedVisit is one Visit CreateBatchHandler added.
@@ -110,7 +112,13 @@ func CreateBatchHandler(enq tasknudge.Enqueuer) apierr.Endpoint[BatchResponse] {
 			return
 		}
 
-		notified, ok := addBatch(w, r, c, visits)
+		canEmail, err := visitrequest.CanEmail(r.Context(), c.Tx, c.EngagementID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		notified, ok := addBatch(w, r, c, visits, canEmail)
 		if !ok {
 			// coverage:ignore reason: the helper already wrote the failure response; a failed statement aborts the transaction, so nothing is kept, not exercised by unit tests
 			return
@@ -122,7 +130,9 @@ func CreateBatchHandler(enq tasknudge.Enqueuer) apierr.Endpoint[BatchResponse] {
 		for _, v := range visits {
 			added = append(added, AddedVisit{VisitID: v.id, StaffID: v.who.staffID, ScheduledAt: *v.plan.Start, ScheduledEndAt: v.plan.End})
 		}
-		w.JSON(http.StatusCreated, BatchResponse{Visits: added, NotifiedStaffIDs: notified})
+		now := clock.Now(r.Context())
+		isAnyAhead := slices.ContainsFunc(visits, func(v plannedVisit) bool { return !v.plan.isOver(now) })
+		w.JSON(http.StatusCreated, BatchResponse{Visits: added, NotifiedStaffIDs: notified, ClientEmailed: canEmail && isAnyAhead})
 	}, staffauth.Engagement()).Also(reflect.TypeFor[OverlapResponse]())
 }
 
@@ -271,7 +281,8 @@ func staffName(ctx context.Context, tx *sql.Tx, staffID string) (string, error) 
 // once for each Doula an attachment and one email, then the Client's one
 // Notification and the Engagement's move to active on the soonest Visit. It
 // returns who was emailed.
-func addBatch(w http.ResponseWriter, r *http.Request, c staffauth.Call, visits []plannedVisit) (notified []string, ok bool) {
+func addBatch(w http.ResponseWriter, r *http.Request, c staffauth.Call, visits []plannedVisit, canEmailClient bool) (notified []string, ok bool) {
+	now := clock.Now(r.Context())
 	soonestFirst := slices.SortedStableFunc(slices.Values(visits), func(a, b plannedVisit) int { return a.plan.Start.Compare(*b.plan.Start) })
 	entryIDs := soonestReadsFirst(soonestFirst)
 	ids := make([]string, 0, len(visits))
@@ -288,6 +299,7 @@ func addBatch(w http.ResponseWriter, r *http.Request, c staffauth.Call, visits [
 		if len(visits) > 1 {
 			diff[activity.DiffKeyVisitsAddedTogether] = len(visits)
 		}
+		withClientEmailed(diff, canEmailClient && !v.plan.isOver(now))
 		if !recordVisitActivityAs(w, r, c, c.EngagementID, v.id, entryIDs[v.id], activity.ActionVisitLogged, diff) {
 			// coverage:ignore reason: recordVisitActivity only reports false on a DB write failure, not exercised by unit tests
 			return nil, false
@@ -295,7 +307,6 @@ func addBatch(w http.ResponseWriter, r *http.Request, c staffauth.Call, visits [
 		ids = append(ids, v.id)
 	}
 
-	now := clock.Now(r.Context())
 	ahead := map[string][]string{}
 	for _, v := range soonestFirst {
 		if !v.plan.isOver(now) {

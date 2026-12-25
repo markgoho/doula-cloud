@@ -331,7 +331,7 @@ describe('Visits: Move and Schedule (#3655)', () => {
 	});
 
 	it('moves a Visit in the Schedule\'s drawer, reads the Visits again and returns focus to Move', async () => {
-		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({ clientEmailed: true })));
 		const { changed } = await renderVisits({ upcoming: [coming], items: [] });
 
 		await moveTo('2026-12-29', '10:00', /^Move the Visit on/);
@@ -340,7 +340,7 @@ describe('Visits: Move and Schedule (#3655)', () => {
 		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/schedule');
 		expect(sentJson(init)).toEqual({ scheduledAt: '2026-12-29T15:00:00.000Z', was: expect.anything() as unknown });
 		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitMoved'));
-		await expect.element(testPage.getByText('Visit saved: Tue Dec 29, 10:00am.')).toBeVisible();
+		await expect.element(testPage.getByText('Visit saved: Tue Dec 29, 10:00am. We emailed the Client to say so.')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: /^Move the Visit on/ })).toHaveFocus();
 	});
 
@@ -421,7 +421,7 @@ describe('Visits: Add a Visit (#3655)', () => {
 
 	it('names the Doula and who was emailed when an Owner adds a Visit for a colleague', async () => {
 		apiFetchWithSession.mockImplementation(
-			paths(() => Promise.resolve(jsonResponse({ visitId: 'new', staffId: 'staff-2', notifiedStaffIds: ['staff-2'] })))
+			paths(() => Promise.resolve(jsonResponse({ visitId: 'new', staffId: 'staff-2', notifiedStaffIds: ['staff-2'], clientEmailed: true })))
 		);
 		await renderVisits({ upcoming: [], items: [], doulas: twoDoulas });
 
@@ -430,7 +430,7 @@ describe('Visits: Add a Visit (#3655)', () => {
 		await fillWhen('2027-05-20', '10:15');
 		await testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
-		await expect.element(testPage.getByText('The Visit for Jordan Reyes is added. We emailed Jordan Reyes to say so.')).toBeVisible();
+		await expect.element(testPage.getByText('The Visit for Jordan Reyes is added. We emailed Jordan Reyes and the Client to say so.')).toBeVisible();
 		const sent = apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'POST');
 		expect(sent.map(([path]) => path)).toEqual(['/api/practices/practice-1/engagements/engagement-1/visits']);
 		expect(sentJson(sent[0]![1])).toEqual({ scheduledAt: '2027-05-20T14:15:00.000Z', staffId: 'staff-2' });

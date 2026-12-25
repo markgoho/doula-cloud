@@ -2,16 +2,24 @@ import type { EngagementSummary } from './engagementDetail.js';
 import { clientSignInText, hasAcceptedPortalInvite } from './portalInvite.js';
 
 /**
- * Why the service sends this Client no Practice Notification, in the words a
- * check page says it, or `undefined` where it sends one.
+ * Why no Practice Notification reaches this Client, in a few words, or
+ * `undefined` where one does.
  */
-export function noClientEmailReason(engagement: EngagementSummary): string | undefined {
-	if (!engagement.clientHasEmail) return 'None. No email address on file';
+export function whyNotEmailed(engagement: EngagementSummary): string | undefined {
+	if (!engagement.clientHasEmail) return 'No email address on file';
 	const signIn = {
 		portalInviteStatus: engagement.clientPortalInviteStatus,
 		portalInviteDelivery: engagement.clientPortalInviteDelivery,
 		emailSuppressed: engagement.clientEmailSuppressed
 	};
-	if (!hasAcceptedPortalInvite(signIn)) return `None. Client sign-in: ${clientSignInText(signIn)}`;
-	return engagement.clientEmailSuppressed ? 'None. The email address is blocked' : undefined;
+	if (!hasAcceptedPortalInvite(signIn)) return `Client sign-in: ${clientSignInText(signIn)}`;
+	return engagement.clientEmailSuppressed ? 'The email address is blocked' : undefined;
+}
+
+/**
+ * `whyNotEmailed` as a check page's Email row says it.
+ */
+export function noClientEmailReason(engagement: EngagementSummary): string | undefined {
+	const why = whyNotEmailed(engagement);
+	return why && `None. ${why}`;
 }

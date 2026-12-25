@@ -655,7 +655,7 @@ describe('the Feedback drawer (#1527, #3025)', () => {
 		await expect.element(avatar).toHaveFocus();
 	});
 
-	it("posts a send to /api/staff/feedback with the route's own practiceId, closes the drawer, and shows a Notice", async () => {
+	it("posts a send to /api/staff/feedback with the route's own practiceId, and shows a Notice in the drawer", async () => {
 		await setup({ routeParameters: { practiceId: 'practice-1' }, pathname: '/practices/practice-1' });
 
 		await page.getByRole('button', { name: /Your account/ }).click();
@@ -665,8 +665,7 @@ describe('the Feedback drawer (#1527, #3025)', () => {
 
 		const init = await sentFeedbackInit();
 		expect(JSON.parse(init.body as string)).toMatchObject({ kind: 'not_working', practiceId: 'practice-1' });
-		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-		await expect.element(page.getByText('Feedback sent.', { exact: false })).toBeVisible();
+		await expect.element(page.getByRole('dialog').getByText('Feedback sent.', { exact: false })).toBeVisible();
 	});
 });
 

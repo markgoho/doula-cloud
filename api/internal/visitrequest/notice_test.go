@@ -128,8 +128,8 @@ func TestClientNotice_ADeadLetterIsKeptWhenSheHasNoWayInOrNoAddress(t *testing.T
 		name   string
 		remove string
 	}{
-		{"no way into the portal", `DELETE FROM client_portal_users WHERE client_id = $1`},
-		{"no address on file", `UPDATE clients SET email = NULL WHERE id = $1`},
+		{noWayIn, endPortalAccess},
+		{noAddress, removeAddress},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

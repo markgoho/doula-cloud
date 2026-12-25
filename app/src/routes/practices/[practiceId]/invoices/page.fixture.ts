@@ -19,6 +19,8 @@ export const late: PracticeInvoice = {
 	contractId: 'contract-1',
 	clientName: 'Anne-Marie Ochieng-Whitfield',
 	clientId: 'client-1',
+	clientPhone: '5855550142',
+	clientEmail: 'anne-marie.ochieng-whitfield.and.the.whole.family@portal.highland-midwifery-group.example.org',
 	engagementKind: 'postpartum',
 	status: 'open',
 	amountCents: 450_000,

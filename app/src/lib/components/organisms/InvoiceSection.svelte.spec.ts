@@ -42,6 +42,7 @@ interface SetupOptions {
 	engagementKind?: string;
 	engagementDueDate?: string;
 	clientName?: string;
+	notEmailed?: string;
 	paymentScheduleHref?: string;
 	onCreate?: (billingMode?: BillingMode, due?: InvoiceDueChoice, amountCents?: number, hours?: InvoiceHoursChoice) => Promise<void>;
 	isSoldByTheHour?: boolean;
@@ -167,6 +168,7 @@ async function setup({
 	engagementKind = 'birth',
 	engagementDueDate = '2027-03-14',
 	clientName,
+	notEmailed,
 	paymentScheduleHref,
 	landOnInvoiceId,
 	owed,
@@ -200,6 +202,7 @@ async function setup({
 		engagementKind,
 		engagementDueDate,
 		clientName,
+		notEmailed,
 		paymentsSettingsHref,
 		paymentScheduleHref,
 		landOnInvoiceId,
@@ -271,7 +274,7 @@ describe('the way to a payment schedule (#3939)', () => {
 
 	it('is not offered to a Doula, nor where no Invoice can be created', async () => {
 		const { rerender } = await setup({ paymentScheduleHref });
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Send Invoice' })).toBeVisible();
 		await expect.element(link()).not.toBeInTheDocument();
 
 		await rerender({ isOwnerOrAdmin: true, contractStatus: 'sent' });
@@ -371,13 +374,13 @@ describe('InvoiceSection.svelte', () => {
 	it('shows the Create Invoice button when the Contract is billable, Clients can pay, and the Client has an email', async () => {
 		await setup();
 
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: 'Send Invoice' })).toBeInTheDocument();
 	});
 
 	it('raises on the server defaults, naming no amount and no due day, while the line is closed', async () => {
 		const { onCreate } = await setup();
 
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, undefined);
 	});
@@ -388,7 +391,7 @@ describe('InvoiceSection.svelte', () => {
 		const onCreate = vi.fn().mockRejectedValue(new Error("This Engagement can't be found"));
 		await setup({ onCreate });
 
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		await expect.element(page.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
 		await expect.element(page.getByRole('alert')).toHaveTextContent("This Engagement can't be found");
@@ -398,7 +401,7 @@ describe('InvoiceSection.svelte', () => {
 		const onCreate = vi.fn().mockRejectedValue('boom');
 		await setup({ onCreate });
 
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't create the Invoice. Try again.");
 	});
@@ -413,7 +416,7 @@ describe('InvoiceSection.svelte', () => {
 			);
 		await setup({ onCreate });
 
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent('refused');
 		await expect.element(page.getByRole('link', { name: 'Select how this Practice bills Clients' })).not.toBeInTheDocument();
@@ -431,7 +434,7 @@ describe('InvoiceSection.svelte', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Connect Stripe in Settings' }))
 			.toHaveAttribute('href', paymentsSettingsHref);
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	it('tells an Admin who connects Stripe, with a link to Settings, when Clients cannot pay by card', async () => {
@@ -441,7 +444,7 @@ describe('InvoiceSection.svelte', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Go to Settings' }))
 			.toHaveAttribute('href', paymentsSettingsHref);
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	it('tells a Doula who connects Stripe, with no link, when Clients cannot pay by card', async () => {
@@ -449,7 +452,7 @@ describe('InvoiceSection.svelte', () => {
 
 		await expect.element(page.getByText(cannotPayByCard)).toBeVisible();
 		expect(page.getByRole('link').elements()).toHaveLength(0);
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	// #275: a Contract that cannot be billed hides Create Invoice and says
@@ -462,7 +465,7 @@ describe('InvoiceSection.svelte', () => {
 		await expect
 			.element(page.getByText('Invoicing is unavailable until the Client signs this Contract.'))
 			.toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	it('shows why billing is unavailable instead of the form on a sent (unsigned) Contract', async () => {
@@ -471,7 +474,7 @@ describe('InvoiceSection.svelte', () => {
 		await expect
 			.element(page.getByText('Invoicing is unavailable until the Client signs this Contract.'))
 			.toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	it('shows a voided-specific message instead of the form on a voided Contract', async () => {
@@ -480,7 +483,7 @@ describe('InvoiceSection.svelte', () => {
 		await expect
 			.element(page.getByText('This Contract is voided. To invoice again, send a new Contract.'))
 			.toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	it('draws the reason Create Invoice is unavailable under the figures, never inside the Left to bill cell', async () => {
@@ -494,17 +497,34 @@ describe('InvoiceSection.svelte', () => {
 		await expect.element(page.getByRole('definition').filter({ hasText: /This Contract is voided/ })).not.toBeInTheDocument();
 	});
 
+	it('says before the press that the Invoice is emailed now, and to whom (#4758)', async () => {
+		await setup({ clientName: 'Millie Boyd' });
+
+		await expect.element(page.getByText('Email to Millie Boyd now')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Send Invoice' })).toHaveAccessibleDescription('Email to Millie Boyd now');
+	});
+
+	it('promises no email to a Client none reaches, before the press and after (#4758)', async () => {
+		await setup({ clientName: 'Millie Boyd', notEmailed: 'No email address on file' });
+
+		await expect.element(page.getByText('No email. No email address on file')).toBeVisible();
+		await page.getByRole('button', { name: 'Create Invoice' }).click();
+
+		await expect.element(page.getByText('Invoice created, not emailed. No email address on file.')).toHaveFocus();
+	});
+
 	it("puts the Medicaid refusal in Create Invoice's place (#3478)", async () => {
 		const onCreateNotCovered = vi.fn().mockResolvedValue(undefined);
 		await setup({ isOwner: true, medicaidBlock: { blocked: true, canOverride: true, notCovered: ['Childcare'] }, onCreateNotCovered });
 
 		await expect.element(page.getByText(MEDICAID_REFUSAL)).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Create Invoice', exact: true })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
 
 		await page.getByLabelText('Service').selectOptions('Childcare');
-		await page.getByRole('button', { name: 'Create Invoice for this service' }).click();
+		await page.getByRole('button', { name: 'Send Invoice for this service' }).click();
 
 		expect(onCreateNotCovered).toHaveBeenCalledWith('Childcare');
+		await expect.element(page.getByText('Invoice sent to the Client by email.')).toHaveFocus();
 	});
 
 	it('takes priority over the cannot-pay Notice on an unbillable Contract', async () => {
@@ -550,9 +570,9 @@ describe('InvoiceSection.svelte', () => {
 			await setupAsked({ billingMode: 'unset' });
 
 			await page.getByLabelText('By hand.').click();
-			await page.getByRole('button', { name: 'Create Invoice' }).click();
+			await page.getByRole('button', { name: 'Send Invoice' }).click();
 
-			const created = page.getByText('Invoice created.');
+			const created = page.getByText('Invoice sent to the Client by email.');
 			await expect.element(created).toBeVisible();
 			await expect.element(created).toHaveFocus();
 		});
@@ -563,7 +583,7 @@ describe('InvoiceSection.svelte', () => {
 			await expect.element(page.getByText('How does this Practice bill Clients?')).toBeVisible();
 			await expect.element(page.getByLabelText('Card or bank, through Stripe.')).toBeVisible();
 			await expect.element(page.getByLabelText('By hand.')).toBeVisible();
-			await expect.element(page.getByRole('button', { name: 'Create Invoice' })).toBeVisible();
+			await expect.element(page.getByRole('button', { name: 'Send Invoice' })).toBeVisible();
 			await expect.element(page.getByText(/Clients can't pay/)).not.toBeInTheDocument();
 		});
 
@@ -619,7 +639,7 @@ describe('InvoiceSection.svelte', () => {
 			const { onCreate } = await setupAsked({ billingMode: 'unset', clientsCanPay: false, isOwner, isOwnerOrAdmin });
 
 			await page.getByLabelText('Card or bank, through Stripe.').click();
-			await page.getByRole('button', { name: 'Create Invoice' }).click();
+			await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 			expect(onCreate).not.toHaveBeenCalled();
 			await expect.element(page.getByRole('link', { name: words })).toHaveAttribute('href', href);
@@ -629,7 +649,7 @@ describe('InvoiceSection.svelte', () => {
 			const { onCreate } = await setupAsked({ billingMode: 'unset', clientsCanPay: false });
 
 			await page.getByLabelText('Card or bank, through Stripe.').click();
-			await page.getByRole('button', { name: 'Create Invoice' }).click();
+			await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 			expect(onCreate).not.toHaveBeenCalled();
 			await expect
@@ -648,7 +668,7 @@ describe('InvoiceSection.svelte', () => {
 			const { onCreate } = await setupAsked({ billingMode: 'unset' });
 
 			await page.getByLabelText('By hand.').click();
-			await page.getByRole('button', { name: 'Create Invoice' }).click();
+			await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 			expect(onCreate).toHaveBeenCalledWith('by_hand', undefined, undefined);
 		});
@@ -657,7 +677,7 @@ describe('InvoiceSection.svelte', () => {
 			const { onCreate } = await setupAsked({ billingMode: 'unset' });
 
 			await page.getByLabelText('Card or bank, through Stripe.').click();
-			await page.getByRole('button', { name: 'Create Invoice' }).click();
+			await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 			expect(onCreate).toHaveBeenCalledWith('stripe', undefined, undefined);
 		});
@@ -665,7 +685,7 @@ describe('InvoiceSection.svelte', () => {
 		it('refuses a submit with no option chosen, names the question, and sends no request (#1590)', async () => {
 			const { onCreate } = await setupAsked({ billingMode: 'unset' });
 
-			await page.getByRole('button', { name: 'Create Invoice' }).click();
+			await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 			expect(onCreate).not.toHaveBeenCalled();
 			await expect
@@ -677,9 +697,9 @@ describe('InvoiceSection.svelte', () => {
 		it('clears the refusal once an option is chosen and the form is sent (#1590)', async () => {
 			const { onCreate } = await setupAsked({ billingMode: 'unset' });
 
-			await page.getByRole('button', { name: 'Create Invoice' }).click();
+			await page.getByRole('button', { name: 'Send Invoice' }).click();
 			await page.getByLabelText('By hand.').click();
-			await page.getByRole('button', { name: 'Create Invoice' }).click();
+			await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 			expect(onCreate).toHaveBeenCalledWith('by_hand', undefined, undefined);
 			await expect.element(page.getByRole('link', { name: 'Select how this Practice bills Clients' })).not.toBeInTheDocument();
@@ -696,7 +716,7 @@ describe('InvoiceSection.svelte', () => {
 			await setupAsked({ billingMode: 'unset', onCreate });
 
 			await page.getByLabelText('Card or bank, through Stripe.').click();
-			await page.getByRole('button', { name: 'Create Invoice' }).click();
+			await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 			await expect.element(page.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
 			await expect
@@ -713,7 +733,7 @@ describe('InvoiceSection.svelte', () => {
 			await setupAsked({ billingMode: 'unset', onCreate });
 
 			await page.getByLabelText('By hand.').click();
-			await page.getByRole('button', { name: 'Create Invoice' }).click();
+			await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 			await expect
 				.element(page.getByRole('link', { name: 'Select how this Practice bills Clients' }))
@@ -729,7 +749,7 @@ describe('InvoiceSection.svelte', () => {
 	it('shows the Create Invoice button directly on the by-hand rail even when Clients cannot pay', async () => {
 		await setup({ billingMode: 'by_hand', clientsCanPay: false });
 
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Send Invoice' })).toBeVisible();
 		await expect.element(page.getByText(/Clients can't pay/)).not.toBeInTheDocument();
 	});
 
@@ -1581,10 +1601,10 @@ describe('InvoiceSection.svelte for a contractor Doula (#2002, #2094)', () => {
 	it('still offers Create Invoice, which ADR-0008 lets her raise, and says when it worked', async () => {
 		const { onCreate } = await setup({ canReadInvoiceMoney: false });
 
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, undefined);
-		const created = page.getByText('Invoice created.');
+		const created = page.getByText('Invoice sent to the Client by email.');
 		await expect.element(created).toBeVisible();
 		await expect.element(created).toHaveFocus();
 	});
@@ -1595,10 +1615,10 @@ describe('InvoiceSection.svelte for a contractor Doula (#2002, #2094)', () => {
 			onCreate: vi.fn().mockRejectedValue(new Error('This Contract is not signed.'))
 		});
 
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		await expect.element(page.getByText('This Contract is not signed.')).toBeVisible();
-		await expect.element(page.getByText('Invoice created.')).not.toBeInTheDocument();
+		await expect.element(page.getByText('Invoice sent to the Client by email.')).not.toBeInTheDocument();
 	});
 
 	it('asks the billing-mode question on the first Invoice, as for anyone who raises it, once asked', async () => {
@@ -1712,7 +1732,7 @@ describe('InvoiceSection.svelte when the Invoice is due (#2828)', () => {
 		const { onCreate } = await setupDue();
 		await openChange();
 
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, 15_000);
 	});
@@ -1723,7 +1743,7 @@ describe('InvoiceSection.svelte when the Invoice is due (#2828)', () => {
 
 		await page.getByLabelText('On a date.').click();
 		await page.getByLabelText('Due on').fill('2026-11-20');
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		expect(onCreate).toHaveBeenCalledWith(undefined, { dueOn: '2026-11-20' }, 15_000);
 	});
@@ -1733,11 +1753,11 @@ describe('InvoiceSection.svelte when the Invoice is due (#2828)', () => {
 		await openChange();
 
 		await page.getByLabelText('On a date.').click();
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 		await expect.element(page.getByRole('link', { name: 'Enter the day this Invoice is due' })).toBeVisible();
 
 		await page.getByLabelText('Due on').fill('2026-11-09');
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 		await expect.element(page.getByRole('link', { name: "The due day can't be before today" })).toBeVisible();
 		expect(onCreate).not.toHaveBeenCalled();
 	});
@@ -1750,7 +1770,7 @@ describe('InvoiceSection.svelte when the Invoice is due (#2828)', () => {
 		await expect.element(page.getByText('Week 40 is the due date, Dec 20, 2026.')).toBeVisible();
 		await page.getByRole('spinbutton', { name: 'Week of pregnancy' }).fill('37');
 		await expect.element(page.getByText('Week 37 is Nov 29, 2026.')).toBeVisible();
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		expect(onCreate).toHaveBeenCalledWith(undefined, { gestationalWeek: 37 }, 15_000);
 	});
@@ -1761,11 +1781,11 @@ describe('InvoiceSection.svelte when the Invoice is due (#2828)', () => {
 
 		await page.getByLabelText('At a week of pregnancy.').click();
 		await page.getByRole('spinbutton', { name: 'Week of pregnancy' }).fill('12');
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 		await expect.element(page.getByRole('link', { name: 'Enter a week of pregnancy from 20 to 42' })).toBeVisible();
 
 		await page.getByRole('spinbutton', { name: 'Week of pregnancy' }).fill('20');
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 		await expect.element(page.getByRole('link', { name: /Week 20 is before today/ })).toBeVisible();
 		expect(onCreate).not.toHaveBeenCalled();
 	});
@@ -1795,12 +1815,12 @@ describe('InvoiceSection.svelte when the Invoice is due (#2828)', () => {
 
 		await page.getByLabelText('On a date.').click();
 		await page.getByLabelText('Due on').fill('2026-11-20');
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 		await expect.element(page.getByRole('link', { name: "Due day can't be before today" })).toBeVisible();
 
 		await page.getByLabelText('At a week of pregnancy.').click();
 		await page.getByRole('spinbutton', { name: 'Week of pregnancy' }).fill('37');
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 		await expect.element(page.getByRole('link', { name: 'Week of pregnancy needs a due date' })).toBeVisible();
 	});
 
@@ -1813,7 +1833,7 @@ describe('InvoiceSection.svelte when the Invoice is due (#2828)', () => {
 		await page.getByLabelText('By hand.').click();
 		await page.getByLabelText('On a date.').click();
 		await page.getByLabelText('Due on').fill('2026-11-12');
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		expect(onCreate).toHaveBeenCalledWith('by_hand', { dueOn: '2026-11-12' }, 15_000);
 	});
@@ -1874,7 +1894,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 } });
 
 		await expect.element(page.getByRole('definition').filter({ hasText: '$3,000.00' })).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Send Invoice' })).toBeVisible();
 	});
 
 	it('names its opener for what it changes, puts focus on the form heading and Cancel returns focus to the opener', async () => {
@@ -1926,7 +1946,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 	it('makes Create Invoice the one primary when nothing is owed, and Record payment the one primary when something is', async () => {
 		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 } });
 		expect(document.querySelectorAll('button.primary')).toHaveLength(1);
-		expect(page.getByRole('button', { name: 'Create Invoice' }).element().classList.contains('primary')).toBe(true);
+		expect(page.getByRole('button', { name: 'Send Invoice' }).element().classList.contains('primary')).toBe(true);
 	});
 
 	it('makes Create Invoice secondary while an Invoice is owed', async () => {
@@ -1937,7 +1957,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 			owed: { owedCents: 15_000, overdueCents: 0, openCount: 1, overdueCount: 0, nextDueOn: '2026-01-31' }
 		});
 
-		expect(page.getByRole('button', { name: 'Create Invoice' }).element().classList.contains('secondary')).toBe(true);
+		expect(page.getByRole('button', { name: 'Send Invoice' }).element().classList.contains('secondary')).toBe(true);
 		expect(document.querySelectorAll('button.primary')).toHaveLength(1);
 		expect(page.getByRole('button', { name: 'Record payment' }).element().classList.contains('primary')).toBe(true);
 	});
@@ -1949,7 +1969,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		});
 
 		await expect.element(page.getByRole('term').filter({ hasText: 'Left to bill' })).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	it('asks the amount, filled in with what is not yet billed, and sends the figure typed', async () => {
@@ -1960,7 +1980,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await expect.element(amount).toHaveValue('3000.00');
 		await expect.element(page.getByText('Up to $3,000.00 is left to bill on this Contract.')).toBeVisible();
 		await amount.fill('1250.50');
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, 125_050);
 	});
@@ -1969,7 +1989,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		const { onCreate } = await setup({ billing: partBilled });
 		await openChange();
 
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, 300_000);
 	});
@@ -1984,7 +2004,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await openChange();
 
 		await page.getByLabelText('Amount to bill (USD)').fill(typed);
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		await expect.element(page.getByRole('link', { name: message })).toBeVisible();
 		expect(onCreate).not.toHaveBeenCalled();
@@ -1996,7 +2016,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 			.mockRejectedValue(new RefusalError('Refused.', { amountCents: 'Amount cannot be more than $10.00, what is left to bill' }));
 		await setup({ billing: partBilled, onCreate });
 
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		await expect
 			.element(page.getByRole('link', { name: 'Amount cannot be more than $10.00, what is left to bill' }))
@@ -2011,7 +2031,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await page.getByLabelText('By hand.').click();
 		await openChange();
 		await page.getByLabelText('Amount to bill (USD)').fill('500');
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		expect(onCreate).toHaveBeenCalledWith('by_hand', undefined, 50_000);
 	});
@@ -2058,7 +2078,7 @@ describe('InvoiceSection.svelte stating the amount and the due day (#2832)', () 
 		await page.getByLabelText('On a date.').click();
 		await page.getByLabelText('Due on').fill('2026-11-20');
 		await openChange();
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, undefined);
 	});
@@ -2069,7 +2089,7 @@ describe('InvoiceSection.svelte stating the amount and the due day (#2832)', () 
 
 		await expect.element(page.getByText('$3,000.00, due Dec 10, 2026')).toBeVisible();
 		await page.getByLabelText('By hand.').click();
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		expect(onCreate).toHaveBeenCalledWith('by_hand', undefined, undefined);
 	});
@@ -2078,7 +2098,7 @@ describe('InvoiceSection.svelte stating the amount and the due day (#2832)', () 
 		const onCreate = vi.fn().mockRejectedValue(new RefusalError('Refused.', { dueOn: "Due day can't be before today" }));
 		await setupDue({ onCreate });
 
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		await expect.element(page.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: "Due day can't be before today" })).toBeVisible();
@@ -2091,7 +2111,7 @@ describe('InvoiceSection.svelte stating the amount and the due day (#2832)', () 
 			.mockRejectedValue(new RefusalError('Refused.', { gestationalWeek: 'Week of pregnancy needs a due date' }));
 		await setupDue({ onCreate });
 
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		await expect.element(page.getByRole('link', { name: 'Week of pregnancy needs a due date' })).toBeVisible();
 		await expect.element(page.getByText('When is this Invoice due?')).toBeVisible();
@@ -2107,7 +2127,7 @@ describe('InvoiceSection.svelte stating the amount and the due day (#2832)', () 
 		await openChange();
 		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
 		await expect.element(page.getByText('When is this Invoice due?')).toBeVisible();
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
 
 		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, undefined);
 	});
@@ -2291,20 +2311,20 @@ describe('InvoiceSection.svelte when everything is billed (#2829)', () => {
 		// The figures say it; no Notice says it again (#2755).
 		await expect.element(page.getByText('$0.00', { exact: true }).last()).toBeVisible();
 		expect(page.getByText(nothingLeft).elements()).toHaveLength(0);
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	it('says nothing to a contractor, and offers her no Create Invoice', async () => {
 		await setup({ canReadInvoiceMoney: false, hasUnbilled: false, billing: 'unset' });
 
 		expect(page.getByText(nothingLeft).elements()).toHaveLength(0);
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	it('offers Create Invoice, with no amount question, while the figures are still loading', async () => {
 		await setup({ billing: 'unset' });
 
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Send Invoice' })).toBeVisible();
 		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
 	});
 });
@@ -2319,9 +2339,11 @@ describe('An Invoice filled in from the hours worked (#4285)', () => {
 		amountCents: 14_000,
 		unbilledCents: 15_000
 	};
-	const create = page.getByRole('button', { name: 'Create Invoice' });
+	const create = page.getByRole('button', { name: 'Send Invoice' });
 	const open = page.getByRole('button', { name: 'Bill hours worked' });
 	const amount = page.getByLabelText('Amount to bill (USD)');
+
+	const openDays = () => page.getByRole('button', { name: 'Change' }).click();
 
 	async function setupHours(options: SetupOptions = {}) {
 		const onLoadHours = options.onLoadHours ?? vi.fn().mockResolvedValue(worked);
@@ -2345,7 +2367,7 @@ describe('An Invoice filled in from the hours worked (#4285)', () => {
 		await create.click();
 
 		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, 14_000, { from: undefined, to: undefined, visits: [covered] });
-		await expect.element(page.getByText('Invoice created.')).toHaveFocus();
+		await expect.element(page.getByText('Invoice sent to the Client by email.')).toHaveFocus();
 		await expect.element(open).toBeVisible();
 	});
 
@@ -2362,6 +2384,7 @@ describe('An Invoice filled in from the hours worked (#4285)', () => {
 		const { onLoadHours } = await setupHours();
 		await amount.fill('100');
 
+		await openDays();
 		await page.getByLabelText('From').fill('2025-12-01');
 		await page.getByLabelText('To', { exact: true }).fill('2025-12-07');
 		await page.getByRole('button', { name: 'Show hours' }).click();
@@ -2370,13 +2393,48 @@ describe('An Invoice filled in from the hours worked (#4285)', () => {
 		await expect.element(amount).toHaveValue('140.00');
 	});
 
+	it('opens on the hours, with the days one press away (#4761)', async () => {
+		await setupHours();
+
+		await expect.element(page.getByText('All not billed yet')).toBeVisible();
+		expect(page.getByLabelText('From').elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Show hours' }).elements()).toHaveLength(0);
+	});
+
+	it.each([
+		['2025-12-01', '2025-12-07', 'Dec 1, 2025 to Dec 7, 2025'],
+		['2025-12-01', '', 'From Dec 1, 2025'],
+		['', '2025-12-07', 'Up to Dec 7, 2025']
+	])('says which days the hours are for: %s to %s', async (from, to, words) => {
+		await setupHours();
+		await openDays();
+
+		await page.getByLabelText('From').fill(from);
+		await page.getByLabelText('To', { exact: true }).fill(to);
+		await page.getByRole('button', { name: 'Show hours' }).click();
+
+		await expect.element(page.getByText(words)).toBeVisible();
+	});
+
+	it('drops days typed and not shown when Change closes them', async () => {
+		const { onCreate } = await setupHours();
+		await openDays();
+		await page.getByLabelText('From').fill('2025-12-01');
+
+		await openDays();
+		await create.click();
+
+		expect(vi.mocked(onCreate).mock.calls[0]?.[3]).toMatchObject({ from: undefined, to: undefined });
+	});
+
 	it('shows the new hours before it bills days nobody has seen', async () => {
 		const { onCreate, onLoadHours } = await setupHours();
 
+		await openDays();
 		await page.getByLabelText('From').fill('2025-12-01');
 		await create.click();
 
-		await expect.element(page.getByRole('link', { name: 'The dates changed. Check the hours and create the Invoice again.' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'The dates changed. Check the hours and send the Invoice again.' })).toBeVisible();
 		expect(onLoadHours).toHaveBeenCalledTimes(2);
 		expect(onCreate).not.toHaveBeenCalled();
 	});
@@ -2388,6 +2446,7 @@ describe('An Invoice filled in from the hours worked (#4285)', () => {
 			.mockRejectedValue(new RefusalError('x', { from: 'Bad first day', to: 'Bad last day' }));
 		const { onCreate } = await setupHours({ onLoadHours });
 
+		await openDays();
 		await page.getByLabelText('From').fill('2025-12-09');
 		await create.click();
 

@@ -24,9 +24,16 @@
 
 	let {
 		block,
+		raiseVerb = 'Send',
+		emailLine,
 		onOverride
 	}: {
 		block: MedicaidBlock;
+		/**
+		What raising does and who is emailed (`raiseInvoiceWords`, #4758).
+		*/
+		raiseVerb?: 'Send' | 'Create';
+		emailLine?: string;
 		/**
 		Raises the Invoice with the statement; rejects with the refusal's words.
 		*/
@@ -98,8 +105,9 @@
 				{/snippet}
 			</LabeledField>
 		{/if}
+		{#if emailLine}<Text text={emailLine} />{/if}
 		<FormActions>
-			<Button label="Create Invoice for this service" type="submit" variant="secondary" loading={isRaising} />
+			<Button label="{raiseVerb} Invoice for this service" type="submit" variant="secondary" loading={isRaising} />
 		</FormActions>
 	</StackedForm>
 {:else}

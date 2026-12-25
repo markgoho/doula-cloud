@@ -23,6 +23,7 @@ import OnCall from './on-call/+page.svelte';
 import Invoices from './invoices/+page.svelte';
 import Contracts from './contracts/+page.svelte';
 import Schedule from './schedule/+page.svelte';
+import Handoff from './engagements/[engagementId]/handoff/+page.svelte';
 import Engagement from './engagements/[engagementId]/+page.svelte';
 import { data as balance } from './settings/credits/page.fixture.js';
 import { data as onCallPage } from './on-call/page.fixture.js';
@@ -55,6 +56,7 @@ vi.mock('./on-call/OnCallScreen.svelte', async () => import('#lib/TestLoaded.sve
 vi.mock('./invoices/InvoicesScreen.svelte', async () => import('#lib/TestLoaded.svelte'));
 vi.mock('./contracts/ContractsScreen.svelte', async () => import('#lib/TestLoaded.svelte'));
 vi.mock('./schedule/ScheduleScreen.svelte', async () => import('#lib/TestLoaded.svelte'));
+vi.mock('./engagements/[engagementId]/handoff/HandoffScreen.svelte', async () => import('#lib/TestLoaded.svelte'));
 vi.mock('./engagements/[engagementId]/EngagementScreen.svelte', async () => import('#lib/TestLoaded.svelte'));
 
 // Each page's `data` also carries the Practice layout's session. Only the
@@ -110,6 +112,10 @@ const engagement = row('the Engagement', Engagement, engagementSummary, (read) =
 	params: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 	data: { read, session }
 }));
+const handoff = row('Handoff', Handoff, engagementSummary, (read) => ({
+	params: { practiceId: 'practice-1', engagementId: 'engagement-1' },
+	data: { read, session }
+}));
 const onCall = row('On call', OnCall, onCallPage, (read) => ({
 	params: { practiceId: 'practice-1' },
 	data: { read, session }
@@ -123,11 +129,11 @@ const schedule = row('Schedule', Schedule, schedulePage, (read) => ({
 	data: { read, session }
 }));
 
-const templateLoading = [{ screen: credits, known: 'Credits' }];
+const templateLoading = [{ screen: credits, known: 'Credits' }, { screen: handoff, known: 'Handoff' }];
 
 const screenLoading = [onCall, invoices, contracts, schedule];
 
-const screens = [credits, contracts, engagement, onCall, invoices, schedule];
+const screens = [credits, contracts, engagement, handoff, onCall, invoices, schedule];
 
 const running = () => new Promise<Landing>(() => {});
 
@@ -177,8 +183,8 @@ describe.each(screens)('$name', (screen) => {
 
 // #2270: a contractor whose Attachment ended reads that the work ended,
 // in the BFF's words, in place of "Page not found".
-it('says the work ended where the Engagement was', async () => {
-	await engagement.mount(
+it.each([engagement, handoff])('says the work ended where $name was', async (screen) => {
+	await screen.mount(
 		Promise.resolve({
 			isLoaded: false,
 			response: Response.json(

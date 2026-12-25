@@ -1,14 +1,17 @@
 package visit
 
 import (
+	"context"
 	"net/http"
 	"reflect"
 	"time"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/devicetime"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/visitrequest"
 )
 
 // ScheduleRequest carries the Visit's new scheduled instant. ScheduledAt
@@ -33,6 +36,8 @@ type ScheduleResponse struct {
 	VisitID        string     `json:"visitId"`
 	ScheduledAt    *time.Time `json:"scheduledAt,omitzero"`
 	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitzero"`
+	// ClientEmailed is whether the Client is emailed about it (#4757).
+	ClientEmailed bool `json:"clientEmailed"`
 }
 
 // ScheduleHandler sets, changes or clears a Visit's plan, its scheduled_at
@@ -118,12 +123,18 @@ func ScheduleHandler() apierr.Endpoint[ScheduleResponse] {
 			return
 		}
 
-		if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitScheduled, withOverlap(map[string]any{
+		clientEmailed, err := tellClientOfChange(r.Context(), c, visitID, previous, plan)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitScheduled, withClientEmailed(withOverlap(map[string]any{
 			"scheduledAtBefore":    previous.Start,
 			"scheduledAtAfter":     plan.Start,
 			"scheduledEndAtBefore": previous.End,
 			"scheduledEndAtAfter":  plan.End,
-		}, overlaps)) {
+		}, overlaps), clientEmailed)) {
 			// coverage:ignore reason: recordVisitActivity only reports false on a DB write failure, not exercised by unit tests
 			return
 		}
@@ -140,6 +151,32 @@ func ScheduleHandler() apierr.Endpoint[ScheduleResponse] {
 			VisitID:        visitID,
 			ScheduledAt:    plan.Start,
 			ScheduledEndAt: plan.End,
+			ClientEmailed:  clientEmailed,
 		})
 	}, staffauth.PathID("Visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[OverlapResponse](), reflect.TypeFor[ChangedResponse]())
+}
+
+// tellClientOfChange emails the Client that a Visit still to come was moved,
+// was given its first day or lost its day (#4757). A Visit that is over tells
+// nobody, whichever way it is moved, and neither does one saved as it was.
+func tellClientOfChange(ctx context.Context, c staffauth.Call, visitID string, before, after Plan) (bool, error) {
+	now := clock.Now(ctx)
+	isSame := sameTime(before.Start, after.Start) && sameTime(before.End, after.End)
+	if isSame || !before.mayBeAhead(now) || !after.mayBeAhead(now) {
+		return false, nil
+	}
+	return visitrequest.OneVisit{ //nolint:wrapcheck // visitrequest names its own failures
+		PracticeID: c.PracticeID, EngagementID: c.EngagementID, StaffID: c.StaffID, VisitID: visitID,
+		IsChange: before.Start != nil, IsDayCleared: after.Start == nil,
+	}.Tell(ctx, c.Tx)
+}
+
+// mayBeAhead reports whether p has no day, or one that is not over at now.
+func (p Plan) mayBeAhead(now time.Time) bool { return p.Start == nil || !p.isOver(now) }
+
+func withClientEmailed(diff map[string]any, clientEmailed bool) map[string]any {
+	if clientEmailed {
+		diff[activity.DiffKeyClientEmailed] = true
+	}
+	return diff
 }

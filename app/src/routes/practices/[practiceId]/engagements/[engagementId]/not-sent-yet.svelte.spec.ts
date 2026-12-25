@@ -90,18 +90,61 @@ describe('the Visits', () => {
 			.toHaveAttribute('href', '/practices/practice-1/not-sent');
 	});
 
-	it('say a change is kept on this device where it was not sent', async () => {
+	const slept = written('notes', 'coming', { notes: 'Slept well' });
+
+	async function keepSlept() {
 		await visits();
 		apiFetchWithSession.mockImplementation(async () => {
 			unsentState.kept += 1;
+			unsentState.writes = [slept];
 			return jsonResponse({});
 		});
-
 		await testPage.getByRole('button', { name: /^Change the Visit/ }).click();
 		await testPage.getByLabelText('Notes').fill('Slept well');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
-
 		await expect.element(testPage.getByText('Kept on this device, not sent yet')).toBeVisible();
+	}
+
+	it('say a change is kept on this device where it was not sent, then saved once it is', async () => {
+		await keepSlept();
+		await expect.element(testPage.getByText('Slept well')).toBeVisible();
+
+		unsentState.writes = [{ ...slept, sent: { turn: 1, answer: {} } }];
+
+		await expect.element(testPage.getByText(/Visit saved: /)).toBeVisible();
+		await expect.element(testPage.getByText(/Visit saved: /)).not.toHaveFocus();
+	});
+
+	const refused = { ...slept, problem: { kind: 'refused', words: 'That is too long.', canAllow: false } } as const;
+
+	it('open the form again, with what was typed and why, where a slow save is refused (#4763)', async () => {
+		await keepSlept();
+
+		unsentState.writes = [refused];
+
+		await expect.element(testPage.getByText('That is too long.')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Notes')).toHaveValue('Slept well');
+		expect(unsentState.writes).toEqual([]);
+	});
+
+	it('leave another form open, and lead to the choice, where a slow save is refused', async () => {
+		await keepSlept();
+		await testPage.getByRole('button', { name: /^Reassign/ }).click();
+
+		unsentState.writes = [refused];
+
+		await expect.element(testPage.getByRole('link', { name: 'Not sent. Choose what to do' })).toBeVisible();
+		expect(testPage.getByText('That is too long.').elements()).toHaveLength(0);
+	});
+
+	it('say nothing over another form once the slow save is sent', async () => {
+		await keepSlept();
+		await testPage.getByRole('button', { name: /^Reassign/ }).click();
+
+		unsentState.writes = [{ ...slept, sent: { turn: 1, answer: {} } }];
+
+		await expect.element(testPage.getByText('Not sent yet', { exact: true })).not.toBeInTheDocument();
+		expect(testPage.getByText(/Visit saved: /).elements()).toHaveLength(0);
 	});
 });
 

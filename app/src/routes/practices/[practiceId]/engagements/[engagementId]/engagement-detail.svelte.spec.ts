@@ -2231,7 +2231,7 @@ function mockVoidedThenNext(rates: Rate[], first: Contract = voidedSigned) {
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		if (path.endsWith('/contract/void')) return Promise.resolve(jsonResponse(voidedSigned));
 		if (path.endsWith('/contract') && init?.method === 'POST') {
-			return Promise.resolve(jsonResponse(draftOf({ hasSignedPdf: true })));
+			return Promise.resolve(jsonResponse(draftOf({ hasSignedPdf: true, values: { ...fixtureContract.values, engagement_end_date: '' } })));
 		}
 		if (path.endsWith('/contract')) return Promise.resolve(jsonResponse(first));
 		return fromFixture(path, init);
@@ -2269,7 +2269,7 @@ describe('a voided Contract offers the next one (#2260)', () => {
 		await expect.element(contractRegion().getByText('Aug 25, 2025 by Dee Whitlock')).toBeVisible();
 
 		await testPage.getByRole('button', { name: 'Make a Contract' }).click();
-		// A new Draft opens at its merge fields, as the first one does.
+		// A new Draft with something blank opens at it, as the first one does.
 		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Change the Draft Contract' })).toHaveFocus();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 
@@ -2552,8 +2552,10 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster(jsonResponse('not permitted to read this', 403), ['doula']);
 
 		await openAddVisit();
-		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true })).toBeVisible();
+		const drawer = testPage.getByRole('dialog', { name: 'Add a Visit' });
+		await expect.element(drawer.getByRole('button', { name: 'Add a Visit', exact: true })).toBeVisible();
 		expect(visitPicker().elements()).toHaveLength(0);
+		await drawer.getByRole('button', { name: 'Close' }).click();
 		await changeVisit(0);
 		await expect.element(testPage.getByLabelText('Notes', { exact: true })).toBeVisible();
 		expect(visitPicker().elements()).toHaveLength(0);

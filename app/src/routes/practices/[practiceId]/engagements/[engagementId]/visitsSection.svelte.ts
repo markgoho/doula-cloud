@@ -15,6 +15,7 @@ import { PaginatedList } from '#lib/paginatedList.svelte.js';
 import { refusingFetcher } from '#lib/refusalView.js';
 import { SectionState } from '#lib/sectionState.svelte.js';
 import { visitsWithUnsent, type ShownVisit } from '#lib/unsentOverlay.js';
+import { wasKept } from '#lib/unsentWrites.svelte.js';
 import { addStaffItem, changeStaffItem, markItemDone, removeStaffItem } from '#lib/visitList.js';
 import { dayIn, instantFromWall } from '#lib/zonedTime.js';
 import type { PageData } from './$types';
@@ -98,8 +99,8 @@ export class VisitsSection {
 	 * Sends what `edit` leaves different from the Visit, one write per field
 	 * (timing #3472, type #3870, place #3865, notes #251), so a field left
 	 * alone sends nothing and a refusal stops the rest. `submit` runs the
-	 * sends inside the form; whatever was written is then read again. Answers
-	 * whether anything was.
+	 * sends inside the form; whatever was written is then read again, once the
+	 * service has it. Answers whether anything was.
 	 */
 	change = async (visit: Visit, edit: VisitEdit, submit: (send: () => Promise<void>) => Promise<void>): Promise<boolean> => {
 		const reference = this.#screen.reference();
@@ -116,7 +117,7 @@ export class VisitsSection {
 		};
 		const isDurationChanged = edit.durationMinutes !== visit.durationMinutes;
 		const written = { any: false };
-		await submit(async () => {
+		const isKept = await wasKept(() => submit(async () => {
 			if (isStartChanged || isDurationChanged) {
 				await saveVisitTiming(refusing, reference, visit.visitId, {
 					startedAt: isStartChanged ? startedAt : undefined,
@@ -140,8 +141,8 @@ export class VisitsSection {
 				await saveVisitNotes(refusing, reference, visit.visitId, edit.notes, was);
 				written.any = true;
 			}
-		});
-		if (written.any) await this.#screen.facts.changed('visitChanged');
+		}));
+		if (!isKept && written.any) await this.#screen.facts.changed('visitChanged');
 		return written.any;
 	};
 

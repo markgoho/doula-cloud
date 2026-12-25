@@ -10,7 +10,7 @@ import { apiFetchWithSession } from '#testing/apiMock.js';
 import { pageState } from '#testing/routePage.js';
 import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import { toApiResponder, toPageState } from '../../../../../routeFixture.js';
-import Page from './+page.svelte';
+import HandoffScreen from './HandoffScreen.svelte';
 import { engagement, fixture, lastVisit, notes, visits } from './page.fixture.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -29,7 +29,7 @@ async function setup({ data = {}, answers = {} }: { data?: Partial<typeof engage
 		const own = Object.entries(answers).find(([end]) => path.includes(end));
 		return own ? own[1](init) : respond(path);
 	});
-	await render(Page, { data: { ...engagement, ...data }, params: fixture.params });
+	await render(HandoffScreen, { data: { ...engagement, ...data } });
 }
 
 const heading = (name: string) => page.getByRole('heading', { name, exact: true });

@@ -64,4 +64,18 @@ describe('PanelHeader.svelte', () => {
 
 		expect(heading.getBoundingClientRect().right).toBeLessThanOrEqual(320);
 	});
+
+	it.each([
+		['the name alone', { lead: undefined }],
+		['a line and a badge', { line: '30 weeks, due Feb 20', badge: { label: 'Unsigned', variant: 'warning' } }],
+		['actions', { line: '30 weeks, due Feb 20', actions }]
+	] satisfies [string, SetupOptions][])("fills the shell's first row and no more with %s", async (_name, overrides) => {
+		await page.viewport(1440, 900);
+		document.documentElement.style.setProperty('--first-row-block-size', 'var(--shell-first-row)');
+		await setup(overrides);
+		const header = page.getByRole('heading').element().closest('.header')!.getBoundingClientRect();
+		document.documentElement.style.removeProperty('--first-row-block-size');
+
+		expect(header.height).toBeCloseTo(64, 0);
+	});
 });

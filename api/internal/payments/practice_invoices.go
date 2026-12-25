@@ -94,6 +94,11 @@ type PracticeInvoiceView struct {
 	// then. Both are absent when it has none.
 	DoulaNames []string `json:"doulaNames,omitempty"`
 	DoulaIDs   []string `json:"doulaIds,omitempty"`
+	// ClientPhone and ClientEmail (#4729) are how to reach the Client about a
+	// late Invoice. Only an Owner or an Admin is sent them, and the CSV has
+	// neither.
+	ClientPhone string `json:"clientPhone,omitempty"`
+	ClientEmail string `json:"clientEmail,omitempty"`
 	InvoiceStamps
 	// dueAt is the stored instant DueOn is read from, kept for the cursor
 	// of a list ordered by payment due (#2746).
@@ -363,6 +368,14 @@ func servePracticeInvoices(w http.ResponseWriter, r *http.Request, c staffauth.C
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
+	}
+
+	if c.Reader.IsOwnerOrAdmin() {
+		if err := setClientContacts(r.Context(), tx, practiceID, items); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
 	}
 
 	totals, err := practiceInvoiceTotals(r.Context(), tx, practiceID, q, days)

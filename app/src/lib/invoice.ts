@@ -711,10 +711,17 @@ export function raiseBlock(facts: RaiseFacts): RaiseBlock | undefined {
 export const contractorInvoicesMessage =
 	"These are the Client's bills from this Practice. You see when each is due and where it stands, not amounts.";
 
-/** What a Staff member reads after Create Invoice works (#2002, #2106):
- * the press closed the form or the button she pressed, so a status that
- * takes focus says it worked, above the row it added. */
-export const invoiceCreatedMessage = 'Invoice created.';
+/**
+ * How raising an Invoice reads (#4758): it goes to the Client as it is made,
+ * by email unless `notEmailed` says why none reaches them. The button's verb,
+ * the line beside it, and what a Staff member reads once it is done, in a
+ * status that takes focus (#2002, #2106).
+ */
+export function raiseInvoiceWords(who: string, notEmailed: string | undefined, invoice = 'Invoice'): { verb: 'Send' | 'Create'; line: string; done: string } {
+	return notEmailed === undefined
+		? { verb: 'Send', line: `Email to ${who} now`, done: `${invoice} sent to ${who} by email.` }
+		: { verb: 'Create', line: `No email. ${notEmailed}`, done: `${invoice} created, not emailed. ${notEmailed}.` };
+}
 
 /** What a Staff member reads after Confirm and record works (#2241): the
  * form is gone, so a status that takes focus says what was written. */

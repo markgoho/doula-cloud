@@ -31,15 +31,26 @@ describe('FeedbackDrawer', () => {
 		await expect.element(page.getByText('This goes to the team.')).toBeVisible();
 	});
 
-	it('closes the drawer and says who will reply once the feedback is sent', async () => {
+	it('says who will reply in the drawer once sent, moves nothing on the page, and offers a new form next time', async () => {
 		const { onSend, component } = await setup();
+		const pageHeight = document.documentElement.scrollHeight;
 
 		component.open();
 		await page.getByRole('radio').first().click();
 		await page.getByLabelText('Tell us more').fill('The save button is hard to find.');
 		await page.getByRole('button', { name: /^Send/ }).click();
 
-		await expect.element(page.getByText('alex@example.test', { exact: false })).toBeVisible();
+		const drawer = page.getByRole('dialog', { name: 'Send feedback' });
+		await expect.element(drawer.getByRole('status')).toHaveTextContent('alex@example.test');
+		await expect.element(drawer.getByRole('status')).toHaveFocus();
 		expect(onSend).toHaveBeenCalledOnce();
+		expect(document.documentElement.scrollHeight).toBe(pageHeight);
+
+		await drawer.getByRole('button', { name: 'Close' }).click();
+		await expect.element(drawer).not.toBeInTheDocument();
+		component.open();
+
+		await expect.element(drawer.getByLabelText('Tell us more')).toHaveValue('');
+		await expect.element(drawer.getByRole('status')).not.toBeInTheDocument();
 	});
 });
