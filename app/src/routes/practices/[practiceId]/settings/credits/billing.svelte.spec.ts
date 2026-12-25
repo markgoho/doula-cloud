@@ -240,7 +240,7 @@ describe('Credits history', () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse('the practice is gone', 403));
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
-		await expect.element(testPage.getByText('the practice is gone')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load more of the history.")).toBeVisible();
 		await expect.element(testPage.getByText('+20')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});

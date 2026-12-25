@@ -85,7 +85,7 @@
 			datetime: invoice.raisedOn
 		};
 		const rail: RecordFact = {
-			label: 'Billed',
+			label: 'How paid',
 			icon: invoice.billingMode === 'by_hand' ? 'hand-coins' : 'credit-card',
 			value: invoice.billingMode === 'by_hand' ? 'By hand' : 'Stripe'
 		};

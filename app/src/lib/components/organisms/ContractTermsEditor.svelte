@@ -9,7 +9,7 @@
 	import { flip } from 'svelte/animate';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { blanksIn, openingId, sectionFieldId, sectionTitleId, termsProblems, type Terms, type TermsProblem, type TermsSection } from '#lib/contractProse.js';
-	import { SIGNING, TOPICS } from '#lib/contractTopics.js';
+	import { SIGNING, topicsFor, type CareSold } from '#lib/contractTopics.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
@@ -24,9 +24,13 @@
 		 * What a refused save found, each drawn at the section it is in.
 		 */
 		problems?: readonly TermsProblem[];
+		/**
+		 * What the Practice sells, so the sections it can add fit (#4625).
+		 */
+		sold?: CareSold;
 	}
 
-	let { terms = $bindable(), problems = [] }: Properties = $props();
+	let { terms = $bindable(), problems = [], sold = 'both' }: Properties = $props();
 
 	const slideMs = 160;
 	const settledMs = $derived(slideMs * Number(!prefersReducedMotion.current));
@@ -49,7 +53,7 @@
 	let said = $state('');
 	let list = $state<HTMLElement>();
 
-	const offered = $derived(TOPICS.filter(({ title }) => terms.sections.every((section) => section.title !== title)));
+	const offered = $derived(topicsFor(sold).filter(({ title }) => terms.sections.every((section) => section.title !== title)));
 	const nameOf = ({ title }: TermsSection) => title.trim() || 'Unnamed section';
 
 	// What was refused and is still so: an error goes as soon as it is settled.

@@ -33,7 +33,7 @@ import { drainOutbox, readMailbox } from '../e2e/outboxMail';
 import { API_URL, DEV_SERVER_ORIGIN } from '../e2e/ports';
 import { provisionTail, type DoulaSession, type ProvisionedClient } from '../e2e/simulation/provision';
 import { describeWorld, type SeededClient } from '../e2e/simulation/world';
-import { backdateClientNotes, backdateClients, backdateClientsToTheirCare, backdateContractNotices, backdateContracts, backdateDoulaAttached, backdateEngagementActivityToTheirCare, backdateEngagementEnd, backdateEngagementHistory, backdateEngagementRequests, backdateInvoice, backdateInvoices, backdateVoidRequests, countPracticesNamed, eraseClientRecord, holdQueuedReminders, lapseOffers, losePortalAccess, MAILBOX_URL, readSimulatedNow, readStaffInviteToken, seedConsultationRequest, seedFoundingGrant, seedStartNotes, seedStripeRail, seedWorkStarted, setPortalInviteDelivery, simulatedPracticeDateAfter, suppressEmail, type EngagementHistory, type ThenInPracticeZone } from '../e2e/stack';
+import { backdateClientNotes, backdateClients, backdateClientsToTheirCare, backdateContractNotices, backdateContracts, backdateDoulaAttached, backdateEngagementActivityToTheirCare, backdateEngagementEnd, backdateEngagementHistory, backdateEngagementRequests, backdateInvoice, backdateInvoices, backdateVoidRequests, clearDueDate, countPracticesNamed, eraseClientRecord, holdQueuedReminders, lapseOffers, losePortalAccess, MAILBOX_URL, readSimulatedNow, readStaffInviteToken, seedConsultationRequest, seedFoundingGrant, seedStartNotes, seedStripeRail, seedWorkStarted, setPortalInviteDelivery, simulatedPracticeDateAfter, suppressEmail, type EngagementHistory, type ThenInPracticeZone } from '../e2e/stack';
 import { signInEnrolled } from '../e2e/mfa';
 import { acceptStaffInvite } from '../e2e/staffSignup';
 import type { ClientDetail } from '../src/lib/clientDetail';
@@ -1028,9 +1028,10 @@ async function seedOnCall(
 		request,
 		roster,
 		today,
-		{ givenName: 'Imogen', familyName: 'Okafor', kind: 'birth' },
+		{ givenName: 'Imogen', familyName: 'Okafor', kind: 'birth', dueInDays: 60 },
 		{ doulaStaffId: staffNamed(staff, 'delia').staffId }
 	);
+	clearDueDate(imogen.engagementId);
 
 	const tamsin = await addClient(request, roster, today, { givenName: 'Tamsin', familyName: 'Reyes', kind: 'birth', dueInDays: 25 });
 

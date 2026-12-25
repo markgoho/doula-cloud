@@ -1,7 +1,6 @@
 package staffnotice_test
 
 import (
-	"strings"
 	"testing"
 
 	"doula-cloud/api/internal/staffnotice"
@@ -25,13 +24,8 @@ func TestWorker_MailsTheAssigneeOneContentFreeLinkToTheTask(t *testing.T) {
 	f, taskID := newTaskNotice(t)
 	f.queue(t, taskNotice(f, taskID))
 
-	sent := requireMails(t, f.run(t, putOnNow), 1)
-
-	link := appBaseURL + "/practices/" + f.practiceID + "/enrollment-tasks/" + taskID
-	if sent[0].Subject != "Something needs you on DoulaCloud" || !strings.Contains(sent[0].Text, "\n"+link+"\n") {
-		t.Fatalf("mail = %q / %q, want the subject and the link %q on its own line", sent[0].Subject, sent[0].Text, link)
-	}
-	requireContentFree(t, sent[0].Subject+sent[0].Text)
+	requireOneLinkMail(t, f.run(t, putOnNow), "Something needs you on DoulaCloud",
+		appBaseURL+"/practices/"+f.practiceID+"/enrollment-tasks/"+taskID)
 }
 
 func TestWorker_MailsNothingOnceTheTaskIsDoneOrMovedOn(t *testing.T) {

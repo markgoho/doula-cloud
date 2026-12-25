@@ -13,13 +13,13 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/cardpayments"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/dayperiod"
 	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/overdue"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/practicetimezone"
-	"doula-cloud/api/internal/sentperiod"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/textmatch"
 )
@@ -104,12 +104,12 @@ type PracticeInvoiceView struct {
 // docs/api-design.md section 4, plus the three whole-book totals the
 // list exists for.
 //
-// The totals are of every Invoice at the Practice, never of the page --
-// an outstanding figure that shrank as the reader paged would be a lie
-// about the book. They are returned on every page so the frontend never
-// has to hold the first page's numbers while it loads later ones. Under
-// ?doula= or ?mine=true (#3763) they are of that Doula's part of the book,
-// so they agree with the rows; a view and a search leave them whole.
+// The totals are of every Invoice the search, the period and the Doula
+// filter match, in every view and never of the page -- an outstanding figure
+// that shrank as the reader paged would be a lie about the book. They follow
+// the same three narrowings the rows do, so a figure above a list is always
+// that list's own (#2924). They are returned on every page so the frontend
+// never has to hold the first page's numbers while it loads later ones.
 //
 // "Outstanding" is status 'open' alone: money billed to a Client and not
 // yet collected. A 'void' Invoice was canceled and an 'uncollectible' one
@@ -120,30 +120,20 @@ type PracticeInvoicesResponse struct {
 	HasMore          bool                  `json:"hasMore"`
 	OutstandingCents int64                 `json:"outstandingCents"`
 	OutstandingCount int                   `json:"outstandingCount"`
-	// BilledCents and BilledCount (#2871) are what the Practice billed:
-	// the Invoices that were sent and still stand as a bill, status 'open',
-	// 'paid' or 'uncollectible'. A 'void' one returned its amount to its
-	// Contract (GLOSSARY.md, Invoice), so it does not count; a written-off
-	// one still counts as billed, and a refunded one is 'paid' and counts in
-	// full. Outstanding plus paid plus written off is billed, so the figures beside it add up to it.
-	BilledCents int64 `json:"billedCents"`
-	BilledCount int   `json:"billedCount"`
-	// InvoiceCount (#2746) is every Invoice in the book, whatever its
-	// status: the rows the whole-book list holds, so the screen can say
-	// how many of them it is showing.
+	// InvoiceCount (#2746, #4483) is every Invoice matched, whatever its
+	// status: with nothing narrowing it, the whole book.
 	InvoiceCount int `json:"invoiceCount"`
-	// MatchCount (#4483) is how many Invoices the search, the period and the
-	// Doula filter match, in every view: InvoiceCount with no search.
-	MatchCount int `json:"matchCount"`
 	// PaidCents is every 'paid' Invoice's full amount -- bills that were
 	// settled. A refunded Invoice stays 'paid' (00115), so it still counts
 	// here in full, and deliberately so: the bill was settled, and this
-	// figure has always meant settled bills. What went back is
+	// figure has always meant settled bills. Under a paid period (#2895) it is
+	// what Clients paid on those days. What went back is
 	// RefundedCents, a separate number beside it, never folded silently
 	// into this one where a Practice could not see it had happened.
 	PaidCents int64 `json:"paidCents"`
-	// RefundedCents (#1009) is every Refund across the book, as a
-	// positive number: money the Practice has returned to Clients.
+	// RefundedCents (#1009) is every Refund of those Invoices, whenever it
+	// was made, as a positive number: money the Practice has returned to
+	// Clients.
 	RefundedCents int64 `json:"refundedCents"`
 	// OverdueCents and OverdueCount (#768) are the part of the
 	// outstanding book that is past its due day: 'open', no payment on
@@ -154,7 +144,7 @@ type PracticeInvoicesResponse struct {
 	// overdue Invoice is counted in both pairs, because it is still money
 	// billed and not yet collected.
 	//
-	// Whole-book, like every total here, and for the same reason: a
+	// Never of one page, like every total here, and for the same reason: a
 	// Practice reading "4 overdue" under a list showing three of them has
 	// been told the truth about its book and can page to find the fourth.
 	OverdueCents int64 `json:"overdueCents"`
@@ -199,6 +189,10 @@ type PracticeInvoicesResponse struct {
 // ?doula= and ?mine=true (#3763) narrow the rows and the totals to the
 // care one Doula holds, or the reader does, the Contracts list's own two.
 //
+// ?paidFrom= and ?paidTo= (#2895) narrow both to the Invoices paid between
+// two days, both included, by the day a row shows as paid. An Invoice sent in
+// December and paid in January is January's.
+//
 // Who may read it: Owner, Admin, and an employed Doula (ADR-0008's money
 // row as amended by #282). Aggregating the whole Practice's book cannot
 // be narrowed to "her own Engagements", so a contractor is refused
@@ -219,7 +213,7 @@ func GetPracticeInvoicesHandler() apierr.Endpoint[PracticeInvoicesResponse] {
 			return
 		}
 		query := r.URL.Query()
-		period, ok := sentperiod.Parse(w, query.Get("sentFrom"), query.Get("sentTo"))
+		period, ok := dayperiod.Parse(w, dayperiod.Paid, query.Get("paidFrom"), query.Get("paidTo"))
 		if !ok {
 			return
 		}
@@ -250,10 +244,10 @@ type PracticeInvoicesListRequest struct {
 	Cursor string `json:"cursor"`
 	// Order (#2869) is the GET's ?order=: empty is the view's own.
 	Order string `json:"order"`
-	// SentFrom and SentTo (#2871) are the GET's ?sentFrom= and ?sentTo=:
-	// YYYY-MM-DD, both included, read in the Practice's zone. Both or neither.
-	SentFrom string `json:"sentFrom"`
-	SentTo   string `json:"sentTo"`
+	// PaidFrom and PaidTo (#2895) are the GET's ?paidFrom= and ?paidTo=:
+	// YYYY-MM-DD, both included. Both or neither.
+	PaidFrom string `json:"paidFrom"`
+	PaidTo   string `json:"paidTo"`
 	// Doula and Mine (#3763) are the GET's ?doula= and ?mine=true.
 	Doula string `json:"doula"`
 	Mine  bool   `json:"mine"`
@@ -297,7 +291,7 @@ func newBodyInvoiceListQuery(w http.ResponseWriter, c staffauth.Call, req Practi
 		apierr.WriteError(w, "Use 100 characters or fewer for the search.", http.StatusBadRequest)
 		return invoiceListQuery{}, false
 	}
-	period, ok := sentperiod.Parse(w, req.SentFrom, req.SentTo)
+	period, ok := dayperiod.Parse(w, dayperiod.Paid, req.PaidFrom, req.PaidTo)
 	if !ok {
 		return invoiceListQuery{}, false
 	}
@@ -325,7 +319,7 @@ type invoiceListQuery struct {
 	cursorName string
 	after      *invoiceAfter
 	search     string
-	period     sentperiod.Period
+	period     dayperiod.Period
 	doulas     invoiceDoulas
 }
 
@@ -371,22 +365,11 @@ func servePracticeInvoices(w http.ResponseWriter, r *http.Request, c staffauth.C
 		return
 	}
 
-	sentFrom, sentBefore := q.period.Bounds(days.zone)
-	totals, err := practiceInvoiceTotals(r.Context(), tx, practiceID, overdue.From(days.now, days.zone), sentFrom, sentBefore, q.doulas)
+	totals, err := practiceInvoiceTotals(r.Context(), tx, practiceID, q, days)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
-	}
-
-	matchCount := totals.invoiceCount
-	if q.search != "" {
-		query, args := practiceInvoiceMatchCountQuery(practiceID, q, days)
-		if err := tx.QueryRowContext(r.Context(), query, args...).Scan(&matchCount); err != nil { //nolint:gosec // G701: the only text spliced in is fixed clauses; every value is bound
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
 	}
 
 	resp := PracticeInvoicesResponse{
@@ -395,10 +378,7 @@ func servePracticeInvoices(w http.ResponseWriter, r *http.Request, c staffauth.C
 		NextCursor:       next,
 		OutstandingCents: totals.outstandingCents,
 		OutstandingCount: totals.outstandingCount,
-		BilledCents:      totals.billedCents,
-		BilledCount:      totals.billedCount,
 		InvoiceCount:     totals.invoiceCount,
-		MatchCount:       matchCount,
 		PaidCents:        totals.paidCents,
 		RefundedCents:    totals.refundedCents,
 		OverdueCents:     totals.overdueCents,
@@ -572,9 +552,12 @@ func listPracticeInvoicesQuery(practiceID string, q invoiceListQuery, days bookD
 }
 
 // filterClause is the period, the Doula filter and the search, which a page
-// and the match count share.
+// and the totals share.
 func (q invoiceListQuery) filterClause(days bookDays, bind func(v any) int) string {
-	clause := q.period.Clause("i.created_at", days.zone, func(v any) string { return fmt.Sprintf("$%d", bind(v)) })
+	clause := ""
+	if q.period.Set() {
+		clause = narrowPaid.clause("") + q.period.DayClause(paidDayExpr(days.zone.String(), bind), func(v any) string { return fmt.Sprintf("$%d", bind(v)) })
+	}
 	clause += q.doulas.clause("i", func(id string) int { return bind(id) })
 	if q.search != "" {
 		pattern := bind(textmatch.Contains(q.search))
@@ -585,15 +568,6 @@ func (q invoiceListQuery) filterClause(days bookDays, bind func(v any) int) stri
 		clause += searchExpr(pattern, amount)
 	}
 	return clause
-}
-
-func practiceInvoiceMatchCountQuery(practiceID string, q invoiceListQuery, days bookDays) (string, []any) {
-	args := []any{practiceID}
-	bind := func(v any) int {
-		args = append(args, v)
-		return len(args)
-	}
-	return `SELECT count(*)` + practiceInvoiceFrom + "\n\tWHERE i.practice_id = $1" + q.filterClause(days, bind), args
 }
 
 // name is the narrowing as its cursor carries it.
@@ -712,12 +686,10 @@ func readPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 }
 
 // invoiceTotals is the summary the Practice-wide list carries on every
-// page: of the whole book, or of the Doula's part of it (#3763).
+// page, of every Invoice its search, period and Doula filter match.
 type invoiceTotals struct {
 	outstandingCents int64
 	outstandingCount int
-	billedCents      int64
-	billedCount      int
 	invoiceCount     int
 	paidCents        int64
 	overdueCents     int64
@@ -730,56 +702,49 @@ type invoiceTotals struct {
 // clauses rather than several queries or a GROUP BY the caller then has
 // to re-shape. COALESCE covers the empty book, where SUM is null.
 //
-// The refunded total (#1009) is a scalar subquery over payments, since
-// it is a sum of rows that are not Invoices. It is the whole book's money
-// gone back to Clients, as a positive number.
+// The book it sums is the list's own rows, filterClause and all, whatever
+// the view, so a figure and the rows under it cannot disagree. The refunded
+// total (#1009) is a scalar subquery over payments, since it is a sum of
+// rows that are not Invoices.
 //
-// $2 is overdue.From's instant, the start of the Practice's today
-// (#1965): the same boundary, and the same overdue.Expr, the
-// ?overdue=true narrowing binds.
-//
-// doulas narrows every figure of Invoices and of Refunds alike, its ids
-// bound after $4 (#3763).
-func practiceInvoiceTotalsQuery(practiceID string, overdueCutoff time.Time, sentFrom, sentBefore sql.NullTime, doulas invoiceDoulas) (string, []any) {
-	args := []any{practiceID, overdueCutoff, sentFrom, sentBefore}
-	bind := func(id string) int {
-		args = append(args, id)
+// Lateness is overdue.Expr against overdue.From's instant, the start of the
+// Practice's today (#1965): the same boundary the list's narrowing and each
+// row's DaysOverdue use.
+func practiceInvoiceTotalsQuery(practiceID string, q invoiceListQuery, days bookDays) (string, []any) {
+	args := []any{practiceID, overdue.From(days.now, days.zone)}
+	bind := func(v any) int {
+		args = append(args, v)
 		return len(args)
 	}
-	query := `SELECT
-		COALESCE(SUM(i.amount_cents) FILTER (WHERE i.status = 'open'), 0),
-		COUNT(*) FILTER (WHERE i.status = 'open'),
-		COALESCE(SUM(i.amount_cents) FILTER (WHERE i.status IN ('open', 'paid', 'uncollectible')), 0),
-		COUNT(*) FILTER (WHERE i.status IN ('open', 'paid', 'uncollectible')),
+	return `WITH book AS (
+		SELECT i.id, i.status, i.amount_cents, ` + overdue.Expr("$2") + ` AS is_overdue` + practiceInvoiceFrom + `
+		` + activePaymentJoin + `
+		WHERE i.practice_id = $1` + q.filterClause(days, bind) + `
+	)
+	SELECT
+		COALESCE(SUM(amount_cents) FILTER (WHERE status = 'open'), 0),
+		COUNT(*) FILTER (WHERE status = 'open'),
 		COUNT(*),
-		COALESCE(SUM(i.amount_cents) FILTER (WHERE i.status = 'paid'), 0),
-		COALESCE(SUM(i.amount_cents) FILTER (WHERE ` + overdue.Expr("$2") + `), 0),
-		COUNT(*) FILTER (WHERE ` + overdue.Expr("$2") + `),
+		COALESCE(SUM(amount_cents) FILTER (WHERE status = 'paid'), 0),
+		COALESCE(SUM(amount_cents) FILTER (WHERE is_overdue), 0),
+		COUNT(*) FILTER (WHERE is_overdue),
 		(SELECT ` + paymentstanding.RefundedSumExpr + ` FROM payments pt
-		   JOIN invoices ri ON ri.id = pt.invoice_id
-		  WHERE ri.practice_id = $1 AND ` + paymentstanding.IsRefundExpr + `
-		    AND (` + sentInPeriod("ri") + `)` + doulas.clause("ri", bind) + `),
+		   JOIN book ON book.id = pt.invoice_id
+		  WHERE ` + paymentstanding.IsRefundExpr + `),
 		(SELECT ` + cardpayments.ClientsCanPayExpr + ` FROM practices WHERE id = $1)
-	FROM invoices i WHERE i.practice_id = $1 AND (` + sentInPeriod("i") + `)` + doulas.clause("i", bind)
-	return query, args
+	FROM book`, args
 }
 
-// sentInPeriod is the period's test on the Invoice named alias, with the
-// period's half-open bounds as $3 and $4, both NULL for no period (#2871).
-func sentInPeriod(alias string) string {
-	return `($3::timestamptz IS NULL OR (` + alias + `.created_at >= $3 AND ` + alias + `.created_at < $4))`
-}
-
-// practiceInvoiceTotals sums the Practice's outstanding and paid money.
+// practiceInvoiceTotals sums the matched Invoices' outstanding and paid money.
 // It reads every row rather than a page, which is why it stays an
 // aggregate in Postgres instead of a fold over the fetched page: a
-// 14-doula agency's book is thousands of rows, and only three numbers
+// 14-doula agency's book is thousands of rows, and only a few numbers
 // cross the wire.
-func practiceInvoiceTotals(ctx context.Context, tx *sql.Tx, practiceID string, overdueCutoff time.Time, sentFrom, sentBefore sql.NullTime, doulas invoiceDoulas) (invoiceTotals, error) {
-	query, args := practiceInvoiceTotalsQuery(practiceID, overdueCutoff, sentFrom, sentBefore, doulas)
+func practiceInvoiceTotals(ctx context.Context, tx *sql.Tx, practiceID string, q invoiceListQuery, days bookDays) (invoiceTotals, error) {
+	query, args := practiceInvoiceTotalsQuery(practiceID, q, days)
 	var t invoiceTotals
-	if err := tx.QueryRowContext(ctx, query, args...).
-		Scan(&t.outstandingCents, &t.outstandingCount, &t.billedCents, &t.billedCount, &t.invoiceCount, &t.paidCents, &t.overdueCents, &t.overdueCount, &t.refundedCents, &t.clientsCanPay); err != nil {
+	if err := tx.QueryRowContext(ctx, query, args...). //nolint:gosec // G701: the only text spliced in is fixed clauses; every value is bound
+								Scan(&t.outstandingCents, &t.outstandingCount, &t.invoiceCount, &t.paidCents, &t.overdueCents, &t.overdueCount, &t.refundedCents, &t.clientsCanPay); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return invoiceTotals{}, fmt.Errorf("payments: practice invoice totals: %w", err)
 	}

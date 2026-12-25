@@ -147,7 +147,7 @@ describe('the groups of her Offers', () => {
 		await expect.element(region('Your work').getByText('Due Feb 2027')).toBeVisible();
 
 		await region('Closed').getByRole('button', { name: 'Load more' }).click();
-		await expect.element(testPage.getByText('The page is down')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load more Offers.")).toBeVisible();
 	});
 
 	it('loads more Offers to answer', async () => {

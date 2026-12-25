@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { failedAs } from '#lib/formErrors.js';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -115,13 +114,7 @@
 
 	const queueList = new PaginatedList<AwaitingVoidRequest>({
 		first: { items: [], hasMore: false },
-		loadPage: async (cursor) => {
-			try {
-				return await loadPracticeVoidRequests(apiFetchWithSession, page.params.practiceId!, landedQueue ?? EVERY_DOULA, cursor, book.shownSearch);
-			} catch (error) {
-				throw failedAs(error, QUEUE_MORE_FAILED);
-			}
-		},
+		loadPage: (cursor) => loadPracticeVoidRequests(apiFetchWithSession, page.params.practiceId!, landedQueue ?? EVERY_DOULA, cursor, book.shownSearch),
 		failureMessage: QUEUE_MORE_FAILED
 	});
 	let retriedQueue = $state.raw<VoidRequestsData>();

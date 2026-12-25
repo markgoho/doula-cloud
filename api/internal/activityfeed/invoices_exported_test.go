@@ -19,7 +19,7 @@ func TestPracticeHandler_InvoicesExportedRowCarriesItsScope(t *testing.T) {
 	actor := activity.StaffActor(ownerID)
 
 	testdb.SeedActivityWithDiff(t, db, practiceID, activity.SubjectPractice, practiceID, string(activity.ActionInvoicesExported), actor,
-		jsontext.Value(`{"view":"unpaid","sentFrom":"2026-10-01","sentTo":"2026-10-31","rows":14,"searched":true}`))
+		jsontext.Value(`{"view":"all","paidFrom":"2026-10-01","paidTo":"2026-10-31","rows":14,"searched":true}`))
 	testdb.SeedActivityWithDiff(t, db, practiceID, activity.SubjectPractice, practiceID, string(activity.ActionPracticeNameChanged), actor,
 		jsontext.Value(`{"name":"Renamed"}`))
 
@@ -38,7 +38,7 @@ func TestPracticeHandler_InvoicesExportedRowCarriesItsScope(t *testing.T) {
 	if err := json.Unmarshal(exported.Diff, &scope); err != nil {
 		t.Fatalf("the export row's diff %q is not its scope: %v", exported.Diff, err)
 	}
-	if scope.View != "unpaid" || scope.Rows != 14 {
-		t.Errorf("scope = %+v, want unpaid and 14 rows", scope)
+	if scope.View != "all" || scope.Rows != 14 {
+		t.Errorf("scope = %+v, want all and 14 rows", scope)
 	}
 }

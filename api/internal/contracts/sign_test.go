@@ -308,3 +308,25 @@ func TestClientPostSignContractHandler_PDFStoreFailureRejected(t *testing.T) {
 		t.Fatalf("contract status = %q, want unchanged sent after a store failure", row.status)
 	}
 }
+
+// TestClientPostSignContractHandler_TellsWhoSentItOnce is #4047: one notice
+// for the signature, and none for a second press on a Contract already signed.
+func TestClientPostSignContractHandler_TellsWhoSentItOnce(t *testing.T) {
+	e := newEnv(t, withPortalLogin())
+	e.seedContract(statusSent)
+	e.Exec(`UPDATE contracts SET sent_by = $2 WHERE engagement_id = $1`, e.Engagement.ID, e.Staff.ID)
+	body := e.signing(signerName, true)
+
+	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusOK, e.AsClient, body)
+	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusConflict, e.AsClient, body)
+
+	var told int
+	if err := e.DB.Admin.QueryRowContext(t.Context(),
+		`SELECT count(*) FROM staff_notice_outbox WHERE kind = 'contract_signed' AND recipient_staff_id = $1`, e.Staff.ID,
+	).Scan(&told); err != nil {
+		t.Fatalf("read notices: %v", err)
+	}
+	if told != 1 {
+		t.Fatalf("the sender was told %d times, want 1", told)
+	}
+}

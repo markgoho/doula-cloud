@@ -8,6 +8,8 @@
 	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import { readTerms, termsProblems, writeTerms, type Terms, type TermsProblem } from '#lib/contractProse.js';
 	import { loadContractTemplate, sampleValues, saveContractTemplate } from '#lib/contractTemplate.js';
+	import { careSold, type CareSold } from '#lib/contractTopics.js';
+	import { loadRates } from '#lib/rates.js';
 	import { LOADED_PAGE, type PageReadState } from '#lib/pageRead.svelte.js';
 	import ContractTermsEditor from '#lib/components/organisms/ContractTermsEditor.svelte';
 	import ContractTermsStart from '#lib/components/organisms/ContractTermsStart.svelte';
@@ -41,6 +43,7 @@
 	let terms = $state<Terms>({ opening: '', sections: [] });
 	let savedTerms = $state('');
 	let isStarting = $state(false);
+	let sold = $state<CareSold>();
 	let view = $state<(typeof VIEWS)[number]['value']>('write');
 	let problems = $state.raw<TermsProblem[]>([]);
 	let isSaved = $state(false);
@@ -54,19 +57,32 @@
 		if (isWriting && read.status === 'loaded' && JSON.stringify(terms) !== savedTerms) onChanged();
 	});
 
+	// Rates only choose which sections are offered, so a failed read leaves
+	// the question unanswered and every section on offer.
+	async function readSold() {
+		try {
+			return careSold(await loadRates(apiFetchWithSession, page.params.practiceId!));
+		} catch {
+			return;
+		}
+	}
+
 	async function load() {
 		try {
+			const selling = canChange ? readSold() : undefined;
 			const template = await loadContractTemplate(apiFetchWithSession, page.params.practiceId!);
 			terms = readTerms(template.prose);
 			savedTerms = JSON.stringify(terms);
 			isStarting = canChange && template.isStarting && !kept.isKept;
+			sold = await selling;
 			read = LOADED_PAGE;
 		} catch (error) {
 			read = { status: 'failed', message: (error as Error).message };
 		}
 	}
 
-	function start(prose?: string) {
+	function start(prose?: string, care?: CareSold) {
+		sold = care;
 		if (prose !== undefined) terms = readTerms(prose);
 		isStarting = false;
 	}
@@ -123,14 +139,14 @@
 
 {#snippet body()}
 	{#if isStarting}
-		<ContractTermsStart practiceName={session.practiceName} onDone={start} />
+		<ContractTermsStart practiceName={session.practiceName} {sold} onDone={start} />
 	{:else if !canChange}
 		<ContractView prose={writeTerms(terms)} />
 	{:else if view === 'read'}
 		<Text text="Sample Client: Sarah Lee" tone="muted" />
 		<ContractView prose={writeTerms(terms)} values={sampleValues(session.practiceName)} />
 	{:else}
-		<ContractTermsEditor bind:terms {problems} />
+		<ContractTermsEditor bind:terms {problems} {sold} />
 	{/if}
 {/snippet}
 
