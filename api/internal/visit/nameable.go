@@ -111,7 +111,7 @@ func refusalMessage(reason NameableReason) string {
 
 var refusalMessages = map[NameableReason]string{
 	ReasonNotAtPractice:                  "staff member not found at this practice",
-	ReasonNotADoula:                      "staff member does not hold the Doula role at this practice",
+	ReasonNotADoula:                      "staff member doesn't hold the Doula role at this practice",
 	ReasonContractorWithoutAcceptedOffer: "This Doula has no accepted Offer for this care. Select another Doula, or choose this one once an Offer is accepted.",
 	ReasonContractorRemoved:              "This Doula was removed from this care. Select another Doula, or choose this one once a new Offer is accepted.",
 	ReasonContractorWorkEnded:            "This Doula's work here has ended. Select another Doula, or choose this one once a new Offer is accepted.",

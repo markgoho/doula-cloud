@@ -104,7 +104,7 @@
 			]);
 			fill(card);
 			wayBack = back;
-		}, 'Failed to load rates');
+		}, "We couldn't load the rates.");
 	});
 
 	// Every box checked before anything is sent, so a refused postpartum
@@ -221,7 +221,7 @@
 {/snippet}
 
 {#snippet keptFromReader()}
-	<Notice variant="info" message="This Practice sets the rates, and does not show them to contractors." />
+	<Notice variant="info" message="This Practice sets the rates, and doesn't show them to contractors." />
 {/snippet}
 
 {#snippet actions()}{/snippet}

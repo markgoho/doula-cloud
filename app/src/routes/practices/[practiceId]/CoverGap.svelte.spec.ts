@@ -65,6 +65,6 @@ describe('CoverGap', () => {
 	it('says so when who is on call did not load', async () => {
 		await setup(new Response('', { status: 500 }));
 
-		await expect.element(page.getByText('Who is on call did not load.')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load who is on call. Reload the page to try again.")).toBeVisible();
 	});
 });

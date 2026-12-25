@@ -119,7 +119,7 @@ export class SearchableGroupedList<Group extends string, Item, Pages extends Rec
 	}
 
 	get readFailure(): string {
-		if (this.#hasSearchFailed) return 'Your search did not run.';
+		if (this.#hasSearchFailed) return "Your search didn't run.";
 		return this.#options.hasReadFailed() ? this.#options.loadFailed : '';
 	}
 

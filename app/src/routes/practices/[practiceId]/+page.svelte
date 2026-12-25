@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { orReload } from '#lib/readWords.js';
 	import { unreadWords } from '#lib/signalState.svelte.js';
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -75,7 +76,7 @@
 	const waitingOnReply = new PaginatedList<WaitingOnReply>({
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) => loadWaitingOnReplyPage(apiFetchWithSession, page.params.practiceId!, cursor),
-		failureMessage: 'Failed to load more Clients waiting on a reply'
+		failureMessage: "We couldn't load more Clients waiting on a reply."
 	});
 	const waitingOnReplyError = $derived(overviewRead.value?.waitingOnReplyError ?? '');
 	$effect.pre(() => {
@@ -98,7 +99,7 @@
 			void markMyRequestsSeen(apiFetch, page.params.practiceId!, read.items).catch(() => {});
 			return { myRequests: read.items, myRequestsError: '' };
 		} catch (error_) {
-			return { myRequests: [], myRequestsError: failureOf(error_, 'Failed to load your requests') };
+			return { myRequests: [], myRequestsError: failureOf(error_, "We couldn't load your requests.") };
 		}
 	}
 
@@ -109,7 +110,7 @@
 				waitingOnReplyError: ''
 			};
 		} catch (error_) {
-			return { waitingOnReplyError: failureOf(error_, 'Failed to load Clients waiting on a reply') };
+			return { waitingOnReplyError: failureOf(error_, "We couldn't load the Clients waiting on a reply.") };
 		}
 	}
 
@@ -133,18 +134,18 @@
 			readMyRequests()
 		]);
 		const read = { landing: loaded, ...waiting, ...requests };
-		if (held !== undefined && hasLostSince(read, held)) throw new Error('Failed to load your Practice');
+		if (held !== undefined && hasLostSince(read, held)) throw new Error("We couldn't load your Practice.");
 		return read;
 	}
 
-	onMount(() => overviewRead.load(readOverview, 'Failed to load your Practice'));
+	onMount(() => overviewRead.load(readOverview, "We couldn't load your Practice."));
 
 	async function refreshLanding() {
 		const held = $state.snapshot(overviewRead.value);
 		await overviewRead.refresh(async () => {
 			if (held === undefined) return readOverview();
 			return { ...held, landing: await loadPracticeLanding(apiFetchWithSession, page.params.practiceId!, session) };
-		}, 'Failed to load your Practice');
+		}, "We couldn't load your Practice.");
 	}
 
 	const practiceId = $derived(page.params.practiceId!);
@@ -563,7 +564,7 @@
 {#snippet list()}
 	<stack-l space="var(--space-group)">
 		{#if hasFailedReads}
-			<Notice variant="error" message={unreadWords('Some of what needs you could not load.')} />
+			<Notice variant="error" message={unreadWords("Some of what needs you couldn't load.")} />
 		{/if}
 		{#if isTonightFirst}{@render tonightBlock()}{/if}
 		{@render needsBlock()}
@@ -647,7 +648,7 @@
 				<stack-l space="var(--space-1)">
 					<Heading level={2} variant="card" id="your-requests" text="Your requests" />
 					{#if myRequestsError}
-						<Notice variant="error" message={myRequestsError} />
+						<Notice variant="error" message={orReload(myRequestsError)} />
 					{:else}
 						<ul>
 							{#each myRequests as item (item.requestId)}

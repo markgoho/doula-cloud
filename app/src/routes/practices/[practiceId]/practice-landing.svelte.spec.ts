@@ -354,15 +354,15 @@ describe('the Practice landing page', () => {
 	});
 
 	it('says a read failed instead of hiding it', async () => {
-		await setup({ overrides: { 'awaiting-reply': refusal('Who is waiting could not be read.') } });
+		await setup({ overrides: { 'awaiting-reply': refusal("Who is waiting couldn't be read.") } });
 
-		await expect.element(testPage.getByText('Some of what needs you could not load.')).toBeVisible();
+		await expect.element(testPage.getByText("Some of what needs you couldn't load.")).toBeVisible();
 	});
 
 	it('says the roster read failed', async () => {
 		await setup({ overrides: { 'on-call': refusal('No roster.') } });
 
-		await expect.element(testPage.getByText('Some of what needs you could not load.')).toBeVisible();
+		await expect.element(testPage.getByText("Some of what needs you couldn't load.")).toBeVisible();
 	});
 
 	it('shows the first eight rows and the rest behind a button', async () => {
@@ -713,9 +713,9 @@ describe('the Practice landing page', () => {
 		});
 
 		it('says her Requests could not be read', async () => {
-			await setup({ roles: ['doula'], overrides: { 'my-engagement-requests': refusal('Your requests could not be read.') } });
+			await setup({ roles: ['doula'], overrides: { 'my-engagement-requests': refusal("Your requests couldn't be read.") } });
 
-			await expect.element(testPage.getByText('Your requests could not be read.')).toBeVisible();
+			await expect.element(testPage.getByText("Your requests couldn't be read.")).toBeVisible();
 		});
 	});
 
@@ -1079,7 +1079,7 @@ describe('the Practice landing page', () => {
 		it("says when the family's picks could not load", async () => {
 			await setup({ overrides: { 'family-picks-waiting': refusal('nope') } });
 
-			await expect.element(testPage.getByText('Some of what needs you could not load.')).toBeVisible();
+			await expect.element(testPage.getByText("Some of what needs you couldn't load.")).toBeVisible();
 		});
 
 		it('names the days she is away with no backup', async () => {
@@ -1378,7 +1378,7 @@ describe('the Overview opened again', () => {
 
 		await vi.waitFor(() => expect(heldReadState.isOutOfDate).toBe(true));
 		await expect.element(row('Priya Natarajan', '2 new messages')).toBeVisible();
-		expect(testPage.getByText(/Could not load/).elements()).toHaveLength(0);
+		expect(testPage.getByText(/Couldn't load/).elements()).toHaveLength(0);
 	});
 
 	it('draws the shape of the Overview on a first visit: the day, the sections, the panel', async () => {

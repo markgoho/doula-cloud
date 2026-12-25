@@ -77,7 +77,7 @@ func TestVerify_ScoresEachPageOnItsOwn(t *testing.T) {
 	prober := &fakeProber{
 		results: map[string]sitebuild.PageProbe{
 			"rochester-doulas":   {State: sitebuild.StateLive},
-			"finger-lakes-birth": {State: sitebuild.StateFailed, Detail: "the site did not answer"},
+			"finger-lakes-birth": {State: sitebuild.StateFailed, Detail: "the site didn't answer"},
 		},
 	}
 

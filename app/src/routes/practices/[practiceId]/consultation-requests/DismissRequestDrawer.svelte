@@ -51,7 +51,7 @@
 		event.preventDefault();
 		await submission.run(async () => {
 			if (reason === undefined) {
-				return [{ message: 'Choose why you are dismissing this request', targetId: reasonFieldId }];
+				return [{ message: "Choose why you're dismissing this request", targetId: reasonFieldId }];
 			}
 			await dismissConsultationRequest(apiFetchWithSession, practiceId, request.requestId, reason);
 			open = false;

@@ -107,12 +107,12 @@ func (p HTTPProber) fetch(ctx context.Context, url, marker string) PageProbe {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		// coverage:ignore reason: only a malformed method or URL can fail here
-		return PageProbe{State: StateFailed, Detail: "the page address could not be requested"}
+		return PageProbe{State: StateFailed, Detail: "the page address couldn't be requested"}
 	}
 
 	resp, err := p.Client.Do(req)
 	if err != nil {
-		return PageProbe{State: StateFailed, Detail: "the site did not answer"}
+		return PageProbe{State: StateFailed, Detail: "the site didn't answer"}
 	}
 	defer func() { _ = resp.Body.Close() }()
 
@@ -124,7 +124,7 @@ func (p HTTPProber) fetch(ctx context.Context, url, marker string) PageProbe {
 	seen, err := io.ReadAll(io.LimitReader(resp.Body, maxProbeBytes))
 	if err != nil {
 		// coverage:ignore reason: read failure mid-body, not exercised by unit tests
-		return PageProbe{State: StateFailed, Detail: "the page could not be read"}
+		return PageProbe{State: StateFailed, Detail: "the page couldn't be read"}
 	}
 	if !bytes.Contains(seen, []byte(marker)) {
 		return PageProbe{State: StateFailed, Detail: "the address answered, but not with this page"}

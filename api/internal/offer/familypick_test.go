@@ -298,7 +298,7 @@ func TestDeclineHandler_TakesAYesBackUntilSomebodyIsBooked(t *testing.T) {
 		t.Fatal("want the yes taken back recorded, and no decline")
 	}
 	f.requireRefusal(t, f.act(t, f.ownerSession, f.lenaOffer, "book", http.StatusConflict),
-		"This Doula is not available, so you cannot book this Doula.")
+		"This Doula isn't available, so you can't book this Doula.")
 
 	f.act(t, f.imaniSession, f.imaniOffer, stateAvailable, http.StatusOK)
 	f.act(t, f.ownerSession, f.imaniOffer, "book", http.StatusOK)
@@ -354,7 +354,7 @@ func TestBookHandler_AttachesTheDoulaOnWhatTheySaidYesTo(t *testing.T) {
 		}
 	}
 	f.requireRefusal(t, f.act(t, f.ownerSession, f.imaniOffer, "book", http.StatusConflict),
-		"This has gone to someone else, so you cannot book this Doula.")
+		"This has gone to someone else, so you can't book this Doula.")
 }
 
 func TestBookHandler_ABookingBeforeTheOfferMailWentMailsNobody(t *testing.T) {
@@ -389,7 +389,7 @@ func TestBookHandler_Refuses(t *testing.T) {
 	missing := "00000000-0000-4000-8000-000000000000"
 	f.act(t, f.ownerSession, missing, "book", http.StatusNotFound)
 	f.requireRefusal(t, f.act(t, f.ownerSession, f.lenaOffer, "book", http.StatusConflict),
-		"This Offer is still open, so you cannot book this Doula.")
+		"This Offer is still open, so you can't book this Doula.")
 	f.act(t, f.doulaSession, f.lenaOffer, stateAvailable, http.StatusOK)
 
 	elsewhere, _ := testdb.SeedStaffAtNewPractice(t, f.db, "uid-elsewhere", []string{ownerRole}, employeeType)
@@ -445,7 +445,7 @@ func TestFamilyPick_AnEndedEngagementBooksNobody(t *testing.T) {
 func TestShownHandler_ShowsAnAvailableDoulaAndTellsTheClientOnce(t *testing.T) {
 	f := newPickFixture(t)
 	f.requireRefusal(t, f.show(t, f.lenaOffer, true, http.StatusConflict),
-		"This Offer is still open, so you cannot show this Doula to the family.")
+		"This Offer is still open, so you can't show this Doula to the family.")
 	f.act(t, f.doulaSession, f.lenaOffer, stateAvailable, http.StatusOK)
 	f.act(t, f.imaniSession, f.imaniOffer, stateAvailable, http.StatusOK)
 
@@ -467,7 +467,7 @@ func TestShownHandler_ShowsAnAvailableDoulaAndTellsTheClientOnce(t *testing.T) {
 		t.Fatal("want the Doula hidden, and that recorded")
 	}
 	f.requireRefusal(t, f.show(t, f.lenaOffer, true, http.StatusConflict),
-		"This Doula is not available, so you cannot show this Doula to the family.")
+		"This Doula isn't available, so you can't show this Doula to the family.")
 }
 
 func TestShownHandler_AnOfferToTheFirstYesHasNoFamilyToShow(t *testing.T) {

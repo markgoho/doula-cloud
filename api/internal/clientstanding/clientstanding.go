@@ -183,7 +183,7 @@ func (a Act) Check(s Standing) (ok bool, refusal string) {
 	if s == Live {
 		return true, ""
 	}
-	return false, fmt.Sprintf("%s, so you cannot %s.", standingClause(s), a.Does)
+	return false, fmt.Sprintf("%s, so you can't %s.", standingClause(s), a.Does)
 }
 
 // standingClause says what standing a record is in, as the opening

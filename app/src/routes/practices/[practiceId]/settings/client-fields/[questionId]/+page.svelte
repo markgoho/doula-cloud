@@ -63,7 +63,7 @@
 			return page.url.searchParams.get('kind') ?? undefined;
 		},
 		load,
-		loadFailure: "We couldn't load your questions",
+		loadFailure: "We couldn't load your questions.",
 		notOnList: "This question isn't on your list anymore.",
 		isEditable: (field) => !field.archived,
 		locksKind: true,
@@ -73,7 +73,7 @@
 		retire: {
 			verb: 'Archive',
 			consequence:
-				"A Client who already answered this keeps that answer, read-only on the Client's record. New Clients will not be asked this question, and you can collect it again later from the archived questions.",
+				"A Client who already answered this keeps that answer, read-only on the Client's record. New Clients won't be asked this question, and you can collect it again later from the archived questions.",
 			apply: archiveField,
 			onDone: (fields, label) => send(fields, clientFieldsArchivedMessage(label))
 		}

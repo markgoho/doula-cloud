@@ -174,7 +174,7 @@
 		forgetApprovalReturn();
 		await detailRead.load(
 			() => loadApprovalDetail(apiFetchWithSession, page.params.practiceId!, page.params.requestId!),
-			'Failed to load the request'
+			"We couldn't load the request."
 		);
 	});
 

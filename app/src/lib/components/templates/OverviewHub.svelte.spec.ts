@@ -126,10 +126,10 @@ describe('OverviewHub.svelte', () => {
 	});
 
 	it('reserves the page frame for a Notice on a load failure, instead of rendering the title or content (#480)', async () => {
-		const { container } = await setup({ read: { status: 'failed', message: 'Failed to load your Practice' } });
+		const { container } = await setup({ read: { status: 'failed', message: "We couldn't load your Practice." } });
 
 		expect(container.querySelector('center-l')).toHaveAttribute('max', 'none');
-		await expect.element(page.getByText('Failed to load your Practice')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load your Practice.")).toBeVisible();
 		await expect
 			.element(page.getByRole('heading', { level: 1, name: 'Willow Birth Collective' }))
 			.not.toBeInTheDocument();

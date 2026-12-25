@@ -44,7 +44,7 @@ export function pdfRefusal(file: File | undefined): string {
 	return isPdf ? '' : PDF_WRONG_TYPE;
 }
 
-export const TASK_BLOCKED = 'DoulaCloud cannot complete this task';
+export const TASK_BLOCKED = "DoulaCloud can't complete this task";
 
 /**
 What an open task waits for, as its row in a list says it.

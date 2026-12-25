@@ -67,7 +67,7 @@ export function canConnectStatusStillMove(result: ConnectStatusResult): boolean 
  * so the screen and its spec share one sentence rather than two that can
  * drift apart. */
 export const CONNECT_STATUS_CHECK_FAILED_MESSAGE =
-	'The status check did not go through. Try the button again, or reload the page.';
+	"The status check didn't go through. Try the button again, or reload the page.";
 
 /** How many times, and after what growing delays, `pollConnectStatus`
  * re-reads Connect status before giving up. Growing rather than fixed:

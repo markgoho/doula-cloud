@@ -245,7 +245,7 @@ func (o practiceOffer) requireAvailable(w http.ResponseWriter, act string) bool 
 	}
 	refusal := Transition{Act: act}.refusal(o.state)
 	if o.state == StateDeclined {
-		refusal = "This Doula is not available, so you cannot " + act + "."
+		refusal = "This Doula isn't available, so you can't " + act + "."
 	}
 	apierr.Write(w, http.StatusConflict, apierr.CodeConflict, refusal, nil)
 	return false
@@ -268,7 +268,7 @@ func (o practiceOffer) record(ctx context.Context, tx *sql.Tx, practiceID, actor
 
 // MsgDoulaRoleGone is what an Owner or an Admin is told on booking somebody
 // who no longer holds the Doula role.
-const MsgDoulaRoleGone = "This person no longer has the Doula role, so you cannot book them."
+const MsgDoulaRoleGone = "This person no longer has the Doula role, so you can't book them."
 
 // BookHandler books a Doula who said they are available (#4289). It is what
 // an acceptance is to the other kind of Offer: the Doula is attached with the

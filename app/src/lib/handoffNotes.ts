@@ -52,9 +52,9 @@ export function handoffDraftWords(draft: string): string | undefined {
 
 export function handoffFailureWords(error: unknown): string {
 	if (error instanceof RefusalError) {
-		return (error.status ?? 500) < 500 && !isRawBody(error.message) ? error.message : 'We could not add the note. Try again.';
+		return (error.status ?? 500) < 500 && !isRawBody(error.message) ? error.message : "We couldn't add the note. Try again.";
 	}
 	return isOffline(error)
 		? CONNECTION_PROBLEM
-		: 'We could not add the note. Try again.';
+		: "We couldn't add the note. Try again.";
 }

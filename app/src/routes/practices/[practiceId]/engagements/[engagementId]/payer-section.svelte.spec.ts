@@ -299,13 +299,13 @@ describe('The Payer section of an Engagement (#3466)', () => {
 				items: [open],
 				respond: (path) =>
 					path === checkUrl
-						? jsonResponse({ ...open, lastCheck: { outcome: 'not_covered', message: 'The payer says the Client is not covered on Apr 1, 2027. End this Payer if it is wrong.' } })
+						? jsonResponse({ ...open, lastCheck: { outcome: 'not_covered', message: "The payer says the Client isn't covered on Apr 1, 2027. End this Payer if it is wrong." } })
 						: undefined
 			});
 
 			await page.getByRole('button', { name: 'Check eligibility' }).click();
 
-			await expect.element(page.getByText('The payer says the Client is not covered', { exact: false })).toBeVisible();
+			await expect.element(page.getByText("The payer says the Client isn't covered", { exact: false })).toBeVisible();
 			await expect.element(page.getByText('Not confirmed')).toBeVisible();
 			await expect.element(page.getByRole('button', { name: 'End New York Medicaid' })).toBeVisible();
 		});
@@ -330,7 +330,7 @@ describe('The Payer section of an Engagement (#3466)', () => {
 				respond: (path, init) => {
 					if (init?.method === 'POST') {
 						isRecorded = true;
-						return jsonResponse({ ...open, lastCheck: { outcome: 'failed', reason: 'timeout', message: 'The payer did not answer in time. Check again in a few minutes.' } }, 201);
+						return jsonResponse({ ...open, lastCheck: { outcome: 'failed', reason: 'timeout', message: "The payer didn't answer in time. Check again in a few minutes." } }, 201);
 					}
 					return isRecorded && !path.endsWith('/payer-offer') ? jsonResponse({ items: [open] }) : undefined;
 				}
@@ -341,7 +341,7 @@ describe('The Payer section of an Engagement (#3466)', () => {
 			await enterDate('4', '1', '2027');
 			await page.getByRole('button', { name: 'Record who pays' }).click();
 
-			await expect.element(page.getByText('The payer did not answer in time. Check again in a few minutes.')).toBeVisible();
+			await expect.element(page.getByText("The payer didn't answer in time. Check again in a few minutes.")).toBeVisible();
 		});
 	});
 

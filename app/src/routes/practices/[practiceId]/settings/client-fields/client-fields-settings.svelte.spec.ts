@@ -113,7 +113,7 @@ describe('client fields settings screen (#2193)', () => {
 
 	it('says so when the template cannot be read', async () => {
 		apiFetchWithSession.mockImplementation(() =>
-			Promise.resolve(jsonResponse({ message: 'The Client Field Template could not be read.' }, 500))
+			Promise.resolve(jsonResponse({ message: "The Client Field Template couldn't be read." }, 500))
 		);
 		pageState.data = { session: practiceSession(['owner']).session };
 		await render(Page, {});

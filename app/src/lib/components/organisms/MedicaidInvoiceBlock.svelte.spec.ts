@@ -24,7 +24,7 @@ describe('MedicaidInvoiceBlock', () => {
 
 		await expect.element(page.getByText(MEDICAID_REFUSAL)).toBeVisible();
 		await expect
-			.element(page.getByText('Only an Owner or Admin can say this. It is recorded with your name and the service.'))
+			.element(page.getByText("Only an Owner or Admin can say this. It's recorded with your name and the service."))
 			.toBeVisible();
 		await expect.element(page.getByLabelText('Service')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Create Invoice for this service' })).toBeVisible();
@@ -90,6 +90,6 @@ describe('MedicaidInvoiceBlock', () => {
 		await page.getByLabelText('Service').selectOptions('Childcare');
 		await page.getByRole('button', { name: 'Create Invoice for this service' }).click();
 
-		await expect.element(page.getByText('We could not create the Invoice.').first()).toBeVisible();
+		await expect.element(page.getByText("We couldn't create the Invoice. Try again.").first()).toBeVisible();
 	});
 });

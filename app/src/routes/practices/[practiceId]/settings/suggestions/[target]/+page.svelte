@@ -68,7 +68,7 @@
 	}
 
 	onMount(async () => {
-		if (isReader) await reviewRead.load(readReview, 'Failed to load this Suggestion');
+		if (isReader) await reviewRead.load(readReview, "We couldn't load this Suggestion.");
 	});
 
 	const read = $derived(isReader ? reviewRead.frame('Loading this Suggestion') : LOADED_PAGE);

@@ -27,9 +27,9 @@ describe('noteFailureWords', () => {
 	});
 
 	it('says what to do for a server failure or a raw body', () => {
-		expect(noteFailureWords(new ClientReadError('boom', 500), 'add')).toBe('We could not add the note. Try again.');
-		expect(noteFailureWords(new ClientReadError('{"a":1}', 400), 'change')).toBe('We could not save the change. Try again.');
-		expect(noteFailureWords(new Error('x'), 'remove')).toBe('We could not remove the note. Try again.');
+		expect(noteFailureWords(new ClientReadError('boom', 500), 'add')).toBe("We couldn't add the note. Try again.");
+		expect(noteFailureWords(new ClientReadError('{"a":1}', 400), 'change')).toBe("We couldn't save the change. Try again.");
+		expect(noteFailureWords(new Error('x'), 'remove')).toBe("We couldn't remove the note. Try again.");
 	});
 });
 
@@ -38,17 +38,17 @@ describe('a server failure with a body the BFF never sends', () => {
 		vi.stubGlobal('navigator', { onLine: false });
 		const error = new ClientReadError('{"error":"internal"}', 500);
 
-		expect(noteFailureWords(error, 'add')).toBe('We could not add the note. Try again.');
-		expect(noteFailureWords(error, 'change')).toBe('We could not save the change. Try again.');
-		expect(noteFailureWords(error, 'remove')).toBe('We could not remove the note. Try again.');
-		expect(noteReadWords(error)).toBe('We could not load the notes.');
+		expect(noteFailureWords(error, 'add')).toBe("We couldn't add the note. Try again.");
+		expect(noteFailureWords(error, 'change')).toBe("We couldn't save the change. Try again.");
+		expect(noteFailureWords(error, 'remove')).toBe("We couldn't remove the note. Try again.");
+		expect(noteReadWords(error)).toBe("We couldn't load the notes.");
 		vi.unstubAllGlobals();
 	});
 });
 
 describe('noteReadWords', () => {
 	it('says what could not be loaded, keeps the connection words and the BFF sentence', () => {
-		expect(noteReadWords(new ClientReadError('boom', 500))).toBe('We could not load the notes.');
+		expect(noteReadWords(new ClientReadError('boom', 500))).toBe("We couldn't load the notes.");
 		expect(noteReadWords(new TypeError('Failed to fetch'))).toBe(CONNECTION_PROBLEM);
 		expect(noteReadWords(new ClientReadError('client not found', 404))).toBe('client not found');
 	});

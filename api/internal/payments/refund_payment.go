@@ -52,13 +52,13 @@ const (
 // MsgInvoiceNotPaidForRefund refuses a Refund against an Invoice that is
 // not 'paid' (#1009): nothing was settled, so nothing can go back.
 // Separate from MsgInvoiceNotPaid, whose wording names reversing.
-const MsgInvoiceNotPaidForRefund = "This Invoice is not paid, so there is no money to refund."
+const MsgInvoiceNotPaidForRefund = "This Invoice isn't paid, so there is no money to refund."
 
 // MsgPaymentNotRefundable refuses a Refund target that is not a Payment
 // belonging to :invoiceId -- a Payment this Invoice never had, or a row
 // that is itself a reversal or a Refund. A Refund names the money that
 // arrived, never another record of money moving.
-const MsgPaymentNotRefundable = "This Payment cannot be refunded."
+const MsgPaymentNotRefundable = "This Payment can't be refunded."
 
 // MsgReversedPaymentCannotBeRefunded refuses a Refund against a Payment
 // that has been reversed (#945): a reversal says that money never
@@ -72,7 +72,7 @@ const MsgRefundExceedsPayment = "That is more than is left to refund on this Pay
 // MsgStripeRefundFailed is what a caller sees when Stripe will not return a
 // card Payment, or cannot be reached: nothing was recorded, so trying again
 // is safe -- the same Refund asks Stripe under the same idempotency key.
-const MsgStripeRefundFailed = "Stripe would not return this payment, so nothing was recorded. Try again, or check this Practice's Stripe Dashboard."
+const MsgStripeRefundFailed = "Stripe wouldn't return this payment, so nothing was recorded. Try again, or check this Practice's Stripe Dashboard."
 
 // RefundPaymentRequest is the body of a POST to PostRefundPaymentHandler.
 // Unlike recording a Payment, the amount is supplied: a Practice that

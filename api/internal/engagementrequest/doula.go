@@ -92,7 +92,7 @@ func requireNameableDoula(w http.ResponseWriter, r *http.Request, tx *sql.Tx, pr
 	}
 	if reason := named.WhyNotAttachable(); reason != attachment.Attachable {
 		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			"the named staff member cannot be the Doula on this request: "+string(reason),
+			"the named staff member can't be the Doula on this request: "+string(reason),
 			map[string]string{fieldDoula: detailFor(reason)})
 		return sql.NullString{}, false
 	}

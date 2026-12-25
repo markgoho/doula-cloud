@@ -448,7 +448,7 @@ async function seedGCSBucket(watch: StepWatch) {
 			return false;
 		}
 		if (response.ok || response.status === 409) return true;
-		throw new Error(`could not create the ${GCS_BUCKET} bucket: ${response.status} ${await response.text()}`);
+		throw new Error(`couldn't create the ${GCS_BUCKET} bucket: ${response.status} ${await response.text()}`);
 	});
 }
 

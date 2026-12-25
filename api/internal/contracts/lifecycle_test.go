@@ -137,10 +137,10 @@ func TestTransition_Check(t *testing.T) {
 // and no "contract cannot be billed: it is voided" engineer form.
 func TestTransition_CheckSpeaksToThePerson(t *testing.T) {
 	lifecycletest.RequireRefusals(t, []lifecycletest.Refusal[contracts.Transition, contracts.Status]{
-		{Transition: contracts.TransitionBill, Current: contracts.StatusVoided, Want: "This Contract is voided, so you cannot create an Invoice for it."},
-		{Transition: contracts.TransitionBill, Current: contracts.StatusDraft, Want: "This Contract is still a draft, so you cannot create an Invoice for it."},
-		{Transition: contracts.TransitionVoid, Current: contracts.StatusSent, Want: "This Contract has been sent and is not signed yet, so you cannot void it."},
-		{Transition: contracts.TransitionEdit, Current: contracts.StatusSigned, Want: "This Contract is signed, so you cannot change it."},
-		{Transition: contracts.TransitionSign, Current: contracts.Status("archived"), Want: "This Contract is archived, so you cannot sign it."},
+		{Transition: contracts.TransitionBill, Current: contracts.StatusVoided, Want: "This Contract is voided, so you can't create an Invoice for it."},
+		{Transition: contracts.TransitionBill, Current: contracts.StatusDraft, Want: "This Contract is still a draft, so you can't create an Invoice for it."},
+		{Transition: contracts.TransitionVoid, Current: contracts.StatusSent, Want: "This Contract has been sent and isn't signed yet, so you can't void it."},
+		{Transition: contracts.TransitionEdit, Current: contracts.StatusSigned, Want: "This Contract is signed, so you can't change it."},
+		{Transition: contracts.TransitionSign, Current: contracts.Status("archived"), Want: "This Contract is archived, so you can't sign it."},
 	})
 }

@@ -214,7 +214,7 @@
 
 {#if canJoin}
 	<Heading level={3} variant="card" text="Same person as another record?" />
-	<Text text="If {name} is already in DoulaCloud under another record, the two can be joined into one. Joining cannot be undone." />
+	<Text text="If {name} is already in DoulaCloud under another record, the two can be joined into one. Joining can't be undone." />
 	<div>
 		<Link
 			href={`${resolve('/practices/[practiceId]/clients/search', { practiceId })}?for=${encodeURIComponent(clientId)}`}

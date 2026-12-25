@@ -110,7 +110,7 @@ test('An Owner vouches for a locked-out doula, and the code reaches her and nobo
 	await expect(page.getByRole('heading', { name: `Help ${doulaName} sign in again` })).toBeVisible();
 	// #615's AC, and the misreading the screen exists to prevent: the code
 	// goes to the Owner, and she has to know that before she asks for it.
-	await expect(page.getByText(`It does not go to ${doulaName}`)).toBeVisible();
+	await expect(page.getByText(`It doesn't go to ${doulaName}`)).toBeVisible();
 	// The address in the sentence, not the one in the shell's avatar menu,
 	// which is present on every Staff screen and hidden until it is opened.
 	await expect(page.getByText(`emails it to you, at ${ownerEmail}`)).toBeVisible();
@@ -198,7 +198,7 @@ test('An Owner vouches for a locked-out doula, and the code reaches her and nobo
 	await page.getByLabel('Email address').fill(doulaEmail);
 	await page.getByLabel('Recovery code').fill('00000000');
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page.getByText('That code did not work').first()).toBeVisible();
+	await expect(page.getByText("That code didn't work").first()).toBeVisible();
 
 	// The same sentence for an address the service has never heard of --
 	// #168's whole point, and the one thing a screen can get wrong by
@@ -206,7 +206,7 @@ test('An Owner vouches for a locked-out doula, and the code reaches her and nobo
 	await page.getByLabel('Email address').fill(uniqueEmail('nobody'));
 	await page.getByLabel('Recovery code').fill(code!);
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page.getByText('That code did not work').first()).toBeVisible();
+	await expect(page.getByText("That code didn't work").first()).toBeVisible();
 
 	/**
 	 * Invites a doula through the real invite screen and accepts through

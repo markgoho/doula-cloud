@@ -114,7 +114,7 @@ func TestPostInvoiceHandler_RefusesAnAmountOutsideTheContract(t *testing.T) {
 	}{
 		{"zero", 0, msgAmountNotPositive, detailAmountNotPositive},
 		{"negative", -100, msgAmountNotPositive, detailAmountNotPositive},
-		{"past the price", seededPriceCents + 1, "That is more than the $150.00 still left to bill on this Contract.", "Amount cannot be more than $150.00, what is left to bill"},
+		{"past the price", seededPriceCents + 1, "That is more than the $150.00 still left to bill on this Contract.", "Amount can't be more than $150.00, what is left to bill"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -142,7 +142,7 @@ func TestPostInvoiceHandler_RefusesAnAmountPastWhatIsLeft(t *testing.T) {
 
 	refusal := e.refuseRaiseFor(engagementID, 5001, http.StatusBadRequest)
 
-	if refusal.Details["amountCents"] != "Amount cannot be more than $50.00, what is left to bill" {
+	if refusal.Details["amountCents"] != "Amount can't be more than $50.00, what is left to bill" {
 		t.Fatalf("details = %v, want the $50.00 left to bill", refusal.Details)
 	}
 	e.requireBilling(engagementID, 10000, 5000)

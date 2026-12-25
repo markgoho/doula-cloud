@@ -136,7 +136,7 @@ func (t Transition) Check(current State) (ok bool, refusal string) {
 	if slices.Contains(t.Requires, current) {
 		return true, ""
 	}
-	return false, fmt.Sprintf("%s, so you cannot %s.", stateClause(current), t.Act)
+	return false, fmt.Sprintf("%s, so you can't %s.", stateClause(current), t.Act)
 }
 
 func stateClause(current State) string {

@@ -42,7 +42,7 @@
 	const STATUS_WORDS: Record<SuperbillStatus, string> = { draft: 'Draft', issued: 'Issued', voided: 'Voided' };
 	const STATUS_VARIANTS: Record<SuperbillStatus, 'neutral' | 'success'> = { draft: 'neutral', issued: 'success', voided: 'neutral' };
 
-	onMount(() => read.load(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.'));
+	onMount(() => read.load(() => loadSuperbills(practiceId, engagementId), "We couldn't load the Superbills."));
 
 	const prepareHref = (superbillId: string) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]/superbills/[superbillId]', { practiceId, engagementId, superbillId });
@@ -53,7 +53,7 @@
 		pdf.start(
 			() => downloadSuperbillPdf(practiceId, engagementId, item.superbillId),
 			`superbill-${item.reference}.pdf`,
-			'We could not download the Superbill.'
+			"We couldn't download the Superbill. Try again."
 		);
 
 	let voidingId = $state('');
@@ -90,7 +90,7 @@
 			...list!,
 			items: list!.items.map((row) => (row.superbillId === item.superbillId ? { ...row, status: 'voided', voidReason: reason } : row))
 		});
-		await read.refresh(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.');
+		await read.refresh(() => loadSuperbills(practiceId, engagementId), "We couldn't load the Superbills.");
 	}
 
 	async function start() {
@@ -119,12 +119,12 @@
 		<OutOfDateNotice
 			what="Superbills"
 			isOutOfDate={read.refreshError !== ''}
-			onRetry={() => read.refresh(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.')}
+			onRetry={() => read.refresh(() => loadSuperbills(practiceId, engagementId), "We couldn't load the Superbills.")}
 		/>
 		{#if list.outOfDate && !read.refreshError}
 			<Notice
 				variant="info"
-				message="A Refund or a reversed Payment left {formatMoney(list.amountPaidCents, 'usd')} paid, below the {formatMoney(list.issuedChargesCents, 'usd')} these Superbills charge. The Client cannot download them. Void each one, then issue a Superbill within {formatMoney(list.amountPaidCents, 'usd')}."
+				message="A Refund or a reversed Payment left {formatMoney(list.amountPaidCents, 'usd')} paid, below the {formatMoney(list.issuedChargesCents, 'usd')} these Superbills charge. The Client can't download them. Void each one, then issue a Superbill within {formatMoney(list.amountPaidCents, 'usd')}."
 			/>
 		{/if}
 		{#if list.items.length === 0}

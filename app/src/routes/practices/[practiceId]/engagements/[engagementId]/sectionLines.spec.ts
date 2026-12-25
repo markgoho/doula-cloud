@@ -27,7 +27,7 @@ import {
 } from './sectionLines.js';
 import type { SectionHeading } from './sectionOrder.js';
 
-const failed = { words: FAILED_WORDS, label: 'could not be read', tone: 'error' };
+const failed = { words: FAILED_WORDS, label: "couldn't be read", tone: 'error' };
 
 describe('the icons', () => {
 	const headings: SectionHeading[] = [

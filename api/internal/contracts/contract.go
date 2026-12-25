@@ -490,7 +490,7 @@ func PutContractHandler() apierr.Endpoint[ContractResponse] {
 		req.Values = req.Values.nonEmpty()
 
 		if _, present := req.Values[priceMergeKey]; present {
-			apierr.WriteError(w, "price is resolved automatically from the practice's rate card and cannot be set directly", http.StatusBadRequest)
+			apierr.WriteError(w, "price is resolved automatically from the practice's rate card and can't be set directly", http.StatusBadRequest)
 			return
 		}
 

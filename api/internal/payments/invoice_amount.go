@@ -15,7 +15,7 @@ const fieldAmountCents = "amountCents"
 const (
 	msgAmountNotPositive = "Enter an amount more than $0.00."
 	msgNothingToBill     = "Every dollar of this Contract is already billed, so there is nothing left to bill."
-	msgAmountIsNotYours  = "You cannot choose the amount of this Invoice. It bills everything left on the Contract."
+	msgAmountIsNotYours  = "You can't choose the amount of this Invoice. It bills everything left on the Contract."
 
 	detailAmountNotPositive = "Amount must be more than $0.00"
 )
@@ -85,7 +85,7 @@ func invoiceAmount(req CreateInvoiceRequest, billing ContractBilling) (int64, *i
 	if amountCents > billing.UnbilledCents {
 		left := money.Dollars(billing.UnbilledCents)
 		return 0, badField(fmt.Sprintf("That is more than the %s still left to bill on this Contract.", left),
-			fieldAmountCents, fmt.Sprintf("Amount cannot be more than %s, what is left to bill", left))
+			fieldAmountCents, fmt.Sprintf("Amount can't be more than %s, what is left to bill", left))
 	}
 	return amountCents, nil
 }

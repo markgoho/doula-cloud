@@ -114,7 +114,7 @@
 	</section>
 
 	<section>
-		<h2>The roster could not be read</h2>
+		<h2>The roster couldn't be read</h2>
 		<OfferSection timeZone="America/New_York" offers={[]} doulas={undefined} isFormOpen {...offerActs} />
 	</section>
 </stack-l>

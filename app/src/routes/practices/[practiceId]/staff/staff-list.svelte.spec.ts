@@ -213,7 +213,7 @@ describe('staff screen', () => {
 	it('draws the refusal page, with no invite link, when the roster read is refused', async () => {
 		await setup({ listOk: false });
 
-		await expect.element(testPage.getByRole('heading', { name: 'You cannot view this' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: "You can't view this" })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Go to your Practice overview' })).toBeVisible();
 		expect(testPage.getByRole('link', { name: 'Invite a Staff member' }).elements()).toHaveLength(0);
 		expect(testPage.getByText('Server rejected the Staff list request').elements()).toHaveLength(0);
@@ -230,7 +230,7 @@ describe('staff screen', () => {
 		await setup({ listOk: false, listResponse: new Response('', { status: 500 }) });
 
 		await expect.element(testPage.getByRole('link', { name: 'Go to your Practice overview' })).toBeVisible();
-		expect(testPage.getByRole('heading', { name: 'You cannot view this' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('heading', { name: "You can't view this" }).elements()).toHaveLength(0);
 		expect(testPage.getByRole('link', { name: 'Invite a Staff member' }).elements()).toHaveLength(0);
 	});
 
@@ -238,7 +238,7 @@ describe('staff screen', () => {
 		await setup({ listOk: false, listResponse: new TypeError('Failed to fetch') });
 
 		await expect.element(testPage.getByRole('link', { name: 'Go to your Practice overview' })).toBeVisible();
-		expect(testPage.getByRole('heading', { name: 'You cannot view this' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('heading', { name: "You can't view this" }).elements()).toHaveLength(0);
 	});
 
 	it('removes a revoked invitation from the pending group', async () => {

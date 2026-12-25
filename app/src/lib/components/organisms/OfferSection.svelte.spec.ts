@@ -395,7 +395,7 @@ describe('OfferSection.svelte', () => {
 
 	it.each([
 		['shows the error when onWithdraw throws', new Error('no open offer found at this practice'), 'no open offer found at this practice'],
-		['falls back to a generic message when onWithdraw rejects with a non-Error', 'boom', 'We could not withdraw the Offer.']
+		['falls back to a generic message when onWithdraw rejects with a non-Error', 'boom', "We couldn't withdraw the Offer. Try again."]
 	])('%s', async (_name, rejection, shown) => {
 		const onWithdraw = vi.fn().mockRejectedValue(rejection);
 		await setup({ offers: [openOffer], onWithdraw, isFormOpened: false });
@@ -805,7 +805,7 @@ describe('OfferSection.svelte', () => {
 			await expect
 				.element(
 					page.getByText(
-						'We could not load who is at this Practice. Send an Offer by email, or reload the page to choose someone here.'
+						"We couldn't load who is at this Practice. Send an Offer by email, or reload the page to choose someone here."
 					)
 				)
 				.toBeVisible();
@@ -926,11 +926,11 @@ describe('a refusal of every Offer (#3000)', () => {
 			onShow: vi.fn(),
 			onFamilyMet: vi.fn(),
 			onNewDay: vi.fn(),
-			createRefusal: 'This Client was erased, so this care cannot be offered.',
+			createRefusal: "This Client was erased, so this care can't be offered.",
 			isFormOpen
 		});
 
-		await expect.element(page.getByText('This Client was erased, so this care cannot be offered.')).toBeVisible();
+		await expect.element(page.getByText("This Client was erased, so this care can't be offered.")).toBeVisible();
 		expect(page.getByRole('button', { name: 'Offer to a Doula' }).elements()).toHaveLength(0);
 		expect(page.getByRole('heading', { name: 'Offer to a Doula' }).elements()).toHaveLength(0);
 	});

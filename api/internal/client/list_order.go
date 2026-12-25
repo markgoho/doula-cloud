@@ -22,7 +22,7 @@ const (
 
 const (
 	msgInvalidOrder        = "The order must be empty, name, name-desc, owed or overdue."
-	msgOwedOrderContractor = "You contract for this Practice, so you cannot order Clients by what they owe or by what is late. Money is the Practice's to see."
+	msgOwedOrderContractor = "You contract for this Practice, so you can't order Clients by what they owe or by what is late. Money is the Practice's to see."
 	msgInvalidCursor       = "invalid cursor"
 )
 

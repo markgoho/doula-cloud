@@ -114,7 +114,7 @@ var TransitionOffer = Transition{Act: "offer this care", To: StateOffered}
 
 // TransitionAvailable is a yes to an Offer whose work goes to the Doula the
 // family picks. It decides nothing, so it names no decider.
-var TransitionAvailable = Transition{Act: "say you are available", Requires: []State{StateOffered}, To: StateAvailable}
+var TransitionAvailable = Transition{Act: "say you're available", Requires: []State{StateOffered}, To: StateAvailable}
 
 // TransitionBook is an Owner or an Admin booking a Doula who said yes. It
 // mints the granted Attachment, as an acceptance does.
@@ -176,7 +176,7 @@ func (t Transition) Check(current State) (ok bool, refusal string) {
 }
 
 func (t Transition) refusal(current State) string {
-	return fmt.Sprintf("%s, so you cannot %s.", stateClause(current), t.Act)
+	return fmt.Sprintf("%s, so you can't %s.", stateClause(current), t.Act)
 }
 
 func stateClause(current State) string {

@@ -95,7 +95,7 @@
 	const heard = $state<Record<string, PayerPeriod>>({});
 	const submission = new FormSubmission();
 
-	const failureMessage = 'We could not load who pays.';
+	const failureMessage = "We couldn't load who pays.";
 	const load = () => read.load(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
 
 	onMount(async () => {

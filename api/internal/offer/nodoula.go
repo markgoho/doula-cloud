@@ -65,7 +65,7 @@ type NoDoulaResponse struct {
 func NoDoulaHandler() apierr.Endpoint[NoDoulaResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[NoDoulaResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID := c.Tx, c.PracticeID
-		afterAt, afterID, ok := timeCursor(w, r, "That page of the No Doula list cannot be found. Load the list again.")
+		afterAt, afterID, ok := timeCursor(w, r, "That page of the No Doula list can't be found. Load the list again.")
 		if !ok {
 			return
 		}

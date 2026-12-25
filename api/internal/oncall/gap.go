@@ -53,7 +53,7 @@ const (
 	MsgReasonTooLong    = "Keep the reason to 500 characters or fewer."
 	MsgCoverIsTheSame   = "Choose someone other than the Doula who is away."
 	MsgOnlyYourOwnGap   = "You can add time away only for yourself. An Owner or Admin can add it for a colleague."
-	MsgGapNotFound      = "This time was not found. It may already have been cleared."
+	MsgGapNotFound      = "This time wasn't found. It may already have been cleared."
 )
 
 // GapRequest is the body of a gap create and a gap edit. An edit is a
@@ -147,7 +147,7 @@ func refuseNoStaffID(w http.ResponseWriter, req GapRequest) bool {
 	if req.StaffID != "" {
 		return false
 	}
-	apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "This time could not be saved.",
+	apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "We couldn't save this time.",
 		map[string]string{fieldStaffID: MsgStaffIDNeeded})
 	return true
 }
@@ -177,7 +177,7 @@ func (c gapWrite) accept(w http.ResponseWriter, req GapRequest) (gapFacts, bool)
 func (c gapWrite) validate(w http.ResponseWriter, req GapRequest) (gapFacts, bool) {
 	facts, details := c.check(req)
 	if len(details) > 0 {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "This time could not be saved.", details)
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "We couldn't save this time.", details)
 		return gapFacts{}, false
 	}
 	return facts, true

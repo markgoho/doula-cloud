@@ -102,7 +102,7 @@ func sayYes(t Transition, run func(ctx context.Context, tx *sql.Tx, practiceID, 
 // MsgFamilyPicks and MsgFirstYes refuse the yes that belongs to the other
 // kind of Offer.
 const (
-	MsgFamilyPicks = "The family picks the Doula. You can say you are available."
+	MsgFamilyPicks = "The family picks the Doula. You can say you're available."
 	MsgFirstYes    = "This goes to the first Doula to say yes. You can accept it."
 )
 

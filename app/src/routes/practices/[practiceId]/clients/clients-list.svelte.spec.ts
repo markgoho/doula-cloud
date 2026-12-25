@@ -461,7 +461,7 @@ describe('the Doula pill', () => {
 		pageState.url.searchParams.set('doula', 'not-a-doula');
 		await setup(jsonResponse('no', 400), { doulas });
 
-		await expect.element(testPage.getByText('That Doula is not in this Practice')).toBeVisible();
+		await expect.element(testPage.getByText("That Doula isn't in this Practice")).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Show current Clients' })).toHaveAttribute('href', base);
 	});
 });
@@ -1016,13 +1016,13 @@ describe('a read that fails', () => {
 	it('says in plain words that the Clients did not load, and keeps the server\'s text off the screen', async () => {
 		await setup(textResponse('Server rejected the Clients list request'));
 
-		await expect.element(testPage.getByText('Your Clients did not load.', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText("Your Clients didn't load.", { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Server rejected the Clients list request')).not.toBeInTheDocument();
 	});
 
 	it('loads the list again, and the roster behind the Doula pill, from "Try again"', async () => {
 		await setup(textResponse('no'));
-		await expect.element(testPage.getByText(/Your Clients did not load/)).toBeVisible();
+		await expect.element(testPage.getByText(/Your Clients didn't load/)).toBeVisible();
 		invalidate.mockClear();
 
 		apiFetchWithSession.mockImplementation(toApiResponder(fixture));
@@ -1054,7 +1054,7 @@ describe('Clients opened again', () => {
 		await setup(jsonResponse({ title: 'Unavailable' }, 503));
 
 		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
-		expect(testPage.getByText('Your Clients did not load.').elements()).toHaveLength(0);
+		expect(testPage.getByText("Your Clients didn't load.").elements()).toHaveLength(0);
 	});
 
 	it('drops the cards when the read behind them is refused', async () => {
@@ -1117,7 +1117,7 @@ describe('Load more', () => {
 		await setup(undefined, { responder: (_path, init) => Promise.resolve(cursorOf(init) ? textResponse('the practice is gone') : jsonResponse(pages[0])) });
 		await loadMore().click();
 
-		await expect.element(testPage.getByText('More Clients did not load. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText("More Clients didn't load. Try again.")).toBeVisible();
 		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		await expect.element(testPage.getByText('the practice is gone')).not.toBeInTheDocument();
 	});
@@ -1169,7 +1169,7 @@ describe('Load more', () => {
 		await pill('Past').click();
 		late.resolve(textResponse('gone'));
 
-		await expect.element(testPage.getByText(/More Clients did not load/)).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(/More Clients didn't load/)).not.toBeInTheDocument();
 	});
 
 	it('does not start the first page again when only the history entry\'s state is rewritten', async () => {

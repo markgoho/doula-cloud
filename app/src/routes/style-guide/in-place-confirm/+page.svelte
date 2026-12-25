@@ -15,7 +15,7 @@
 		</p>
 		<InPlaceConfirm
 			heading="Write off INV-0036?"
-			consequence="Camille Boyd no longer owes this, and you stop asking for it. The $1,200.00 stays billed: use this when you will not collect it."
+			consequence="Camille Boyd no longer owes this, and you stop asking for it. The $1,200.00 stays billed: use this when you won't collect it."
 			confirmLabel="Write off $1,200.00"
 			onConfirm={succeeds}
 			onCancel={() => {}}
@@ -42,7 +42,7 @@
 			heading="Withdraw this Offer?"
 			consequence="Anne-Marie Ochieng-Whitfield can no longer accept it. You can offer it again."
 			confirmLabel="Withdraw the Offer"
-			error="We could not reach the service. Check your connection and try again."
+			error="We couldn't reach the service. Check your connection and try again."
 			onConfirm={succeeds}
 			onCancel={() => {}}
 		/>

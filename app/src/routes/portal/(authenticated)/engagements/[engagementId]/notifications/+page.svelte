@@ -125,7 +125,7 @@
 					savedNotice = 'Notifications are on for this device.';
 				} else if (outcome === 'not-installed') {
 					notificationStatus = 'off';
-					saveError = 'Notifications did not turn on. Try again.';
+					saveError = "Notifications didn't turn on. Try again.";
 				} else {
 					// A failed subscribe attempt must never claim success (#715) --
 					// the status snippet below shows the device-level caveat instead.
@@ -169,7 +169,7 @@
 	{:else}
 		<Notice
 			variant="info"
-			message="Notifications are turned on, but this device is not receiving them. To fix this, allow notifications for this site in your browser's own settings."
+			message="Notifications are turned on, but this device isn't receiving them. To fix this, allow notifications for this site in your browser's own settings."
 		/>
 	{/if}
 {/snippet}

@@ -115,7 +115,7 @@ const STRUCTURAL_FIELD_NAMES: ReadonlyMap<string, string> = new Map([
 export function structuralFieldRefusal(label: string): string | undefined {
 	const structural = STRUCTURAL_FIELD_NAMES.get(label.trim().toLowerCase());
 	return structural
-		? `"${label}" is already on every Client record as the ${structural} field, so it is not a field to add here.`
+		? `"${label}" is already on every Client record as the ${structural} field, so it isn't a field to add here.`
 		: undefined;
 }
 

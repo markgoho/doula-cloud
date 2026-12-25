@@ -104,7 +104,7 @@ func TestListContracts_RefusesAPeriodThatIsNotOne(t *testing.T) {
 		"?sentFrom=" + dayOct25:                   "Send both sentFrom and sentTo, or neither.",
 		"?sentFrom=soon&sentTo=" + dayOct25:       "Use a date like 2026-10-31 for sentFrom.",
 		"?sentFrom=" + dayOct25 + "&sentTo=soon":  "Use a date like 2026-10-31 for sentTo.",
-		"?sentFrom=2026-10-26&sentTo=" + dayOct25: "Use a sentTo that is not before sentFrom.",
+		"?sentFrom=2026-10-26&sentTo=" + dayOct25: "Use a sentTo that isn't before sentFrom.",
 	} {
 		e.refusedList(query, message)
 	}

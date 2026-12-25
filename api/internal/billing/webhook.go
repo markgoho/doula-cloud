@@ -143,7 +143,7 @@ func PostPurchaseWebhookHandler(db *sql.DB, hook stripemode.Webhook, clients str
 		// computed wrong three years from now. Refuse it and let Stripe
 		// retry: nothing has been written yet.
 		if session.AmountSubtotal <= 0 || session.AmountSubtotal%int64(quantity) != 0 {
-			refusePayload(w, r, event, "amount_subtotal", "checkout session subtotal does not divide by quantity")
+			refusePayload(w, r, event, "amount_subtotal", "checkout session subtotal doesn't divide by quantity")
 			return
 		}
 		unitPriceCents := session.AmountSubtotal / int64(quantity)

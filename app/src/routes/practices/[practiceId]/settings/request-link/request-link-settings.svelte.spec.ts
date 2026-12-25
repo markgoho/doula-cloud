@@ -35,7 +35,7 @@ async function setup({ admin = false, read = live, readStatus = 200, putResponse
 			puts.push(JSON.parse(bodyText(init)));
 			return Promise.resolve(putResponse ? putResponse() : jsonResponse(live));
 		}
-		return Promise.resolve(jsonResponse(readStatus === 200 ? read : { message: 'The request link could not be read' }, readStatus));
+		return Promise.resolve(jsonResponse(readStatus === 200 ? read : { message: "The request link couldn't be read" }, readStatus));
 	});
 	await render(Page, {});
 	return { puts };
@@ -116,7 +116,7 @@ describe('request link settings screen', () => {
 		await setup({ read: { ...forTesting, state: 'live', linkUrl: live.linkUrl, snippet: live.snippet } });
 
 		await expect.element(testPage.getByText('On, not published')).toBeVisible();
-		await expect.element(testPage.getByText('not published on doula.cloud', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText("isn't published on doula.cloud", { exact: false })).toBeVisible();
 		await expect.element(testPage.getByRole('switch', { name: 'Request link' })).toBeChecked();
 		expect(testPage.getByText('being published', { exact: false }).elements()).toHaveLength(0);
 		expect(testPage.getByRole('link', { name: live.linkUrl }).elements()).toHaveLength(0);
@@ -134,7 +134,7 @@ describe('request link settings screen', () => {
 	it('says why the page could not be loaded, with no link', async () => {
 		await setup({ read: failed });
 
-		await expect.element(testPage.getByText('We could not load your page: the site answered 404 for this page.', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load your page: the site answered 404 for this page.", { exact: false })).toBeVisible();
 		expect(testPage.getByRole('link', { name: live.linkUrl }).elements()).toHaveLength(0);
 		await expect.element(testPage.getByRole('button', { name: 'Check again' })).toBeVisible();
 	});

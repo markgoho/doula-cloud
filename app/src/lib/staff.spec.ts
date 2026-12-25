@@ -88,7 +88,7 @@ describe('loadInvitation', () => {
 
 	it('throws when no page holds it', async () => {
 		await expect(loadInvitation(pages(), 'practice-1', 'invitation-3')).rejects.toThrow(
-			'This invitation has been accepted or revoked, so you cannot change it.'
+			"This invitation has been accepted or revoked, so you can't change it."
 		);
 	});
 });
@@ -144,7 +144,7 @@ describe('loadWorkStateHistory', () => {
 	});
 
 	it('throws with the response body text on a non-ok response', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('Failed to load work state history', 500));
+		const fetcher = vi.fn().mockResolvedValue(response("We couldn't load the work state history.", 500));
 
 		await expect(loadWorkStateHistory(fetcher, 'practice-1', 'staff-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
@@ -186,7 +186,7 @@ describe('loadMembershipHistory', () => {
 	});
 
 	it('throws with the response body text on a non-ok response', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('Failed to load membership history', 500));
+		const fetcher = vi.fn().mockResolvedValue(response("We couldn't load the membership history.", 500));
 
 		await expect(loadMembershipHistory(fetcher, 'practice-1', 'staff-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});
@@ -275,7 +275,7 @@ describe('endSessions', () => {
 	});
 
 	it('throws with the response body text on a non-ok response', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('Failed to end sessions', 500));
+		const fetcher = vi.fn().mockResolvedValue(response("We couldn't end the sessions. Try again.", 500));
 
 		await expect(endSessions(fetcher, 'practice-1', 'staff-1')).rejects.toThrow(SERVICE_PROBLEM);
 	});

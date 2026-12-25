@@ -175,7 +175,7 @@ describe("a Staff member's page", () => {
 	it('says when the roster no longer holds the person', async () => {
 		await setup({ answer: (path) => (isRosterRead(path) ? jsonResponse({ ...roster, members: [contractor] }) : undefined) });
 
-		await expect.element(testPage.getByText('That Staff member is not on this practice roster.')).toBeVisible();
+		await expect.element(testPage.getByText("That Staff member isn't on this practice roster.")).toBeVisible();
 		// Never just "— DoulaCloud", which is what a move here announced (#2246).
 		expect(document.title).toBe('Staff member — DoulaCloud');
 	});
@@ -287,7 +287,7 @@ describe("a Staff member's histories", () => {
 
 	it("says when a history could not be read, without taking the page's other content away", async () => {
 		await setup({
-			answer: (path) => (path.includes('/work-state-history') ? refusal('Failed to load work state history', 500) : undefined)
+			answer: (path) => (path.includes('/work-state-history') ? refusal("We couldn't load the work state history.", 500) : undefined)
 		});
 
 		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
@@ -296,7 +296,7 @@ describe("a Staff member's histories", () => {
 
 	it('says when the Membership history could not be read', async () => {
 		await setup({
-			answer: (path) => (path.includes('/membership-history') ? refusal('Failed to load membership history', 500) : undefined)
+			answer: (path) => (path.includes('/membership-history') ? refusal("We couldn't load the membership history.", 500) : undefined)
 		});
 
 		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
@@ -424,7 +424,7 @@ describe('the Access section on her own record', () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByText('You are the only Owner, so you cannot remove yourself. To close this Practice, delete it in Settings.'))
+			.element(testPage.getByText("You're the only Owner, so you can't remove yourself. To close this Practice, delete it in Settings."))
 			.toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Delete this Practice' }))
@@ -533,7 +533,7 @@ describe('the Clients section', () => {
 		let isDown = true;
 		await setup({ variant: asBusyDoula, answer: (path) => (isDown && path.includes('/clients?doula=') ? refusal('no', 500) : undefined) });
 
-		await expect.element(testPage.getByText('The Clients did not load.')).toBeVisible();
+		await expect.element(testPage.getByText("The Clients didn't load.")).toBeVisible();
 		isDown = false;
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 
@@ -724,7 +724,7 @@ describe('adding a Doula to a Client from the page', () => {
 
 		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
 		const drawer = testPage.getByRole('dialog');
-		await expect.element(drawer.getByText('The Clients did not load.')).toBeVisible();
+		await expect.element(drawer.getByText("The Clients didn't load.")).toBeVisible();
 		isDown = false;
 		await drawer.getByRole('button', { name: 'Try again' }).click();
 

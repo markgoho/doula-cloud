@@ -77,7 +77,7 @@ describe('Held records', () => {
 		await setup({ contact: { name: 'Ada', email: '', phoneNumber: '' } });
 
 		await expect.element(testPage.getByText(heldWords)).toBeVisible();
-		await expect.element(testPage.getByText(/You will not see them again/)).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(/You won't see them again/)).not.toBeInTheDocument();
 	});
 
 	it('keeps the words and says who told the Client and when, once told', async () => {

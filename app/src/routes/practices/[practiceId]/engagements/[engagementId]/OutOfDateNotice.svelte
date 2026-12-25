@@ -23,6 +23,6 @@
 </script>
 
 {#if isOutOfDate || isRetrying}
-	<Notice variant="error" message="The {what} may be out of date. They could not be refreshed." />
+	<Notice variant="error" message="The {what} may be out of date. They couldn't be refreshed." />
 	<div><Button label="Try again" variant="secondary" onClick={retry} loading={isRetrying} /></div>
 {/if}

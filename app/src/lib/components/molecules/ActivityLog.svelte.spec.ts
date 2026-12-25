@@ -142,11 +142,11 @@ describe('ActivityLog.svelte, read a page at a time (#3058)', () => {
 			props: {
 				lines: first,
 				timeZone: 'America/New_York',
-				more: { hasMore: true, isLoading: false, error: 'Failed to load more activity', onLoadMore: () => {} }
+				more: { hasMore: true, isLoading: false, error: "We couldn't load more activity.", onLoadMore: () => {} }
 			}
 		});
 
-		await expect.element(page.getByText('Failed to load more activity')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load more activity.")).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});
 

@@ -33,7 +33,10 @@ import { defined } from '#testing/defined.js';
  * `voice:ignore` and the reason on the same line.
  */
 
-const REFUSED: readonly { pattern: RegExp; say: string }[] = [
+// Medicaid claims screens sit behind a Flag and contract wording is legal text, so neither has had this pass; the rest is no copy.
+const NOT_REWRITTEN = /claim|billing-setup|enrollment|sign-?contract|style-guide|readFailureSpec|assistants\/connect/i;
+
+const REFUSED: readonly { pattern: RegExp; say: string; except?: RegExp }[] = [
 	{ pattern: /\bNo Doula yet\b/, say: 'No Doula' },
 	{ pattern: /\bNobody yet\b/, say: 'No Doula, or Nobody on call for days with nobody' },
 	{ pattern: /\bNobody on call now\b/, say: 'Nobody on call' },
@@ -58,7 +61,9 @@ const REFUSED: readonly { pattern: RegExp; say: string }[] = [
 	{ pattern: /\bYou.ve been (?:put on|taken off)\b/, say: "You've been added to, removed from" },
 	{ pattern: /\b[Ss]tart(?:s|ed|ing)? (?:new |birth |postpartum )?work\b/, say: 'Add care' },
 	{ pattern: /\b(?:[Nn]o work yet|Kind of work|[Oo]n this work|[Oo]ffer this work)\b/, say: 'No care yet, Kind of care, one of the Doulas here, Offer to a Doula' },
-	{ pattern: /\b(?:Refuse(?:d by)?\b(?! to\b)|or refuse\b)/, say: 'Decline, Declined by' }
+	{ pattern: /\b(?:Refuse(?:d by)?\b(?! to\b)|or refuse\b)/, say: 'Decline, Declined by' },
+	{ pattern: /^Failed to (?!fetch)/, say: "We couldn't load, We couldn't save", except: NOT_REWRITTEN },
+	{ pattern: /\b(?:[Cc]ould not|[Cc]annot)\b(?!-)/, say: "couldn't, can't", except: NOT_REWRITTEN }
 ];
 const MARKER_WITH_REASON = /voice:ignore\W*\w/;
 
@@ -81,7 +86,7 @@ function isMarked(source: string, line: number): boolean {
 }
 
 function refusedIn(file: string, line: number, text: string): Offense[] {
-	return REFUSED.filter(({ pattern }) => pattern.test(text)).map(({ say }) => ({ file, line, text, say }));
+	return REFUSED.filter(({ pattern, except }) => pattern.test(text) && except?.test(file) !== true).map(({ say }) => ({ file, line, text, say }));
 }
 
 // jscpd:ignore-start -- the same markup-and-script-string reader every copy.*.usage.spec.ts carries, over a different list of words

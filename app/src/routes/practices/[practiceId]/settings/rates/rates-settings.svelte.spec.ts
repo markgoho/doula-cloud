@@ -292,7 +292,7 @@ describe('Rates settings screen, as a contractor (#4389)', () => {
 
 		await render(Page, {});
 
-		await expect.element(testPage.getByText('does not show them to contractors')).toBeVisible();
+		await expect.element(testPage.getByText("doesn't show them to contractors")).toBeVisible();
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 });

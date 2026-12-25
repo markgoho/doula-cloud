@@ -211,7 +211,7 @@ func TransitionHandler() apierr.Endpoint[TransitionResponse] {
 		// before the request body is even decoded -- the same ordering
 		// CompleteHandler's RequireOwnerOrAdmin already used for its own
 		// role gate.
-		if refuseFactWrite(w, c.Reader, "a contractor Doula cannot change the status of this care") {
+		if refuseFactWrite(w, c.Reader, "a contractor Doula can't change the status of this care") {
 			return
 		}
 

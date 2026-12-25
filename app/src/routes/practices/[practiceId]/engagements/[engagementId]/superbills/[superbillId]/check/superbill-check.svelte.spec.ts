@@ -69,7 +69,7 @@ describe('The Superbill check-your-answers screen (#3393)', () => {
 	});
 
 	it("says why a chosen Contract's price will not be printed", async () => {
-		const contractPriceRefusal = 'There is no signed Contract, so its price cannot be included.';
+		const contractPriceRefusal = "There is no signed Contract, so its price can't be included.";
 		await setup(() => jsonResponse({ ...noNpiPreview, draft: { ...noNpiPreview.draft, includeContractPrice: true, contractPrice: undefined, contractPriceRefusal } }));
 
 		await expect.element(page.getByText(contractPriceRefusal)).toBeVisible();
@@ -127,7 +127,7 @@ describe('The Superbill check-your-answers screen (#3393)', () => {
 
 	it.each([
 		['lines[1].staffId', 'Choose a doula who can be named, or remove the doula'],
-		['lines[1].visitId', 'This Visit is not over yet. Remove this line or, if the Visit has ended, add how long it lasted under Visits']
+		['lines[1].visitId', "This Visit isn't over yet. Remove this line or, if the Visit has ended, add how long it lasted under Visits"]
 	])('names the line an issue was refused for by %s', async (key, detail) => {
 		await setup((path, init) =>
 			init?.method === 'POST'

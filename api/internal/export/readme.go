@@ -39,8 +39,8 @@ func writeReadme(ctx context.Context, tx *sql.Tx, zw *zip.Writer, practiceName, 
 	b.WriteString("A cell that starts with =, +, -, @, a tab or a carriage return carries one leading ' so a spreadsheet\n")
 	b.WriteString("reads it as text, not a formula; drop that one ' to get the original. Plain negative numbers are left as they are.\n")
 	b.WriteString("An Activity row whose diff reads as {\"v\":1,\"enc\":\"...\"} is sealed under a Client's own key,\n")
-	b.WriteString("shredded on her erasure (ADR-0027). It is not decrypted in this export; the same entry reads in full\n")
-	b.WriteString("in the Activity on that Client's care, for as long as the Client is not erased.\n\n")
+	b.WriteString("shredded on her erasure (ADR-0027). It isn't decrypted in this export; the same entry reads in full\n")
+	b.WriteString("in the Activity on that Client's care, for as long as the Client isn't erased.\n\n")
 	b.WriteString("Files in this archive:\n")
 	for _, e := range entities {
 		fmt.Fprintf(&b, "  %-30s %s\n", e.file, e.description)
@@ -49,7 +49,7 @@ func writeReadme(ctx context.Context, tx *sql.Tx, zw *zip.Writer, practiceName, 
 	for _, d := range directories {
 		fmt.Fprintf(&b, "  %-30s %s\n", d.name, d.description)
 	}
-	b.WriteString("\nThe signed PDFs and attachments of an erased Client are not included.\n")
+	b.WriteString("\nThe signed PDFs and attachments of an erased Client aren't included.\n")
 
 	fw, err := zw.Create("README.txt")
 	if err != nil {

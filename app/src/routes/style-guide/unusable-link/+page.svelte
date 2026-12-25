@@ -22,7 +22,7 @@
 	<stack-l space="var(--space-4)">
 		<Heading level={3} variant="card" text="A next step with no page" />
 		<UnusableLink
-			message="This link is not complete."
+			message="This link isn't complete."
 			next={{ text: 'Ask your Practice to send the invite again.' }}
 		/>
 	</stack-l>

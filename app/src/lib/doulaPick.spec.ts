@@ -27,8 +27,8 @@ describe('pickDoula', () => {
 	});
 
 	it('throws the refusal', async () => {
-		const fetcher = vi.fn(async () => jsonResponse({ message: 'This doula is not available.', code: 'CONFLICT' }, 409));
-		await expect(pickDoula(fetcher, 'eng-1', 'o1')).rejects.toThrow('This doula is not available.');
+		const fetcher = vi.fn(async () => jsonResponse({ message: "This doula isn't available.", code: 'CONFLICT' }, 409));
+		await expect(pickDoula(fetcher, 'eng-1', 'o1')).rejects.toThrow("This doula isn't available.");
 	});
 });
 

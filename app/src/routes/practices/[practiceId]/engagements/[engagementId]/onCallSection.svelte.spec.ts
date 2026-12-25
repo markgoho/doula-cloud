@@ -119,7 +119,7 @@ describe('OnCallSection reads', () => {
 		const { section } = setup({ answer: () => jsonResponse('gone', 404) });
 		await section.load();
 		expect(section.isUnread).toBe(true);
-		expect(section.line).toMatchObject({ words: 'Could not be read' });
+		expect(section.line).toMatchObject({ words: "Couldn't be read" });
 
 		const retry = Promise.withResolvers<Response>();
 		apiFetchWithSession.mockImplementation(() => retry.promise);

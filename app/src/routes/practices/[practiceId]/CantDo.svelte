@@ -61,7 +61,7 @@
 	$effect(() => {
 		void read.load(
 			async () => first?.() ?? loadCantDo(apiFetchWithSession, { practiceId, engagementId }),
-			'We could not load this.',
+			"We couldn't load this.",
 			`cant-do ${practiceId} ${engagementId}`
 		);
 	});
@@ -145,7 +145,7 @@
 </script>
 
 {#if read.state.status === 'failed' && read.state.message !== CONNECTION_PROBLEM}
-	<Notice variant="error" message="We could not load this." />
+	<Notice variant="error" message="We couldn't load this. Reload the page to try again." />
 {:else if current && (current.canAsk || current.requests.length > 0 || note)}
 	<stack-l space="var(--space-3)">
 		{#if note}<Notice variant="status" message={note} isFocusedOnAppear />{/if}

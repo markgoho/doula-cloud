@@ -46,7 +46,7 @@
 		if (!offersBirthPlan) return `Not shown to ${clientName}`;
 		return plan.clientAcknowledgedAt
 			? `${clientName} read it on ${formatInstant(plan.clientAcknowledgedAt, timeZone)}`
-			: `${clientName} has not read it yet`;
+			: `${clientName} hasn't read it yet`;
 	}
 
 	function planFacts(plan: Instance): RecordFact[] {
@@ -126,7 +126,7 @@
 			/>
 		{:else}
 			<EmptyState
-				message={erasedBecause('the Birth Plan cannot be started') ?? 'The Birth Plan is not started yet.'}
+				message={erasedBecause("the Birth Plan can't be started") ?? "The Birth Plan isn't started yet."}
 				action={isClientErased ? undefined : { label: 'Start the Birth Plan', onClick: section.start }}
 			/>
 		{/if}

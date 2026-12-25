@@ -29,7 +29,7 @@ const AddressChangeLifetime = 24 * time.Hour
 // msgNotAPortalAccount refuses a caller whose session is real but whose
 // identity is not a Portal Account -- a signed-in Staff member reaching
 // this route. Nothing about her own account is disclosed.
-const msgNotAPortalAccount = "this is not a portal account"
+const msgNotAPortalAccount = "this isn't a portal account"
 
 // fieldEmail is the email json tag every address-keyed refusal in this
 // package writes its Details under -- the address-change request's own

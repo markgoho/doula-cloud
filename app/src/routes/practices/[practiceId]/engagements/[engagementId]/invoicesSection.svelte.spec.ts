@@ -118,7 +118,7 @@ describe('InvoicesSection reads', () => {
 
 		expect(section.error).toBe(SERVICE_PROBLEM);
 		expect(section.isReady).toBe(false);
-		expect(section.line).toMatchObject({ words: 'Could not be read' });
+		expect(section.line).toMatchObject({ words: "Couldn't be read" });
 	});
 
 	it('says how this Practice bills and its payment terms could not be read', async () => {
@@ -210,7 +210,7 @@ describe('InvoicesSection reads', () => {
 
 		expect(section.error).toBe(SERVICE_PROBLEM);
 		expect(section.contractorStateLine).toBeUndefined();
-		expect(section.line).toMatchObject({ words: 'Could not be read' });
+		expect(section.line).toMatchObject({ words: "Couldn't be read" });
 	});
 
 	it('draws what it last read while the new read is out, and drops the answer a write overtook', async () => {
@@ -289,7 +289,7 @@ describe('InvoicesSection raising an Invoice', () => {
 		expect(section.owed).toBeUndefined();
 		expect(section.billing).toBeUndefined();
 		expect(section.invoices).toEqual([raised, openInvoice]);
-		expect(section.line).toMatchObject({ words: 'Could not be read' });
+		expect(section.line).toMatchObject({ words: "Couldn't be read" });
 	});
 
 	it('splices a row in with no billing to add it to', async () => {
@@ -447,7 +447,7 @@ describe('InvoicesSection acts on an Invoice', () => {
 		expect(section.invoices).toEqual([openInvoice]);
 		expect(section.owed).toBeUndefined();
 		expect(section.billing).toBeUndefined();
-		expect(section.line).toMatchObject({ words: 'Could not be read' });
+		expect(section.line).toMatchObject({ words: "Couldn't be read" });
 
 		isDown = false;
 		await section.reload();

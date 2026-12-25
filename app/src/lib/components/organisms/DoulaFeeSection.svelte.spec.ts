@@ -240,7 +240,7 @@ describe('DoulaFeeSection', () => {
 
 	it('reads a refusal back onto the reason, and asks for one', async () => {
 		const onRemove = vi.fn().mockRejectedValue(
-			new RefusalError('reason cannot be blank', { reason: 'Enter a reason for removing this payment' })
+			new RefusalError("reason can't be blank", { reason: 'Enter a reason for removing this payment' })
 		);
 		await setup({ onRemove });
 

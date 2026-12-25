@@ -36,10 +36,10 @@ const (
 	MsgNameTooLong      = "Enter a name of 100 characters or fewer"
 	MsgEmailRequired    = "Enter an email address"
 	MsgEmailMalformed   = "Enter an email address in the correct format, like name@example.com"
-	MsgEmailYourOwn     = "Enter an email address that is not your own"
-	MsgEmailBlocked     = "We cannot send email to this address. Enter a different one"
+	MsgEmailYourOwn     = "Enter an email address that isn't your own"
+	MsgEmailBlocked     = "We can't send email to this address. Enter a different one"
 	MsgAlreadyHasAccess = "You already share your care with someone. Remove them first."
-	MsgNobodyHasAccess  = "You are not sharing your care with anyone."
+	MsgNobodyHasAccess  = "You aren't sharing your care with anyone."
 )
 
 // StateResponse is the Client's whole answer to "who else sees my care?".
@@ -252,7 +252,7 @@ func readInvite(w http.ResponseWriter, r *http.Request, c clientauth.Call) (Invi
 		}
 	}
 	if len(fields) > 0 {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The invite was not sent", fields)
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The invite wasn't sent", fields)
 		return InviteRequest{}, false
 	}
 	return req, true

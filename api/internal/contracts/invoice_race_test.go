@@ -70,7 +70,7 @@ func TestRaise_AfterAVoidThatHasBegun(t *testing.T) {
 
 		requireWon(t, got[0], http.StatusOK)
 		requireRefused(t, got[1], raise())
-		if want := "This Contract is voided, so you cannot create an Invoice for it."; !strings.Contains(string(got[1].body), want) {
+		if want := "This Contract is voided, so you can't create an Invoice for it."; !strings.Contains(string(got[1].body), want) {
 			t.Errorf("raise = %s, want %q", got[1], want)
 		}
 		e.requireStatus(statusVoided)

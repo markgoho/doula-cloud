@@ -36,7 +36,7 @@ const (
 	MsgAttachmentTooLarge  = "The selected file must be smaller than 10MB"
 	MsgAttachmentEmpty     = "The selected file is empty"
 	MsgAttachmentWrongType = "The selected file must be a JPG, PNG, GIF, WEBP or PDF"
-	MsgAttachmentUnread    = "The selected file could not be uploaded – try again"
+	MsgAttachmentUnread    = "The selected file couldn't be uploaded – try again"
 	MsgMessageOrFile       = "Enter a message or select a file"
 )
 

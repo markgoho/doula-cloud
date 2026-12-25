@@ -103,16 +103,16 @@
 				return await loadClientActivityPage(apiFetchWithSession, page.params.practiceId!, page.params.clientId!, cursor);
 			} catch (error) {
 				if (error instanceof TypeError) throw error;
-				throw new Error('We could not load more Activity.', { cause: error });
+				throw new Error("We couldn't load more Activity.", { cause: error });
 			}
 		},
-		failureMessage: 'We could not load more Activity.'
+		failureMessage: "We couldn't load more Activity."
 	});
 	const activityLoad = new SectionState<RecordActivityPage | undefined>(undefined);
 	const moments = new PageRead<ActivityEntry[]>({ hold: 'client-moments', holdSearch: [] });
 
 	async function loadActivity() {
-		void moments.load(() => loadClientMoments(apiFetchWithSession, practiceId, clientId), 'We could not load the latest activity.');
+		void moments.load(() => loadClientMoments(apiFetchWithSession, practiceId, clientId), "We couldn't load the latest activity.");
 		let drawn = 0;
 		await activityLoad.load(
 			async () => {
@@ -120,12 +120,12 @@
 					return await loadClientActivityPage(apiFetchWithSession, practiceId, clientId, '');
 				} catch (error) {
 					if (error instanceof TypeError) throw error;
-					throw Object.assign(new Error('We could not load the Activity.', { cause: error }), {
+					throw Object.assign(new Error("We couldn't load the Activity.", { cause: error }), {
 						status: (error as { status?: number }).status
 					});
 				}
 			},
-			'We could not load the Activity.',
+			"We couldn't load the Activity.",
 			{
 				hold: 'client-activity',
 				apply: (first) => {
@@ -148,7 +148,7 @@
 		try {
 			eligibility = await loadEraseEligibility(apiFetchWithSession, practiceId, clientId);
 		} catch (error) {
-			eligibilityError = isOffline(error) ? CONNECTION_PROBLEM : `We could not check whether ${name}'s data can be erased.`;
+			eligibilityError = isOffline(error) ? CONNECTION_PROBLEM : `We couldn't check whether ${name}'s data can be erased.`;
 		}
 	}
 
@@ -172,7 +172,7 @@
 			hold = await recordClientTold(apiFetchWithSession, practiceId, clientId);
 			void loadActivity();
 		} catch (error) {
-			holdError = isOffline(error) ? CONNECTION_PROBLEM : (error instanceof Error ? error.message : 'We could not record this. Try again.');
+			holdError = isOffline(error) ? CONNECTION_PROBLEM : (error instanceof Error ? error.message : "We couldn't record this. Try again.");
 		} finally {
 			isTelling = false;
 		}
@@ -183,7 +183,7 @@
 		try {
 			hold = await loadErasureHold(apiFetchWithSession, practiceId, clientId);
 		} catch (error) {
-			holdError = isOffline(error) ? CONNECTION_PROBLEM : `We could not read the records kept for ${name}.`;
+			holdError = isOffline(error) ? CONNECTION_PROBLEM : `We couldn't read the records kept for ${name}.`;
 		}
 	}
 
@@ -193,7 +193,7 @@
 			hold = await finishErasure(apiFetchWithSession, practiceId, clientId);
 			void loadActivity();
 		} catch (error) {
-			holdError = isOffline(error) ? CONNECTION_PROBLEM : (error instanceof Error ? error.message : 'We could not finish deleting these records. Try again.');
+			holdError = isOffline(error) ? CONNECTION_PROBLEM : (error instanceof Error ? error.message : "We couldn't finish deleting these records. Try again.");
 			throw error;
 		}
 	}
@@ -203,7 +203,7 @@
 		try {
 			const before = detail;
 			const { held } = await eraseClient(apiFetchWithSession, practiceId, clientId);
-			const isReread = await detailRead.refresh(() => loadClientDetail(apiFetchWithSession, practiceId, clientId), () => "We could not load this Client's record.");
+			const isReread = await detailRead.refresh(() => loadClientDetail(apiFetchWithSession, practiceId, clientId), () => "We couldn't load this Client's record.");
 			if (!isReread && !held) detailRead.fail(detailRead.refreshError);
 			isDetailsOpen = false;
 			await tick();
@@ -213,13 +213,13 @@
 			}
 			void loadActivity();
 		} catch (error) {
-			eraseError = isOffline(error) ? CONNECTION_PROBLEM : 'We could not erase this data. Try again.';
+			eraseError = isOffline(error) ? CONNECTION_PROBLEM : "We couldn't erase this data. Try again.";
 			throw error;
 		}
 	}
 
 	async function refresh() {
-		await detailRead.refresh(() => loadClientDetail(apiFetchWithSession, practiceId, clientId), 'We could not load this Client\'s record.');
+		await detailRead.refresh(() => loadClientDetail(apiFetchWithSession, practiceId, clientId), "We couldn't load this Client's record.");
 		void loadActivity();
 	}
 
@@ -244,7 +244,7 @@
 			await tick();
 			document.querySelector<HTMLElement>('[data-invite-sent]')?.focus();
 		} catch (error) {
-			inviteError = isOffline(error) ? CONNECTION_PROBLEM : 'We could not send the invite. Try again.';
+			inviteError = isOffline(error) ? CONNECTION_PROBLEM : "We couldn't send the invite. Try again.";
 		} finally {
 			isInviteBusy = false;
 		}
@@ -255,7 +255,7 @@
 			() => loadClientDetail(apiFetchWithSession, page.params.practiceId!, page.params.clientId!),
 			(error) => {
 				isMissing = error instanceof ClientReadError && error.status === 404;
-				return isOffline(error) ? CONNECTION_PROBLEM : "We could not load this Client's record.";
+				return isOffline(error) ? CONNECTION_PROBLEM : "We couldn't load this Client's record.";
 			}
 		);
 	}

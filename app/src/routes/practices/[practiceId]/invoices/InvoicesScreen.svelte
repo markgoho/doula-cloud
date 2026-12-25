@@ -67,8 +67,8 @@
 		isRosterLanded?: boolean;
 	} = $props();
 
-	const LOAD_FAILED = 'Your Invoices did not load.';
-	const LOAD_MORE_FAILED = 'More Invoices did not load. Try again.';
+	const LOAD_FAILED = "Your Invoices didn't load.";
+	const LOAD_MORE_FAILED = "More Invoices didn't load. Try again.";
 
 	const session = $derived((page.data as { session?: PracticeSession }).session);
 	const timeZone = $derived(session?.timezone ?? readerTimeZone());

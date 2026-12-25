@@ -84,7 +84,7 @@
 				from = today > start && today <= end ? today : start;
 			}
 			return onCall;
-		}, 'We could not load who is on call.');
+		}, "We couldn't load who is on call.");
 	});
 
 	// Only for the Doulas who are still on this birth.

@@ -63,7 +63,7 @@ func TestMailgunSender_DeleteBounce_404IsSuccess(t *testing.T) {
 func TestMailgunSender_DeleteBounce_ServerErrorSurfaces(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
-		_, _ = w.Write([]byte("cannot delete " + testAddr))
+		_, _ = w.Write([]byte("can't delete " + testAddr))
 	}))
 	defer srv.Close()
 
