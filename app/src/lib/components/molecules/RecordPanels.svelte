@@ -37,7 +37,6 @@
 	const uid = $props.id();
 
 	const home = $derived(picked ? panels.find((panel) => panel.rows.some((row) => row.href === `#${picked}`)) : undefined);
-	const choices = $derived(home?.rows.filter((row) => row.href) ?? []);
 </script>
 
 <div class="record-panels">
@@ -58,6 +57,7 @@
 			{/each}
 		</div>
 	{:else if home}
+		{@const choices = home.rows.filter((row) => row.href)}
 		{#if choices.length > 1}
 			<div class="siblings">
 				<Tabs
