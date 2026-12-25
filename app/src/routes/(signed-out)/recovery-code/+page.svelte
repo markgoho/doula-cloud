@@ -24,6 +24,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { apiFetch } from '#lib/api.js';
+	import { SIGNING_IN_HELP } from '#lib/helpPage.js';
 	import { spendRecoveryCode } from '#lib/mfaRecovery.js';
 	import { FormSubmission, orThrownMessage, type FormError } from '#lib/formSubmission.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -119,6 +120,7 @@
 		/>
 		<Link href="mailto:hello@doula.cloud" label="Write to hello@doula.cloud" />
 		<Link href={resolve('/(signed-out)/login')} label="Sign in" />
+		<Link href={SIGNING_IN_HELP} label="Help signing in" />
 	</stack-l>
 {/snippet}
 

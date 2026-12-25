@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { HELP_PAGES, helpHref, helpReaderOf, type HelpSession } from './helpPage.js';
+import { HELP_PAGES, SIGNING_IN_HELP, helpHref, helpReaderOf, settingHelpHref, type HelpSession } from './helpPage.js';
 
 const HELP = 'https://doula.cloud/help';
 
@@ -89,4 +89,23 @@ describe('helpHref', () => {
 			expect(address).toMatch(/^https:\/\/doula\.cloud\/help(?:\/[a-z-]+){0,2}(?:#[a-z-]+)?$/);
 		}
 	});
+});
+
+describe('settingHelpHref', () => {
+	it.each([
+		{ who: 'solo', reader: 'work-alone' },
+		{ who: 'admin', reader: 'run-a-team' },
+		{ who: 'employee', reader: 'on-a-team' },
+		{ who: 'contractor', reader: 'contractor' }
+	] as const)("opens the setting in the $who's own version", ({ who, reader }) => {
+		expect(settingHelpHref('request-link', SESSIONS[who])).toBe(`${HELP}/${reader}/settings#request-link`);
+	});
+
+	it('gives the same address as the Help row on that screen', () => {
+		expect(settingHelpHref('credits', solo)).toBe(helpHref(on('/practices/[practiceId]/settings/credits'), solo));
+	});
+});
+
+it('opens Signing in for a person who is not signed in', () => {
+	expect(SIGNING_IN_HELP).toBe(`${HELP}/signing-in`);
 });

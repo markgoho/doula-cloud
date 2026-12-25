@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { settingHelpHref } from '#lib/helpPage.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
@@ -25,9 +26,11 @@
 	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
+	import type { PracticeSession } from '../../+layout.js';
 
 	const MAX_CENTS = 9_999_999;
 
+	const session = $derived((page.data as { session: PracticeSession }).session);
 	const onSaved = onSavedInPanel();
 	const read = new PageRead();
 	const submission = new FormSubmission();
@@ -146,6 +149,7 @@
 <!-- jscpd:ignore-end -->
 {#snippet help()}
 	<SettingHelp
+		href={settingHelpHref('claim-charges', session)}
 		name="claim charges"
 		text="This is what you ask an insurer to pay for each service, and the insurer may pay less. It's separate from your Rates, which are what a Client pays you. If you don't bill insurance, skip this."
 	/>

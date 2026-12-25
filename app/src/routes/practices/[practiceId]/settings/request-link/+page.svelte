@@ -21,6 +21,7 @@
 	 */
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { settingHelpHref } from '#lib/helpPage.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatInstant } from '#lib/dates.js';
 	import { loadRequestLink, setRequestLink, shownState, type RequestLink } from '#lib/requestLink.js';
@@ -190,6 +191,7 @@
 
 {#snippet help()}
 	<SettingHelp
+		href={settingHelpHref('request-link', session)}
 		name="the request link"
 		text="This is a page where someone who isn't a Client yet can ask you to get in touch. Put the link on your website or in your Instagram bio. Requests show up on your Overview, and Owners and Admins get an email."
 	/>

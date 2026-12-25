@@ -40,6 +40,11 @@ const anchors = new Set<string>([...settings.parts.map(({ key }) => key), ...set
 
 const screen = { route: { id: '' }, params: {}, url: new URL('http://localhost/') };
 
+const settingFolder = (file: string) => /\/settings\/([^/]+)/.exec(file)?.[1] ?? '';
+const settingsLinkedBy = (block: string) =>
+	block.includes('settingHelpHref(') ? new Set([...anchors].filter((at) => block.includes(`'${at}'`))) : new Set();
+const settingsOf = (folder: string) => new Set(folder === 'plan-templates' ? ['care-plan', 'birth-plan'] : [folder]);
+
 function isAPlace(answer: HelpAnswer): boolean {
 	if (answer === 'list') return true;
 	if ('none' in answer) return answer.none.trim() !== '';
@@ -72,6 +77,25 @@ describe('the way from a screen to its Help page', () => {
 	it('refuses a misspelled page and a misspelled setting', () => {
 		expect(isAPlace({ section: 'client' })).toBe(false);
 		expect(isAPlace({ section: 'settings', at: 'request-lnik' })).toBe(false);
+	});
+
+	it('links every help block in Settings to its own setting', () => {
+		const blocks = globFiles('src/routes/practices/**/*.svelte', { cwd: appRoot }).flatMap((file) =>
+			readFileSync(`${appRoot}${file}`, 'utf8')
+				.matchAll(/<SettingHelp\b[\s\S]*?\/>/g)
+				.map(([block]) => ({ folder: settingFolder(file), linked: settingsLinkedBy(block) }))
+				.toArray()
+		);
+		expect(blocks.length).toBeGreaterThan(10);
+		expect(blocks).toEqual(blocks.map(({ folder }) => ({ folder, linked: settingsOf(folder) })));
+	});
+
+	it('puts "Help signing in" on each screen the table sends to Signing in, and on no other signed-out one', () => {
+		const linked = screens.filter((route) => readFileSync(`${appRoot}src/routes${route}/+page.svelte`, 'utf8').includes('href={SIGNING_IN_HELP} label="Help signing in"'));
+		const signingIn = Object.entries(HELP_PAGES)
+			.filter(([, answer]) => typeof answer === 'object' && 'shared' in answer && answer.shared === 'signing-in')
+			.map(([route]) => route);
+		expect(new Set(linked)).toEqual(new Set(signingIn));
 	});
 
 	it('names the four versions as Help does', () => {

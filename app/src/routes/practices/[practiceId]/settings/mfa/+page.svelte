@@ -24,6 +24,7 @@
 	 */
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { settingHelpHref } from '#lib/helpPage.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { hasSecondFactor as checkHasSecondFactor, isOwner as checkIsOwner } from '#lib/roles.js';
 	import {
@@ -221,6 +222,7 @@
 {#snippet help()}
 	{#if isOwner}
 		<SettingHelp
+			href={settingHelpHref('mfa', session)}
 			name="two-factor authentication"
 			text="Two-factor authentication means a password isn't enough to sign in: a code from a phone app is needed too. It protects your Clients' records if a password is stolen."
 		/>

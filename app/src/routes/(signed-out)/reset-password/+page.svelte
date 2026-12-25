@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { pushState } from '$app/navigation';
 	import { postSignedOut } from '#lib/signedOutPost.js';
+	import { SIGNING_IN_HELP } from '#lib/helpPage.js';
 	import { LINK_EXPIRED_OR_USED, refusalErrors } from '#lib/formErrors.js';
 	import {
 		PASSWORD_HINT,
@@ -151,6 +152,9 @@
 			</LabeledField>
 			<Button type="submit" label="Reset password" loading={submission.isSubmitting} />
 		</StackedForm>
+	{/if}
+	{#if !hasSucceeded}
+		<Link href={SIGNING_IN_HELP} label="Help signing in" />
 	{/if}
 {/snippet}
 

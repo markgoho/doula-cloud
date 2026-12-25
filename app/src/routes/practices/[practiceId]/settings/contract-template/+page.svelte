@@ -2,6 +2,7 @@
 	import { keepsAnswers } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { settingHelpHref } from '#lib/helpPage.js';
 	import { onChangedInPanel, onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
@@ -165,6 +166,7 @@
 
 {#snippet help()}
 	<SettingHelp
+		href={settingHelpHref('contract-template', session)}
 		name="the Contract"
 		text={canChange
 			? "Every new Contract starts from these terms. Add a section for anything else you want a Client to agree to. The Client's name and the price are filled in for you."

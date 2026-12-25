@@ -122,9 +122,12 @@ describe('spending a recovery code', () => {
 		expect(goto).not.toHaveBeenCalled();
 	});
 
-	it('offers the way back to the sign-in screen', async () => {
+	it('offers the way back to the sign-in screen, and Help signing in', async () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+		await expect
+			.element(testPage.getByRole('link', { name: 'Help signing in (opens in new tab)' }))
+			.toHaveAttribute('href', 'https://doula.cloud/help/signing-in');
 	});
 });

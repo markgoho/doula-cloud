@@ -10,6 +10,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
+	import { settingHelpHref } from '#lib/helpPage.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
 		allowAssistants,
@@ -225,6 +226,7 @@
 
 {#snippet help()}
 	<SettingHelp
+		href={settingHelpHref('assistants', session)}
 		name="AI assistants"
 		text="Claude or ChatGPT can look up your setup and your totals, and suggest wording for you to save. It isn't given a Client's record, and it can't send, pay, save or delete anything."
 	/>

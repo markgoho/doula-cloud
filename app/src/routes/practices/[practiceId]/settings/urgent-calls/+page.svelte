@@ -9,6 +9,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
+	import { settingHelpHref } from '#lib/helpPage.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatPhoneNumber } from '#lib/contactDetails.js';
@@ -149,6 +150,7 @@
 {#snippet help()}
 	{#if canChange}
 		<SettingHelp
+			href={settingHelpHref('urgent-calls', session)}
 			name="urgent calls"
 			text="Clients see this number in their portal, on their home page and beside their Messages. It's the number to call when a message can't wait. Leave it empty and no number is shown."
 		/>

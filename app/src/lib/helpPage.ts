@@ -34,14 +34,38 @@ const CLIENT_CARE: HelpAnswer = { section: 'a-clients-care' };
 const ON_CALL: HelpAnswer = { section: 'on-call' };
 const STAFF: HelpAnswer = { section: 'staff' };
 const ACCOUNT: HelpAnswer = { shared: 'your-account' };
-const SIGNING_IN: HelpAnswer = { shared: 'signing-in' };
+const SIGNING_IN = { shared: 'signing-in' } as const;
 
-const setting = (at: string): HelpAnswer => ({ section: 'settings', at });
+export type HelpSetting =
+	| 'name'
+	| 'website'
+	| 'request-link'
+	| 'timezone'
+	| 'client-fields'
+	| 'care-plan'
+	| 'birth-plan'
+	| 'contract-template'
+	| 'on-call'
+	| 'urgent-calls'
+	| 'payments'
+	| 'rates'
+	| 'billing-details'
+	| 'claim-charges'
+	| 'billing-setup'
+	| 'mfa'
+	| 'blocked-addresses'
+	| 'assistants'
+	| 'credits'
+	| 'activity'
+	| 'export'
+	| 'delete';
+
+const setting = (at: HelpSetting): HelpAnswer => ({ section: 'settings', at });
 
 // Care Plan and Birth Plan are two settings at one address in the app.
 const PLAN: HelpAnswer = {
 	section: 'settings',
-	at: ({ params, url }: HelpScreen) =>
+	at: ({ params, url }: HelpScreen): HelpSetting =>
 		(params.planType ?? url.searchParams.get('plan')) === 'birth_plan' ? 'birth-plan' : 'care-plan'
 };
 
@@ -178,6 +202,16 @@ export function helpReaderOf(session: HelpSession): HelpReader {
 	return session.isContractor ? 'contractor' : 'on-a-team';
 }
 
+type HelpPage = Exclude<HelpAnswer, { readonly none: string }>;
+
+function addressOf(page: HelpPage, session?: HelpSession, at?: string): string {
+	if (page !== 'list' && 'shared' in page) return `${HELP_URL}/${page.shared}`;
+	if (session === undefined) return HELP_URL;
+	const list = `${HELP_URL}/${helpReaderOf(session)}`;
+	if (page === 'list' || !__HELP_SECTIONS__.includes(page.section)) return list;
+	return `${list}/${page.section}${at === undefined ? '' : `#${at}`}`;
+}
+
 /**
  * The address of Help for `screen`, or nothing where the table says it has
  * none. `session` is what the person is at the screen's Practice; a screen of
@@ -186,12 +220,20 @@ export function helpReaderOf(session: HelpSession): HelpReader {
  * any browser does.
  */
 export function helpHref(screen: HelpScreen, session?: HelpSession): string | undefined {
-	const answer = HELP_PAGES[screen.route.id ?? ''] ?? 'list';
-	if (answer !== 'list' && 'none' in answer) return undefined;
-	if (answer !== 'list' && 'shared' in answer) return `${HELP_URL}/${answer.shared}`;
-	if (session === undefined) return HELP_URL;
-	const list = `${HELP_URL}/${helpReaderOf(session)}`;
-	if (answer === 'list' || !__HELP_SECTIONS__.includes(answer.section)) return list;
-	const at = typeof answer.at === 'function' ? answer.at(screen) : answer.at;
-	return `${list}/${answer.section}${at === undefined ? '' : `#${at}`}`;
+	const answer = HELP_PAGES[String(screen.route.id)] ?? 'list';
+	if (answer === 'list' || 'shared' in answer) return addressOf(answer, session);
+	if ('none' in answer) return undefined;
+	return addressOf(answer, session, typeof answer.at === 'function' ? answer.at(screen) : answer.at);
 }
+
+/**
+Help for one setting: where the help block that ends its panel links.
+*/
+export function settingHelpHref(at: HelpSetting, session: HelpSession | undefined): string {
+	return addressOf({ section: 'settings' }, session, at);
+}
+
+/**
+Where "Help signing in" links. It is the same page for everyone, so it needs no session.
+*/
+export const SIGNING_IN_HELP: string = addressOf(SIGNING_IN);
