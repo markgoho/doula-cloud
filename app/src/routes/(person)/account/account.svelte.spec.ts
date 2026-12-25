@@ -694,6 +694,11 @@ async function revealSavedCodes() {
 	await testPage.getByRole('button', { name: 'Show a new set' }).click();
 }
 
+function expectNoCodes() {
+	expect(testPage.getByRole('button', { name: 'Show my recovery codes' }).elements()).toHaveLength(0);
+	expect(testPage.getByText('Recovery codes').elements()).toHaveLength(0);
+}
+
 describe('recovery codes for a sole Owner (#615)', () => {
 
 	interface CodesSetupOptions {
@@ -727,8 +732,7 @@ describe('recovery codes for a sole Owner (#615)', () => {
 		await setupCodes({ soleOwner: false });
 
 		await expect.element(testPage.getByText('On', { exact: true })).toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Show my recovery codes' }).elements()).toHaveLength(0);
-		expect(testPage.getByText('Recovery codes').elements()).toHaveLength(0);
+		expectNoCodes();
 	});
 
 	// #1531: a sole Owner with no second factor has nothing for a code to
@@ -738,8 +742,7 @@ describe('recovery codes for a sole Owner (#615)', () => {
 		await render(Page, {});
 
 		await expect.element(testPage.getByRole('heading', { name: 'Your account', exact: true })).toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Show my recovery codes' }).elements()).toHaveLength(0);
-		expect(testPage.getByText('Recovery codes').elements()).toHaveLength(0);
+		expectNoCodes();
 	});
 
 	it('says what pressing it costs before it mints anything', async () => {

@@ -605,6 +605,6 @@ describe('the Practice switcher', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Finger Lakes Birth Support' }).first())
 			.toHaveAttribute('href', '/practices/practice-2');
-		await expect.element(page.getByText('Doula, as a contractor', { exact: true }).first()).toBeVisible();
+		await expect.element(page.getByText('Doula, contractor', { exact: true }).first()).toBeVisible();
 	});
 });

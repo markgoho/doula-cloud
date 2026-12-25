@@ -163,6 +163,7 @@
 		<div class="account">
 			<AvatarMenu
 				inline
+				hasAvatar={false}
 				firstName={data.person.firstName}
 				lastName={data.person.lastName}
 				email={data.person.email}
@@ -218,6 +219,7 @@
 		<div class="account">
 			<AvatarMenu
 				inline
+				hasAvatar={false}
 				firstName={data.signInAddress || 'Your account'}
 				signOut={signOutOfClientSession}
 			/>
