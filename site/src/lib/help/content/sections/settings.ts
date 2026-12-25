@@ -335,7 +335,7 @@ export default {
 			key: 'mfa',
 			readers: ['work-alone', 'run-a-team'],
 			group: 'Security',
-			heading: 'Two-factor authentication',
+			heading: 'Two-factor authentication for all Staff',
 			words: [
 				'With this on, a password is not enough to sign in. You need a code from an app on your phone too.',
 				{ readers: ['work-alone'], text: 'First, set it up for yourself in [Your account](your-account#two-factor). That may be all you need.' },
@@ -345,8 +345,8 @@ export default {
 				{ readers: ['run-a-team'], text: 'Only an Owner can turn this on or off.' }
 			],
 			pictures: [
-				{ name: 'two-factor-work-alone', readers: ['work-alone'], alt: 'Two-factor authentication. The status is Off. The button is Require it for all Staff.' },
-				{ name: 'two-factor-run-a-team', readers: ['run-a-team'], alt: 'Two-factor authentication. The status is Off, and 15 Staff are without it. A notice says you need it yourself first, with a link to set it up.' }
+				{ name: 'two-factor-work-alone', readers: ['work-alone'], alt: 'Two-factor authentication for all Staff. The status is Off. The button is Require it for all Staff.' },
+				{ name: 'two-factor-run-a-team', readers: ['run-a-team'], alt: 'Two-factor authentication for all Staff. The status is Off, and 15 Staff are without it. A notice says you need it yourself first, with a link to set it up.' }
 			]
 		},
 		{

@@ -21,7 +21,7 @@ export default {
 				{ part: 'two-factor', at: { text: 'Two-factor authentication' }, nudge: LEFT },
 				{ part: 'notifications', at: { text: 'Notifications on this device' }, nudge: { ...LEFT, y: 12 } },
 				{ part: 'recovery-codes', at: { role: 'heading', name: 'Recovery codes' }, nudge: { x: -40 } },
-				{ part: 'delete-your-login', at: { role: 'heading', name: 'Delete your login' }, nudge: { x: -40 } }
+				{ part: 'delete-your-account', at: { role: 'heading', name: 'Delete your account' }, nudge: { x: -40 } }
 			]
 		},
 		{

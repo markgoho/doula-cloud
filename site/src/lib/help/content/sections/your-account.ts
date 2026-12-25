@@ -6,7 +6,7 @@ export default {
 	screens: [
 		{
 			name: 'screen',
-			alt: "Your account for Maya Okonkwo, a Practice's only Owner. Rows from Name to Notifications on this device, with two-factor authentication on. Below them, Recovery codes and Delete your login."
+			alt: "Your account for Maya Okonkwo, a Practice's only Owner. Rows from Name to Notifications on this device, with two-factor authentication on. Below them, Recovery codes and Delete your account."
 		}
 	],
 	parts: [
@@ -55,7 +55,11 @@ export default {
 			],
 			notes: [
 				{ question: 'Did no email come?', answer: "Look in your spam folder. DoulaCloud sends the link only if your address isn't verified yet." },
-				{ question: 'Do you need a different address?', answer: "You can't change it in the app. Write to hello@doula.cloud." }
+				{
+					question: 'Do you need a different address?',
+					answer: "Press **Change**, enter the new address, then your password. You sign in with the new one from then on. Open the link DoulaCloud sends there, to verify it."
+				},
+				{ question: 'Does it say the address already has an account?', answer: 'Each address belongs to one account. Use a different one, or sign in with that account.' }
 			]
 		},
 		{
@@ -65,19 +69,23 @@ export default {
 				"With this on, you sign in with your password and a code from an app on your phone. If someone learns your password, it isn't enough to get in."
 			],
 			steps: [
-				'Get an authenticator app, such as Google Authenticator or 1Password.',
+				'Get an authenticator app for your phone. Google Authenticator and Microsoft Authenticator are both free.',
 				'Press **Set up** next to **Two-factor authentication**.',
 				'Enter your password, and press **Continue**.',
-				'Scan the QR code with the app. If you\'re on the same phone, copy the key below it into the app.',
+				"Scan the QR code with the app. If you're on the same phone, press **Add DoulaCloud to the app** instead.",
 				'Enter the 6-digit code the app shows, and press **Confirm and turn on**.'
 			],
 			pictures: [
-				{ name: 'set-up', alt: 'Set up two-factor authentication. Scan this QR code with an authenticator app, such as Google Authenticator or 1Password. The code is below.' }
+				{ name: 'set-up', alt: 'Set up two-factor authentication. On a computer, open the authenticator app on your phone, add an account, and point the camera at this QR code. The code is below.' }
 			],
 			notes: [
 				{
 					question: 'Asked to verify your email address first?',
 					answer: 'Open the link DoulaCloud sent you, then come back and press **I have verified my email address**. After 24 hours the link stops working, so press **Send a new verification link**.'
+				},
+				{
+					question: 'Did nothing open when you pressed it?',
+					answer: 'Press **Copy key**. In the app, add an account, choose to enter a setup key, and paste it there.'
 				},
 				{
 					question: 'Do you have to turn it on?',
@@ -156,8 +164,8 @@ export default {
 			]
 		},
 		{
-			key: 'delete-your-login',
-			heading: 'Delete your login',
+			key: 'delete-your-account',
+			heading: 'Delete your account',
 			words: [
 				"This ends your place at every Practice at once, and signs you out on every device. You can't undo it, so DoulaCloud asks you to confirm.",
 				"Your name, email address, phone number, picture, NPI and certification are deleted from your account. You can't sign in again. Your email address stays only on your invitation and in the record of emails sent to you.",
@@ -169,11 +177,11 @@ export default {
 				{
 					question: "Are you a Practice's only Owner?",
 					answer:
-						"You can't delete your login yet. Make someone else an Owner first, or delete the Practice. A Practice can be restored for 30 days, so you have to wait until those are over."
+						"You can't delete your account yet. Make someone else an Owner first, or delete the Practice. A Practice can be restored for 30 days, so you have to wait until those are over."
 				},
 				{
 					question: 'Are you leaving just one Practice?',
-					answer: "Keep your login. Ask an Owner to remove you from that Practice. An Admin can do it too, unless you're an Owner. If you have an open Offer there, answer it first."
+					answer: "Keep your account. Ask an Owner to remove you from that Practice. An Admin can do it too, unless you're an Owner. If you have an open Offer there, answer it first."
 				},
 				{
 					question: 'Are you an Owner or an Admin who is leaving?',

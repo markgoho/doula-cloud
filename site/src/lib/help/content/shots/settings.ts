@@ -94,13 +94,13 @@ export default {
 			reader: 'work-alone',
 			signIn: TWO_FACTOR,
 			path: 'settings/mfa',
-			crop: { to: [title('Two-factor authentication'), { role: 'button', name: 'Require it for all Staff' }] }
+			crop: { to: [title('Two-factor authentication for all Staff'), { role: 'button', name: 'Require it for all Staff' }] }
 		},
 		{
 			name: 'two-factor-run-a-team',
 			reader: 'run-a-team',
 			path: 'settings/mfa',
-			crop: { to: [title('Two-factor authentication'), { css: '.scope .info' }] }
+			crop: { to: [title('Two-factor authentication for all Staff'), { css: '.scope .info' }] }
 		},
 		{
 			name: 'blocked',
