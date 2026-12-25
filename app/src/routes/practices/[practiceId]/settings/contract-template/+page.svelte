@@ -3,7 +3,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { isOwner } from '#lib/roles.js';
+	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import { readTerms, termsProblems, writeTerms, type Terms, type TermsProblem } from '#lib/contractProse.js';
 	import { loadContractTemplate, sampleValues, saveContractTemplate } from '#lib/contractTemplate.js';
 	import { LOADED_PAGE, type PageReadState } from '#lib/pageRead.svelte.js';
@@ -24,10 +24,10 @@
 
 	const onSaved = onSavedInPanel();
 
-	// #970: only an Owner may write the terms (staffauth.OwnerOnly), so
-	// everyone else reads them, with no field and no Save (#2244).
+	// An Owner or an Admin may write the terms (#4605), so
+	// a Doula reads them, with no field and no Save (#2244).
 	const session = $derived((page.data as { session: PracticeSession }).session);
-	const isPracticeOwner = $derived(isOwner(session));
+	const canChange = $derived(isOwnerOrAdmin(session));
 
 	const VIEWS = [
 		{ value: 'write', label: 'Write' },
@@ -41,13 +41,13 @@
 	let problems = $state.raw<TermsProblem[]>([]);
 	let isSaved = $state(false);
 
-	const isWriting = $derived(isPracticeOwner && !isStarting);
+	const isWriting = $derived(canChange && !isStarting);
 
 	async function load() {
 		try {
 			const template = await loadContractTemplate(apiFetchWithSession, page.params.practiceId!);
 			terms = readTerms(template.prose);
-			isStarting = isPracticeOwner && template.isStarting;
+			isStarting = canChange && template.isStarting;
 			read = LOADED_PAGE;
 		} catch (error) {
 			read = { status: 'failed', message: (error as Error).message };
@@ -89,11 +89,11 @@
 	sent" would under-claim what is actually safe.
 -->
 {#snippet intro()}
-	{#if !isPracticeOwner}
+	{#if !canChange}
 		<SetByPractice practiceName={session.practiceName} />
 	{/if}
 	<Text
-		text={isPracticeOwner ? "Contracts you've already written won't change" : "Contracts already written won't change"}
+		text={canChange ? "Contracts you've already written won't change" : "Contracts already written won't change"}
 		tone="muted"
 	/>
 {/snippet}
@@ -109,7 +109,7 @@
 {#snippet body()}
 	{#if isStarting}
 		<ContractTermsStart practiceName={session.practiceName} onDone={start} />
-	{:else if !isPracticeOwner}
+	{:else if !canChange}
 		<ContractView prose={writeTerms(terms)} />
 	{:else if view === 'read'}
 		<Text text="Sample Client: Sarah Lee" tone="muted" />
@@ -152,7 +152,7 @@
 {#snippet help()}
 	<SettingHelp
 		name="the Contract"
-		text={isPracticeOwner
+		text={canChange
 			? "Every new Contract starts from these terms. Add a section for anything else you want a Client to agree to. The Client's name and the price are filled in for you."
 			: "Every new Contract starts from these terms. The Client's name and the price are filled in for you."}
 	/>

@@ -1,7 +1,6 @@
 /*
- * The page that asks before an AI assistant is connected (ADR-0086). An Admin
- * reads one line that differs from the Owner's; anyone who can't connect one
- * reads why.
+ * The page that asks before an AI assistant is connected (ADR-0086). Anyone
+ * who can't connect one reads why.
  */
 import { practiceSession, type RouteFixture } from '../../../../../routeFixture.js';
 import { answering, connected, turnedOff, withAssistants } from '../page.fixture.js';
@@ -21,7 +20,6 @@ export const fixture: RouteFixture = {
 	respond: answering(connected, []),
 	readyText: 'Connect Claude',
 	variants: [
-		{ name: 'Approving an AI assistant, as an Admin', pageData: practiceSession(['admin'], withAssistants) },
 		{ name: 'Approving an AI assistant, where they are off', respond: answering(turnedOff, []) },
 		{ name: 'Approving an AI assistant, as a Doula', pageData: practiceSession(['doula'], withAssistants) }
 	]

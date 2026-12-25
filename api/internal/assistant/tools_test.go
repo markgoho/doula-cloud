@@ -43,13 +43,11 @@ func TestTools_AreTheLookupsAndTwoSuggestions(t *testing.T) {
 		return reads, writes
 	}
 
-	reads, writes := names(e.connected(e.SignedIn).Access)
-	if !slices.Equal(reads, lookups) || !slices.Equal(writes, suggestions) {
-		t.Errorf("an Owner's = %v and %v, want %v and %v", reads, writes, lookups, suggestions)
-	}
-	reads, writes = names(e.connected(e.As(e.Colleague(fixture.Admin()))).Access)
-	if !slices.Equal(reads, lookups) || !slices.Equal(writes, []string{toolAsk}) {
-		t.Errorf("an Admin's = %v and %v, want no way to suggest Contract terms", reads, writes)
+	for who, signedIn := range map[string]reqtest.Option{"an Owner": e.SignedIn, "an Admin": e.As(e.Colleague(fixture.Admin()))} {
+		reads, writes := names(e.connected(signedIn).Access)
+		if !slices.Equal(reads, lookups) || !slices.Equal(writes, suggestions) {
+			t.Errorf("%s's = %v and %v, want %v and %v", who, reads, writes, lookups, suggestions)
+		}
 	}
 }
 

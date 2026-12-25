@@ -2,7 +2,6 @@ package assistant_test
 
 import (
 	"net/http"
-	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -88,22 +87,28 @@ func TestSuggestTerms_ChangeNothingUntilAPersonSavesThem(t *testing.T) {
 	}
 }
 
-func TestSuggestTerms_RefusesABlankToFillInAndAnAdmin(t *testing.T) {
+func TestSuggestTerms_RefusesABlankToFillIn(t *testing.T) {
 	e := newEnv(t)
 	token := e.connected(e.SignedIn).Access
 	e.requireToolRefusal(token, toolSuggest, map[string]any{fieldTerms: " "}, "Write your terms.")
 	e.requireToolRefusal(token, toolSuggest, map[string]any{fieldTerms: "## Fees\n\nYou pay [amount]."}, "Fill in [amount] under Fees.")
+}
 
+func TestSuggestTerms_AnAdminsAssistantSuggestsAndTheAdminDiscards(t *testing.T) {
+	e := newEnv(t)
 	dee := e.As(e.Colleague(fixture.Admin()))
-	resp := e.rpc(e.connected(dee).Access, "tools/call", map[string]any{"name": toolSuggest, "arguments": map[string]any{fieldTerms: "Mine."}})
-	defer func() { _ = resp.Body.Close() }()
-	if body := string(reqtest.ReadBody(t, resp)); !strings.Contains(body, "unknown tool") {
-		t.Errorf("an Admin's assistant suggesting terms = %s", body)
-	}
+	answered[left](e, e.connected(dee).Access, toolSuggest, map[string]any{fieldTerms: newTerms})
 
-	answered[left](e, token, toolSuggest, map[string]any{fieldTerms: newTerms})
-	path := e.PracticeURL("/suggestions/contract_terms/" + e.suggestions(dee)[0].ID)
-	reqtest.ExpectStatus(t, http.MethodDelete, path, http.StatusForbidden, dee)
+	waiting := e.suggestions(dee)
+	if len(waiting) != 1 || waiting[0].Terms != newTerms {
+		t.Fatalf("waiting = %+v, want the Admin's own suggestion", waiting)
+	}
+	path := e.PracticeURL("/suggestions/contract_terms/" + waiting[0].ID)
+	reqtest.ExpectStatus(t, http.MethodDelete, path, http.StatusForbidden, e.As(e.Colleague(fixture.Doula())))
+	reqtest.ExpectStatus(t, http.MethodDelete, path, http.StatusNoContent, dee)
+	if left := e.suggestions(dee); len(left) != 0 {
+		t.Errorf("still waiting: %+v", left)
+	}
 }
 
 func TestSuggestQuestions_KeepAQuestionsIDAndSaveUnderActivity(t *testing.T) {

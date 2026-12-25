@@ -1,7 +1,6 @@
 /*
  * One Suggestion beside the wording in use (ADR-0086): terms, then questions,
- * then nothing waiting, and an Admin who may read suggested terms and not save
- * them.
+ * then nothing waiting.
  */
 import type { Suggestion } from '#lib/assistants.js';
 import { jsonResponse } from '#lib/testResponse.js';
@@ -36,11 +35,6 @@ export const questions: RouteVariant = {
 	readyText: 'Suggested Care Plan questions'
 };
 
-export const termsAsAdmin: RouteVariant = {
-	name: 'A Suggestion for the Contract terms, as an Admin',
-	pageData: practiceSession(['admin'], withAssistants)
-};
-
 export const nothing: RouteVariant = {
 	name: 'A Suggestion that is no longer waiting',
 	respond: answering([])
@@ -59,5 +53,5 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['owner'], withAssistants),
 	respond: answering([termsSuggestion, questionsSuggestion]),
 	readyText: 'Suggested Contract terms',
-	variants: [questions, termsAsAdmin, nothing, asDoula]
+	variants: [questions, nothing, asDoula]
 };

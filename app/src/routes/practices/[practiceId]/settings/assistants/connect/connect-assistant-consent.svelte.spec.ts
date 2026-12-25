@@ -82,10 +82,10 @@ describe('approving an AI assistant', () => {
 		expect(location.hash).toBe('');
 	});
 
-	it('tells an Admin its suggestions are for the plan questions only', async () => {
+	it('tells an Admin it can suggest Contract terms and plan questions', async () => {
 		await setup({ roles: ['admin'] });
 
-		await expect.element(testPage.getByText(/^Suggest wording for your plan questions/)).toBeVisible();
+		await expect.element(testPage.getByText(/^Suggest wording for your Contract terms and plan questions/)).toBeVisible();
 	});
 
 	it.each([
