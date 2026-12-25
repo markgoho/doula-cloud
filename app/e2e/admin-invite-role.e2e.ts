@@ -102,11 +102,13 @@ test('An Admin invited via the Staff invite route invites a Doula and an Admin, 
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByText(`The invitation to ${invited.Doula!} is now Doula, contractor.`)).toBeVisible();
 
-	// The Owner's own page offers no act, and its question page says who can.
+	// The Owner's own page offers the calendar color and no other act (#4589),
+	// and its question page says who can.
 	const ownerCard = page.getByRole('listitem').filter({ hasText: 'Owner, Admin and Doula' });
 	await ownerCard.getByRole('link').click();
 	await expect(page.getByRole('heading', { name: 'Activity' })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Change' })).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Change' })).toHaveCount(1);
+	await expect(page.getByRole('link', { name: 'Change' })).toHaveAttribute('href', /\/color$/);
 	await expect(page.getByRole('heading', { name: 'Access' })).toHaveCount(0);
 	const ownerPath = new URL(page.url()).pathname;
 	await page.goto(`${ownerPath}/roles`);

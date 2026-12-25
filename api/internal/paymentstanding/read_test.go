@@ -45,6 +45,15 @@ func point(t *testing.T, db *testdb.DB, invoiceID, paymentID, kind string, amoun
 	}
 }
 
+// cardRefund records Stripe's Refund of 4000 cents under reference, and
+// returns its row's id.
+func cardRefund(t *testing.T, db *testdb.DB, invoiceID, paymentID, reference string) string {
+	t.Helper()
+	return testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id, stripe_payment_reference)
+		 VALUES ($1, -4000, now(), 'refund', $2, $3) RETURNING id`, invoiceID, paymentID, reference)
+}
+
 // TestRead_DerivesEachStanding is the one derivation, read for a Payment
 // in each of its four standings, and the refunded total beside it.
 func TestRead_DerivesEachStanding(t *testing.T) {
@@ -89,5 +98,24 @@ func TestRead_ARowPointingAtAPaymentHasNoStanding(t *testing.T) {
 
 	if _, _, err := paymentstanding.Read(t.Context(), db.Admin, refundID); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatalf("Read(refund) err = %v, want sql.ErrNoRows", err)
+	}
+}
+
+// #1410: a Refund is found by Stripe's reference, and reads as failed only
+// once its failure is recorded.
+func TestReadCardRefund_FindsTheRefundAndWhetherItFailed(t *testing.T) {
+	db := testdb.New(t)
+	invoiceID, paymentID := paidInvoice(t, db, testdb.SeedPractice(t, db, "Card Refund Practice"))
+	refundID := cardRefund(t, db, invoiceID, paymentID, "re_1")
+
+	if got, err := paymentstanding.ReadCardRefund(t.Context(), db.Admin, "re_1"); err != nil || got != (paymentstanding.CardRefund{ID: refundID}) {
+		t.Fatalf("ReadCardRefund = %+v, %v, want %s standing", got, err, refundID)
+	}
+	point(t, db, invoiceID, refundID, paymentstanding.KindRefundFailed, 4000)
+	if got, err := paymentstanding.ReadCardRefund(t.Context(), db.Admin, "re_1"); err != nil || got != (paymentstanding.CardRefund{ID: refundID, Failed: true}) {
+		t.Fatalf("ReadCardRefund after the failure = %+v, %v, want %s failed", got, err, refundID)
+	}
+	if _, err := paymentstanding.ReadCardRefund(t.Context(), db.Admin, "re_unknown"); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("ReadCardRefund(unknown) err = %v, want sql.ErrNoRows", err)
 	}
 }

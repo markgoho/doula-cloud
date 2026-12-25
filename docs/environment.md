@@ -535,6 +535,8 @@ Whether a sandbox carries every Connect capability is not something to take on t
 | `payment_intent.processing` | snapshot | `/api/stripe/connect-webhook` |
 | `payment_intent.canceled` | snapshot | `/api/stripe/connect-webhook` |
 | `refund.created` | snapshot | `/api/stripe/connect-webhook` |
+| `refund.failed` | snapshot | `/api/stripe/connect-webhook` |
+| `refund.updated` | snapshot | `/api/stripe/connect-webhook` |
 
 `payment_intent.payment_failed` changes no status ([#2224](https://github.com/markgoho/doula-cloud/issues/2224), [#3424](https://github.com/markgoho/doula-cloud/issues/3424)). Stripe sends it on every failed attempt, a declined card or a bank debit that bounces days later, and keeps the PaymentIntent open for the next try, so the Invoice stays `open` and the attempt is recorded on the Engagement's activity with the method tried. `payment_intent.succeeded` records the card Payment and moves an `open` Invoice to `paid`; against an Invoice that is no longer open it still records the Payment (unless one already stands) and flags a refund due on the Activity entry. `payment_intent.canceled` clears the stored PaymentIntent from an open Invoice so the next visit to the pay screen makes a new one. Since [#3446](https://github.com/markgoho/doula-cloud/issues/3446) the failed event also sets `invoices.payment_failed_at`, which the portal reads as `paymentFailed` until `processing`, `canceled` or `succeeded` clears it.
 
@@ -543,6 +545,8 @@ The PaymentIntent offers exactly `card` and `us_bank_account` ([#3446](https://g
 `payment_intent.processing` marks a payment on its way ([#2225](https://github.com/markgoho/doula-cloud/issues/2225)): a US bank debit stays `processing` for up to 4 business days, and the Invoice stays `open` meanwhile, so `invoices.payment_processing_since` holds the fact beside it. Every Staff and Client read of the Invoice says "Payment on its way" while it is set, and `payment_intent.succeeded`, `payment_intent.payment_failed` or `payment_intent.canceled` clears it. The handler retrieves the PaymentIntent first, so a late delivery for a payment that already finished marks nothing, and finds the Invoice by the PaymentIntent id the Invoice stores.
 
 `refund.created` (#1009) records a refund a Practice makes from her own Stripe Dashboard against the charge, keyed on the Refund object's id and matched to the card Payment by its PaymentIntent. There is no credit note any more: DoulaCloud no longer raises a Stripe Invoice.
+
+`refund.failed` and `refund.updated` ([#1410](https://github.com/markgoho/doula-cloud/issues/1410)) report a Refund that Stripe took and could not deliver: the Client's bank sent it back, or the Practice canceled it from her Dashboard. Both events carry the same Refund object, and only its `status` decides: `failed` or `canceled` writes a `refund_failed` row in `payments` pointing at the Refund, so it stops counting as money returned, and any other status changes nothing. One failure can send both events, and either can arrive before `refund.created`; the row is written once in every order. Stripe puts the money back in the Practice's Stripe balance.
 
 `account.updated` is no longer what we act on. A v2 account **does** still emit v1 snapshot `account.updated` on the connected account — an earlier #247 note claimed otherwise, from a check that listed the *platform's* `/v1/events` where connected-account events never appear. What is true is that the v1 payload carries the v1 model (three booleans), which cannot express the four-valued capability statuses the `practices` columns now hold. The authoritative v2 state comes as a thin event.
 
@@ -618,7 +622,7 @@ They point at the raw Cloud Run URL — the one `gcloud run services describe` r
 | --- | --- | --- | --- | --- | --- |
 | `/api/stripe/webhook` | `checkout.session.completed`, `charge.dispute.created`, `charge.dispute.closed`, `charge.dispute.funds_withdrawn` | snapshot | `@self` | `we_1U7NT01rKoVEA79vnOcBFqtV`, enabled, imported | created by [#2463](https://github.com/markgoho/doula-cloud/issues/2463) |
 | `/api/stripe/account-webhook` | `v2.core.account[configuration.merchant].capability_status_updated` | thin | `@self` | `ed_test_61VGn5QffuUmiONhX16VGl100QSQI7KSJpC2tKXrs4xU`, enabled, imported | created by #2463 |
-| `/api/stripe/connect-webhook` | `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.processing`, `payment_intent.canceled`, `refund.created` | snapshot | `@accounts` | `we_1U7Ocp1rKoVEA79vT9AXETKU`, enabled, imported | created by #2463 |
+| `/api/stripe/connect-webhook` | `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.processing`, `payment_intent.canceled`, `refund.created`, `refund.failed`, `refund.updated` | snapshot | `@accounts` | `we_1U7Ocp1rKoVEA79vT9AXETKU`, enabled, imported | created by #2463 |
 
 The two `we_…` rows were created as v1 webhook endpoints, and Stripe lists them as v2 event destinations too, so the module imports them as it imports the `ed_test_` row. Their signing secrets do not change.
 
