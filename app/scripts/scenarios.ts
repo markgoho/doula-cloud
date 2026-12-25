@@ -10,7 +10,9 @@ import { defined } from '../src/testing/defined';
 // Collective changes the seeded Practice, so it runs once per dev:full
 // start.
 import type { APIRequestContext } from '@playwright/test';
-import { signIn } from '../e2e/auth';
+import { sessionCookieFrom, signIn } from '../e2e/auth';
+import { bffUrl } from '../e2e/bffUrl';
+import { enrollSecondFactor } from '../e2e/mfa';
 import { API_URL, DEV_SERVER_ORIGIN } from '../e2e/ports';
 import {
 	backdateEngagementStart,
@@ -22,6 +24,7 @@ import {
 	seedSignedHourlyContract,
 	simulatedPracticeDateAfter
 } from '../e2e/stack';
+import { connectStripeAccount } from '../e2e/stripeAccount';
 import { seedIssuedSuperbill } from '../e2e/superbill';
 import { CAMILLE, CAMILLE_LISTED_NAME, DEMO_ACCOUNTS, seedDemoPractice } from './demo-practice';
 import {
@@ -45,6 +48,7 @@ import {
 	type PracticeSession,
 	type Session
 } from './seedThroughBff';
+import { fillSoloPractice } from './soloPractice';
 
 /**
 One account a walk signs in with.
@@ -69,6 +73,8 @@ export interface ScenarioResult {
 	// The Owner's session, for a walk that drops it into a browser rather
 	// than signing in.
 	ownerCookie: string;
+	// Set when a password alone does not sign the Owner in.
+	signInNote?: string;
 }
 
 export interface Scenario {
@@ -110,6 +116,17 @@ async function signUpMaya(request: APIRequestContext): Promise<FoundedPractice &
 
 async function setBirthRate(request: APIRequestContext, practice: PracticeSession): Promise<void> {
 	await send(request, 'PUT /api/practices/{practiceId}/rates/{kind}', { practiceId: practice.practiceId, kind: 'birth' }, practice.owner, { amountCents: BIRTH_RATE_CENTS });
+}
+
+// Stripe refuses a website on example.com as "Not a valid URL", so the
+// address is a plausible one (connect-onboarding.md).
+async function declareWebsite(request: APIRequestContext, practice: PracticeSession): Promise<void> {
+	await send(request, 'PUT /api/practices/{practiceId}/website', { practiceId: practice.practiceId }, practice.owner, {
+		mode: 'own',
+		ownUrl: 'https://okonkwobirthsupport.com',
+		serviceDescription: '',
+		cancellationPolicy: ''
+	});
 }
 
 async function scheduleVisit(
@@ -169,14 +186,7 @@ async function connectReady(request: APIRequestContext, flags: ReadonlySet<strin
 	const today = simulatedPracticeDateAfter(0);
 	const maya = await signUpMaya(request);
 	await setBirthRate(request, maya);
-	// Stripe refuses a website on example.com as "Not a valid URL", so the
-	// address is a plausible one (connect-onboarding.md).
-	await send(request, 'PUT /api/practices/{practiceId}/website', { practiceId: maya.practiceId }, maya.owner, {
-		mode: 'own',
-		ownUrl: 'https://okonkwobirthsupport.com',
-		serviceDescription: '',
-		cancellationPolicy: ''
-	});
+	await declareWebsite(request, maya);
 	const accounts = [maya.account];
 	if (!flags.has('--no-client')) {
 		const nadia = await addClient(
@@ -811,7 +821,64 @@ async function visitRequestsManyDoulas(request: APIRequestContext): Promise<Scen
 	};
 }
 
+function soloResult(maya: FoundedPractice & { account: ScenarioAccount }, screen = ''): ScenarioResult {
+	return {
+		signInUrl: STAFF_SIGN_IN,
+		startUrl: `${practiceUrl(maya.practiceId)}${screen}`,
+		practiceId: maya.practiceId,
+		accounts: [maya.account],
+		ownerCookie: cookieValue(maya.owner)
+	};
+}
+
+// Maya's solo Practice at work (soloPractice.ts).
+async function soloPractice(request: APIRequestContext): Promise<ScenarioResult> {
+	const maya = await signUpMaya(request);
+	await fillSoloPractice(request, maya, simulatedPracticeDateAfter(0));
+	return soloResult(maya);
+}
+
+// The same Practice, and Maya has turned on two-factor authentication. The
+// Auth emulator knows no authenticator app, so the factor behind it is a
+// phone's, which the sign-in screen cannot ask for: the session is the way in.
+async function twoFactorOwner(request: APIRequestContext): Promise<ScenarioResult> {
+	const maya = await signUpMaya(request);
+	await fillSoloPractice(request, maya, simulatedPracticeDateAfter(0));
+	const idToken = await enrollSecondFactor(request, defined(await signInWithPassword(request, maya.account.email)));
+	const enrolled = await request.post(bffUrl('POST /api/staff/mfa', {}), { headers: { Authorization: `Bearer ${idToken}` } });
+	const owner = sessionCookieFrom(enrolled, 'finishing two-factor enrollment');
+	return {
+		...soloResult({ ...maya, owner }),
+		signInNote: 'a password alone does not sign in here. Set a cookie named __session to the ownerCookie in the credentials file.'
+	};
+}
+
+// The same Practice, connected to Stripe: its open Invoices are for Clients
+// to pay by card. No call reaches Stripe (stripeAccount.ts).
+async function cardPayments(request: APIRequestContext): Promise<ScenarioResult> {
+	const maya = await signUpMaya(request);
+	await fillSoloPractice(request, maya, simulatedPracticeDateAfter(0), async () => {
+		await declareWebsite(request, maya);
+		await connectStripeAccount(request, maya.practiceId);
+		await send(request, 'PUT /api/practices/{practiceId}/payments/billing-mode', { practiceId: maya.practiceId }, maya.owner, { billingMode: 'stripe' });
+	});
+	return soloResult(maya, '/settings/payments');
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
+	'solo-practice': {
+		builds:
+			"Maya's solo Practice at work: five Clients, with Contracts signed, sent and not started, Invoices paid and open, and Visits behind and ahead. No Offers in the nav.",
+		run: soloPractice
+	},
+	'two-factor-owner': {
+		builds: 'The same solo Practice, with two-factor authentication on for Maya, so no screen asks to set it up.',
+		run: twoFactorOwner
+	},
+	'card-payments': {
+		builds: 'The same solo Practice connected to Stripe, so Clients can pay its open Invoices by card. Nothing calls Stripe.',
+		run: cardPayments
+	},
 	'visit-requests-one-doula': {
 		builds:
 			"Maya's solo Practice with five Clients waiting on a Visit request (one the whole 14 days with a long note, a single day, a run with a gap) and two booked Visits: the Schedule and Overview with one Doula.",

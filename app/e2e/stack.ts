@@ -233,6 +233,10 @@ const NOTIFICATION_WORKER_SECRET = 'e2e-worker-secret';
 // with; clearinghouse.ts signs with it.
 export const CLEARINGHOUSE_WEBHOOK_SECRET = 'whsec_ZTJlLWNsZWFyaW5naG91c2Utc2VjcmV0';
 
+// The signing secret the BFF verifies Stripe's account events with, and
+// stripeAccount.ts signs with. A developer's own, for `stripe listen`, wins.
+export const ACCOUNT_WEBHOOK_SECRET = process.env.STRIPE_ACCOUNT_WEBHOOK_SECRET || 'whsec_e2e_account';
+
 export const MAILBOX_URL =`http://${MAILBOX_HOST}:${MAILBOX_PORT}`;
 export const MAILBOX_DOMAIN = MAILGUN_SIM_DOMAIN;
 export const WORKER_SECRET = NOTIFICATION_WORKER_SECRET;
@@ -934,6 +938,18 @@ export function backdateClaims(engagementId: string, day: string): void {
 		 UPDATE claim_lines SET service_date = ${on} WHERE version_id IN (SELECT id FROM claim_versions WHERE claim_id IN (${claims}));
 		 COMMIT`
 	);
+}
+
+/**
+ * Gives a Practice a made-up Stripe account, which POST
+ * .../payments/connect can only do by asking Stripe. The BFF reads an id
+ * that starts this way as connected (stackswitch.ConnectedAccounts).
+ * Returns the id.
+ */
+export function seedStripeAccount(practiceId: string): string {
+	const accountId = `acct_e2e_${practiceId.replaceAll('-', '')}`;
+	execSQL(`UPDATE practices SET stripe_connect_account_id = ${sqlLiteral(accountId)} WHERE id = ${sqlLiteral(practiceId)}`);
+	return accountId;
 }
 
 /**
@@ -2265,6 +2281,10 @@ function startAPI(watch: StepWatch, appOrigin: string, extraEnvironment: Record<
 			// the same gate as the switches above.
 			E2E_CLEARINGHOUSE_SEAM: '1',
 			STEDI_WEBHOOK_SECRET: CLEARINGHOUSE_WEBHOOK_SECRET,
+			// #4663: an account stripeAccount.ts made up reads as connected with
+			// no call to Stripe, behind the same gate.
+			E2E_CONNECTED_ACCOUNTS: '1',
+			STRIPE_ACCOUNT_WEBHOOK_SECRET: ACCOUNT_WEBHOOK_SECRET,
 			PORT: String(E2E_API_PORT),
 			...extraEnvironment
 		}

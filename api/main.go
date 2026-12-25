@@ -241,7 +241,11 @@ func main() {
 	stripeClient := billing.NewStripeAPIClient(os.Getenv("STRIPE_API_KEY"), os.Getenv("STRIPE_CREDIT_PRICE_ID"), os.Getenv("APP_BASE_URL"))
 
 	// coverage:ignore reason: constructs the real Stripe client, not exercised by unit tests
-	paymentsClient := payments.NewStripeAPIClient(os.Getenv("STRIPE_API_KEY"), os.Getenv("APP_BASE_URL"))
+	paymentsClient, err := stackswitch.ConnectedAccounts(context.Background(), os.Getenv, db, payments.NewStripeAPIClient(os.Getenv("STRIPE_API_KEY"), os.Getenv("APP_BASE_URL")))
+	if err != nil {
+		// coverage:ignore reason: main's wiring; stackswitch's own tests cover the refusal
+		log.Fatalf("connected accounts: %v", err)
+	}
 
 	// All eleven mail kinds (#733 counted them; this comment said eight)
 	// share one Mailgun domain/credential and one APP_BASE_URL, so they
