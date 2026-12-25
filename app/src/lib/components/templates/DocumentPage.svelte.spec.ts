@@ -3,6 +3,7 @@ import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { expectPageFrame } from '#testing/pageFrame.js';
 import DocumentPage from './DocumentPage.svelte';
 // The loading Skeleton reserves space with `var(--text-body-size)`, which
 // only exists once the tokens are loaded -- the real app loads them in the
@@ -89,10 +90,7 @@ describe('DocumentPage.svelte', () => {
 	it('caps the page at the measure, inside the page gutters, and renders no chrome', async () => {
 		const { container } = await setup();
 
-		expect(container.querySelector('center-l')).toHaveAttribute('max', 'var(--measure)');
-		expect(container.querySelector('center-l')).toHaveAttribute('gutters', 'var(--page-gutter)');
-		expect(container.querySelector('nav')).toBeNull();
-		expect(container.querySelector('header')).toBeNull();
+		expectPageFrame(container, 'var(--measure)');
 	});
 
 	it('renders the title, the back link and a skeleton while loading, instead of the content', async () => {

@@ -2,6 +2,7 @@ import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { expectPageFrame } from '#testing/pageFrame.js';
 import { componentOf } from '#testing/componentOf.js';
 import RecordDetail from './RecordDetail.svelte';
 import type { Properties } from './RecordDetail.types.js';
@@ -120,10 +121,7 @@ describe('RecordDetail.svelte', () => {
 	it('owns the page frame and renders no chrome', async () => {
 		const { container } = await setup();
 
-		expect(container.querySelector('center-l')).toHaveAttribute('max', 'none');
-		expect(container.querySelector('center-l')).toHaveAttribute('gutters', 'var(--page-gutter)');
-		expect(container.querySelector('nav')).toBeNull();
-		expect(container.querySelector('header')).toBeNull();
+		expectPageFrame(container, 'none');
 	});
 
 	it('gives every section an anchor id derived from its heading', async () => {
