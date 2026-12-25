@@ -64,6 +64,9 @@ type fromTo struct {
 type membershipDiff struct {
 	Roles          fromTo `json:"roles"`
 	EmploymentType fromTo `json:"employmentType"`
+	// Color is on a color_changed event alone (#4589), where an empty side is
+	// the automatic color.
+	Color fromTo `json:"color,omitzero"`
 }
 
 // rolesLiteralToCSV strips a Postgres array literal's braces, e.g.

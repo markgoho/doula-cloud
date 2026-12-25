@@ -10,6 +10,8 @@
 
 > **Amended 2026-12-24 on [#4604](https://github.com/markgoho/doula-cloud/issues/4604): an Admin may say that Medicaid does not cover a service.** [The amendment](#amendment-2026-12-24--an-admin-says-that-medicaid-does-not-cover-a-service) has the rule.
 
+> **Amended 2026-12-24 on [#4605](https://github.com/markgoho/doula-cloud/issues/4605): an Admin changes the Contract's terms.** "Only the Owner may edit it", below, no longer holds for any Template. [The amendment](#amendment-2026-12-24--an-admin-changes-the-contracts-terms) has the rule.
+
 DoulaCloud's permission model checks who you are when you try to **change** something and almost never when you try to **look** at something. `RequireOwner` (`api/internal/staffauth/roles.go:63`) is the only role gate in the codebase, and it sits on write handlers — invite, role assignment, session revocation, Stripe Connect. `staffauth.Middleware` confirms only that a membership exists; it never reads what roles that membership holds. Every `GET` behind it is therefore open to any Staff member of the Practice.
 
 Drafting the practice-side journey maps turned that up three times in one pass: an Admin reads every filled Care Plan (`plans/template.go`), a Doula reads any Engagement's Contract amount and Invoice history for Clients who are not hers, and any Staff member reads the Practice's credit balance and purchase ledger (`billing/balance.go:86`) while buying credits is gated to an Owner or an Admin (`billing/purchase.go:33`, corrected from Owner-only by [ADR-0017](0017-twelve-columns-a-practice-defined-layer-and-an-engagement-that-is-asked-for.md)). Those are not three defects. They are one unwritten rule, and this ADR writes it.
@@ -89,7 +91,8 @@ Decided by the founder on 2026-12-23 and built on [#4250](https://github.com/mar
 - invite a person as a Doula or an Admin, and change or withdraw that Invitation;
 - change a Staff member's roles between Doula and Admin, and change their employment type;
 - remove a Staff member, and end every session they hold;
-- send a recovery code for a Staff member who has lost their second factor, and read whether they have one ([ADR-0026](0026-two-populations-two-sign-in-methods-and-one-token-table.md)).
+- send a recovery code for a Staff member who has lost their second factor, and read whether they have one ([ADR-0026](0026-two-populations-two-sign-in-methods-and-one-token-table.md));
+- pick the color a Doula is drawn in ([#4589](https://github.com/markgoho/doula-cloud/issues/4589)), an Owner's included: it changes what nobody may do.
 
 **Only an Owner may:**
 
@@ -132,3 +135,11 @@ Decided by the founder on 2026-12-24 and built on [#4604](https://github.com/mar
 No Invoice is raised on an Engagement with a Medicaid Payer unless a person says that it is for a service the program does not cover. An Owner or an Admin may now say it. A Doula may not, and is told who can. Raising Invoices is an Admin's daily work, and the statement is an Activity entry that names the service and the person who made it, so an Admin's statement reads as that Admin's.
 
 Any Staff member may raise an Invoice, so the route admits a Doula. The handler refuses the statement from anyone who is neither an Owner nor an Admin.
+
+## Amendment, 2026-12-24 — an Admin changes the Contract's terms
+
+Decided by the founder on 2026-12-24 and built on [#4605](https://github.com/markgoho/doula-cloud/issues/4605). The founder's words: "there should be very, very few things an admin can't do". It replaces "only an Owner changes the Contract's terms", which [#4388](https://github.com/markgoho/doula-cloud/issues/4388) kept.
+
+An Owner or an Admin changes the Contract's terms, as they do the Care Plan and Birth Plan questions. A Doula changes none of the three, and every Staff member still reads them all. A Contract already written keeps the terms it was made with.
+
+The route and the `contract_templates` row policies both hold the rule. Activity records each change under the name of the person who made it. An Admin's AI assistant may suggest Contract terms, because an Admin may now save them ([ADR-0086](0086-an-owner-or-admin-connects-an-ai-assistant-to-one-practice-and-nothing-about-a-client-goes-through-it.md)).

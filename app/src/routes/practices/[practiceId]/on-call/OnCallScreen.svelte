@@ -61,7 +61,7 @@
 	import { axisLabels, barDoulas, barScale, barSegments, isHole, shortDay, spanList, type BarSegment } from '#lib/onCallBar.js';
 	import { doulaLanes, tonightOf, type LaneItem } from '#lib/onCallTimeline.js';
 	import { fitLabel, fontOf, forgetMeasured, nameCandidates, repeatedFirstNames } from '#lib/textFit.js';
-	import { hueOfPerson } from '#lib/personHue.js';
+	import { hueFill, hueOfPerson, hueText } from '#lib/personHue.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import DateStepper from '#lib/components/molecules/DateStepper.svelte';
@@ -716,8 +716,8 @@
 									class:end={span.left > 50}
 									class:bare={shown === ''}
 									tabindex={isClipped && shown !== '' ? 0 : undefined}
-									style:--item-bg={item.kind === 'away' ? undefined : `var(--color-person-${hueOfPerson(lane.staffId)})`}
-									style:--item-fg={item.kind === 'away' ? undefined : `var(--color-on-person-${hueOfPerson(lane.staffId)})`}
+									style:--item-bg={item.kind === 'away' ? undefined : hueFill(hueOfPerson(lane.staffId))}
+									style:--item-fg={item.kind === 'away' ? undefined : hueText(hueOfPerson(lane.staffId))}
 									style:inset-inline-start="{span.left}%"
 									style:inline-size="calc({span.width}% - var(--space-1))"
 									style:inset-block-start="calc({item.lane} * var(--hit-target-min) + var(--space-1))"

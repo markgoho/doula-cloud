@@ -33,6 +33,7 @@
 	} from '#lib/activityLedger.js';
 	import { pickDoula } from '#lib/doulaPick.js';
 	import DoulaPickCard from '#lib/components/organisms/DoulaPickCard.svelte';
+	import { rememberDoulaColors } from '#lib/personHue.js';
 	import { rememberPortalPictures } from '#lib/personPictures.svelte.js';
 	import { loadPortalVisitsPage, portalZoneNote, type PortalVisit } from '#lib/portalVisits.js';
 	import { engagementLabel } from '#lib/clientRegister.js';
@@ -235,11 +236,7 @@
 				isOwnCare ? readVisitList(engagementId) : undefined,
 				readHours(engagementId)
 			]);
-			rememberPortalPictures(engagementId, [
-				detailRead.lastMessage?.senderPicture,
-				...detailRead.doulas.map((doula) => doula.picture),
-				...(detailRead.doulaPick?.doulas ?? []).map((doula) => doula.picture)
-			]);
+			rememberDoulas(engagementId, detailRead);
 			return { detail: detailRead, activity: activityRead, visits: visitsRead, visitRequest: requestRead, visitList: listRead, hours: hoursRead };
 		}, () => SERVICE_PROBLEM);
 	});
@@ -254,6 +251,19 @@
 	const later = $derived(visitRows(knownVisits, usedVisits, visits.hasMore, zone));
 	const contact = $derived(contactOf(next, detail?.lastMessage, page.data.practiceName ?? '', zone, new Date(), access?.id));
 	const doulas = $derived(detail?.doulas ?? []);
+
+	function rememberDoulas(engagementId: string, { lastMessage, doulas: onCare, doulaPick }: Detail) {
+		const named = [
+			...(lastMessage ? [{ name: lastMessage.senderName, picture: lastMessage.senderPicture, color: lastMessage.senderColor }] : []),
+			...onCare,
+			...(doulaPick?.doulas ?? [])
+		];
+		rememberPortalPictures(
+			engagementId,
+			named.map((doula) => doula.picture)
+		);
+		rememberDoulaColors(named);
+	}
 
 	// Read again whether the pick was kept or refused: a refusal means a Doula dropped out or was booked.
 	async function makePick(id: string) {
@@ -270,7 +280,7 @@
 		} catch (error_) {
 			throw refusal ?? error_;
 		}
-		rememberPortalPictures(engagementId, [...fresh.doulas, ...(fresh.doulaPick?.doulas ?? [])].map((doula) => doula.picture));
+		rememberDoulas(engagementId, fresh);
 		const current = care.value;
 		if (current) care.set({ ...current, detail: fresh });
 		if (refusal) throw refusal;

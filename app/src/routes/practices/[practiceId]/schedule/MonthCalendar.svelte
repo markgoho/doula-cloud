@@ -21,7 +21,7 @@
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import { addDays } from '#lib/dayRange.js';
 	import { firstWord } from '#lib/nonEmpty.js';
-	import { hueOfPerson } from '#lib/personHue.js';
+	import { hueEdge, hueFill, hueOfPerson } from '#lib/personHue.js';
 	import { NEEDS_A_DOULA } from '#lib/engagementDetail.js';
 	import { compactClock, dayWords, monthOfDay, monthWeeks, WEEKDAYS } from '#lib/scheduleMonth.js';
 	import { formatVisitClock } from '#lib/dates.js';
@@ -127,7 +127,10 @@
 									{#if held.length > MOST_DOTS}
 										<b>{held.length}</b>
 									{:else}
-										{#each held as visit (visit.visitId)}<i class={visit.isOffEngagement ? 'needs' : hueOfPerson(personOf(visit))}></i>{/each}
+										{#each held as visit (visit.visitId)}
+											{@const hue = visit.isOffEngagement ? undefined : hueOfPerson(personOf(visit))}
+											<i class:needs={visit.isOffEngagement} style:--dot-fill={hue && hueFill(hue)} style:--dot-edge={hue && hueEdge(hue)}></i>
+										{/each}
 									{/if}
 								</span>
 							{/if}
@@ -298,8 +301,10 @@
 		i {
 			inline-size: var(--space-2);
 			block-size: var(--space-2);
+			box-sizing: border-box;
+			border: var(--border-active) solid var(--dot-edge);
 			border-radius: 50%;
-			background-color: var(--dot-color);
+			background-color: var(--dot-fill);
 		}
 
 		b {
@@ -309,27 +314,8 @@
 		}
 
 		.needs {
-			--dot-color: var(--color-warning);
-		}
-
-		.teal {
-			--dot-color: var(--color-on-person-teal);
-		}
-
-		.blue {
-			--dot-color: var(--color-on-person-blue);
-		}
-
-		.green {
-			--dot-color: var(--color-on-person-green);
-		}
-
-		.violet {
-			--dot-color: var(--color-on-person-violet);
-		}
-
-		.olive {
-			--dot-color: var(--color-on-person-olive);
+			--dot-fill: var(--color-warning);
+			--dot-edge: var(--color-warning);
 		}
 
 		td :global(.chip),

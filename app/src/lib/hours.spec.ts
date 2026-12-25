@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
 import { balanceLine, balanceWords, hoursKindLabel, joinLength, lengthWords, loadHours, loadPortalHours, saveVisitHoursKind, splitLength, usedWords, type HoursBalance } from './hours.js';
+import { hueOfPerson } from './personHue.js';
 import { pictureAddress } from './personPictures.svelte.js';
 import { jsonResponse } from './testResponse.js';
 
@@ -74,13 +75,14 @@ describe('the hours reads', () => {
 		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/engagements/engagement-1/hours');
 	});
 
-	it('reads a Client\'s own and keeps the pictures', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ balances: [left], ended: false, visits: [{ visitId: 'v', minutes: 60, kind: 'daytime', doulaName: 'Priya Raman', doulaPicture: 'picture-9' }] }));
+	it('reads a Client\'s own and keeps the pictures and colors', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ balances: [left], ended: false, visits: [{ visitId: 'v', minutes: 60, kind: 'daytime', doulaName: 'Priya Raman', doulaPicture: 'picture-9', doulaColor: 'plum' }] }));
 
 		await loadPortalHours(fetcher, 'engagement-1');
 
 		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/engagement-1/hours');
 		expect(pictureAddress('picture-9')).toBeDefined();
+		expect(hueOfPerson('Priya Raman')).toBe('plum');
 	});
 
 	it('sends the kind a Visit counts as', async () => {

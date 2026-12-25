@@ -30,7 +30,7 @@ The Contract terms and the questions are given in the Practice's own words. If a
 
 A suggestion changes nothing. It waits in Settings beside the wording in use, until a person who may change that wording saves it there or discards it. One waits for each thing it would change, and a newer one takes the older one's place. The save is the same save as always, by the same person, with the same checks. Activity records that person, and that the wording came through an assistant.
 
-Only an Owner changes the Contract terms, so an Admin's assistant can't suggest them.
+An Admin's assistant can suggest the Contract terms too. Until 2026-12-24 only an Owner's could, because only an Owner changed them ([#4605](https://github.com/markgoho/doula-cloud/issues/4605)).
 
 ## Signing in
 

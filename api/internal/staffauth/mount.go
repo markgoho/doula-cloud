@@ -180,6 +180,9 @@ func mountPracticeRoutes(g *GatedRouter, ir WriteRouter, verifier authn.Verifier
 	ir.ExemptGated("PATCH /api/practices/{practiceId}/staff/{staffId}/membership",
 		"PATCH replaces roles and employment type wholesale to the caller's given values, and records an audit event only for an axis that actually changed -- a repeated call with the same body is a no-op on both",
 		false, OwnerAndAdmin, UpdateMembershipHandler())
+	ir.ExemptGated("PUT /api/practices/{practiceId}/staff/{staffId}/color",
+		"PUT sets the color to the caller's given value, and records an activity row only when it differs -- a repeated call with the same body is a no-op",
+		false, OwnerAndAdmin, UpdateColorHandler())
 	// The route #291 found missing: without it a roster row nobody wants
 	// can never be taken off.
 	ir.ExemptGated("DELETE /api/practices/{practiceId}/staff/{staffId}/membership",

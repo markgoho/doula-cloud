@@ -100,7 +100,7 @@ Dee is a domain expert on the business half and a stranger to the care half.
 
 ### Stage 6 — Send the Contract
 
-**Thinking**: "Get it out today." **Pain points**: none identified. The Contract *template* is owner-gated (`contracts/template.go:75`), but building and sending a per-Engagement Contract is not, so Dee can do the whole thing.
+**Thinking**: "Get it out today." **Pain points**: none identified. An Admin changes the Contract *template* too ([#4605](https://github.com/markgoho/doula-cloud/issues/4605), 2026-12-24), so Dee can do the whole thing.
 
 **Budget**:
 

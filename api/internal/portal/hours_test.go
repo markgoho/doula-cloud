@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"doula-cloud/api/internal/carehours"
+	"doula-cloud/api/internal/doulacolor"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/portal"
 	"doula-cloud/api/internal/reqtest"
@@ -31,13 +32,14 @@ func TestHoursHandler_TheClientAndTheirSupportPersonReadTheSameHours(t *testing.
 		($1, $2, '2026-06-10T15:00:00Z', 240), ($1, $2, '2026-06-12T03:00:00Z', 480), ($1, $2, '2026-06-14T15:00:00Z', NULL)`,
 		e.Engagement.ID, e.Staff.ID)
 
+	e.giveColor(e.Staff.ID)
 	for name, as := range map[string]reqtest.Option{"the Client": e.AsClient, "the Support Person": support} {
 		got := read(as)
 		want := []carehours.Balance{
 			{Kind: carehours.Daytime, BoughtMinutes: 1440, UsedMinutes: 240, LeftMinutes: 1200},
 			{Kind: carehours.Overnight, BoughtMinutes: 480, UsedMinutes: 480},
 		}
-		if !slices.Equal(got.Balances, want) || len(got.Visits) != 2 || got.Visits[0].Kind != carehours.Overnight || got.Visits[0].DoulaName != doulaName {
+		if !slices.Equal(got.Balances, want) || len(got.Visits) != 2 || got.Visits[0].Kind != carehours.Overnight || got.Visits[0].DoulaName != doulaName || got.Visits[0].DoulaColor != doulacolor.Plum {
 			t.Errorf("%s reads %+v, want %+v and two Visits", name, got, want)
 		}
 		fields := reqtest.Expect[map[string]jsontext.Value](t, http.MethodGet, e.engagementURL("/hours"), http.StatusOK, as)

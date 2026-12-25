@@ -1,26 +1,22 @@
 <script lang="ts">
 	/*
-	 * One half of a Membership, asked as its own question page (#2041): the
-	 * roles page and the employment type page are this, each with its own
-	 * question and controls. A Change on the Staff member's page opens one,
+	 * One fact of a Membership, asked as its own question page (#2041): the
+	 * roles page, the employment type page and the color page (#4589) are
+	 * this, each with its own question, controls and save. A Change on the Staff member's page opens one,
 	 * the save returns to that page, and the page says what changed in a
 	 * status Notice (`outcome.ts`) -- GOV.UK's Summary list row action and
 	 * Question pages, the record-page row of `govuk-alignment.md`.
 	 *
-	 * The PATCH takes both halves together (RA-G2, #261), so each page sends
-	 * the half it asks about as answered and the other half as it stands.
-	 * The BFF records one Membership event per half that actually moved, so
-	 * a roles change never writes an employment type entry (membership.go).
-	 *
 	 * An Owner's or an Admin's, matching the endpoint's own guard: a Doula,
-	 * and an Admin at an Owner's address, meet a notice saying who can, not
-	 * a 403 after they answer. Drawing, never a gate.
+	 * and an Admin at an Owner's address where only an Owner may answer, meet
+	 * a notice saying who can, not a 403 after they answer. Drawing, never a
+	 * gate.
 	 */
 	import { onMount, type Snippet } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { updateMembership, type StaffSummary } from '#lib/staff.js';
+	import type { StaffSummary } from '#lib/staff.js';
 	import { orOpenOffers } from '#lib/openOffers.js';
-	import { isOwnerOrAdmin, rosterRefusal, type EmploymentType } from '#lib/roles.js';
+	import { isOwnerOrAdmin, rosterRefusal } from '#lib/roles.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { FormSubmission, orThrownErrors, type FormError } from '#lib/formSubmission.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -31,12 +27,7 @@
 	import { LOADED_PAGE, PageRead } from '#lib/pageRead.svelte.js';
 	import QuestionPage from '#lib/components/templates/QuestionPage.svelte';
 	import { staffRoute } from './staffRoute.svelte.js';
-	import { loadMember, memberHref } from './member.js';
-
-	interface Membership {
-		roles: string[];
-		employmentType: EmploymentType;
-	}
+	import { loadMemberInRoster, memberHref } from './member.js';
 
 	interface Properties {
 		/**
@@ -49,23 +40,24 @@
 		 */
 		question: (name: string) => string;
 		/**
-		 * Called once with the Membership as it stands, so the page opens on
-		 * the stored answer.
+		 * Called once with the Membership as it stands and the roster it is on,
+		 * so the page opens on the stored answer. What it throws is drawn in
+		 * place of the question.
 		 */
-		start: (member: StaffSummary) => void;
+		start: (member: StaffSummary, members: readonly StaffSummary[]) => void;
 		/**
 		 * The refusals a submit meets before it is sent, or none.
 		 */
-		validate: () => FormError[];
+		validate?: () => FormError[];
 		/**
-		 * The whole Membership to save: the answered half and the other half
-		 * as it stands.
+		 * Saves the answer, and gives what the Staff member's page says once it
+		 * has landed.
 		 */
-		next: (member: StaffSummary) => Membership;
+		save: (member: StaffSummary, practiceId: string) => Promise<string>;
 		/**
-		 * What the Staff member's page says once the save has landed.
+		 * Whether an Admin may answer it about an Owner too.
 		 */
-		outcome: (member: StaffSummary, saved: Membership) => string;
+		isAdminsForOwners?: boolean;
 		/**
 		 * The control each field the BFF can refuse is asked with.
 		 */
@@ -73,22 +65,22 @@
 		controls: Snippet<[FormSubmission]>;
 	}
 
-	let { subject, question, start, validate, next, outcome, fieldIds = {}, controls }: Properties = $props();
+	let { subject, question, start, validate = () => [], save, isAdminsForOwners = false, fieldIds = {}, controls }: Properties = $props();
 
 	const route = staffRoute();
 	const backHref = $derived(memberHref(route.practiceId, route.staffId));
 
 	const memberRead = new PageRead<StaffSummary>();
 	const member = $derived(memberRead.value);
-	const isRefused = $derived(!isOwnerOrAdmin(route.session) || (member !== undefined && !route.canChange(member)));
+	const isRefused = $derived(!isOwnerOrAdmin(route.session) || (!isAdminsForOwners && member !== undefined && !route.canChange(member)));
 	const submission = new FormSubmission();
 
 	onMount(async () => {
 		if (isRefused) return;
 		await memberRead.load(async () => {
-			const loaded = await loadMember(apiFetchWithSession, route.practiceId, route.staffId);
-			start(loaded);
-			return loaded;
+			const loaded = await loadMemberInRoster(apiFetchWithSession, route.practiceId, route.staffId);
+			start(loaded.member, loaded.members);
+			return loaded.member;
 		}, 'Failed to load this Staff member');
 	});
 
@@ -97,9 +89,7 @@
 		await submission.run(async () => {
 			const refusals = validate();
 			if (refusals.length > 0) return refusals;
-			const saved = next(member!);
-			await updateMembership(apiFetchWithSession, route.practiceId, route.staffId, saved.roles, saved.employmentType);
-			await gotoWithOutcome(backHref, outcome(member!, saved));
+			await gotoWithOutcome(backHref, await save(member!, route.practiceId));
 		}, orOpenOffers(route.practiceId, fieldIds, orThrownErrors(fieldIds)));
 	}
 </script>

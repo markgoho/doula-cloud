@@ -95,6 +95,26 @@
 	--color-on-person-violet: light-dark(oklch(41.4% 0.156 289), oklch(86.4% 0.075 296));
 	--color-person-olive: light-dark(oklch(92.7% 0.059 114), oklch(38% 0.066 118));
 	--color-on-person-olive: light-dark(oklch(42.3% 0.089 118), oklch(89.7% 0.095 115));
+	/* The ones only ever picked (#4589): two deeper tints, then solids, so
+	   lightness parts what a color vision deficiency brings together. */
+	--color-person-plum: light-dark(oklch(78% 0.1 334), oklch(50% 0.135 337));
+	--color-on-person-plum: light-dark(oklch(38% 0.13 335), oklch(96% 0.025 335));
+	--color-person-sand: light-dark(oklch(83.5% 0.09 80), oklch(50% 0.06 88));
+	--color-on-person-sand: light-dark(oklch(36% 0.07 75), oklch(96.5% 0.03 88));
+	--color-person-bold-teal: light-dark(oklch(44% 0.072 202), oklch(66% 0.085 202));
+	--color-on-person-bold-teal: light-dark(oklch(99% 0.006 202), oklch(19% 0.03 202));
+	--color-person-bold-blue: light-dark(oklch(37% 0.15 265), oklch(75.5% 0.1 262));
+	--color-on-person-bold-blue: light-dark(oklch(98.5% 0.005 265), oklch(20% 0.04 262));
+	--color-person-bold-green: light-dark(oklch(53.5% 0.105 149), oklch(86% 0.15 151));
+	--color-on-person-bold-green: light-dark(oklch(99.5% 0.004 149), oklch(23% 0.05 151));
+	--color-person-bold-violet: light-dark(oklch(53.5% 0.195 305), oklch(66% 0.165 299));
+	--color-on-person-bold-violet: light-dark(oklch(99% 0.004 305), oklch(17% 0.05 299));
+	--color-person-bold-olive: light-dark(oklch(42.5% 0.088 108), oklch(80% 0.16 108));
+	--color-on-person-bold-olive: light-dark(oklch(99% 0.012 108), oklch(22% 0.045 108));
+	--color-person-brown: light-dark(oklch(32.5% 0.062 62), oklch(67.5% 0.09 67));
+	--color-on-person-brown: light-dark(oklch(98.5% 0.01 70), oklch(18% 0.03 62));
+	--color-person-slate: light-dark(oklch(25% 0.04 266), oklch(93% 0.022 262));
+	--color-on-person-slate: light-dark(oklch(98% 0.006 266), oklch(26% 0.03 265));
 
 	/* ------------------------------------------------------------------
 	 * The ramp -- #531, #540.

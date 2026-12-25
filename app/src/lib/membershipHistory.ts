@@ -15,6 +15,7 @@
  */
 
 import { describeActivityAction } from './activityLedger.js';
+import { HUE_NAMES, type PersonHue } from './personHue.js';
 import { employmentTypeLabel, rolesLabel } from './roles.js';
 import type { MembershipChange } from './staff.js';
 
@@ -54,6 +55,9 @@ export function membershipChangeSentence(change: MembershipChange): string {
 				? `Employment type changed from ${from} to ${to}`
 				: fallback(change.action);
 		}
+		case 'color_changed': {
+			return `Color changed from ${colorWord(change.previousColor)} to ${colorWord(change.color)}`;
+		}
 		case 'removed': {
 			return 'Removed from this Practice';
 		}
@@ -89,6 +93,8 @@ export function membershipChangeSentence(change: MembershipChange): string {
 		}
 	}
 }
+
+const colorWord = (color: PersonHue | undefined) => (color === undefined ? 'Automatic' : HUE_NAMES[color]);
 
 /**
  * What an entry reads as when its own sentence cannot be built: an

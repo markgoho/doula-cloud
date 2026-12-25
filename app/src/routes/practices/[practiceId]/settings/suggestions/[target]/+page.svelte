@@ -1,8 +1,7 @@
 <script lang="ts">
 	/*
 	 * One Suggestion beside the wording in use (ADR-0086). Nothing changes
-	 * until a person who may change that wording saves it here: an Owner for
-	 * the Contract terms, an Owner or an Admin for a plan's questions.
+	 * until an Owner or an Admin saves it here.
 	 */
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -23,7 +22,7 @@
 	import { LOADED_PAGE, PageRead } from '#lib/pageRead.svelte.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { loadTemplate } from '#lib/planTemplate.js';
-	import { isOwner, isOwnerOrAdmin } from '#lib/roles.js';
+	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -48,7 +47,6 @@
 	const isTerms = $derived(target === 'contract_terms');
 	const label = $derived(isSuggestionTarget(target) ? suggestionTargetLabel(target) : 'Suggestion');
 	const isReader = $derived(isOwnerOrAdmin(session));
-	const canSave = $derived(isTerms ? isOwner(session) : isReader);
 	const listHref = $derived(resolve('/practices/[practiceId]/settings/assistants', { practiceId }));
 
 	const reviewRead = new PageRead<Review | undefined>();
@@ -148,24 +146,20 @@
 
 {#snippet actions()}
 	{#if review !== undefined}
-		{#if canSave}
-			<stack-l space="var(--space-related)">
-				<Text text="Saving replaces what's in use now. {reach}." tone="muted" />
-				<FormActions>
-					<Button label="Save" loading={isSaving} onClick={save} />
-					<Button
-						label="Discard"
-						variant="secondary"
-						onClick={() => {
-							actError = '';
-							isDiscardOpen = true;
-						}}
-					/>
-				</FormActions>
-			</stack-l>
-		{:else}
-			<Notice variant="info" message="Only an Owner can save or discard this." />
-		{/if}
+		<stack-l space="var(--space-related)">
+			<Text text="Saving replaces what's in use now. {reach}." tone="muted" />
+			<FormActions>
+				<Button label="Save" loading={isSaving} onClick={save} />
+				<Button
+					label="Discard"
+					variant="secondary"
+					onClick={() => {
+						actError = '';
+						isDiscardOpen = true;
+					}}
+				/>
+			</FormActions>
+		</stack-l>
 	{/if}
 {/snippet}
 

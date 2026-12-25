@@ -125,6 +125,10 @@ type PracticeSessionResponse struct {
 	// wherever its Avatar draws them, so it needs the versions once per
 	// Practice and not a read per row.
 	Pictures []PictureReference `json:"pictures,omitempty"`
+	// Colors is the color picked for each Member who has one (#4589), here
+	// for the reason Pictures is: every circle, Visit and on-call bar needs
+	// it, and none makes a read of its own. Nobody listed is automatic.
+	Colors []ColorReference `json:"colors,omitempty"`
 	// Flags is the key of each Flag that is on for this Practice (#2732),
 	// left out when none is. It decides what the app draws and never what
 	// is allowed: the BFF asks flag.Enabled itself.
@@ -189,6 +193,13 @@ func PracticeSessionHandler() apierr.Endpoint[PracticeSessionResponse] {
 			return
 		}
 
+		colors, err := practiceColors(r.Context(), tx, practiceID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
 		flags, err := flag.OnFor(r.Context(), tx, practiceID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -215,6 +226,7 @@ func PracticeSessionHandler() apierr.Endpoint[PracticeSessionResponse] {
 			Timezone:             timezone,
 			OnCallChangesAt:      onCallChangesAt,
 			Pictures:             pictures,
+			Colors:               colors,
 			Flags:                flags,
 		}
 		w.JSON(http.StatusOK, resp)

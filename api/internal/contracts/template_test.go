@@ -155,7 +155,7 @@ func TestGetTemplateHandler_NotFound(t *testing.T) {
 }
 
 // TestGetTemplateHandler_AnyMemberAllowed proves a non-Owner member (a
-// doula) can read the template -- only PUT is Owner-gated.
+// doula) can read the template -- only PUT is gated by role.
 func TestGetTemplateHandler_AnyMemberAllowed(t *testing.T) {
 	e := newEnv(t)
 	e.seedTemplate("Some prose with {{client_name}}")
@@ -165,18 +165,19 @@ func TestGetTemplateHandler_AnyMemberAllowed(t *testing.T) {
 	}
 }
 
-// TestPutTemplateHandler_NonOwnerForbidden proves the mount's OwnerOnly
-// declaration (#970) refuses both a plain Doula and an Admin -- the
-// in-handler check this replaced was reader.Has("owner") alone, and the
-// mount declaration must keep exactly that population, not widen it to
-// Owner and Admin the way most of this package's other role rules do.
-func TestPutTemplateHandler_NonOwnerForbidden(t *testing.T) {
-	cases := map[string]fixture.StaffOption{"doula": fixture.Doula(), caseAdmin: fixture.Admin()}
-	for name, role := range cases {
-		t.Run(name, func(t *testing.T) {
-			e := newEnv(t, signedInAs(role))
+// TestPutTemplateHandler_DoulaForbidden proves the mount refuses a Doula,
+// employee or contractor, and leaves the stored terms untouched.
+func TestPutTemplateHandler_DoulaForbidden(t *testing.T) {
+	for _, tc := range []fixture.RoleCase{fixture.EmployeeDoulaCase, fixture.ContractorDoulaCase} {
+		t.Run(tc.Name, func(t *testing.T) {
+			e := newEnv(t, signedInAs(tc.Opts...))
+			e.seedTemplate("Old prose")
 
 			e.putTemplate("Some prose", http.StatusForbidden)
+
+			if out := e.template(); out.Prose != "Old prose" {
+				t.Fatalf("prose = %q, want what was there", out.Prose)
+			}
 		})
 	}
 }
@@ -265,19 +266,23 @@ func TestPutTemplateHandler_ReplacesExistingRow(t *testing.T) {
 // the terms records who made it and both sides, and that saving the same
 // terms records nothing.
 func TestPutTemplateHandler_RecordsOneEntryPerRealChange(t *testing.T) {
-	e := newEnv(t, signedInAs(fixture.Owner()))
-	e.seedTemplate("Old prose")
+	for _, tc := range []fixture.RoleCase{fixture.OwnerCase, fixture.AdminCase} {
+		t.Run(tc.Name, func(t *testing.T) {
+			e := newEnv(t, signedInAs(tc.Opts...))
+			e.seedTemplate("Old prose")
 
-	e.putTemplate("  Old prose ", http.StatusOK)
-	for range 2 {
-		e.putTemplate("New prose", http.StatusOK)
-	}
+			e.putTemplate("  Old prose ", http.StatusOK)
+			for range 2 {
+				e.putTemplate("New prose", http.StatusOK)
+			}
 
-	entries := testdb.Column[string](t, e.DB.Admin,
-		`SELECT actor_staff_id || ' ' || (diff->>'before') || ' -> ' || (diff->>'after') FROM activity
-		 WHERE practice_id = $1 AND subject_kind = 'practice' AND action = 'practice_contract_terms_changed'`, e.Practice.ID)
-	if want := e.Staff.ID + " Old prose -> New prose"; len(entries) != 1 || entries[0] != want {
-		t.Fatalf("activity = %v, want only %q", entries, want)
+			entries := testdb.Column[string](t, e.DB.Admin,
+				`SELECT actor_staff_id || ' ' || (diff->>'before') || ' -> ' || (diff->>'after') FROM activity
+				 WHERE practice_id = $1 AND subject_kind = 'practice' AND action = 'practice_contract_terms_changed'`, e.Practice.ID)
+			if want := e.Staff.ID + " Old prose -> New prose"; len(entries) != 1 || entries[0] != want {
+				t.Fatalf("activity = %v, want only %q", entries, want)
+			}
+		})
 	}
 }
 

@@ -1,15 +1,15 @@
 import { page as testPage } from 'vitest/browser';
+import type { Component } from 'svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { captureLanding } from '#lib/testOutcome.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
-import RolesPage from './roles/+page.svelte';
-import EmploymentTypePage from './employment-type/+page.svelte';
 import { toPageState, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import { asAdmin as rolesAsAdmin, fixture as rolesFixture } from './roles/page.fixture.js';
 import { asAdmin as employmentAsAdmin, fixture as employmentFixture } from './employment-type/page.fixture.js';
+import { colorRoster, doula, fixture as colorFixture, picked } from './color/page.fixture.js';
 import { roster } from '../page.fixture.js';
 import { expectOpenOffersRefusal, openOffers } from '../openOffers.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
@@ -19,8 +19,8 @@ import { apiFetchWithSession } from '#testing/apiMock.js';
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 /*
- * The roles and employment type question pages (#2041), one spec for
- * both: they are one component, `MembershipQuestion`, asked two ways.
+ * The roles, employment type and color question pages (#2041, #4589), one
+ * spec for the three: they are one component, `MembershipQuestion`.
  * The page, the session and the roster are each page's own fixture.
  */
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -50,15 +50,15 @@ interface Options {
 async function setup({ fixture, variant, saveResponse, rosterResponse }: Options) {
 	Object.assign(pageState, toPageState(variant ? { ...fixture, ...variant } : fixture));
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-		if (init?.method === 'PATCH') return Promise.resolve(saveResponse ?? jsonResponse({}));
+		if (init?.method === 'PATCH' || init?.method === 'PUT') return Promise.resolve(saveResponse ?? jsonResponse({}));
 		return Promise.resolve(rosterResponse ?? fixture.respond!(path));
 	});
-	await render(fixture === rolesFixture ? RolesPage : EmploymentTypePage, {});
+	await render(fixture.component as Component, {});
 }
 
-// The body of the one PATCH sent, parsed.
-function savedMembership(): unknown {
-	const call = apiFetchWithSession.mock.calls.find((each: unknown[]) => (each[1] as RequestInit | undefined)?.method === 'PATCH');
+// The body of the one save sent, parsed.
+function savedMembership(method = 'PATCH'): unknown {
+	const call = apiFetchWithSession.mock.calls.find((each: unknown[]) => (each[1] as RequestInit | undefined)?.method === method);
 	return call ? JSON.parse(bodyText(call[1])) : undefined;
 }
 
@@ -191,5 +191,74 @@ describe('the employment type question', () => {
 
 		await setup({ fixture: employmentFixture, variant: employmentAsAdmin });
 		await expect.element(testPage.getByText("Only a Practice owner can change an owner's employment type.", { exact: false })).toBeVisible();
+	});
+});
+
+describe('the color question', () => {
+	it('opens on Automatic, and says who has each color, picked or automatic', async () => {
+		await setup({ fixture: colorFixture });
+
+		await expect.element(testPage.getByRole('heading', { level: 1, name: `Choose a color for ${doula.name}` })).toBeVisible();
+		await expect.element(testPage.getByRole('radio', { name: 'Automatic' })).toBeChecked();
+		expect(testPage.getByRole('radio').elements()).toHaveLength(15);
+		await expect.element(testPage.getByRole('radio', { name: 'Plum' })).toHaveAccessibleDescription(`Used by ${picked.name}`);
+		expect(testPage.getByText(doula.name).elements()).toHaveLength(1);
+	});
+
+	it('saves a color another Doula already has, and says so on the way back', async () => {
+		await setup({ fixture: colorFixture });
+		const landing = captureLanding(goto);
+
+		await testPage.getByRole('radio', { name: 'Plum' }).click();
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await vi.waitFor(() => expect(landing.href).toBe(`/practices/practice-1/staff/${doula.staffId}`));
+		expect(savedMembership('PUT')).toEqual({ color: 'plum' });
+		expect(landing.message).toBe(`${doula.name}'s color is now Plum.`);
+	});
+
+	it('puts a color back to automatic', async () => {
+		await setup({ fixture: colorFixture, variant: { name: 'on a picked color', params: { practiceId: 'practice-1', staffId: picked.staffId } } });
+		const landing = captureLanding(goto);
+
+		await expect.element(testPage.getByRole('radio', { name: 'Plum' })).toBeChecked();
+		await testPage.getByRole('radio', { name: 'Automatic' }).click();
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await vi.waitFor(() => expect(landing.message).toBe(`${picked.name}'s color is now Automatic.`));
+		expect(savedMembership('PUT')).toEqual({ color: '' });
+	});
+
+	it("lets an Admin pick an Owner's color, where the Owner is a Doula", async () => {
+		const members = colorRoster.members.map((member) => (member.staffId === doula.staffId ? { ...member, roles: ['owner', 'doula'] } : member));
+		await setup({
+			fixture: colorFixture,
+			variant: { ...rolesAsAdmin, params: { practiceId: 'practice-1', staffId: doula.staffId } },
+			rosterResponse: jsonResponse({ ...colorRoster, members })
+		});
+
+		await expect.element(testPage.getByRole('radio', { name: 'Automatic' })).toBeChecked();
+	});
+
+	it("shows the server's refusal and stays on the question", async () => {
+		await setup({ fixture: colorFixture, saveResponse: jsonResponse({ code: 'FAILED_PRECONDITION', message: 'Only a Doula has a color' }, 409) });
+
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await expect.element(testPage.getByText('Only a Doula has a color')).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('asks nothing about a Staff member who is no Doula', async () => {
+		await setup({ fixture: colorFixture, variant: onContractor({ name: 'on a Staff member with no roles' }) });
+
+		await expect.element(testPage.getByText('Only a Doula has a color.')).toBeVisible();
+		expect(testPage.getByRole('radio').elements()).toHaveLength(0);
+	});
+
+	it('tells a Doula who can change a color', async () => {
+		await setup({ fixture: colorFixture, variant: asDoula(rolesAsAdmin) });
+
+		await expect.element(testPage.getByText('Only a Practice owner or admin can change color.', { exact: false })).toBeVisible();
 	});
 });

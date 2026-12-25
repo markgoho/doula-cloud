@@ -215,6 +215,7 @@ const TITLES = {
 	consultation_request_reply_undone: 'Consultation request replied mark removed',
 
 	joined: 'Joined',
+	color_changed: 'Color changed',
 	roles_changed: 'Roles changed',
 	employment_type_changed: 'Employment type changed',
 	removed: 'Left the Practice',

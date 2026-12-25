@@ -7,6 +7,7 @@ import { PRACTICE_SESSION_DEPENDENCY, noteSessionRead, practiceDetour, sessionHe
 import { staffLoginAfterRefusal } from '#lib/sessionEnded.js';
 import { forgetPractice } from '#lib/deviceStore.js';
 import { forgetHeldReads, holdScope } from '#lib/heldReads.svelte.js';
+import { rememberPracticeColors } from '#lib/personHue.js';
 import { rememberPracticePictures } from '#lib/personPictures.svelte.js';
 import type { BillingMode } from '#lib/invoice.js';
 import type { LayoutLoad } from './$types';
@@ -217,6 +218,7 @@ export const load: LayoutLoad = async ({
 	};
 	noteSessionRead(session);
 	rememberPracticePictures(params.practiceId, body.pictures);
+	rememberPracticeColors(body.colors);
 	holdScope(`staff ${body.staffId} ${params.practiceId}`);
 	return { session };
 };
@@ -236,6 +238,7 @@ async function sessionFromMembership(
 	const staff = await readRoute(STAFF_SESSION, staffResponse);
 	const membership = staff.memberships.find((each) => each.practiceId === practiceId);
 	if (membership === undefined) return undefined;
+	rememberPracticeColors();
 	return {
 		practiceId,
 		staffId: staff.staffId,

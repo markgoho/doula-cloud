@@ -43,21 +43,13 @@ type ListResponse struct {
 }
 
 // Mount registers the reads and the discard. Saving one is the PUT of the
-// wording it changes, by whoever may make that PUT.
+// wording it changes. Whoever may make that PUT, an Owner or an Admin, may
+// suggest and discard.
 func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 	g.Get("/api/practices/{practiceId}/suggestions", staffauth.OwnerAndAdmin, listHandler())
 	ir.ExemptGated("DELETE /api/practices/{practiceId}/suggestions/{target}/{suggestionId}",
 		"deletes one row; a retry finds it gone and says so",
 		false, staffauth.OwnerAndAdmin, discardHandler())
-}
-
-// MayChange is the roles that may save, and so suggest or discard, wording
-// for target. It is the same rule as the PUT of that wording.
-func MayChange(target Target) []string {
-	if target == ContractTerms {
-		return staffauth.OwnerOnly
-	}
-	return staffauth.OwnerAndAdmin
 }
 
 func listHandler() apierr.Endpoint[ListResponse] {
@@ -110,10 +102,6 @@ func list(ctx context.Context, tx *sql.Tx, practiceID string) ([]Waiting, error)
 func discardHandler() apierr.Endpoint[apierr.NoBody] {
 	return staffauth.HandlerOf(func(w apierr.Reply[apierr.NoBody], r *http.Request, c staffauth.Call) {
 		target := Target(c.ID("target"))
-		if !staffauth.HoldsAny(c.Reader, MayChange(target)) {
-			apierr.WriteError(w, "Only an Owner can discard wording for the Contract terms", http.StatusForbidden)
-			return
-		}
 		assistant, found, err := remove(r.Context(), c.Tx, c.PracticeID, c.ID("suggestionId"), target)
 		if !answered(w, found, err) {
 			return

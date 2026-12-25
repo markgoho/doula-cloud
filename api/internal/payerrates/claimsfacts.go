@@ -73,14 +73,23 @@ type RegionArea struct {
 // Filing is a jurisdiction's deadlines. A window of zero is one the file does
 // not state, and no deadline shows for it. The timely and final windows count
 // from the date of service, the correction window from the day the provider
-// was told, and CorrectionTries is how many corrections the payer accepts
+// was told, and CorrectionTries is how many corrections DoulaCloud sends
 // before the claim cannot be sent again.
 type Filing struct {
-	TimelyDays      int    `json:"timelyDays,omitempty"`
-	FinalMonths     int    `json:"finalMonths,omitempty"`
-	CorrectionDays  int    `json:"correctionDays,omitempty"`
-	CorrectionTries int    `json:"correctionTries,omitempty"`
-	Source          string `json:"source"`
+	TimelyDays      int `json:"timelyDays,omitempty"`
+	FinalMonths     int `json:"finalMonths,omitempty"`
+	CorrectionDays  int `json:"correctionDays,omitempty"`
+	CorrectionTries int `json:"correctionTries,omitempty"`
+	// PayerAccepts is nil where the file does not state the payer's own number.
+	PayerAccepts *PayerAccepts `json:"payerAccepts,omitempty"`
+	Source       string        `json:"source"`
+}
+
+// PayerAccepts is how many corrections of a claim the payer takes today, where
+// that is more than the CorrectionTries DoulaCloud keeps to (#4617).
+type PayerAccepts struct {
+	Corrections int    `json:"corrections"`
+	Source      string `json:"source"`
 }
 
 // DenialSend is how a payer takes a claim it denied when it is sent again.
@@ -521,6 +530,9 @@ func (p Payer) validateClaimsFacts() error {
 		if f.TimelyDays < 0 || f.FinalMonths < 0 || f.CorrectionDays < 0 || f.CorrectionTries < 0 ||
 			f.TimelyDays+f.FinalMonths+f.CorrectionDays+f.CorrectionTries == 0 || !listed(f.Source) {
 			return fail("filing", "needs a window it states and a source the payer lists")
+		}
+		if a := f.PayerAccepts; a != nil && (f.CorrectionTries == 0 || a.Corrections <= f.CorrectionTries || !listed(a.Source)) {
+			return fail("filing", "needs a number of corrections above its own limit and a source the payer lists")
 		}
 	}
 	if reason := p.validateLateClaims(listed); reason != "" {

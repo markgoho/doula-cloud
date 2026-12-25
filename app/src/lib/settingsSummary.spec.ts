@@ -73,7 +73,7 @@ describe('the Settings index values', () => {
 		expect(blockedAddressesValue(1)).toBe('1 address');
 	});
 
-	it.each(['name', 'website', 'requestLink', 'planTemplates', 'carePlan', 'birthPlan'] as const)('gives %s to an Owner and an Admin and to no Doula', (key) => {
+	it.each(['name', 'website', 'requestLink', 'planTemplates', 'carePlan', 'birthPlan', 'contractTemplate'] as const)('gives %s to an Owner and an Admin and to no Doula', (key) => {
 		expect(MAY_CHANGE[key]({ roles: ['owner'] })).toBe(true);
 		expect(MAY_CHANGE[key]({ roles: ['admin'] })).toBe(true);
 		expect(MAY_CHANGE[key]({ roles: ['doula'] })).toBe(false);
@@ -104,12 +104,6 @@ describe('the Settings index values', () => {
 	it('draws the deletion section for an Owner alone', () => {
 		expect(MAY_CHANGE.delete({ roles: ['owner'] })).toBe(true);
 		expect(MAY_CHANGE.delete({ roles: ['admin'] })).toBe(false);
-	});
-
-	it('gives the Contract Template to an Owner alone', () => {
-		expect(MAY_CHANGE.contractTemplate({ roles: ['owner'] })).toBe(true);
-		expect(MAY_CHANGE.contractTemplate({ roles: ['admin'] })).toBe(false);
-		expect(MAY_CHANGE.contractTemplate({ roles: ['doula'] })).toBe(false);
 	});
 });
 
