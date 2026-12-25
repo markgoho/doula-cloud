@@ -7,6 +7,7 @@ The price is printed from the Terms in force (#1841), never typed.
 -->
 <script lang="ts">
 	import EntrySection from '#lib/components/EntrySection.svelte';
+	import MedicaidBilling from '#lib/components/MedicaidBilling.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
 	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
@@ -30,14 +31,6 @@ The price is printed from the Terms in force (#1841), never typed.
 		<p>{PRODUCT_NAME} is software for running a doula practice, and it opens in January 2027.</p>
 		<a class="start" href="#waitlist">Join the waitlist</a>
 	{/snippet}
-
-	<EntrySection heading="When to keep the spreadsheet">
-		<p>
-			If you take on a few births a year, work alone and can find what you need, keep it. It's free, and you
-			already know how it works.
-		</p>
-		<p>You can also set it up any way you like. In {PRODUCT_NAME}, you can add your own questions to a client's record, but you can't rearrange the screens.</p>
-	</EntrySection>
 
 	<EntrySection heading="Where it comes apart">
 		<ul class="prose-list">
@@ -69,7 +62,7 @@ The price is printed from the Terms in force (#1841), never typed.
 				<strong>For each birth, you see who's on call</strong> and which days nobody is.
 			</li>
 			<li>
-				<strong>You set every payment when the contract is signed,</strong> and your client pays the invoice
+				<strong>Once the contract is signed, you set every payment,</strong> and your client pays the invoice
 				online. <a href="/doula-payment-schedule">Getting paid</a>
 			</li>
 			<li>
@@ -78,10 +71,12 @@ The price is printed from the Terms in force (#1841), never typed.
 		</ul>
 	</EntrySection>
 
+	<MedicaidBilling />
+
 	<EntrySection heading="Move one birth, not all of them">
 		<p>
-			You can't import a spreadsheet. Start with your next client, and let the births you have now finish where
-			they are.
+			You can't import a spreadsheet, and you don't have to type it all in. Start with your next client, and let the births you have now
+			finish where they are.
 		</p>
 		<p>
 			The first birth takes the longest, because you write your contract then. For the next client, you use the same wording.
@@ -89,14 +84,6 @@ The price is printed from the Terms in force (#1841), never typed.
 		<p>
 			If you go back to the spreadsheet, you can download your records. They come as spreadsheets, with your
 			signed contracts as PDFs.
-		</p>
-	</EntrySection>
-
-	<EntrySection heading="What it doesn't do">
-		<p>
-			{PRODUCT_NAME} doesn't send texts, remind a client about a late invoice, or sync with your calendar. A
-			client can't book a visit or fill in an intake form, and there's no app in an app store. It runs in the
-			browser, on your phone or your computer.
 		</p>
 	</EntrySection>
 

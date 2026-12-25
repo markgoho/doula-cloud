@@ -58,6 +58,7 @@ describe('/pricing (#284)', () => {
 			`When it's another ${price}`,
 			'Your first three births are free',
 			'What a year costs',
+			'Medicaid billing for New York doulas, included in the price',
 			'What your clients pay goes to you',
 			'If the price goes up',
 			'If you change your mind',
@@ -75,7 +76,7 @@ describe('/pricing (#284)', () => {
 		await expect
 			.element(testPage.getByRole('link', { name: 'Join the waitlist', exact: true }))
 			.toHaveAttribute('href', '#waitlist');
-		await expect.element(testPage.getByRole('link', { name: 'hello@doula.cloud' })).toHaveAttribute(
+		await expect.element(testPage.getByRole('link', { name: 'hello@doula.cloud' }).last()).toHaveAttribute(
 			'href',
 			'mailto:hello@doula.cloud'
 		);

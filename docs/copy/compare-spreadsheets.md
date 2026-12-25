@@ -1,6 +1,6 @@
 # `/compare/spreadsheets`: DoulaCloud or a spreadsheet
 
-**Written 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md).** The founder has not read this version aloud yet.
+**Written 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md).** Rewritten in part later that day: the founder wants nothing on a comparison page that leads a reader away, so "When to keep the spreadsheet" and "What it doesn't do" are gone, and [the Medicaid billing section](medicaid-billing.md) is in. What it doesn't do is on [`pay-per-birth-page.md`](pay-per-birth-page.md). The founder has not read this version aloud yet.
 
 **The reader:** a doula who runs the business on a spreadsheet, free apps and a group text. **Where the page starts:** what this reader tried, and why it gives out. **Where it ends:** at `/pay-per-birth`, or the waitlist.
 
@@ -21,7 +21,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed,
 | Where | Words |
 |---|---|
 | `<title>` | DoulaCloud or a spreadsheet for doulas — DoulaCloud |
-| Meta description | When a spreadsheet and a group text are enough for a doula, where they come apart, and what moving one birth to DoulaCloud takes. DoulaCloud opens in January 2027. |
+| Meta description | Where a spreadsheet and a group text come apart for a doula, and what moving one birth to DoulaCloud takes. DoulaCloud opens in January 2027. |
 
 ## On the day DoulaCloud opens
 
@@ -43,12 +43,6 @@ DoulaCloud is software for running a doula practice, and it opens in January 202
 
 **[Join the waitlist]**, to the form at the foot of the page
 
-## When to keep the spreadsheet
-
-If you take on a few births a year, work alone and can find what you need, keep it. It's free, and you already know how it works.
-
-You can also set it up any way you like. In DoulaCloud, you can add your own questions to a client's record, but you can't rearrange the screens.
-
 ## Where it comes apart
 
 - **Your client calls while you're at another birth.** You're typing the hospital, the birth plan and the last visit into a text for your backup.
@@ -60,20 +54,30 @@ You can also set it up any way you like. In DoulaCloud, you can add your own que
 
 - **Your backup has one screen to read:** your client's phone number, new messages, your notes from the last visit, and the birth plan. [On call and backups](doula-on-call-schedule.md)
 - **For each birth, you see who's on call** and which days nobody is.
-- **You set every payment when the contract is signed,** and your client pays the invoice online. [Getting paid](doula-payment-schedule.md)
+- **Once the contract is signed, you set every payment,** and your client pays the invoice online. [Getting paid](doula-payment-schedule.md)
 - **Your client signs in** and sees the contract, birth plan, visits, messages and invoices.
+
+## Medicaid billing for New York doulas, included in the price
+
+New York Medicaid pays a doula up to $1,500 for one pregnancy in New York City, and up to $1,350 in the rest of the state. You have to send claims to get it, and DoulaCloud is built to send them.
+
+It isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time. If you want it early, write to me at [hello@doula.cloud](mailto:hello@doula.cloud). If you bill Medicaid in another state, tell me which one, because that's how I'll pick the next.
+
+Once it's on, you can:
+
+- **Check that Medicaid covers your client** before you bill, and see which plan it is.
+- **Start the claim from your visits.** The dates, the billing codes and what New York Medicaid should pay are already filled in.
+- **See what happened to it:** paid, or denied and why, with the last day you can fix it.
+
+You don't pay extra for a claim, a coverage check, or sending a denied claim again. Each doula has to be enrolled in New York Medicaid and sign a form for the state every year. A practice can bill as a group.
 
 ## Move one birth, not all of them
 
-You can't import a spreadsheet. Start with your next client, and let the births you have now finish where they are.
+You can't import a spreadsheet, and you don't have to type it all in. Start with your next client, and let the births you have now finish where they are.
 
 The first birth takes the longest, because you write your contract then. For the next client, you use the same wording.
 
 If you go back to the spreadsheet, you can download your records. They come as spreadsheets, with your signed contracts as PDFs.
-
-## What it doesn't do
-
-DoulaCloud doesn't send texts, remind a client about a late invoice, or sync with your calendar. A client can't book a visit or fill in an intake form, and there's no app in an app store. It runs in the browser, on your phone or your computer.
 
 ## What it costs
 
@@ -91,6 +95,5 @@ Put your name down and I'll write to you when it opens. You're only joining the 
 
 | Part | What it is doing |
 |---|---|
-| When to keep the spreadsheet | The other choice, treated fairly. Some readers should stop here |
 | Where it comes apart | Four moments when someone other than the reader needs to find something. No blame falls on the reader |
 | Move one birth, not all of them | The largest worry about switching is the setup, so the page asks for one birth and says how to go back |

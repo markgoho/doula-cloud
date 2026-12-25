@@ -5,9 +5,11 @@ import { BACKUP_SCREEN, WHO_IS_ON_CALL, type Comparison } from '../comparison.js
 export const comparison: Comparison = {
 	tool: 'Doulado',
 	opening: [
-		'Doulado is made for doulas too. It has contracts, invoices and an on-call calendar, and it charges by the month.'
+		'Doulado charges by the month. If you bill insurance, it charges another $1 for each claim, each coverage check and each electronic payment notice.',
+		'DoulaCloud charges for each birth. Once New York Medicaid billing is on, claims are part of that price.'
 	],
-	isPriceFirst: true,
+	claims: 'On Doulado, claims need at least the Premium plan, at $29 a month, before the $1 charges.',
+	alternative: 'DoulaCloud is a Doulado alternative that you pay for by the birth',
 	needs: {
 		heading: "When you can't be there",
 		intro: 'Doulado has teams and an on-call calendar. In DoulaCloud, it works like this.',
@@ -21,14 +23,8 @@ export const comparison: Comparison = {
 			WHO_IS_ON_CALL
 		]
 	},
-	// The page says "2 Months Free" on an annual plan and prints no annual
-	// price, so ten months of $19. Counted from $228 it would lean our way.
-	yearly: 190,
 	charges:
-		"Doulado's lowest price is $19 a month. Paid for a year, with the two free months it offers, that's $190. You can pause or cancel it at any time.",
-	team: "If there are two of you, Doulado's teams are on its Premium plan. That's $29 a month, or $290 a year counted the same way.",
-	refund: "Doulado says it doesn't refund a payment once it's made.",
-	better:
-		'you bill Medicaid or private insurance, or you want booking pages, video appointments or texts to your clients',
-	missing: 'remind a client about a late invoice or sync with your calendar'
+		'Doulado starts at $19 a month, with two months free if you pay for a year. You can pause or cancel it at any time.',
+	team: "If there are two of you, Doulado's teams are on its Premium plan.",
+	refund: "Doulado says it doesn't refund a payment once it's made."
 };

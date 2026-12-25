@@ -63,9 +63,8 @@ describe('/pay-per-birth (#3088)', () => {
 			.toHaveAttribute('href', 'https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral');
 	});
 
-	it('says who a monthly plan suits better, and what is missing', async () => {
+	it('says what is missing', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText('a monthly plan might cost you less', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('remind a client about a late invoice', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText("You can't import clients", { exact: false })).toBeVisible();
 	});

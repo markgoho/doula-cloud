@@ -70,11 +70,11 @@ It's $20 a birth whatever you charge. Adding another doula to your practice does
 
 When a client pays you by card, the card processor charges you [its fee](https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral). Sales tax is added to a Credit where it applies.
 
-## Is it cheaper than a subscription?
+## What a year costs
 
 Count the births you took on last year and multiply by $20. Six births is $120. Twelve is $240.
 
-If you take on a lot of births, a monthly plan might cost you less, so do the math before you switch. As far as I know, DoulaCloud is the only doula software that charges by the birth.
+As far as I know, DoulaCloud is the only doula software that charges by the birth.
 
 ## What it doesn't do
 
@@ -109,7 +109,6 @@ Put your name down and I'll write to you when it opens. You can set up your prac
 | Free tools work until you need one thing fast | The other way of solving it, and where it gives out. "Maybe", because not every reader did this | ADR-0088 |
 | Everything for one birth, together | One Engagement is one record: `GLOSSARY.md`, **Engagement**. The one screen is the handoff page | `app/src/routes/practices/[practiceId]/engagements/[engagementId]/handoff/` |
 | What $20 buys | What a Credit covers, when it is used and what makes a new one ([#4022](https://github.com/markgoho/doula-cloud/issues/4022)). The flat price ([#3945](https://github.com/markgoho/doula-cloud/issues/3945)), the seat question, the card processor's fee and sales tax are kept from the first version | `GLOSSARY.md`, **Credit**; ADR-0042; the Terms; `api/internal/billing/` |
-| "a monthly plan might cost you less" | True for a doula with many births, and a reader who does the math finds out anyway | Arithmetic |
 | "As far as I know, DoulaCloud is the only doula software that charges by the birth." | The one "only" on the page. **Checked 2026-12-25** by a web search for doula software with no monthly fee, which found no other; [#995](https://github.com/markgoho/doula-cloud/issues/995) found none on 2026-09-08. The founder knows of none | ADR-0088, which says when it is checked again |
 | What it doesn't do | What is missing, said before signup | `qa-facts.md`, "What it does not do today" |
 | If you change your mind | The refund in the founder's words, leaving with everything, and whose inbox it is | `support-page.md`; `api/internal/billing/refund.go`; [ADR-0031](../adr/0031-practice-deletion-is-a-thirty-day-window-then-the-erasure-cascade.md); [ADR-0044](../adr/0044-the-founder-goes-where-doulas-already-gather-and-the-site-is-arrived-at.md) |

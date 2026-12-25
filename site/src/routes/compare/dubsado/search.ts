@@ -6,9 +6,9 @@ import { CHECKED } from '../comparison.js';
 export default defineSearchPage({
 	path: '/compare/dubsado',
 	related: ['/pay-per-birth', '/doula-on-call-schedule'],
-	title: 'Dubsado or DoulaCloud for doulas',
+	title: 'Dubsado alternative for doulas',
 	headline: "Your client is in labor, and you're at another birth",
 	description:
-		'What a birth needs from your software, what a year costs, and when to pick Dubsado instead of DoulaCloud.',
+		'What a birth needs from your software, what it costs by the birth, and Medicaid billing for New York. DoulaCloud and Dubsado, for doulas.',
 	updated: CHECKED
 });

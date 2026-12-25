@@ -78,14 +78,13 @@ to put a name down.
 		</p>
 	</EntrySection>
 
-	<EntrySection heading="Is it cheaper than a subscription?">
+	<EntrySection heading="What a year costs">
 		<p>
 			Count the births you took on last year and multiply by {price}. Six births is {sixBirths}. Twelve is
 			{twelveBirths}.
 		</p>
 		<p>
-			If you take on a lot of births, a monthly plan might cost you less, so do the math before you switch. As far as I
-			know, {PRODUCT_NAME} is the only doula software that charges by the birth.
+			As far as I know, {PRODUCT_NAME} is the only doula software that charges by the birth.
 		</p>
 	</EntrySection>
 

@@ -1,6 +1,5 @@
 import {
 	BACKUP_SCREEN,
-	MISSING,
 	ONE_RECORD,
 	PAID_BY_THE_WEEK,
 	WHO_IS_ON_CALL,
@@ -15,16 +14,14 @@ export const comparison: Comparison = {
 		'HoneyBook works for all kinds of small businesses, such as wedding photographers, florists, consultants and doulas.',
 		"You're on call for weeks, for a day nobody can name, and sometimes your backup is the one who goes. DoulaCloud is built for that."
 	],
+	claims: "HoneyBook's pricing page and its page for doulas don't mention Medicaid or insurance claims.",
+	alternative: 'DoulaCloud is a HoneyBook alternative made for doulas',
 	needs: {
 		heading: 'What a birth needs',
-		intro: "HoneyBook's page for doulas covers contracts, invoices and booking. It doesn't mention being on call or having a backup.",
+		intro: "HoneyBook's page for doulas doesn't mention being on call or having a backup. DoulaCloud starts there.",
 		points: [WHO_IS_ON_CALL, BACKUP_SCREEN, PAID_BY_THE_WEEK, ONE_RECORD]
 	},
-	yearly: 348,
 	charges:
-		"HoneyBook's lowest price is $29 a month, billed yearly. That's $348 a year, whether you take on two births or twenty.",
-	team: "If there are two of you, HoneyBook's team members start on its Essentials plan, the next one up.",
-	better:
-		'you want clients to book a time with you or fill in an intake form online, or you want an app from an app store',
-	missing: MISSING
+		"HoneyBook's lowest price is $29 a month, billed yearly. That's $348 a year, whether you take on ten births or none.",
+	team: "If there are two of you, HoneyBook's team members start on its Essentials plan, which costs more."
 };

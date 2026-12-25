@@ -16,24 +16,18 @@ export interface Comparison {
 	tool: string;
 	// The first screen, under the headline.
 	opening: readonly string[];
+	// What the tool's own pages say about sending claims.
+	claims: string;
+	// The line that says what DoulaCloud is, for a reader and a search answer.
+	alternative: string;
 	needs: { heading: string; intro?: string; points: readonly Point[] };
-	// The least a year of the tool costs, which the break-even is counted from.
-	yearly: number;
 	// How the tool charges, in a sentence or two.
 	charges: string;
 	// The tool's own fact about teams, set beside what another doula costs here.
 	team: string;
-	// Whether what a year costs comes before what a birth needs.
-	isPriceFirst?: boolean;
 	// What the tool says about refunds, where that differs.
 	refund?: string;
-	// What the tool has and DoulaCloud doesn't, for a reader who needs it.
-	better: string;
-	// What else DoulaCloud doesn't do, less anything `better` already said.
-	missing: string;
 }
-
-export const MISSING = 'send texts, remind a client about a late invoice, or sync with your calendar';
 
 export const BACKUP_SCREEN: Point = {
 	lead: 'Your backup has one screen to read:',
@@ -56,14 +50,3 @@ export const ONE_RECORD: Point = {
 	lead: 'Everything for one birth is together:',
 	text: 'the contract your client signs online, the birth plan, your visit notes, the messages and the invoices.'
 };
-
-// "$20" or "$20.50" as a number of dollars.
-export function dollars(copyPrice: string): number {
-	return Number(copyPrice.replaceAll(/[^\d.]/g, ''));
-}
-
-// The most births a year that cost less on DoulaCloud than `yearly` does.
-// A birth beyond it costs the same or more.
-export function cheaperClients(yearly: number, creditDollars: number): number {
-	return Math.ceil(yearly / creditDollars) - 1;
-}
