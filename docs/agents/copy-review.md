@@ -25,9 +25,11 @@ A change to covered copy goes through both, in this order.
 
 **Pass one: a reviewer that did not write it.** Spawn a fresh agent. Give it the copy and this file, and nothing else: no ticket, no conversation, no reason for any line. A reviewer that knows why a line was written reads the reason into it. It reports each finding as the line, the check it fails (by its number below), and why. It may offer one plainer version of a line. It does not rewrite the page.
 
+**Beside pass one: the site's readers read the page cold.** When a pull request changes what a page of the site says, run the read in [`docs/readers`](../readers/README.md) on the changed page and check each thing the readers couldn't find, didn't believe or misread against the page and the app. Fix what is wrong or missing, and leave the rest. It never holds up a merge: if it can't run, say so in the record and go on. A typo, a date or a price printed from the Terms doesn't need one.
+
 **Pass two: the founder reads it aloud, after the merge.** The pull request auto-merges when its checks pass, like any other. Do not hold it for this pass, and do not ask the founder to read the copy or approve the merge first. He reads every line as he would say it to a doula across a table, and strikes or rewords what he would not say. This is Voice rule 6 applied to the site. His word on a line is final, and it outranks pass one in both directions: he may keep a line pass one flagged, and strike one it passed. What he strikes or rewords is changed in a new pull request.
 
-**The record.** The pull request that lands the copy carries a section headed "Copy review" with pass one's findings and what was done about each, and lists the lines the founder has not read aloud yet. Write the section before you queue the merge.
+**The record.** The pull request that lands the copy carries a section headed "Copy review" with pass one's findings and what was done about each, what the readers raised and what was done about it, and lists the lines the founder has not read aloud yet. Write the section before you queue the merge.
 
 Pass one finds the patterns a list can name. It cannot tell whether a line sounds like the founder. Only pass two can, and that is why it still happens.
 
