@@ -83,20 +83,20 @@ type Deps struct {
 	Store          objectstore.ObjectStore
 	Pusher         push.Pusher
 
-	StripeClient        billing.StripeClient
-	StripeWebhookSecret string
-	// StripeMode is the mode the Stripe keys are in (#2361); every
-	// webhook route refuses an event from the other one.
-	StripeMode stripemode.Mode
+	// Each Stripe client is a pair: the main account's, and the Sandbox's for
+	// a Practice for testing (#4710). Each webhook takes events from both
+	// accounts and refuses one whose mode is not its account's (#2361).
+	StripeClient  stripemode.Pair[billing.StripeClient]
+	StripeWebhook stripemode.Webhook
 
-	PaymentsClient payments.Client
-	// StripePublishableKey is the platform's public Stripe key, handed to the
+	PaymentsClient stripemode.Pair[payments.Client]
+	// StripePublishableKeys are the platform's public Stripe keys, one handed to the
 	// portal so the Payment Element can be constructed (#1020). Public by
 	// design; empty locally until set, which the Element cannot mount
 	// without.
-	StripePublishableKey         string
-	PaymentsWebhookSecret        string
-	PaymentsAccountWebhookSecret string
+	StripePublishableKeys  stripemode.Pair[string]
+	PaymentsWebhook        stripemode.Webhook
+	PaymentsAccountWebhook stripemode.Webhook
 
 	MailgunWebhookSigningKey string
 

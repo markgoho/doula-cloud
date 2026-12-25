@@ -39,6 +39,7 @@ The account now holds, and holds nothing beyond: `roles/cloudsql.client` and a t
 | `STRIPE_WEBHOOK_SECRET` | the `stripe listen` secret | unset | Secret Manager `doula-cloud-stripe-webhook-secret` |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | the same `stripe listen` secret | unset | Secret Manager `doula-cloud-stripe-connect-webhook-secret` |
 | `STRIPE_ACCOUNT_WEBHOOK_SECRET` | the same `stripe listen` secret | unset | Secret Manager `doula-cloud-stripe-account-webhook-secret` |
+| `STRIPE_SANDBOX_API_KEY`, `STRIPE_SANDBOX_PUBLISHABLE_KEY`, `STRIPE_SANDBOX_CREDIT_PRICE_ID`, `STRIPE_SANDBOX_WEBHOOK_SECRET`, `STRIPE_SANDBOX_CONNECT_WEBHOOK_SECRET`, `STRIPE_SANDBOX_ACCOUNT_WEBHOOK_SECRET` | unset: every Practice is on the one account above | unset | the Sandbox's own values, for a Practice for testing ([below](#a-practice-for-testing-stays-on-the-sandbox)). All six or none, and required once `STRIPE_API_KEY` is live |
 | `GCP_PROJECT_ID` | `doula-cloud` | same | ambient |
 | `STORAGE_EMULATOR_HOST` | the compose `gcs` service | same | unset (real GCS) |
 | `GCS_ATTACHMENTS_BUCKET` | `doula-cloud-e2e-attachments` | same | `doula-cloud-attachments`, a real bucket in `us-central1`, uniform access, public access prevention enforced |
@@ -60,6 +61,7 @@ The account now holds, and holds nothing beyond: `roles/cloudsql.client` and a t
 | `GITHUB_DISPATCH_TOKEN` | unset (nothing local fires a real deploy) | unset | Secret Manager `doula-cloud-github-dispatch-token`, a fine-grained personal access token scoped to `markgoho/doula-cloud` with **Contents: write** |
 | `GITHUB_FEEDBACK_TOKEN` | unset -- `main.go` wires `feedback.NewFakeIssueCreator()` instead (#1524, #1500's resolution) | unset, same fake as local | Secret Manager `doula-cloud-github-feedback-token`, a second fine-grained personal access token scoped to `markgoho/doula-cloud-feedback` alone with **Issues: write**. Created 2026-10-01, **expires 2027-10-01** ([#1529](https://github.com/markgoho/doula-cloud/issues/1529)): before then, regenerate it at <https://github.com/settings/personal-access-tokens>, add the new value as a new version of the secret, and deploy a new revision so `latest` resolves again. Unset falls back to the same fake -- a lapsed or missing token dead-letters the row rather than failing a deploy |
 | `STRIPE_API_KEY` | the refund, and the check of a Terms version's Price; with the emulator and no key, an in-memory fake | unset |
+| `STRIPE_SANDBOX_API_KEY` | the refund for a Practice for testing. Required once `STRIPE_API_KEY` is live | unset: that refund uses `STRIPE_API_KEY` |
 | `STRIPE_CREDIT_PRICE_ID` | a Price on the credit Product, which legal publish finds a version's Price beside | unset |
 | `E2E_LEGAL_VERSIONS` | versions appended to the shipped history, refused outside the stack (`stackswitch.Legal`) | one material Privacy Policy version, `OPS_LEGAL_VERSION` in `app/e2e/stack.ts`, which ops's walk publishes |
 | `GITHUB_FEEDBACK_REPO` | unset | unset | `markgoho/doula-cloud-feedback`, plain env var |
@@ -663,6 +665,16 @@ Set out of band on purpose, for the reason the section after next gives.
 
 A signing secret is returned **once**, in the create response — for an event destination, only if the request asks for it by name via `include: ["webhook_endpoint.signing_secret"]`. Neither retrieve nor list ever shows it again. If it is lost, roll it in the dashboard and add a new Secret Manager version, then name that version in `terraform/cloud_run.tf` (next section). A destination the module creates, which is every live one ([#2463](https://github.com/markgoho/doula-cloud/issues/2463)), has its first secret in Terraform state, because provider `0.3.0` always asks for it on create. That one is rolled at once and only the rolled secret goes to Secret Manager ([docs/infrastructure.md](infrastructure.md#stripe-state)).
 
+## A Practice for testing stays on the Sandbox
+
+A Practice the operator marked for testing in ops never reaches the live Stripe account ([#4710](https://github.com/markgoho/doula-cloud/issues/4710)). `doula-api` holds two sets of Stripe values and picks one by the Practice's `for_testing` mark, for Credits, connected accounts and Client payments: `STRIPE_*` for every Practice, and `STRIPE_SANDBOX_*` for one for testing. Before the switch to live both sets are the Sandbox, so nothing differs but the names.
+
+- **It cannot fall back to live.** On a live key the service refuses to start without all six Sandbox values, or with a key among them that is not a test one (`stripemode.LoadAccounts`). `doula-ops` refuses the same way without its `STRIPE_SANDBOX_API_KEY`.
+- **Each webhook route takes events from both accounts.** The secret that verified an event says which account sent it, and the event's `livemode` has to match. An event acts only on a Practice on its account: a purchase for one on the other account is refused with a 400, and a Connect event is dropped as one nobody claims.
+- **The mark is fixed once there is something at Stripe.** On the live account ops refuses to change it for a Practice with a Stripe Customer or connected account, because neither exists on the other account. Mark a Practice before it buys a Credit or connects.
+- **The Sandbox's event destinations keep pointing at production**, since a Practice for testing needs their events.
+- ops's System screen names the main account's mode and undelivered events. Its webhook health counts events from both.
+
 ## The Stripe secrets are pinned to a version
 
 Since [#2406](https://github.com/markgoho/doula-cloud/issues/2406), `terraform/cloud_run.tf` attaches each of the four Stripe secrets at a version number, not `latest`:
@@ -673,6 +685,8 @@ Since [#2406](https://github.com/markgoho/doula-cloud/issues/2406), `terraform/c
 | `doula-cloud-stripe-webhook-secret` | 1 |
 | `doula-cloud-stripe-connect-webhook-secret` | 1 |
 | `doula-cloud-stripe-account-webhook-secret` | 2 (version 1 is still enabled, and unused) |
+
+The `STRIPE_SANDBOX_*` values name the same secrets at these same versions, and keep them when the switch to live moves the others.
 
 **Adding a version to one of them has no effect until a PR names it.** The new value sits in Secret Manager unused; the service changes only when a PR changes the number in `cloud_run.tf` and the founder runs `terraform apply` (ADR-0034). That matters because of the #2361 guard: `STRIPE_MODE` is a plain value in the same file, and an `sk_live_` key under `latest` with `STRIPE_MODE=test` would make every new instance refuse to start. Pinned, the live secrets can be added ahead of the go-live switch, and the switch is one PR changing four version numbers and `STRIPE_MODE` together. A rollback is the same PR reverted.
 

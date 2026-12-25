@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/opsapi"
+	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -47,7 +48,7 @@ type legalStack struct {
 func newLegalStack(t *testing.T) *legalStack {
 	t.Helper()
 	stripe := billing.NewFakeStripeClient()
-	return &legalStack{opsStack: stackWith(t, Deps{Stripe: stripe, Legal: legalFixture}), stripe: stripe}
+	return &legalStack{opsStack: stackWith(t, Deps{Stripe: stripemode.Same[billing.StripeClient](stripe), Legal: legalFixture}), stripe: stripe}
 }
 
 // seedOwners is four Owners to email: Ana and Bea at Harbor, Ana and Dee

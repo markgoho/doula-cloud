@@ -55,6 +55,12 @@ Then, in order:
 4. Enroll the Owner's second factor, and save its secret as `doula-cloud-test-practice-owner-totp`.
 5. Check that none of the three addresses is on the Practice's **Blocked email addresses** screen.
 
+## Paying in it
+
+The Practice pays in test money for good, on the Stripe Sandbox, whichever mode production is in ([`docs/environment.md`](../environment.md), "A Practice for testing stays on the Sandbox"). Buy Credits and pay an Invoice with Stripe's test card, `4242 4242 4242 4242` with any future date and any security code. A real card is refused.
+
+Because it never reaches the live account, a payment here proves nothing about the live keys. That check needs a Practice that is not for testing.
+
 ## The leftover walk accounts
 
 Listed from Identity Platform on 2026-12-12 (`accounts:batchGet`). All are kept: pre-launch they cost nothing and no customer is behind any, and the walks that made them may still be cited by tickets. None is the standing test Practice, and none is used by this page.
