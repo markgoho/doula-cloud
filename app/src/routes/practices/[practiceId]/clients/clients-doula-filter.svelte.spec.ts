@@ -48,6 +48,7 @@ function answer({ counts = { mine: 2, doulas: { 'staff-1': 2, 'staff-2': 4 } }, 
 			if (roster === 'refused') return Promise.resolve(jsonResponse({ error: 'no' }, 500));
 			return Promise.resolve(jsonResponse({ members: reader === 'solo' ? agency.slice(0, 1) : agency, invitations: [] }));
 		}
+		if (path.endsWith('/client-drafts')) return Promise.resolve(jsonResponse({ items: [] }));
 		return Promise.resolve(jsonResponse(path.includes('doula-counts') ? counts : { items: [{ clientId: 'client-1' }], hasMore: false, records: 1 }));
 	};
 }

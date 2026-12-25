@@ -4,6 +4,7 @@ import { loadEvent } from '#testing/loadEvent.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import type { ClientDraft } from '#lib/clientDrafts.js';
 import type { ClientSearchFields } from '#lib/client.js';
 import { intakeDraft } from '#lib/intakeDraft.svelte.js';
 import { handOffRequestToIntake, handOffToIntake, takeIntakeHandoff } from '#lib/intakeHandoff.js';
@@ -31,9 +32,10 @@ vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 interface SetupOptions {
 	isContractor?: boolean;
 	search?: string;
+	draft?: ClientDraft;
 }
 
-async function setup({ isContractor = false, search = '' }: SetupOptions = {}) {
+async function setup({ isContractor = false, search = '', draft }: SetupOptions = {}) {
 	Object.assign(pageState, {
 		params: { practiceId },
 		url: new URL(`https://example.test/practices/${practiceId}/clients/new/name${search}`)
@@ -43,6 +45,7 @@ async function setup({ isContractor = false, search = '' }: SetupOptions = {}) {
 		// with this layout's own gate, the way SvelteKit does at runtime.
 		data: {
 			isContractor,
+			draft,
 			session: { practiceId, staffId: 'staff-1', practiceName: 'Test Practice', roles: [], isContractor, timezone: 'America/New_York', onCallChangesAt: '08:00' }
 		},
 		children: createRawSnippet(() => ({ render: () => '<p>the name question</p>' }))
@@ -96,6 +99,16 @@ describe('intake for everyone else', () => {
 
 		await expect.element(testPage.getByText('the name question')).toBeVisible();
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
+	});
+
+	it('goes on with the draft its load read (#1715)', async () => {
+		const at = '2026-12-24T15:00:00Z';
+		await setup({
+			draft: { id: 'd-1', givenName: 'Millie', familyName: 'Boyd', preferredName: '', email: '', phone: '', startedAt: at, changedAt: at }
+		});
+
+		await expect.element(testPage.getByText('the name question')).toBeVisible();
+		expect(intakeDraft).toMatchObject({ id: 'd-1', answers: { givenName: 'Millie', familyName: 'Boyd' } });
 	});
 
 	// #1829: a Consultation Request hands its fields to the door in module memory,

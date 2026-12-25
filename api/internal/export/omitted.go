@@ -18,6 +18,7 @@ var notExported = map[string]string{
 	"assistant_suggestions":             "wording an assistant proposed and nobody has saved, so not the Practice's record yet",
 	"assistant_tokens":                  secret,
 	"billing_date_reminders":            bookkeeping,
+	"client_drafts":                     "an Add a Client form nobody has saved yet, its writer's own until it is",
 	"clearinghouse_consent_withdrawals": auditCarries,
 	"clearinghouse_providers":           clearinghouse,
 	"clearinghouse_webhook_events":      platformOwn,

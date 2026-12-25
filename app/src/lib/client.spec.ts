@@ -302,10 +302,10 @@ describe('createClient', () => {
 	it('names the Consultation Request the Client is added from (#3177)', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response({ id: 'client-1', ...createFields }));
 
-		await createClient(fetcher, 'practice-1', createFields, false, 'request-1');
+		await createClient(fetcher, 'practice-1', createFields, false, { consultationRequestId: 'request-1' });
 
 		expect(fetcher.mock.calls[0]?.[1]).toMatchObject({
-			body: JSON.stringify({ ...createFields, override: false, consultationRequestId: 'request-1' })
+			body: JSON.stringify({ ...createFields, consultationRequestId: 'request-1', override: false })
 		});
 	});
 
