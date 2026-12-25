@@ -12,7 +12,7 @@ That diff also shows trunk's later changes in reverse; the lines marked `PROTOTY
 
 ## Where it lives
 
-- **A branch, `prototype/<issue>-<slug>`, that never merges**, so it gets no PR. The worktree pruner keeps an unmerged `prototype/*` branch (`docs/agents/worktree-flow.md`, Cleanup).
+- **A branch, `prototype/<issue>-<slug>`, that never merges**, so it gets no PR. The worktree pruner keeps an unmerged `prototype/*` branch, and takes its worktree after a quiet week (`docs/agents/worktree-flow-reference.md`, Cleanup).
 - **A top-level route, `app/src/routes/prototype-<slug>/`.** The model holds `+page.svelte`, one component per variant, a state panel, and `fixtures.ts` with the copy and data. It mounts the real organisms (`StaffTopBar`, `PortalTopBar`) with fixture props.
 - **Every file says it is a prototype**, with a `PROTOTYPE (#<issue>)` comment.
 - **The route's `+layout.ts` has no DEV guard.** The style-guide's guard (`app/src/routes/style-guide/+layout.ts`) returns 404 unless `import.meta.env.DEV`, and `vite build` is a production build, so the guard would empty the artifact. The model's `+layout.ts` is `export {};` with a comment that says why.

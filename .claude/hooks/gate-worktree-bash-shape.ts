@@ -20,6 +20,7 @@
 // before the shape checks run, so a shape named inside a quoted argument (a
 // commit message, a grep pattern) is not a match.
 import path from 'node:path'; // node-import:ignore: path.sep; Bun has no path API
+import { maskQuotes } from './shell-quotes.ts';
 import { readStdin } from './tracked-path.ts';
 
 interface Stage {
@@ -27,48 +28,20 @@ interface Stage {
   end: number;
 }
 
-// Replaces every character inside a single- or double-quoted span with a
-// space, keeping the quote characters and the length, so offsets into the
-// masked text are offsets into the raw text too. A `$(...)` is a command
-// the shell runs even inside double quotes, so its text stays visible:
-// `git commit -m "$(cat <<'EOF' ...` still shows its heredoc.
-export function maskQuoted(command: string): string {
-  let out = '';
-  const stack: ('"' | "'" | '(')[] = [];
+// Replaces every character inside a single- or double-quoted span with `_`,
+// keeping the quote characters and the length, so offsets into the masked
+// text are offsets into the raw text too, and a quoted argument stays one
+// word. A `$(...)` inside double quotes stays visible: the shell runs it, so
+// `git commit -m "$(cat <<'EOF' ...` still shows its heredoc. `$((1<<n))` is
+// arithmetic, where `<<` is a shift, so its text is blanked too.
+const ARITHMETIC = /\$\(\((?:[^()]|\([^()]*\))*\)\)/g;
 
-  for (let index = 0; index < command.length; index++) {
-    const char = command[index] ?? '';
-    const next = command[index + 1];
-    const top = stack.at(-1);
-
-    if (top === "'") {
-      if (char === "'") stack.pop();
-      out += char === "'" ? char : ' ';
-    } else if (top === '"') {
-      if (char === '\\' && next !== undefined) {
-        out += '  ';
-        index++;
-      } else if (char === '$' && next === '(') {
-        stack.push('(');
-        out += '$(';
-        index++;
-      } else {
-        if (char === '"') stack.pop();
-        out += char === '"' ? char : ' ';
-      }
-    } else if (char === '\\' && next !== undefined) {
-      out += char + next;
-      index++;
-    } else {
-      if (char === "'" || char === '"') stack.push(char);
-      else if (char === '(' && (top === '(' || command[index - 1] === '$'))
-        stack.push('(');
-      else if (char === ')' && top === '(') stack.pop();
-      out += char;
-    }
-  }
-
-  return out;
+function maskQuoted(command: string): string {
+  return maskQuotes(
+    command,
+    (quoted) => '_'.repeat(quoted.length),
+    true
+  ).replaceAll(ARITHMETIC, (text) => '_'.repeat(text.length));
 }
 
 // The list and pipeline stages of the masked command, as offsets.
@@ -95,6 +68,41 @@ function commandWords(text: string): string[] {
   return words;
 }
 
+// The options of `git` that come before its subcommand and take the next
+// word as their value.
+const GIT_VALUE_OPTIONS = new Set([
+  '-c',
+  '--config-env',
+  '--exec-path',
+  '--git-dir',
+  '--namespace',
+  '--super-prefix',
+  '--work-tree',
+]);
+
+// True when `-C` is among git's own options, wherever it stands there:
+// `git --no-pager -C <path> log`. A `-C` after the subcommand is that
+// subcommand's (`git commit -C HEAD`).
+function hasGitDirectoryOption(words: string[]): boolean {
+  for (let index = 1; index < words.length; index++) {
+    const word = words[index] ?? '';
+    if (word === '-C') return true;
+    if (!word.startsWith('-')) return false;
+    if (GIT_VALUE_OPTIONS.has(word)) index++;
+  }
+  return false;
+}
+
+// The words of a `gh` command without its `-R <repo>`, which may stand
+// before the command, inside it or after it.
+function withoutRepoOption(words: string[]): string[] {
+  return words.filter(
+    (word, index) =>
+      !/^(-R|--repo(=|$))/.test(word) &&
+      !/^(-R|--repo)$/.test(words[index - 1] ?? '')
+  );
+}
+
 // Read on the masked text, where a quoted delimiter (`<<'EOF'`) is left as
 // its opening quote; `<<<` is a here-string, not a heredoc.
 const HEREDOC = /(^|[^<])<<-?\s*['"A-Za-z_\\]/;
@@ -103,6 +111,8 @@ const HEREDOC = /(^|[^<])<<-?\s*['"A-Za-z_\\]/;
 // offset.
 const JQ_FLAG = /(?:^|\s)(?:--jq|-q)(?:=|\s+)/g;
 const QUOTED_FILTER = /^('[^']*'|"(?:[^"\\]|\\.)*")/;
+const TITLE_FLAG = /(?:^|\s)(?:--title|-t)(?:=|\s+)/g;
+const TITLE_WITH_APOSTROPHE = /^("[^"]*'|'[^']*'\\'')/;
 const FILL = /^(--fill(-first|-verbose)?|-f)(=.*)?$/;
 
 export const MESSAGES = {
@@ -112,6 +122,8 @@ export const MESSAGES = {
     '`export X=...`: put the variable inline on the command that needs it, `X=value cmd`.',
   jq: 'A `--jq` filter with a `\\(...)` string template or a `{...}` object: join plain paths instead, `--jq \'.a + " " + .b\'` (`(.n | tostring)` for a number).',
   git: '`git -C <path>` or `cd <dir> && git ...`: run git in a separate call of its own. The Bash tool already starts in the worktree; name any other path absolutely.',
+  title:
+    'A `gh pr create` title with an apostrophe: leave the apostrophe out ("the Clients list", not "the Client\'s list"). To keep it, write `{"title": "..."}` to a file, create the PR without it, then run `gh api --method PATCH repos/markgoho/doula-cloud/pulls/<PR> --input <file>`.',
   sleep:
     '`sleep N` followed by a command: wait in a background call, `until <check>; do sleep N; done`, or poll with separate repeated calls.',
   fill: '`gh pr create --fill` copies the hard-wrapped commit body into the PR body. Write the body as unwrapped prose to a file with the Write tool and pass it with `gh pr create --title "..." --body-file <file>`.',
@@ -136,14 +148,16 @@ export function shapesOf(command: string, isWorktree: boolean): Shape[] {
   }));
   const found = new Set<Shape>();
 
-  for (const { words } of all) {
-    if (
-      words[0] === 'gh' &&
-      words[1] === 'pr' &&
-      words[2] === 'create' &&
-      words.some((word) => FILL.test(word))
-    )
-      found.add('fill');
+  for (const { raw, text, words } of all) {
+    if (words[0] !== 'gh') continue;
+    const [, group, action, ...rest] = withoutRepoOption(words);
+    if (group !== 'pr' || action !== 'create') continue;
+    if (rest.some((word) => FILL.test(word))) found.add('fill');
+    if (!isWorktree) continue;
+    for (const flag of text.matchAll(TITLE_FLAG)) {
+      const title = raw.slice(flag.index + flag[0].length);
+      if (TITLE_WITH_APOSTROPHE.test(title)) found.add('title');
+    }
   }
 
   if (!isWorktree) return [...found];
@@ -158,7 +172,8 @@ export function shapesOf(command: string, isWorktree: boolean): Shape[] {
     if (verb === 'export' && words.slice(1).some((word) => word.includes('=')))
       found.add('export');
 
-    if (verb === 'git' && (isSawCd || words[1] === '-C')) found.add('git');
+    if (verb === 'git' && (isSawCd || hasGitDirectoryOption(words)))
+      found.add('git');
     if (verb === 'cd') isSawCd = true;
     else if (verb === 'gh') {
       for (const flag of text.matchAll(JQ_FLAG)) {

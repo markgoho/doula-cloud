@@ -180,15 +180,7 @@ jobs:
       # See the step of the same name in .github/actions/setup-playwright (#1661).
       - name: Install Playwright browsers
         working-directory: site
-        run: |
-          for attempt in 1 2 3; do
-            if timeout 120 bunx --bun playwright install --only-shell chromium; then
-              exit 0
-            fi
-            echo "Browser install attempt ${attempt} failed; retrying in 30s..."
-            sleep 30
-          done
-          exit 1
+        run: bash ../scripts/install-playwright-browser.sh --only-shell
         if: steps.playwright-cache.outputs.cache-hit != 'true'
 
       - name: Unit test with coverage gate
@@ -575,15 +567,28 @@ jobs:
       # scripts/migrate.sh for the Cloud SQL Auth Proxy half, which needs
       # a real instance CI doesn't have).
       #
-      # go-test-action runs `go test -json` itself and renders the result
-      # as a per-package job summary -- mirroring the Vitest job summary
-      # app-unit already gets for free from Vitest's built-in GitHub
-      # Actions reporter. -coverprofile is passed through testArguments
-      # so coverage.out is produced exactly as before for the covcheck
-      # gate below; `cover: true` just tells the action to render the
-      # coverage column (it detects the -coverprofile flag already in
-      # testArguments and skips appending its own -cover, per the
-      # action's docs).
+      # The test events go to a file as well as to the log, and the two steps
+      # after this one read it: a rerun buries the log and the summary of the
+      # attempt that failed, and an artifact outlives both (#1367).
+      # -coverprofile writes the profile that the covcheck gate below reads.
+      #
+      # -count=1: every test runs, every time. Go would otherwise answer a
+      # package from the restored build cache when its Go inputs have not
+      # changed, and the Postgres image and the date are not among them.
+      - name: Test
+        id: test
+        working-directory: api
+        env:
+          PACKAGES: ${{ steps.shard.outputs.packages }}
+        run: |
+          set -o pipefail
+          # shellcheck disable=SC2086 # a list of packages
+          go test -json -count=1 -timeout=13m -coverprofile=coverage.out $PACKAGES |
+            tee "$RUNNER_TEMP/go-test.json" |
+            jq --unbuffered -Rj '. as $line | (fromjson? // {Output: ($line + "\n")}) | .Output // empty'
+
+      # go-test-action renders a per-package job summary from the events,
+      # like the one app-unit gets from Vitest's own GitHub reporter.
       #
       # omit: 'successful pkg-output' (#1186) -- a passing package's own
       # test list and full `go test` output are dropped from the
@@ -598,21 +603,24 @@ jobs:
       # has to go too, or a run where most packages fail (e.g. testdb
       # can't start) still renders every one's full output and can cross
       # 1MB again. The tradeoff: a failing package's raw `go test`
-      # output now lives only in the job's raw log, not the summary --
+      # output lives in the job's raw log and the artifact, not the summary --
       # the summary still names the package and the failing test.
-      # `@v1` already resolves to v1.1.0, which shipped the `omit`
-      # input, so no version bump was needed to pick this up.
-      #
-      # -count=1: every test runs, every time. Go would otherwise answer a
-      # package from the restored build cache when its Go inputs have not
-      # changed, and the Postgres image and the date are not among them.
-      - name: Test
+      - name: Summarize the tests
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
         uses: robherley/go-test-action@v1
         with:
           moduleDirectory: api
-          testArguments: '-count=1 -timeout=13m -coverprofile=coverage.out ${{ steps.shard.outputs.packages }}'
-          cover: true
+          fromJSONFile: ${{ runner.temp }}/go-test.json
           omit: 'successful pkg-output'
+
+      - name: Upload the test output
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: go-test-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/go-test.json
+          retention-days: 7
+          if-no-files-found: ignore
 
       # Each shard judges its own profile. Without -coverpkg a package's
       # lines are counted only by its own tests, so no other shard could

@@ -247,6 +247,7 @@ The `lamp` tokens are retired (ADR-0077): the door last used takes `primary-cont
 ## Typography
 
 **Display Font:** none; the `display` step is set only by the brand lockup in the nav, and no page content uses it
+
 **Body Font:** Figtree (with a metric-matched Arial fallback, `size-adjust: 96.42%`, so the swap does not move a line)
 
 **Character:** One geometric sans at every step, carried by size, weight and tracking alone. Quiet, legible at the end of a long shift, and specific without being decorative.

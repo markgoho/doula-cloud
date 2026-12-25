@@ -3,6 +3,7 @@
 // and runnable by hand at any time.
 //
 //   bun .claude/hooks/worktree-prune.ts [--dry-run|--merged]
+//   bun .claude/hooks/worktree-prune.ts --release <worktree path>
 //
 // --dry-run (default): list every worktree under .claude/worktrees with
 //   its branch, owner, PR state, dirty flag, and size. Removes nothing live.
@@ -21,6 +22,12 @@
 //   record, a clean tree, nothing ahead of origin/trunk, and quiet for an
 //   hour. --dry-run labels one `reclaimable=unprovisioned stub`. A worktree
 //   with an offset or an owner record is never a stub, whatever else is true.
+//   Also removes the worktree, and never the branch, of work that will not
+//   merge (#1340): see RELEASE_AFTER_MS. --dry-run labels one
+//   `reclaimable=branch kept`.
+// --release <path>: the same removal at once, for a session that needs the
+//   offset now or is done with a `research/*` or `prototype/*` branch. It
+//   refuses a live owner, uncommitted work, a lock and a detached HEAD.
 //
 // A registered worktree whose directory is already gone (someone ran
 // `rm -rf` instead of `git worktree remove`) is reported as STALE rather
@@ -116,7 +123,13 @@ function listWorktrees(isOnlyManaged = true): WorktreeInfo[] {
 
 function isDirty(worktreePath: string): boolean {
   try {
-    return runGit(['status', '--porcelain'], worktreePath).length > 0;
+    /* --no-optional-locks: a plain `git status` may rewrite the index, whose
+       mtime is what wasRecentlyTouched reads. Every session start would then
+       restart the RELEASE_AFTER_MS wait. */
+    return (
+      runGit(['--no-optional-locks', 'status', '--porcelain'], worktreePath)
+        .length > 0
+    );
   } catch {
     return true; // fail closed -- treat "can't tell" as dirty
   }
@@ -219,6 +232,55 @@ const QUIET_MS = 30 * 60 * 1000;
  * before it qualifies.
  */
 const STUB_MIN_AGE_MS = 60 * 60 * 1000;
+
+/*
+ * How long a worktree whose branch has not merged stays quiet, with its
+ * owner gone, before `--merged` takes the worktree and leaves the branch
+ * (#1340). A `research/*` map branch or a `prototype/*` spike never merges,
+ * so no other rule here ever frees its port offset. The branch keeps every
+ * commit, and `git worktree add <path> <branch>` brings the worktree back,
+ * so what this costs a wrong guess is one provisioning.
+ */
+const RELEASE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+
+/*
+ * Why this worktree cannot be released, or null when it can. An owner that
+ * is `unknown` is no proof of death, so only a person or session naming the
+ * worktree itself (`--release`) may release one of those.
+ */
+function releaseRefusal(
+  wt: WorktreeInfo,
+  owner: OwnerStatus,
+  isDirtyTree: boolean
+): string | null {
+  if (!wt.branch) return 'detached HEAD, so no branch would keep its commits';
+  if (wt.locked) return 'locked';
+  if (owner.state === 'alive') return `owner ${describeOwner(owner)}`;
+  if (isDirtyTree) return 'uncommitted changes';
+  if (path.resolve(process.cwd()).startsWith(path.resolve(wt.path)))
+    return 'this session is standing in it';
+  return null;
+}
+
+function release(target: string): void {
+  const wanted = path.resolve(target);
+  const wt = listWorktrees().find(
+    (entry) => path.resolve(entry.path) === wanted
+  );
+  if (!wt || wt.stale) {
+    console.error(`not a worktree under ${WORKTREES_ROOT}: ${wanted}`);
+    process.exitCode = 1;
+    return;
+  }
+  const refusal = releaseRefusal(wt, ownerStatus(wt.path), isDirty(wt.path));
+  if (refusal) {
+    console.error(`not released (${refusal}): ${wt.path}`);
+    process.exitCode = 1;
+    return;
+  }
+  runGit(['worktree', 'remove', wt.path]);
+  console.log(`released: ${wt.path} (branch ${wt.branch} kept)`);
+}
 
 function isUnprovisioned(worktreePath: string): boolean {
   return [PORT_OFFSET_FILE, OWNER_FILE].every(
@@ -337,6 +399,12 @@ function sweepOrphanBranches(shouldRemove: boolean): void {
 }
 
 function main(): void {
+  const releaseIndex = process.argv.indexOf('--release');
+  if (releaseIndex !== -1) {
+    release(process.argv[releaseIndex + 1] ?? '');
+    return;
+  }
+
   const merged = process.argv.includes('--merged');
   if (merged) {
     // syncTrunkToOrigin does its own `fetch origin trunk` internally
@@ -362,6 +430,7 @@ function main(): void {
 
     let isTouched: boolean;
     let isOldEnoughForStub: boolean;
+    let isQuietLongEnough: boolean;
     let isNotProvisioned: boolean;
     let ahead: number;
     let owner: OwnerStatus;
@@ -375,6 +444,7 @@ function main(): void {
          dirty check makes every worktree look freshly touched forever. */
       isTouched = wasRecentlyTouched(wt.path);
       isOldEnoughForStub = !wasRecentlyTouched(wt.path, STUB_MIN_AGE_MS);
+      isQuietLongEnough = !wasRecentlyTouched(wt.path, RELEASE_AFTER_MS);
       isNotProvisioned = isUnprovisioned(wt.path);
       ahead = commitsAheadOfTrunk(wt.path);
       owner = ownerStatus(wt.path);
@@ -399,9 +469,23 @@ function main(): void {
       !wt.locked &&
       isOldEnoughForStub;
 
+    const isReleasable =
+      !isMerged &&
+      owner.state === 'gone' &&
+      isQuietLongEnough &&
+      !pr.startsWith('OPEN') &&
+      releaseRefusal(wt, owner, isDirtyTree) === null;
+
     if (!merged) {
+      let reclaimable = '';
+      if (isStub)
+        reclaimable =
+          '  reclaimable=unprovisioned stub (no port offset, no owner record, clean, nothing ahead of trunk)';
+      else if (isReleasable)
+        reclaimable =
+          '  reclaimable=branch kept (not merged, clean, owner gone, quiet for 7 days)';
       console.log(
-        `${wt.path}  branch=${branch}  owner=${describeOwner(owner)}  locked=${wt.locked}  dirty=${isDirtyTree}  merged=${isMerged}  pr=${pr}  size=${size}${isStub ? '  reclaimable=unprovisioned stub (no port offset, no owner record, clean, nothing ahead of trunk)' : ''}`
+        `${wt.path}  branch=${branch}  owner=${describeOwner(owner)}  locked=${wt.locked}  dirty=${isDirtyTree}  merged=${isMerged}  pr=${pr}  size=${size}${reclaimable}`
       );
       continue;
     }
@@ -444,6 +528,18 @@ function main(): void {
        (#1212). */
     if (owner.state === 'alive') {
       console.log(`skip (owner ${describeOwner(owner)}): ${wt.path}`);
+      continue;
+    }
+    if (isReleasable) {
+      // Never `--force`, for the reason below. The branch stays.
+      try {
+        runGit(['worktree', 'remove', wt.path]);
+        console.log(`released: ${wt.path} (branch ${branch} kept)`);
+      } catch (error) {
+        console.log(
+          `skip (remove refused): ${wt.path}  ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
       continue;
     }
     if (!isMerged || !wt.branch) {

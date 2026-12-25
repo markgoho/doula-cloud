@@ -52,7 +52,7 @@
 # The whole step is capped at TOTAL_BUDGET (540s), so the waits between
 # attempts cannot add up to more than that. The calling jobs carry a
 # 20-minute timeout, which holds this budget plus the browser download's
-# worst case (3 x 120s + 2 x 30s); the arithmetic is in .github/actions/setup-playwright.
+# worst case (3 x 120s + 2 x 30s, install-playwright-browser.sh); the arithmetic is in .github/actions/setup-playwright.
 #
 # Every knob below can be overridden by an environment variable; the spec in
 # scripts/install-playwright-dependencies.test.ts uses that to run the loop against
