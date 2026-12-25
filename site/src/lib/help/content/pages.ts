@@ -6,7 +6,7 @@ import type { HelpReader, HelpSectionPage, HelpSharedPage } from '../section.js'
  * picture command and the daily run.
  */
 
-// The four readers, in the order of the tabs.
+// The four readers, in the order they are offered.
 export const READERS = [
 	{ key: 'work-alone', name: 'I work alone', hint: 'The only doula' },
 	{ key: 'run-a-team', name: 'I run a team', hint: 'Owner or Admin' },

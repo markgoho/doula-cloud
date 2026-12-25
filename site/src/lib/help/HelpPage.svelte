@@ -5,9 +5,10 @@ section in one reader's version, the same section with no reader chosen, the
 short page for a section a reader doesn't have, and the pages that are the
 same for everyone. What it says is worked out in pages.ts, links included.
 
-The reader is chosen by the tabs across the top, and stays because it is in
-the address. The menu folds under "Help pages", and stands open beside the
-page where there is room. No script.
+The reader is chosen once, and stays because it is in the address. From then
+on it is one line above the menu, which opens to change it. The menu folds
+under "Help pages", and stands open beside the page where there is room. No
+script.
 -->
 <script lang="ts">
 	import { formatPageTitle, SITE_ORIGIN } from '#lib/product.js';
@@ -15,6 +16,7 @@ page where there is room. No script.
 	import HelpChoices from './HelpChoices.svelte';
 	import HelpList from './HelpList.svelte';
 	import HelpMenu from './HelpMenu.svelte';
+	import HelpReader from './HelpReader.svelte';
 	import HelpSectionBody from './HelpSectionBody.svelte';
 	import type { HelpPage } from './pages.js';
 	import Runs from './Runs.svelte';
@@ -41,20 +43,21 @@ page where there is room. No script.
 </svelte:head>
 
 <div class="help">
-	{#if isOneReaders}
-		<nav class="readers column" aria-labelledby="how-i-work"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-			<p id="how-i-work">Show me Help for how I work</p>
-			<HelpChoices choices={page.tabs} isTabs />
-		</nav>
-	{/if}
-	<div class="column body" class:has-menu={page.menu.length > 0}>
-		{#if page.menu.length > 0}
-			<nav class="menu" aria-label="Help pages">
-				<details>
-					<summary>Help pages</summary>
-					<HelpMenu links={page.menu} />
-				</details>
-			</nav>
+	<div class="column body" class:has-side={isOneReaders} class:has-menu={page.menu.length > 0}>
+		{#if isOneReaders}
+			<div class="side">
+				<nav class="fold" aria-label="How I work">
+					<HelpReader choices={page.tabs} />
+				</nav>
+				{#if page.menu.length > 0}
+					<nav class="fold menu" aria-label="Help pages">
+						<details>
+							<summary>Help pages</summary>
+							<HelpMenu links={page.menu} />
+						</details>
+					</nav>
+				{/if}
+			</div>
 		{/if}
 		<main>
 			<h1>{page.heading}</h1>
@@ -92,55 +95,50 @@ page where there is room. No script.
 		padding-inline: max(var(--page-gutter), (100% - var(--page-wide)) / 2);
 	}
 
-	.readers {
-		position: sticky;
-		z-index: 1;
-		inset-block-start: 0;
-		padding-block: var(--space-3);
-		background: var(--color-surface-container-high);
-	}
-
-	#how-i-work {
-		margin-block-end: var(--space-2);
-		color: var(--color-on-surface-variant);
-		font-size: var(--text-meta-size);
-		line-height: var(--text-meta-leading);
-	}
-
 	.body {
 		--marker-size: 1.9rem; /* tokens:ignore -- a marker's drawn size, on the screen and beside its part */
 		--marker-size-sm: 1.5rem; /* tokens:ignore -- the same over a phone's narrower picture */
-		/* What the tabs take while they stay at the top, so a part a marker opens isn't under them. */
-		--help-tabs-room: 9rem; /* tokens:ignore -- the height of the tabs under their label */
 		padding-block: var(--space-8) var(--space-12);
 	}
 
-	.has-menu {
+	.has-side {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		padding-block-start: var(--space-4);
 		gap: var(--space-6);
 	}
 
-	.menu {
+	/* Two short folds share a line where they fit, and an open one takes the line. */
+	.side {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.fold {
+		flex: 1 1 auto;
 		border-radius: var(--radius-card);
 		background: var(--color-surface-bright);
 	}
 
-	.menu details[open] {
+	.fold:has(details[open]) {
+		flex-basis: 100%;
+	}
+
+	.fold :global(details[open]) {
 		padding-block-end: var(--space-2);
 	}
 
-	summary {
-		display: list-item;
+	.fold :global(summary) {
 		align-content: center;
 		min-block-size: var(--hit-target-min);
+		box-sizing: border-box;
 		padding-inline: var(--space-4);
 		font-weight: var(--font-weight-semibold);
 		cursor: pointer;
 	}
 
-	summary:focus-visible,
+	.fold :global(summary:focus-visible),
 	main :global(a:focus-visible) {
 		outline: var(--focus-ring-width) solid var(--color-primary);
 		outline-offset: var(--focus-ring-offset);
@@ -190,17 +188,22 @@ page where there is room. No script.
 	@container help (inline-size >= 64rem) {
 		@supports selector(::details-content) {
 			.has-menu {
-				grid-template-columns: 12rem minmax(0, 1fr); /* tokens:ignore -- the longest name on the menu */
+				grid-template-columns: 15rem minmax(0, 1fr); /* tokens:ignore -- the longest reader's name, and Change beside it */
 				gap: var(--space-10);
 				padding-block-start: var(--space-8);
 			}
 
-			.menu {
+			.has-menu .side {
 				position: sticky;
-				inset-block-start: var(--help-tabs-room);
+				inset-block-start: var(--space-4);
+				flex-flow: column nowrap;
 				align-self: start;
-				max-block-size: calc(100dvh - var(--help-tabs-room));
+				max-block-size: calc(100dvh - var(--space-8));
 				overflow-y: auto;
+			}
+
+			.has-menu .fold {
+				flex: none;
 				border-radius: 0;
 				background: none;
 			}
@@ -212,17 +215,6 @@ page where there is room. No script.
 			.menu summary {
 				display: none;
 			}
-		}
-	}
-
-	/* Where the four tabs take two rows, which is too much of a small window to hold on to. */
-	@container help (inline-size < 48rem) {
-		.body {
-			--help-tabs-room: var(--space-4);
-		}
-
-		.readers {
-			position: static;
 		}
 	}
 </style>

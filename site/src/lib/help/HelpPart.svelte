@@ -39,7 +39,7 @@ steps and notes, and its pictures beside them where there is room.
 		align-items: flex-start;
 		gap: var(--space-5) var(--space-8);
 		padding-block-start: var(--space-4);
-		scroll-margin-block-start: var(--help-tabs-room);
+		scroll-margin-block-start: var(--space-4);
 	}
 
 	.words {
