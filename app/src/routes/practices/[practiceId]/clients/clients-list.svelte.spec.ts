@@ -694,6 +694,7 @@ describe('the narrowing filters', () => {
 		await expect.element(toggle('Owes money', false)).not.toBeInTheDocument();
 		await expect.element(toggle('No Contract', false)).not.toBeInTheDocument();
 		await expect.element(pill('No care yet')).not.toBeInTheDocument();
+		await expect.element(pill('Past')).not.toBeInTheDocument();
 	});
 
 	it('draw only what could match in the chosen list', async () => {
@@ -998,11 +999,12 @@ describe('an empty page', () => {
 		await expect.element(testPage.getByRole('link', { name: 'How to add Clients of your own' })).not.toBeInTheDocument();
 	});
 
-	it('sends a contractor Doula whose Clients are all past to Past (#3757)', async () => {
+	it('sends a contractor Doula with no Client in care to no Past list, which holds nobody', async () => {
 		await setup(none, { isContractor: true });
 
 		await expect.element(testPage.getByText('No Client is in care')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Show past Clients' })).toHaveAttribute('href', `${base}?care=past`);
+		await expect.element(testPage.getByRole('link', { name: 'Show past Clients' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'How to add Clients of your own' })).toHaveAttribute('href', `${base}/new?from=clients`);
 	});
 
 	it('offers a contractor Doula no "Add a Client" when no Client holds the name (#3757)', async () => {

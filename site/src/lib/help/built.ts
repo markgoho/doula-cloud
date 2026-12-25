@@ -15,19 +15,28 @@ export function helpFiles(): string[] {
 	return ['help.html', ...pages.map((page) => `help/${page}.html`)];
 }
 
+// The tag that counts visits (ADR-0016), as the site's shared head has it.
+const PIRSCH = /<script\b[^>]*\bsrc="https:\/\/api\.pirsch\.io\//g;
+
+const PICTURE = /<img\b[^>]*\bsrc="\/([^"]+)"/g;
+
 /**
- * What a build has wrong about Help: with Help closed, any file of its own or
- * any address of its in another file, and with Help built, a page missing.
+ * What a build has wrong about Help: a page missing, one whose visits would
+ * be counted never or twice, or one that shows a picture the build hasn't got.
  */
-export function builtHelpProblems(files: readonly string[], read: (file: string) => string, isShown: boolean): string[] {
-	if (isShown) {
-		return helpFiles()
-			.filter((file) => !files.includes(file))
-			.map((file) => `${file} is missing`);
-	}
-	return files.flatMap((file) => {
-		if (/^help(?:[./]|$)/.test(file)) return [`${file} is built, and Help is closed`];
-		const isText = /\.(?:html|js|json|xml|txt|css)$/.test(file);
-		return isText && /(?:["'`\s(]|doula\.cloud)\/help(?:["'`\s)<#?/]|$)/m.test(read(file)) ? [`${file} names /help, and Help is closed`] : [];
+export function builtHelpProblems(files: readonly string[], read: (file: string) => string): string[] {
+	return helpFiles().flatMap((file) => {
+		if (!files.includes(file)) return [`${file} is missing`];
+		const page = read(file);
+		const tags = page.match(PIRSCH)?.length ?? 0;
+		const missing = page
+			.matchAll(PICTURE)
+			.map((match) => String(match[1]))
+			.filter((picture) => !files.includes(picture))
+			.toArray();
+		return [
+			...(tags === 1 ? [] : [`${file} has Pirsch's tag ${tags} times, and needs it once`]),
+			...missing.map((picture) => `${file} shows ${picture}, which is missing`)
+		];
 	});
 }

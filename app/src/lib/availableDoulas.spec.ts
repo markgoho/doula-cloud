@@ -42,6 +42,7 @@ const member = (staffId: string, name: string, employmentType: 'employee' | 'con
 
 const birth = (engagementId: string, staffId: string, from: string, to: string) => ({
 	engagementId,
+	clientId: `client-of-${engagementId}`,
 	clientName: engagementId,
 	window: { start: '2026-12-01', end: '2027-02-01' },
 	dueDate: '2027-02-01',

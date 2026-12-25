@@ -1,6 +1,5 @@
 <script lang="ts">
 	import '../../../app/src/lib/styles/app.css';
-	import { onMount } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page, updated } from '$app/state';
@@ -11,12 +10,14 @@
 
 	let { children } = $props();
 
+	// Before the page is drawn, never in onMount: a child's mount runs first, and
+	// a page that measures itself there would read the frame's default width (#4661).
+	registerLayoutPrimitives();
+
 	beforeNavigate((navigation) => {
 		const href = skewReloadHref(updated.current, navigation);
 		if (href) location.assign(href);
 	});
-
-	onMount(registerLayoutPrimitives);
 
 	const operator = $derived(page.data.operator as Operator | undefined);
 </script>

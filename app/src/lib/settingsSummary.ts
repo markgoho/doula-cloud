@@ -253,7 +253,8 @@ function settingReads(
 			return questionsValue(questionCount(fields));
 		},
 		contractTemplate: async () => {
-			const { prose } = await loadContractTemplate(fetcher, practiceId);
+			const { prose, isStarting } = await loadContractTemplate(fetcher, practiceId);
+			if (isStarting) return 'Starting terms';
 			return prose.trim() === '' ? 'Not written yet' : 'Written';
 		},
 		onCall: async () => onCallValue(await loadOnCallSettings(fetcher, practiceId)),

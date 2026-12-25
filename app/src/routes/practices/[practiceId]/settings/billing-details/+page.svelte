@@ -8,6 +8,7 @@
 	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { settingHelpHref } from '#lib/helpPage.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
@@ -177,6 +178,7 @@
 {#snippet help()}
 	{#if canChange}
 		<SettingHelp
+			href={settingHelpHref('billing-details', session)}
 			name="billing details"
 			text="{isBillingOn ? 'Receipts, Superbills and insurance Claims' : 'Receipts and Superbills'} take your details from here. A Superbill is a receipt a Client sends an insurer to ask for money back. If you never deal with insurance, you can leave the NPI empty."
 		/>

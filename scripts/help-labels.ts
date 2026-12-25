@@ -13,8 +13,8 @@ import {
   quotedStringsInSource,
   regionLines,
 } from '../app/src/lib/quotedCopy.ts';
-import type { HelpSection, Line } from '../site/src/lib/help/section.ts';
-import { allLines, runsOf } from '../site/src/lib/help/words.ts';
+import { runsOf } from '../site/src/lib/help/words.ts';
+import { helpSections, linesOf, type NamedSection } from './help-sections.ts';
 
 const ROOT = path.join(import.meta.dir, '..');
 
@@ -52,51 +52,22 @@ export function textsIn(file: string, source: string): string[] {
   ].map((text) => normal(text));
 }
 
-type Placed = { line: Line; readers: readonly string[] | undefined };
-
-function linesOf(section: HelpSection): Placed[] {
-  const whole = [
-    section.purpose,
-    section.notInMenu,
-    ...(section.screens ?? []).map(({ alt }) => alt),
-  ]
-    .flatMap((words) => allLines(words))
-    .map((line) => ({ line, readers: line.readers }));
-  const inParts = section.parts.flatMap((part) =>
-    [
-      part.heading,
-      part.words,
-      part.steps,
-      ...(part.pictures ?? []).map(({ alt }) => alt),
-      ...(part.notes ?? []).flatMap(({ question, answer, readers }) =>
-        [...allLines(question), ...allLines(answer)].map((line) => ({
-          ...line,
-          readers: line.readers ?? readers,
-        }))
-      ),
-    ]
-      .flatMap((words) => allLines(words))
-      .map((line) => ({ line, readers: line.readers ?? part.readers }))
-  );
-  return [...whole, ...inParts];
-}
-
 /**
 The labels Help quotes that are not in `texts`, one line for each, with the
 section, its readers and the line.
 */
 export function labelProblems(
-  sections: readonly HelpSection[],
+  sections: readonly NamedSection[],
   texts: ReadonlySet<string>
 ): string[] {
-  return sections.flatMap((section) =>
-    linesOf(section).flatMap(({ line, readers = ['every reader'] }) =>
+  return sections.flatMap((named) =>
+    linesOf(named).flatMap(({ line, readers = ['every reader'] }) =>
       runsOf(line.text)
         .filter(({ isLabel, text }) => isLabel && !texts.has(normal(text)))
         .filter(({ text }) => !line.builtLabels?.[text]?.trim())
         .map(
           ({ text }) =>
-            `${section.page}, ${readers.join(' and ')}, quotes "${text}", and the app has no such label. In: "${line.text}"`
+            `${named.section.page}, ${readers.join(' and ')}, quotes "${text}", and the app has no such label. In: "${line.text}"`
         )
     )
   );
@@ -120,20 +91,6 @@ export async function appTexts(root = ROOT): Promise<Set<string>> {
     )
   );
   return new Set(texts.flat());
-}
-
-export async function helpSections(root = ROOT): Promise<HelpSection[]> {
-  const folder = path.join(root, 'site/src/lib/help/content/sections');
-  const files = [...new Bun.Glob('*.ts').scanSync(folder)].toSorted((a, b) =>
-    a.localeCompare(b)
-  );
-  const modules = await Promise.all(
-    files.map(
-      (file) =>
-        import(path.join(folder, file)) as Promise<{ default: HelpSection }>
-    )
-  );
-  return modules.map((module) => module.default);
 }
 
 if (import.meta.main) {

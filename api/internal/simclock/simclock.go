@@ -125,8 +125,8 @@ CREATE FUNCTION sim.gen_random_uuid() RETURNS uuid
 // the same statements: an unqualified gen_random_uuid() resolves to a sim
 // one, as now() does, that counts instead of drawing at random. It runs
 // after Install and, like it, before any migration, because a column's
-// DEFAULT binds to its function at CREATE TABLE. The BFF's own ids are
-// stackswitch.IDs's.
+// DEFAULT binds to its function at CREATE TABLE. The BFF draws
+// its own from the same count (stackswitch.IDs).
 //
 // SECURITY DEFINER, so the runtime role needs no grant on the sequence.
 //

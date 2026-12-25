@@ -30,6 +30,10 @@
 		email?: string;
 		accountHref?: string;
 		/**
+		Adds "Help" after Account, in a new tab (#4676). Only the Staff shell passes it.
+		*/
+		helpHref?: string;
+		/**
 		Adds "Tell us what you think" between Account and Sign out (#3025,
 		#3441). The Staff and Client portal shells pass it.
 		*/
@@ -61,6 +65,7 @@
 		pictureOf,
 		email,
 		accountHref,
+		helpHref,
 		onOpenFeedback,
 		signOut,
 		named = false,
@@ -120,6 +125,9 @@
 		{#if accountHref}
 			<Link href={accountHref} label="Account" variant="menu" />
 		{/if}
+		{#if helpHref}
+			<Link href={helpHref} label="Help" variant="menu" />
+		{/if}
 		{#if onOpenFeedback}
 			<Button label="Tell us what you think" variant="menu" onClick={() => onOpenFeedback()} />
 		{/if}
@@ -147,10 +155,13 @@
 			{#if accountHref}
 				<Link href={accountHref} label="Account" variant="menu" />
 			{/if}
+			{#if helpHref}
+				<Link href={helpHref} label="Help" variant="menu" />
+			{/if}
 			{#if onOpenFeedback}
 				<Button label="Tell us what you think" variant="menu" onClick={handleFeedback} />
 			{/if}
-			<div class="sign-out" class:divided={Boolean(accountHref || onOpenFeedback)}>
+			<div class="sign-out" class:divided={Boolean(accountHref || helpHref || onOpenFeedback)}>
 				<SignOutButton {signOut} variant="menu" />
 			</div>
 		</div>

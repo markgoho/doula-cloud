@@ -1,0 +1,41 @@
+{
+	"width": 1280,
+	"height": 1927,
+	"markers": [
+		{
+			"key": "change-a-setting",
+			"x": 50.31,
+			"y": 20.39
+		},
+		{
+			"key": "name",
+			"x": 42.03,
+			"y": 9.17
+		},
+		{
+			"key": "client-fields",
+			"x": 42.03,
+			"y": 27.19
+		},
+		{
+			"key": "payments",
+			"x": 42.03,
+			"y": 53.55
+		},
+		{
+			"key": "billing-details",
+			"x": 42.03,
+			"y": 64.49
+		},
+		{
+			"key": "mfa",
+			"x": 42.03,
+			"y": 75.43
+		},
+		{
+			"key": "credits",
+			"x": 42.03,
+			"y": 86.36
+		}
+	]
+}

@@ -20,6 +20,9 @@ vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const goto = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto, beforeNavigate: vi.fn() }));
+vi.mock('$app/state', () => ({
+	page: { route: { id: '/(person)/account' }, params: {}, url: new URL('http://localhost/account'), data: {} }
+}));
 
 const signOutTo = vi.hoisted(() => vi.fn<() => Promise<SignOutOutcome>>());
 vi.mock('#lib/signOutTo.js', () => ({ signOutTo }));
@@ -183,6 +186,16 @@ describe('the account route layout', () => {
 		await testPage.getByRole('button', { name: 'Sign out' }).click();
 
 		expect(signOutTo).toHaveBeenCalledWith('/(signed-out)/login');
+	});
+
+	it('opens Your account in Help, with no version, for a person at no Practice (#4676)', async () => {
+		const { avatar } = await renderLayout({ sessionResponse: jsonResponse({ ...session, memberships: [] }) });
+
+		await avatar.click();
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Help (opens in new tab)' }))
+			.toHaveAttribute('href', 'https://doula.cloud/help/your-account');
 	});
 
 	it('stays put and reports a sign-out that failed', async () => {

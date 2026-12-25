@@ -6,8 +6,8 @@ short page for a section a reader doesn't have, and the pages that are the
 same for everyone. What it says is worked out in pages.ts, links included.
 
 The reader is chosen by the tabs across the top, and stays because it is in
-the address. The menu is beside the page, and folds under "Help pages" where
-the page is narrow. No script.
+the address. The menu folds under "Help pages", and stands open beside the
+page where there is room. No script.
 -->
 <script lang="ts">
 	import { formatPageTitle, SITE_ORIGIN } from '#lib/product.js';
@@ -31,7 +31,7 @@ the page is narrow. No script.
 
 <svelte:head>
 	<title>{`${tabTitle}`}</title>
-	{#if page.description}<meta name="description" content={page.description} />{/if}
+	<meta name="description" content={page.description} />
 	<meta name="robots" content={page.isIndexed ? 'index, follow' : 'noindex, follow'} />
 	{#if page.isIndexed}
 		<link rel="canonical" href={`${SITE_ORIGIN}${page.canonicalPath}`} />
@@ -49,8 +49,7 @@ the page is narrow. No script.
 	{/if}
 	<div class="column body" class:has-menu={page.menu.length > 0}>
 		{#if page.menu.length > 0}
-			<nav class="side" aria-label="Help pages"><HelpMenu links={page.menu} /></nav>
-			<nav class="fold" aria-label="Help pages">
+			<nav class="menu" aria-label="Help pages">
 				<details>
 					<summary>Help pages</summary>
 					<HelpMenu links={page.menu} />
@@ -71,10 +70,8 @@ the page is narrow. No script.
 				{/if}
 			{:else if page.body.kind === 'list'}
 				<HelpList links={page.body.pages} />
-			{:else if page.body.kind === 'notInMenu'}
-				{#each page.body.words as line, index (index)}<p class="purpose"><Runs runs={line} /></p>{/each}
 			{:else}
-				<p class="purpose">This page isn't written yet.</p>
+				{#each page.body.words as line, index (index)}<p class="purpose"><Runs runs={line} /></p>{/each}
 			{/if}
 			<p class="stuck">Still stuck? Write to <a href="mailto:hello@doula.cloud">hello@doula.cloud</a> and I'll help.</p>
 		</main>
@@ -120,20 +117,18 @@ the page is narrow. No script.
 
 	.has-menu {
 		display: grid;
-		grid-template-columns: 12rem minmax(0, 1fr); /* tokens:ignore -- the longest name on the menu */
-		gap: var(--space-10);
+		grid-template-columns: minmax(0, 1fr);
+		padding-block-start: var(--space-4);
+		gap: var(--space-6);
 	}
 
-	.side {
-		position: sticky;
-		inset-block-start: var(--help-tabs-room);
-		align-self: start;
-		max-block-size: calc(100dvh - var(--help-tabs-room));
-		overflow-y: auto;
+	.menu {
+		border-radius: var(--radius-card);
+		background: var(--color-surface-bright);
 	}
 
-	.fold {
-		display: none;
+	.menu details[open] {
+		padding-block-end: var(--space-2);
 	}
 
 	summary {
@@ -189,32 +184,40 @@ the page is narrow. No script.
 		color: var(--color-on-surface-variant);
 	}
 
-	@container help (inline-size < 64rem) {
-		.has-menu {
-			grid-template-columns: minmax(0, 1fr);
-			gap: var(--space-6);
-			padding-block-start: var(--space-4);
-		}
+	/* From where the menu's longest name and a part of a screen at its own size sit
+	   side by side. The menu is then always open, so it has nothing to fold it
+	   with. A browser that can't show a closed one's links keeps it folded. */
+	@container help (inline-size >= 64rem) {
+		@supports selector(::details-content) {
+			.has-menu {
+				grid-template-columns: 12rem minmax(0, 1fr); /* tokens:ignore -- the longest name on the menu */
+				gap: var(--space-10);
+				padding-block-start: var(--space-8);
+			}
 
-		.side {
-			display: none;
-		}
+			.menu {
+				position: sticky;
+				inset-block-start: var(--help-tabs-room);
+				align-self: start;
+				max-block-size: calc(100dvh - var(--help-tabs-room));
+				overflow-y: auto;
+				border-radius: 0;
+				background: none;
+			}
 
-		.fold {
-			display: block;
-			border-radius: var(--radius-card);
-			background: var(--color-surface-bright);
-		}
+			.menu details::details-content {
+				content-visibility: visible;
+			}
 
-		.fold details[open] {
-			padding-block-end: var(--space-2);
+			.menu summary {
+				display: none;
+			}
 		}
 	}
 
+	/* Where the four tabs take two rows, which is too much of a small window to hold on to. */
 	@container help (inline-size < 48rem) {
 		.body {
-		--marker-size: 1.9rem; /* tokens:ignore -- a marker's drawn size, on the screen and beside its part */
-		--marker-size-sm: 1.5rem; /* tokens:ignore -- the same over a phone's narrower picture */
 			--help-tabs-room: var(--space-4);
 		}
 

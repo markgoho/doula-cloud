@@ -1611,6 +1611,29 @@ describe('the sections read at once and say they are loading (#2258)', () => {
 		await expect.element(testPage.getByRole('status', { name: 'Loading the Offers' })).not.toBeInTheDocument();
 	});
 
+	it('gives an only Doula on the birth the Offers row once there is an Offer, and no Doulas panel before', async () => {
+		await testPage.viewport(1440, 900);
+		const respond = toApiResponder(fixture);
+		let items: unknown[] = [];
+		apiFetchWithSession.mockImplementation((path: string) =>
+			path.endsWith('/offers') ? Promise.resolve(jsonResponse({ items })) : respond(path)
+		);
+		const data = {
+			...fixtureDetail,
+			doulas: [{ staffId: 'staff-1', name: 'Lena Vasquez', openVisits: 0 }],
+			session: { ...sessionFor(['owner', 'doula']), hasMultipleDoulas: false }
+		};
+		const alone = await render(Page, { data });
+		await expect.element(testPage.getByRole('link', { name: /^Visits/ })).toBeVisible();
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledWith(expect.stringMatching(/\/offers$/)));
+		expect(testPage.getByRole('link', { name: /^Offers/ }).elements()).toHaveLength(0);
+		await alone.unmount();
+
+		items = [{ offerId: 'offer-1', state: 'offered', clientFirstInitial: 'P', clientArea: 'Rochester', dueDate: '2027-03-01', employmentType: 'contractor', targetName: 'Persephone Featherstonehaugh', getsWork: 'first_yes', isFamilyPick: false, isShown: true, offeredAt: '2026-11-01T15:00:00Z', expiresAt: '2099-01-01T00:00:00Z', amountCents: 20_000 }];
+		await render(Page, { data });
+		await expect.element(testPage.getByRole('link', { name: /^Offers/ })).toBeVisible();
+	});
+
 	it('draws no Offers section for a Doula, whom its read refuses', async () => {
 		await renderWithHeldReads(['doula']);
 

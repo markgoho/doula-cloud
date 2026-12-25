@@ -9,7 +9,7 @@ import { expectFieldError, fieldErrorOf } from '#lib/components/molecules/Labele
 import { DELETE_LOGIN } from '#lib/loginDeletion.js';
 import { gotoWithOutcome } from '#lib/outcome.js';
 import type { SignOutOutcome } from '#lib/signOut.js';
-import { toApiResponder, toPageState, toSweptFixtures } from '../../routeFixture.js';
+import { billsMedicaid, toApiResponder, toPageState, toSweptFixtures } from '../../routeFixture.js';
 import Page from './+page.svelte';
 import { resetAccountSession } from '../session.svelte.js';
 import { fixture, session, soleOwnerSession } from './page.fixture.js';
@@ -393,8 +393,8 @@ describe('the account summary', () => {
 			method: 'POST'
 		});
 		await expect
-			.element(testPage.getByRole('status').filter({ hasText: "We've sent a new verification link" }))
-			.toHaveTextContent("We've sent a new verification link to your email address.");
+			.element(testPage.getByRole('status').filter({ hasText: "If your email address isn't verified yet" }))
+			.toHaveTextContent("If your email address isn't verified yet, we've sent a new link to it.");
 	});
 
 	it("shows the server's own words when a resend is refused", async () => {
@@ -648,6 +648,18 @@ describe('deleting your own login', () => {
 		await expect.element(testPage.getByText(/ends your access to DoulaCloud everywhere/)).toBeVisible();
 		await expect.element(testPage.getByText(/membership of every Practice you work at/).first()).toBeVisible();
 		await expect.element(testPage.getByText(/Everything you did stays with the Practices/).first()).toBeVisible();
+		await expect
+			.element(testPage.getByText(/the Practices you did it for: the Messages you sent, .* Superbills already issued keep your name\./))
+			.toBeVisible();
+		expect(testPage.getByText(/Claims already sent/).elements()).toHaveLength(0);
+	});
+
+	it('names Claims too where a Practice has Medicaid billing on', async () => {
+		signOutTo.mockReset();
+		await setup({
+			sessionResponse: jsonResponse({ ...session, memberships: session.memberships.map((membership) => ({ ...membership, ...billsMedicaid })) })
+		});
+
 		await expect.element(testPage.getByText(/Claims already sent to a payer and Superbills already issued keep your name\./)).toBeVisible();
 	});
 

@@ -4,22 +4,22 @@ import { madeUpHelp } from './fixture.js';
 import type { HelpSection, Part } from './section.js';
 import type { HelpSource } from './source.js';
 
-const [clients, staff, signingIn] = madeUpHelp.written as [HelpSection, HelpSection, HelpSection];
-const problems = (change: Partial<HelpSource>, isOpen = false) => helpProblems({ ...madeUpHelp, ...change }, isOpen);
-const withClients = (change: Partial<HelpSection>, isOpen = false) =>
-	problems({ written: [{ ...clients, ...change }, staff, signingIn] }, isOpen);
-const withStaff = (change: Partial<HelpSection>) => problems({ written: [clients, { ...staff, ...change }, signingIn] });
+const [clients, staff, signingIn, ...others] = madeUpHelp.written as [HelpSection, HelpSection, HelpSection, ...HelpSection[]];
+const problems = (change: Partial<HelpSource>) => helpProblems({ ...madeUpHelp, ...change });
+const withClients = (change: Partial<HelpSection>) =>
+	problems({ written: [{ ...clients, ...change }, staff, signingIn, ...others] });
+const withStaff = (change: Partial<HelpSection>) => problems({ written: [clients, { ...staff, ...change }, signingIn, ...others] });
 const linking = (words: string) => withStaff({ parts: [part({ words })] });
 const part = (change: Partial<Part>): Part => ({ key: 'roles', heading: 'Roles', words: 'Each person has one.', ...change });
 
 describe('helpProblems', () => {
-	it('finds nothing in a good source, a section that is not written yet included', () => {
-		expect(helpProblems(madeUpHelp, false)).toEqual([]);
-		expect(checked(madeUpHelp, false)).toBe(madeUpHelp);
+	it('finds nothing in a good source', () => {
+		expect(helpProblems(madeUpHelp)).toEqual([]);
+		expect(checked(madeUpHelp)).toBe(madeUpHelp);
 	});
 
 	it('stops the build with all that is wrong', () => {
-		expect(() => checked({ ...madeUpHelp, written: [{ ...staff, purpose: '' }] }, false)).toThrow(
+		expect(() => checked({ ...madeUpHelp, written: [{ ...staff, purpose: '' }] })).toThrow(
 			"Help can't be built (site/src/lib/help):\nstaff, run-a-team, has 0 lines where its purpose takes one."
 		);
 	});
@@ -39,7 +39,7 @@ describe('helpProblems', () => {
 		expect(problems({ menus: { ...madeUpHelp.menus, contractor: ['clients', 'nowhere'] } })).toContain(
 			'contractor\'s menu has "nowhere", which is not a section.'
 		);
-		expect(problems({ menus: {} })).toHaveLength(4 + 1);
+		expect(problems({ menus: {} })).toHaveLength(4 + 3);
 	});
 
 	it('refuses two files for one section, a file for no section, and two parts with one key', () => {
@@ -81,8 +81,7 @@ describe('a section one reader lacks', () => {
 });
 
 describe('pictures', () => {
-	it('may be missing until the section is finished', () => {
-		expect(problems({ pictures: {}, written: [{ ...clients, isFinished: false }, staff, signingIn] })).toEqual([]);
+	it('are each needed, and so is a marker for each part', () => {
 		expect(problems({ pictures: {} })).toEqual([
 			'clients, run-a-team, has no picture "screen-team".',
 			'clients, run-a-team and contractor, "a-card" has no picture "card".',
@@ -100,7 +99,7 @@ describe('pictures', () => {
 		expect(withClients({ screens: both })).toContain('clients, run-a-team and contractor, has two whole screens.');
 	});
 
-	it('needs a text alternative for each reader, finished or not', () => {
+	it('needs a text alternative for each reader', () => {
 		const pictures = [{ name: 'card', alt: { readers: ['contractor' as const], text: 'One.' } }];
 		expect(withStaff({ parts: [part({ pictures })] })).toEqual([
 			'staff, run-a-team, "roles" has 0 lines where its text alternative for the picture "card" takes one.'
@@ -129,22 +128,19 @@ describe('links', () => {
 		expect(withClients({ next: [{ to: 'staff' }] })).toEqual(['clients, contractor, read next: this reader doesn\'t have "staff".']);
 	});
 
-	it('lets one to a page or part still to be written stand while Help is closed, and refuses it once open', () => {
-		const words = 'See [this](a-clients-page) and [that](staff#later).';
+	it('refuses one to a page that is not written, and says each page that is missing', () => {
+		const words = 'See [this](a-clients-page).';
 		const written = [clients, { ...staff, parts: [part({ words })] }, signingIn];
-		expect(problems({ written })).toEqual([]);
-		expect(problems({ written }, true)).toEqual([
+		expect(problems({ written })).toEqual([
 			`staff, run-a-team, "a-clients-page" isn't written yet. In: "${words}"`,
-			`staff, run-a-team, "staff" has no part "later" for this reader. In: "${words}"`,
-			'getting-started: not written yet, and Help is open.',
-			'a-clients-page: not written yet, and Help is open.',
-			'staff: not finished, and Help is open.'
+			'getting-started: not written yet.',
+			'a-clients-page: not written yet.'
 		]);
 	});
 
 	it('lets a shared page link to a section, and not to a part of one', () => {
 		const words = 'See [this](clients#a-card) and [that](signing-in#password).';
-		const written = [clients, staff, { ...signingIn, parts: [part({ words })] }];
+		const written = [clients, staff, { ...signingIn, parts: [part({ words })] }, ...others];
 		expect(problems({ written })).toEqual([
 			`signing-in, a page that is the same for everyone can link to "clients", and not to a part of it. In: "${words}"`,
 			`signing-in, "signing-in" has no part "password" for this reader. In: "${words}"`

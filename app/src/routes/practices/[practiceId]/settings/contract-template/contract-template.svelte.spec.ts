@@ -64,6 +64,9 @@ describe('contract-template settings screen: it introduces itself (#865)', () =>
 
 		await expect.element(intro(READER_PURPOSE)).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { name: 'About the Contract' })).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Read more about the Contract (opens in new tab)' }))
+			.toHaveAttribute('href', expect.stringMatching(/\/help\/[a-z-]+\/settings#contract-template$/));
 		expect(testPage.getByText('Add a section for anything else', { exact: false }).query()).toBeNull();
 	});
 });

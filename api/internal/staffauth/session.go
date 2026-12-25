@@ -195,12 +195,15 @@ func resolveSession(ctx context.Context, tx *sql.Tx, self selfStaff, secondFacto
 	return resp, nil
 }
 
+// listMemberships is every Practice staffID can still go to. A deleted one
+// keeps its Memberships and admits nobody, so it is left out, and a person
+// with no other is told so rather than sent to it.
 func listMemberships(ctx context.Context, tx *sql.Tx, staffID string) ([]Membership, error) {
 	rows, err := tx.QueryContext(ctx,
 		`SELECT pm.practice_id, p.name, array_to_string(pm.roles, ','), pm.employment_type::text, p.timezone, to_char(p.on_call_changes_at, 'HH24:MI')
 		 FROM practice_memberships pm
 		 JOIN practices p ON p.id = pm.practice_id
-		 WHERE pm.staff_id = $1
+		 WHERE pm.staff_id = $1 AND p.standing <> 'deleted'
 		 ORDER BY p.name`,
 		staffID,
 	)

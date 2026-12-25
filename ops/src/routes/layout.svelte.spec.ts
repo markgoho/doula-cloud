@@ -7,8 +7,12 @@ import Layout from './+layout.svelte';
 vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: vi.fn() }));
 vi.mock('$app/state', () => ({ page: { data: {}, url: new URL('http://localhost/sign-in') }, updated: { current: false } }));
 
+const atMount = vi.fn();
 const children = createRawSnippet(() => ({
-	render: () => '<stack-l id="spaced" space="3rem"><p>One</p><p>Two</p></stack-l>'
+	render: () => '<stack-l id="spaced" space="3rem"><p>One</p><p>Two</p></stack-l>',
+	setup: () => {
+		atMount(customElements.get('stack-l') !== undefined);
+	}
 }));
 
 describe('the ops layout', () => {
@@ -17,5 +21,6 @@ describe('the ops layout', () => {
 
 		const stack = document.querySelector('#spaced') as HTMLElement;
 		await expect.poll(() => getComputedStyle(stack).rowGap).toBe('48px');
+		expect(atMount).toHaveBeenCalledWith(true);
 	});
 });

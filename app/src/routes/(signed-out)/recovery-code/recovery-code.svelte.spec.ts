@@ -52,6 +52,18 @@ describe('spending a recovery code', () => {
 		expect(testPage.getByLabelText('Password').elements()).toHaveLength(0);
 	});
 
+	it('says where a code comes from, and who to ask without one', async () => {
+		await setup();
+
+		await expect
+			.element(testPage.getByText('Use a code you saved from Your account, or one an owner or admin of your Practice has read out to you.', { exact: false }))
+			.toBeVisible();
+		await expect
+			.element(testPage.getByText("No code? Ask an owner or admin of your Practice for one. If you're the only owner, write to DoulaCloud.", { exact: false }))
+			.toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Write to hello@doula.cloud' })).toHaveAttribute('href', 'mailto:hello@doula.cloud');
+	});
+
 	it('refuses an empty form without calling the endpoint, naming both fields', async () => {
 		const { spends } = await setup();
 
@@ -110,9 +122,12 @@ describe('spending a recovery code', () => {
 		expect(goto).not.toHaveBeenCalled();
 	});
 
-	it('offers the way back to the sign-in screen', async () => {
+	it('offers the way back to the sign-in screen, and Help signing in', async () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+		await expect
+			.element(testPage.getByRole('link', { name: 'Help signing in (opens in new tab)' }))
+			.toHaveAttribute('href', 'https://doula.cloud/help/signing-in');
 	});
 });

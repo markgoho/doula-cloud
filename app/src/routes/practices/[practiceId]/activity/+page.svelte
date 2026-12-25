@@ -67,7 +67,9 @@
 	}
 
 	const narrowing = $derived(narrowingOf(page.url.searchParams));
-	const kinds = $derived(ACTIVITY_GROUPS.filter((group) => !(isSolo && group.kind === 'doulas')));
+	const kinds = $derived(
+		ACTIVITY_GROUPS.filter((group) => !(isSolo && group.kind === 'doulas') && (group.kind !== 'practice' || isOwnerOrAdmin(session)))
+	);
 
 	const read = new PageRead<CursorPage<ActivityEntry>>({ hold: 'activity', holdSearch: ['kind', 'person', 'client'] });
 	let shown = $state.raw<CursorPage<ActivityEntry>>();

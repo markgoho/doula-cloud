@@ -161,3 +161,36 @@ func TestListHandler_MineTotalIsHerOwnClients(t *testing.T) {
 	wantClientCount(t, readClients(t, srv.URL, session, practiceID, ""), 3)
 	wantClientCount(t, readClients(t, srv.URL, session, practiceID, "?mine=true"), 2)
 }
+
+// TestListHandler_PastMineIsTheCareTheDoulaFinished: care ends every
+// Attachment on it, so ?mine=true on the Past list reads who was on it then.
+func TestListHandler_PastMineIsTheCareTheDoulaFinished(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, "staff-owner-mine-past", []string{ownerRole}, "employee")
+	const doulaUID, contractorUID = "employee-doula-mine-past", "contractor-doula-mine-past"
+	doulaID := testdb.SeedStaffAtPractice(t, db, practiceID, doulaUID, []string{doulaRole}, "employee")
+	contractorID := testdb.SeedStaffAtPractice(t, db, practiceID, contractorUID, []string{doulaRole}, "contractor")
+	seed := func(name, reason string) string {
+		t.Helper()
+		clientID, engagementID := testdb.SeedEngagementInStatus(t, db, practiceID, name, "", "completed")
+		for _, staffID := range []string{doulaID, contractorID} {
+			testdb.SeedGrantedAttachment(t, db, engagementID, staffID)
+			if _, err := db.Admin.ExecContext(t.Context(),
+				`UPDATE engagement_attachments SET ended_at = now(), ended_by = staff_id, ended_reason = $3 WHERE engagement_id = $1 AND staff_id = $2`,
+				engagementID, staffID, reason); err != nil {
+				t.Fatalf("end the Attachment: %v", err)
+			}
+		}
+		return clientID
+	}
+	finished := seed("Finished", "engagement_completed")
+	seed("Taken off", "taken_off")
+
+	srv, session := newServer(t, db, doulaUID)
+	defer srv.Close()
+	wantExactly(t, "past, mine", listWith(t, srv.URL, session, practiceID, "?care=past&mine=true"), finished)
+
+	contractorSrv, contractorSession := newServer(t, db, contractorUID)
+	defer contractorSrv.Close()
+	wantExactly(t, "past, contractor", listWith(t, contractorSrv.URL, contractorSession, practiceID, "?care=past"))
+}

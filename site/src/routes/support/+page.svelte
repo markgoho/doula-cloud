@@ -46,17 +46,8 @@ password, no cookie and no JavaScript.
 
 	<PageSection heading="Using {PRODUCT_NAME} on your phone">
 		<p>
-			{PRODUCT_NAME} has no App Store or Play Store app. It is a web app, and you add it to your phone's
-			Home Screen.
-		</p>
-		<p>
-			<strong>iPhone and iPad:</strong> open {PRODUCT_NAME} in Safari, tap Share, then tap Add to Home
-			Screen. On an iPhone, notifications arrive only after you have done this, and only if you open
-			{PRODUCT_NAME} from the Home Screen.
-		</p>
-		<p>
-			<strong>Android:</strong> open {PRODUCT_NAME} in Chrome, tap the menu, then tap Install app or Add
-			to Home screen.
+			You won't find {PRODUCT_NAME} in the App Store or Play Store. You add it to your phone's Home
+			Screen. <a href="/help/your-account#phone">See the steps</a>.
 		</p>
 	</PageSection>
 

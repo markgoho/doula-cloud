@@ -75,6 +75,7 @@ describe('PortalShell, wide', () => {
 		await expect.element(page.getByText('Tasha Bell').first()).toBeVisible();
 		await page.getByRole('button', { name: 'Your account, Tasha Bell' }).click();
 		await expect.element(page.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
+		await expect.element(page.getByRole('link', { name: /Help/ })).not.toBeInTheDocument();
 		await page.getByRole('button', { name: 'Tell us what you think' }).click();
 		expect(onOpenFeedback).toHaveBeenCalled();
 
