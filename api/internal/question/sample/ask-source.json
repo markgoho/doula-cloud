@@ -77,5 +77,18 @@
 			"page": "/pricing",
 			"question": "Can I get a refund for Credits I bought and haven't used?"
 		}
+	],
+	"saved": [
+		{
+			"name": "saved-cost",
+			"question": "What does it cost?",
+			"answer": "It's $20 for each birth you take on, and your first three are free.",
+			"pages": [
+				{
+					"path": "/pricing",
+					"title": "Pricing"
+				}
+			]
+		}
 	]
 }

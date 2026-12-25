@@ -105,10 +105,15 @@ func serveStaffauth(db *testdb.DB, verifier authn.Verifier, accounts authn.Accou
 
 // staffauthMux is serveStaffauth's handler, for a test that wraps it.
 func staffauthMux(db *testdb.DB, verifier authn.Verifier, accounts authn.AccountManager) *http.ServeMux {
+	return nudgingMux(db, verifier, accounts, tasknudge.NoOpEnqueuer{})
+}
+
+// nudgingMux is staffauthMux with the nudge's enqueuer the test's own.
+func nudgingMux(db *testdb.DB, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer) *http.ServeMux {
 	mux := http.NewServeMux()
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
-	staffauth.Mount(g, ir, db.App, verifier, accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture, nil)
+	staffauth.Mount(g, ir, db.App, verifier, accounts, enq, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture, nil)
 	return mux
 }
 

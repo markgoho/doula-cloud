@@ -18,11 +18,13 @@ type Turn struct {
 }
 
 // SortInput is a question to sort. Places is each place the site has pages
-// about, by its key.
+// about, by its key, and Saved each question that has a saved answer, by the
+// answer's name.
 type SortInput struct {
 	Question string
 	Earlier  []Turn
 	Places   map[string]string
+	Saved    map[string]string
 }
 
 // Usage is which model ran, on which host, and what it cost in billionths of a
@@ -33,10 +35,12 @@ type Usage struct {
 	NanoUSD int64
 }
 
-// Sorted is a question's kind and the key of the place it is about, or "".
+// Sorted is a question's kind, the key of the place it is about, or "", and
+// the name of the saved answer to it, or "".
 type Sorted struct {
 	Kind  Kind
 	Place string
+	Saved string
 	Usage Usage
 }
 

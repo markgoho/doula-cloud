@@ -18,8 +18,10 @@ const copy: AskPageCopy = {
 	questions: [
 		{ name: 'cost', page: '/ask', question: 'What does it cost?' },
 		{ name: 'data-out', page: '/ask', question: 'Can I get my data out?' },
-		{ name: 'twins', page: '/pricing', question: 'Do twins cost more?' }
-	]
+		{ name: 'twins', page: '/pricing', question: 'Do twins cost more?' },
+		{ name: 'visits', page: '/', question: 'Can clients book?' }
+	],
+	saved: []
 };
 
 function answer(body: unknown, status = 200): Response {
@@ -392,5 +394,35 @@ describe('a question to press (#4427)', () => {
 			expect(isLeft).toBe(true);
 		}
 		expect(send).not.toHaveBeenCalled();
+	});
+
+	it('shows a saved answer at once, and keeps the record for a follow-up', async () => {
+		history.replaceState(history.state, '', '#visits');
+		const { promise, resolve } = Promise.withResolvers<Response>();
+		const saved = [{ name: 'saved-visits', question: 'Can clients book?', answer: 'No, a client asks.', pages: [pricing] }];
+		const send = vi.fn().mockReturnValueOnce(promise).mockResolvedValueOnce(answered('Two.'));
+		await render(Ask, { copy: { ...copy, saved }, send });
+		await expect.element(testPage.getByText('No, a client asks.', { exact: true })).toBeVisible();
+		await expect.element(link('Pricing')).toHaveAttribute('href', '/pricing');
+		await expect.element(status).toHaveTextContent('Answer ready. No, a client asks.');
+		expect(bodyOf(send, 0)).toEqual({ pressed: 'visits', earlier: [], website: '' });
+		resolve(answered('No, a client asks.', 'saved-id'));
+		await promise;
+		await new Promise((done) => {
+			setTimeout(done, 0);
+		});
+		await type('And then?');
+		await expect.element(testPage.getByText('Two.', { exact: true })).toBeVisible();
+		expect(bodyOf(send, 1)['earlier']).toEqual(['saved-id']);
+	});
+
+	it('lets a saved answer stand when its record is refused, and knows its words when typed', async () => {
+		const saved = [{ name: 'saved-visits', question: 'Can clients book?', answer: 'No, a client asks.', pages: [pricing] }];
+		const send = vi.fn().mockResolvedValueOnce(answer({ reason: 'hour' }, 429));
+		await render(Ask, { copy: { ...copy, saved }, send });
+		await type('can clients book');
+		await expect.element(testPage.getByText('No, a client asks.', { exact: true })).toBeVisible();
+		await expect.element(box).toBeVisible();
+		expect(bodyOf(send, 0)['pressed']).toBe('visits');
 	});
 });

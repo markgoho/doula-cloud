@@ -10,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/authn"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/personname"
 )
 
@@ -33,9 +34,12 @@ type EngagementSummary struct {
 	// sent only while no birth outcome is recorded, the rule the
 	// Engagement's own portal read applies (engagement.IsBabyStillExpected),
 	// so an Engagement whose pregnancy has ended, in loss or otherwise,
-	// carries no word of one. Kind and birth outcome stay staff-only
-	// (ADR-0015) and are read here only to decide this.
+	// carries no word of one. The birth outcome stays staff-only
+	// (ADR-0015) and is read here only to decide this.
 	DueDate *string `json:"dueDate,omitempty"`
+	// Kind is birth or postpartum, sent under DueDate's own rule (ADR-0015,
+	// amended 2026-12-25), so the word is gone after every outcome alike.
+	Kind *engagementkind.Kind `json:"kind,omitempty"`
 	// CareOf is the Client's full name where the signed-in person is the
 	// Client's Support Person on this Engagement (ADR-0083), and absent on
 	// their own care.
@@ -142,7 +146,7 @@ func setIdentityAndCheckClient(ctx context.Context, tx *sql.Tx, identityUID stri
 // is no WHERE clause of its own to get wrong.
 func listEngagementsForIdentity(ctx context.Context, tx *sql.Tx) ([]EngagementSummary, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT e.id, p.name, e.status, e.created_at, p.timezone, e.due_date::text, e.birth_outcome::text,
+		`SELECT e.id, p.name, e.status, e.created_at, p.timezone, e.due_date::text, e.birth_outcome::text, e.kind,
 		        co.given_name, co.preferred_name, co.family_name
 		 FROM engagements e
 		 JOIN practices p ON p.id = e.practice_id
@@ -160,16 +164,18 @@ func listEngagementsForIdentity(ctx context.Context, tx *sql.Tx) ([]EngagementSu
 	for rows.Next() {
 		var e EngagementSummary
 		var dueDate, birthOutcome *string
+		var kind engagementkind.Kind
 		var givenName, preferredName, familyName sql.NullString
-		if err := rows.Scan(&e.EngagementID, &e.PracticeName, &e.Status, &e.CreatedAt, &e.PracticeTimezone, &dueDate, &birthOutcome,
+		if err := rows.Scan(&e.EngagementID, &e.PracticeName, &e.Status, &e.CreatedAt, &e.PracticeTimezone, &dueDate, &birthOutcome, &kind,
 			&givenName, &preferredName, &familyName); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("clientauth: scan engagement row: %w", err)
 		}
 		// engagement.IsBabyStillExpected's rule, restated: that package
 		// imports this one through idempotency, so it cannot be called here.
-		if dueDate != nil && birthOutcome == nil {
+		if birthOutcome == nil {
 			e.DueDate = dueDate
+			e.Kind = &kind
 		}
 		if givenName.Valid {
 			e.CareOf = personname.Full(givenName.String, preferredName.String, familyName.String)

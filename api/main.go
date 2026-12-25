@@ -484,12 +484,9 @@ func main() {
 		Now:             now,
 	}
 
-	// ADR-0013: one shared queue nudging eleven of the thirteen outboxes
-	// (outboxes.go), crossing the same boundary Cloud Scheduler does
-	// rather than carrying a second credential. #613's two Staff auth mail outboxes are the two
-	// left out -- that ticket accepts ADR-0010's plain delay for them, so
-	// Cloud Scheduler's cadence alone is enough; see authmail's package
-	// doc, and the registrations that carry no Nudge.
+	// ADR-0013: one shared queue nudging every outbox whose registration
+	// names a Nudge (outboxes.go), crossing the same boundary Cloud
+	// Scheduler does rather than carrying a second credential.
 	//
 	// NOTIFICATION_TASKS_QUEUE is unset in local dev, CI's boot smoke
 	// test, and the e2e stack (see docs/environment.md) -- none of those

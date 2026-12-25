@@ -1729,6 +1729,7 @@ export interface ClientauthEngagementSummary {
 	createdAt: string;
 	practiceTimezone: string;
 	dueDate?: string;
+	kind?: EngagementkindKind;
 	careOf?: string;
 }
 

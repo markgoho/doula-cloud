@@ -1,3 +1,4 @@
+import type { EngagementkindKind } from './bff.generated.js';
 import { soleOf } from './nonEmpty.js';
 
 export interface Engagement {
@@ -11,6 +12,10 @@ export interface Engagement {
 	/** `YYYY-MM-DD`; the BFF sends it only while no birth outcome is recorded,
 	 * so its absence says nothing about why. */
 	dueDate?: string;
+	/**
+	Birth or postpartum, sent and left out with the due date's rule.
+	*/
+	kind?: EngagementkindKind;
 	/**
 	Whose care this is, when it is shared with the person signed in and not their own (ADR-0083).
 	*/

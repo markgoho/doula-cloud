@@ -1,4 +1,4 @@
-import type { PressQuestion } from '#lib/askCopy.js';
+import type { PressQuestion, SavedAnswer } from '#lib/askCopy.js';
 
 /**
  * What /ask does with an answer from the BFF (#4578), and the words it draws
@@ -48,6 +48,23 @@ export function waysInQuestions(path: string, questions: PressQuestion[]): Press
 	return names.flatMap((name) => questions.find((question) => question.name === name) ?? []);
 }
 
+const bare = (question: string) => question.toLowerCase().replaceAll(/[^a-z\d]+/g, ' ').trim();
+
+/**
+ * The listed question that is these words, whatever their capitals and marks.
+ */
+export function sameQuestion(typed: string, questions: PressQuestion[]): PressQuestion | undefined {
+	return questions.find(({ question }) => bare(question) === bare(typed));
+}
+
+/**
+ * The saved answer to a question to press, in the shape the BFF's own come in.
+ */
+export function savedReply(pressed: PressQuestion | undefined, saved: SavedAnswer[]): Shown | undefined {
+	const found = saved.find(({ question }) => question === pressed?.question);
+	return found && { kind: 'shown', answer: found.answer, pages: found.pages, guides: [], isAnswer: true, isLast: false };
+}
+
 // Words that say nothing about which question is meant.
 const COMMON = new Set(['about', 'does', 'from', 'have', 'more', 'than', 'that', 'this', 'what', 'when', 'will', 'with', 'your', 'doulacloud']);
 
@@ -65,6 +82,8 @@ export interface AskPageCopy {
 	page: Record<'title' | 'description' | 'heading' | 'lead' | 'notice' | 'notice-link' | 'starters' | 'label' | 'button' | 'writing' | 'ready' | 'source' | 'more' | 'asked' | 'key-enter' | 'key-down' | 'key-down-name' | 'key-escape', string>;
 	lines: Record<'try-again' | 'empty' | 'too-long' | 'limit-hour' | 'limit-day' | 'unavailable' | 'no-script', string>;
 	questions: PressQuestion[];
+	// The answers to them, which need no model and no wait.
+	saved: SavedAnswer[];
 }
 
 export interface AnswerPage {

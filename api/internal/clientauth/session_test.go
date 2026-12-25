@@ -200,10 +200,11 @@ func TestSessionHandler_MultipleClients_Isolation(t *testing.T) {
 }
 
 // TestSessionHandler_NoStaffOnlyFact locks the response shape to exactly
-// the four Client-facing fields #312 and #310's acceptance criteria name
+// the Client-facing fields #312 and #310's acceptance criteria name
 // -- the Engagement's id, the Practice's name, the raw status
 // (clientRegister.ts labels it client-side, per #212), and when the
-// Engagement began (#310, clientRegister.ts's engagementLabel). kind,
+// Engagement began (#310, clientRegister.ts's engagementLabel) -- plus kind,
+// which ADR-0015's 2026-12-25 amendment sends while no outcome is recorded.
 // birthOutcome and endingReason are staff-only (ADR-0015) and must never
 // reach this DTO.
 func TestSessionHandler_NoStaffOnlyFact(t *testing.T) {
@@ -226,10 +227,10 @@ func TestSessionHandler_NoStaffOnlyFact(t *testing.T) {
 	if !ok {
 		t.Fatalf("engagement entry = %+v, want an object", engagements[0])
 	}
-	wantKeys := map[string]bool{"engagementId": true, "practiceName": true, "status": true, "createdAt": true, "practiceTimezone": true}
+	wantKeys := map[string]bool{"engagementId": true, "practiceName": true, "status": true, "createdAt": true, "practiceTimezone": true, "kind": true}
 	for key := range entry {
 		if !wantKeys[key] {
-			t.Fatalf("engagement entry carries %q -- staff-only facts (kind, birthOutcome, endingReason) must never reach the portal root read", key)
+			t.Fatalf("engagement entry carries %q -- staff-only facts (birthOutcome, endingReason) must never reach the portal root read", key)
 		}
 	}
 }
