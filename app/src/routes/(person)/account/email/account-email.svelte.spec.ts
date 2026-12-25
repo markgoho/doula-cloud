@@ -1,6 +1,7 @@
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { forgetTypedForms, keepTyped, typed } from '#lib/typedForms.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { resetAccountSession } from '../../session.svelte.js';
 import { session } from '../page.fixture.js';
@@ -30,6 +31,7 @@ beforeEach(() => {
 	signInWithEmailAndPassword.mockResolvedValue({ user: { getIdToken: vi.fn().mockResolvedValue('id-token') } });
 	signOut.mockResolvedValue(undefined);
 	resetAccountSession();
+	forgetTypedForms();
 });
 
 afterEach(() => {
@@ -62,6 +64,18 @@ describe('the email address question', () => {
 		await expect.element(testPage.getByRole('link', { name: message })).toBeVisible();
 		await expect.element(field()).toHaveAttribute('aria-invalid', 'true');
 		expect(signInWithEmailAndPassword).not.toHaveBeenCalled();
+	});
+
+	it('gives back the address typed before a reload, and keeps it while the password is asked for', async () => {
+		const form = `form:${location.pathname}:account-email`;
+		keepTyped(form, NEW_EMAIL);
+
+		await render(Page, {});
+		await expect.element(field()).toHaveValue(NEW_EMAIL);
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+
+		await expect.element(passwordHeading()).toBeVisible();
+		expect(typed(form)).toBe(NEW_EMAIL);
 	});
 
 	it('says so when the account cannot be read', async () => {

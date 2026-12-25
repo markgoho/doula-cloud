@@ -16,6 +16,7 @@
 	import { emailFormatError, errorsFromCause, refusalError } from '#lib/formErrors.js';
 	import { FormSubmission, orServiceProblem, type FormError } from '#lib/formSubmission.svelte.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
+	import { keepsAnswers } from '#lib/components/keepsTyped.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -35,6 +36,7 @@
 	const fieldError = $derived(submission.errorFor(fieldId));
 
 	onMount(() => void loadAccountSession());
+	keepsAnswers('account-email', () => newEmail, (kept) => (newEmail = kept));
 
 	async function takeAddress(): Promise<FormError[] | undefined> {
 		if (address === '') return [{ message: 'Enter your new email address', targetId: fieldId }];
@@ -102,6 +104,7 @@
 
 {#if step === 'address'}
 	<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` renders the controls and the actions as two separate regions of one column and stacks each itself, so the `<form>` here exists to put the submit button inside the form that owns the input, not to arrange anything. -->
+	<!-- typed-work:ignore: kept by the page, through the password step too. -->
 	<form onsubmit={handleAddress} novalidate>
 		<QuestionPage
 			journey="Changing your email address"
