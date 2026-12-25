@@ -20,7 +20,6 @@ const (
 type QuestionFilter string
 
 const (
-	QuestionsAll        QuestionFilter = "all"
 	QuestionsAnswered   QuestionFilter = "answered"
 	QuestionsTurnedAway QuestionFilter = "turned_away"
 	QuestionsToFix      QuestionFilter = QuestionFilter(MarkFixThis)

@@ -14,7 +14,7 @@
 {#key page.params.questionId}
 	<OpenedQuestion
 		questionId={page.params.questionId!}
-		backHref={listHref(questions.slug)}
+		backHref={listHref(questions.filters)}
 		onmarked={(question) => questions.marked(question)}
 		onsignedout={() => void goto(resolve('/sign-in'))}
 	/>

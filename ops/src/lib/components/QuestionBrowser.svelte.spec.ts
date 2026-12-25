@@ -33,9 +33,9 @@ function refused(status: number, message: string) {
 	return Response.json({ code: 'INVALID_ARGUMENT', message }, { status });
 }
 
-function browser(fetcher: typeof fetch, slug?: string, questions = new QuestionList(vi.fn(), fetcher)) {
-	const onfilter = vi.fn<(slug: string, isReplacing: boolean) => void>();
-	return { questions, onfilter, screen: render(QuestionBrowser, { questions, slug, onfilter }) };
+function browser(fetcher: typeof fetch, filters?: string, questions = new QuestionList(vi.fn(), fetcher)) {
+	const onfilter = vi.fn<(filters: string) => void>();
+	return { questions, onfilter, screen: render(QuestionBrowser, { questions, filters, onfilter }) };
 }
 
 const row = (id: string) => page.getByRole('link', { name: new RegExp(`^Question ${id}`) });
@@ -63,29 +63,32 @@ describe('QuestionBrowser', () => {
 		await expect.element(page.getByText('2 questions', { exact: true })).toBeVisible();
 	});
 
-	it('narrows with one filter, keeping the rows and the search until the new list comes', async () => {
+	it('narrows with boxes, keeping the rows and the search until the new list comes', async () => {
 		const slow = Promise.withResolvers<QuestionPage>();
-		const fetcher = answering(({ body }) => (body?.filter === 'all' ? list([summary('q-1')]) : slow.promise));
-		const { onfilter, questions, screen } = browser(fetcher);
+		const fetcher = answering(({ body }) => (String(body?.filters) === 'fix_this' ? list([summary('q-1')]) : slow.promise));
+		const { onfilter, questions, screen } = browser(fetcher, 'fix-this');
 		const { rerender } = await screen;
 		await page.getByRole('searchbox').fill('cost');
 		await userEvent.keyboard('{Enter}');
 		await expect.element(row('q-1')).toBeVisible();
-		const filter = page.getByRole('combobox', { name: 'Show' });
-		await expect.element(filter).toHaveValue('');
+		const boxes = page.getByRole('group', { name: 'Which questions' });
+		await expect.element(boxes.getByRole('checkbox', { name: 'Marked “Fix this”' })).toBeChecked();
+		const answered = boxes.getByRole('checkbox', { name: 'Answered' });
+		await expect.element(answered).not.toBeChecked();
 
-		await filter.selectOptions('Turned away');
-		await vi.waitFor(() => expect(onfilter).toHaveBeenCalledWith('turned-away', false));
-		await rerender({ slug: 'turned-away' });
+		await answered.click();
+		expect(onfilter).toHaveBeenCalledWith('answered,fix-this');
+		await rerender({ filters: 'answered,fix-this' });
 
+		await expect.element(answered).toBeChecked();
 		await expect.element(page.getByRole('list')).toHaveAttribute('aria-busy', 'true');
 		await expect.element(row('q-1')).toBeVisible();
 		slow.resolve(list([summary('q-2'), summary('q-3')], { hasMore: true, nextCursor: 'c-2' }));
 		await expect.element(row('q-2')).toBeVisible();
 		await expect.element(row('q-1')).not.toBeInTheDocument();
 		await expect.element(page.getByText('2 or more questions')).toBeVisible();
-		expect(bodyOf(fetcher.mock.lastCall![1])).toEqual({ filter: 'turned_away', words: 'cost' });
-		expect(questions.slug).toBe('turned-away');
+		expect(bodyOf(fetcher.mock.lastCall![1])).toEqual({ filters: ['answered', 'fix_this'], words: 'cost' });
+		expect(questions.filters).toBe('answered,fix-this');
 	});
 
 	it('searches, lets no slower answer to the search before replace it, and clears', async () => {
@@ -120,7 +123,7 @@ describe('QuestionBrowser', () => {
 
 		await browser(none, 'fix-this').screen;
 		await expect.element(page.getByText('No questions found.')).toBeVisible();
-		await expect.element(page.getByRole('combobox', { name: 'Show' })).toHaveValue('fix-this');
+		await expect.element(page.getByRole('checkbox', { name: 'Marked “Fix this”' })).toBeChecked();
 	});
 
 	it('is as it was left when an opened question leads back', async () => {

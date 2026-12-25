@@ -32,7 +32,7 @@ const (
 	msgQuestionNotFound    = "There is no question at this address. It may have been deleted, or it was asked more than 24 months ago."
 	msgBadQuestionFilter   = "The list can't be narrowed that way."
 	msgSearchTooLong       = "Search for 200 characters or fewer."
-	msgSearchOtherField    = "Send only a filter, words and a cursor."
+	msgSearchOtherField    = "Send only filters, words and a cursor."
 	msgMarkOtherField      = "Send only the mark, whether it is on, and the note. Who makes it comes from your sign-in."
 	msgBadMark             = "A question can be marked only Fix this or Write about this."
 	msgNoteNeeded          = "Enter what to fix"
@@ -50,29 +50,29 @@ const (
 )
 
 var (
-	searchFields   = map[string]bool{"filter": true, "words": true, "cursor": true}
+	searchFields   = map[string]bool{"filters": true, "words": true, "cursor": true}
 	markFields     = map[string]bool{fieldMark: true, "on": true, fieldNote: true}
 	deletionFields = map[string]bool{"others": true}
 
-	questionFilters = []opsapi.QuestionFilter{opsapi.QuestionsAll, opsapi.QuestionsAnswered, opsapi.QuestionsTurnedAway, opsapi.QuestionsToFix, opsapi.QuestionsToWrite}
+	questionFilters = []opsapi.QuestionFilter{opsapi.QuestionsAnswered, opsapi.QuestionsTurnedAway, opsapi.QuestionsToFix, opsapi.QuestionsToWrite}
 	questionMarks   = []opsapi.QuestionMark{opsapi.MarkFixThis, opsapi.MarkWriteAboutThis}
 )
 
 type searchRequest struct {
-	Filter opsapi.QuestionFilter `json:"filter"`
-	Words  string                `json:"words"`
-	Cursor string                `json:"cursor"`
+	Filters []opsapi.QuestionFilter `json:"filters"`
+	Words   string                  `json:"words"`
+	Cursor  string                  `json:"cursor"`
 }
 
 // questionList is a POST because the words searched for are in its body: an
 // address is logged. It names nobody, so it writes no read row.
 func questionList(db *sql.DB) apierr.Endpoint[opsapi.QuestionPage] {
 	return apierr.Respond(func(w apierr.Reply[opsapi.QuestionPage], r *http.Request) {
-		req := searchRequest{Filter: opsapi.QuestionsAll}
+		req := searchRequest{Filters: []opsapi.QuestionFilter{}}
 		if !decodeDeclared(w, r, searchFields, msgSearchOtherField, &req) {
 			return
 		}
-		if !slices.Contains(questionFilters, req.Filter) {
+		if slices.ContainsFunc(req.Filters, func(f opsapi.QuestionFilter) bool { return !slices.Contains(questionFilters, f) }) {
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, msgBadQuestionFilter, nil)
 			return
 		}
@@ -114,8 +114,8 @@ func readQuestionPage(ctx context.Context, tx *sql.Tx, req searchRequest, afterA
 	rows, err := queryAll(ctx, tx, func(q *row) []any {
 		return append(lineColumns(&q.QuestionLine), &q.PreviousQuestion, &q.toFix, &q.toWrite)
 	}, `SELECT id, question, asked_at, COALESCE(kind, ''), outcome, COALESCE(previous_question, ''), fix_this, write_about_this
-	      FROM ops_qa_questions($1, $2, $3, $4, $5)`,
-		req.Filter, strings.Fields(req.Words), afterAt, afterID, questionPageSize+1)
+	      FROM ops_qa_question_list($1, $2, $3, $4, $5)`,
+		req.Filters, strings.Fields(req.Words), afterAt, afterID, questionPageSize+1)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return page, err

@@ -20,7 +20,7 @@ export type { MarkView, QuestionDeletionResult, QuestionLine, QuestionMark, Ques
 /**
 What `searchRequest` in api/cmd/ops/questions.go takes.
 */
-export type QuestionFilter = 'all' | 'answered' | 'turned_away' | 'fix_this' | 'write_about_this';
+export type QuestionFilter = 'answered' | 'turned_away' | 'fix_this' | 'write_about_this';
 
 export const NOTE_FIELD = 'fix-note';
 export const NOTE_MAX = 2000;
@@ -54,20 +54,31 @@ The address's parameter for the filter.
 export const SHOW = 'show';
 
 export const FILTERS = [
-	{ value: '', label: 'All questions' },
 	{ value: 'answered', label: 'Answered' },
 	{ value: 'turned-away', label: 'Turned away' },
 	{ value: 'fix-this', label: `Marked “${MARK_LABELS.fix_this}”` },
 	{ value: 'write-about-this', label: `Marked “${MARK_LABELS.write_about_this}”` }
 ];
 
-export function filterOf(slug: string | undefined): QuestionFilter {
-	return FILTER_OF.get(slug ?? '') ?? 'all';
+/**
+What the address's filters read. An address with none, or with none we know, is the whole list.
+*/
+export function filtersOf(shown: string | undefined): QuestionFilter[] {
+	return (shown ?? '').split(',').flatMap((slug) => FILTER_OF.get(slug) ?? []);
 }
 
-export function listHref(slug?: string) {
+/**
+The address's filters once one is turned on or off, in the order the boxes are drawn.
+*/
+export function withFilter(shown: string | undefined, slug: string): string {
+	const on = new Set((shown ?? '').split(','));
+	if (!on.delete(slug)) on.add(slug);
+	return FILTERS.map(({ value }) => value).filter((value) => on.has(value)).join(',');
+}
+
+export function listHref(shown?: string) {
 	const list = resolve('/questions/(browse)');
-	return filterOf(slug) === 'all' ? list : (`${list}?${SHOW}=${slug!}` as const);
+	return filtersOf(shown).length === 0 ? list : (`${list}?${SHOW}=${shown!}` as const);
 }
 
 export function questionHref(questionId: string) {
@@ -147,14 +158,14 @@ type Fetch = typeof fetch;
 The words go in the body: an address is kept in a log.
 */
 export async function searchQuestions(
-	filter: QuestionFilter,
+	filters: QuestionFilter[],
 	words: string,
 	cursor: string | undefined,
 	fetcher: Fetch
 ): Promise<Outcome<QuestionPage>> {
 	const route = 'POST /api/questions/search';
 	const [path, init] = routeRequest(route);
-	const body = JSON.stringify({ filter, words, cursor });
+	const body = JSON.stringify({ filters, words, cursor });
 	return answer(route, await fetcher(path, { ...init, headers: { 'Content-Type': 'application/json' }, body }));
 }
 

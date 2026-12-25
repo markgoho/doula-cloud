@@ -18,7 +18,7 @@ const (
 	searchPath    = questionsPath + "search"
 	fixWords      = "Say it is per birth."
 	markActKey    = "mark-key"
-	argFilter     = "filter"
+	argFilter     = "filters"
 	argWords      = "words"
 	questionKind  = string(opsapi.SubjectQuestion)
 	noKey         = "no key"
@@ -99,7 +99,7 @@ func TestQuestions_ListsEachQuestionNewestFirstWithWhatItFollowedAndTheSpending(
 
 	page := s.search(map[string]any{})
 
-	if got := s.found(map[string]any{argFilter: "all"}); !slices.Equal(got, []string{s.alone, s.third, s.second, s.first}) {
+	if got := s.found(map[string]any{argFilter: []string{}}); !slices.Equal(got, []string{s.alone, s.third, s.second, s.first}) {
 		t.Fatalf("list = %v", got)
 	}
 	if page.SpentNanoUSD != 2_000_000_000 || page.LimitNanoUSD != 50_000_000_000 || page.HasMore {
@@ -124,17 +124,21 @@ func TestQuestions_Filters(t *testing.T) {
 	s.mark(s.first, "a", fixThis())
 	s.mark(s.second, "b", writeAbout(true))
 
-	for filter, want := range map[string][]string{
-		"answered":                 {s.third, s.second, s.first},
-		"turned_away":              {bare, failed, s.alone},
-		string(opsapi.MarkFixThis): {s.first},
-		"write_about_this":         {s.second},
+	for filters, want := range map[string][]string{
+		"answered":                  {s.third, s.second, s.first},
+		"turned_away":               {bare, failed, s.alone},
+		"answered turned_away":      {bare, failed, s.alone, s.third, s.second, s.first},
+		"fix_this":                  {s.first},
+		"write_about_this":          {s.second},
+		"answered fix_this":         {s.first},
+		"turned_away fix_this":      {},
+		"fix_this write_about_this": {},
 	} {
-		if got := s.found(map[string]any{argFilter: filter}); !slices.Equal(got, want) {
-			t.Errorf("%s = %v, want %v", filter, got, want)
+		if got := s.found(map[string]any{argFilter: strings.Fields(filters)}); !slices.Equal(got, want) {
+			t.Errorf("%s = %v, want %v", filters, got, want)
 		}
 	}
-	marks := s.search(map[string]any{argFilter: string(opsapi.MarkFixThis)}).Items[0].Marks
+	marks := s.search(map[string]any{argFilter: []opsapi.QuestionMark{opsapi.MarkFixThis}}).Items[0].Marks
 	if !slices.Equal(marks, []opsapi.QuestionMark{opsapi.MarkFixThis}) {
 		t.Errorf("marks = %v", marks)
 	}
@@ -176,7 +180,7 @@ func TestQuestions_RefusesASearchItCannotMake(t *testing.T) {
 	s := newQuestionStack(t)
 
 	for name, body := range map[string]map[string]any{
-		argFilter: {argFilter: "best"},
+		argFilter: {argFilter: []string{"best"}},
 		argWords:  {argWords: strings.Repeat("a", maxSearchRunes+1)},
 		argCursor: {argCursor: "nonsense"},
 		"field":   {"order": "oldest"},

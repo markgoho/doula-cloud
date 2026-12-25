@@ -24,7 +24,7 @@ for (const width of [320, 1280]) {
 		await page.keyboard.press('Enter');
 		const row = page.locator(`a[href="/questions/${first}"]`);
 		await expect(page.getByText(`After: What does ${word} cost?`)).toBeVisible();
-		await page.getByLabel('Show', { exact: true }).selectOption('Answered');
+		await page.getByRole('checkbox', { name: 'Answered' }).click();
 		await expect(page).toHaveURL('/questions?show=answered');
 		await expect(page.getByText('2 questions', { exact: true })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

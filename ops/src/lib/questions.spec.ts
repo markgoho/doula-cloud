@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-	filterOf,
 	FILTERS,
+	filtersOf,
 	kindLabel,
 	listHref,
 	markFacts,
@@ -13,6 +13,7 @@ import {
 	sendMark,
 	sendQuestionDeletion,
 	spentLine,
+	withFilter,
 	withMarks,
 	type QuestionLine,
 	type QuestionSummary,
@@ -50,13 +51,21 @@ function sent(fetcher: ReturnType<typeof answering>) {
 }
 
 describe('the filters', () => {
-	it('gives each choice its filter and address, and any other address the whole list', () => {
-		expect(FILTERS.map(({ value }) => filterOf(value))).toEqual(['all', 'answered', 'turned_away', 'fix_this', 'write_about_this']);
-		expect(filterOf(undefined)).toBe('all');
-		expect(filterOf('constructor')).toBe('all');
-		expect(listHref('turned-away')).toBe('/questions?show=turned-away');
+	it('reads every filter the address turns on, and nothing from any other address', () => {
+		expect(FILTERS.flatMap(({ value }) => filtersOf(value))).toEqual(['answered', 'turned_away', 'fix_this', 'write_about_this']);
+		expect(filtersOf('answered,fix-this')).toEqual(['answered', 'fix_this']);
+		expect(filtersOf(undefined)).toEqual([]);
+		expect(filtersOf('constructor')).toEqual([]);
+		expect(listHref('answered,fix-this')).toBe('/questions?show=answered,fix-this');
 		expect(listHref('constructor')).toBe('/questions');
 		expect(listHref()).toBe('/questions');
+	});
+
+	it('turns one on or off and keeps the others', () => {
+		expect(withFilter(undefined, 'fix-this')).toBe('fix-this');
+		expect(withFilter('fix-this', 'answered')).toBe('answered,fix-this');
+		expect(withFilter('answered,fix-this', 'answered')).toBe('fix-this');
+		expect(withFilter('constructor,fix-this', 'fix-this')).toBe('');
 	});
 });
 
@@ -140,11 +149,11 @@ describe('the calls', () => {
 	it('searches with the words in the body, never the address', async () => {
 		const page = { items: [], hasMore: false, spentNanoUsd: 0, limitNanoUsd: 1 };
 		const fetcher = answering(200, page);
-		await expect(searchQuestions('answered', 'twins', 'c-2', fetcher)).resolves.toEqual({ kind: 'ok', value: page });
+		await expect(searchQuestions(['answered'], 'twins', 'c-2', fetcher)).resolves.toEqual({ kind: 'ok', value: page });
 		expect(sent(fetcher)).toEqual({
 			path: '/api/questions/search',
 			method: 'POST',
-			body: { filter: 'answered', words: 'twins', cursor: 'c-2' }
+			body: { filters: ['answered'], words: 'twins', cursor: 'c-2' }
 		});
 	});
 
