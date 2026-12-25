@@ -4628,6 +4628,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/reverse': PaymentView;
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/void': PaymentsInvoiceTransitionView;
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/write-off': PaymentsInvoiceTransitionView;
+	'POST /api/practices/{practiceId}/no-doula-yet/list': OfferNoDoulaResponse;
 	'POST /api/practices/{practiceId}/offers/{offerId}/accept': OfferDecisionResponse;
 	'POST /api/practices/{practiceId}/offers/{offerId}/available': OfferDecisionResponse;
 	'POST /api/practices/{practiceId}/offers/{offerId}/book': OfferDecisionResponse;

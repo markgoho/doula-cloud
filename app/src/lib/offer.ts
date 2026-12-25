@@ -158,6 +158,7 @@ const ENGAGEMENT_OFFERS = 'GET /api/practices/{practiceId}/engagements/{engageme
 const INBOX = 'GET /api/practices/{practiceId}/offers' as const;
 const WAITING = 'GET /api/practices/{practiceId}/offers-waiting' as const;
 const NO_DOULA = 'GET /api/practices/{practiceId}/no-doula-yet' as const;
+const NO_DOULA_PAGE = 'POST /api/practices/{practiceId}/no-doula-yet/list' as const;
 const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/offers' as const;
 const ACCEPT = 'POST /api/practices/{practiceId}/offers/{offerId}/accept' as const;
 const DECLINE = 'POST /api/practices/{practiceId}/offers/{offerId}/decline' as const;
@@ -229,10 +230,14 @@ export async function loadWaitingOffers(fetcher: Fetcher, practiceId: string, cu
 }
 
 /**
-One page of the work whose Offers all closed with nobody on it: "No Doula", kept to work somebody was asked about.
+One page of the work whose Offers all closed with nobody on it: "No Doula", kept to work somebody was asked about. A later page is a POST, since the cursor holds a Client's name.
 */
 export async function loadUnansweredWork(fetcher: Fetcher, practiceId: string, cursor = ''): Promise<CursorPage<NoDoulaItem>> {
-	const query = new URLSearchParams(cursor ? { offered: 'true', cursor } : { offered: 'true' });
+	if (cursor) {
+		const response = await fetcher(...routeRequest(NO_DOULA_PAGE, { practiceId }, asJson({ offered: true, cursor })));
+		return readOrThrow(NO_DOULA_PAGE, response);
+	}
+	const query = new URLSearchParams({ offered: 'true' });
 	return readOrThrow(NO_DOULA, await fetcher(routePath(NO_DOULA, { practiceId }, query)));
 }
 

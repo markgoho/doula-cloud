@@ -56,7 +56,7 @@ func explainNoDoula(t *testing.T, practiceID string, db *testdb.DB, how string, 
 	if err := client.DisableJIT(t.Context(), tx); err != nil {
 		t.Fatalf("disable jit: %v", err)
 	}
-	args := []any{practiceID, time.Now(), nil, nil, noDoulaPageSize + 1, offeredOnly}
+	args := []any{practiceID, time.Now(), nil, nil, nil, noDoulaPageSize + 1, offeredOnly}
 	if p := testdb.ExplainPlan(t, tx, "no doula", noDoulaSelect, args); p.Subplans > maxNoDoulaSubplans {
 		t.Errorf("%d subplans, ceiling %d: a policy is being inlined into it", p.Subplans, maxNoDoulaSubplans)
 	}
