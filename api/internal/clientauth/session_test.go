@@ -278,3 +278,30 @@ func TestSessionHandler_LastOpenedCareComesFirst(t *testing.T) {
 		})
 	}
 }
+
+// A Support Person's login remembers what it opened as a Client's does, and
+// the two logins' marks are their own.
+func TestRememberOpened_IsKeptForTheLoginThatOpenedIt(t *testing.T) {
+	db := testdb.New(t)
+	engagementID, support, _ := seedSharedCare(t, db, false)
+	mux := http.NewServeMux()
+	mux.Handle("/portal/engagements/{engagementId}", clientauth.OpenToSupportPerson(db.App, clientauth.ReachCare)(
+		clientauth.SharedHandler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+			if err := clientauth.RememberOpened(r.Context(), c.Tx, c.EngagementID); err != nil {
+				t.Errorf("remember opened: %v", err)
+			}
+			w.WriteHeader(http.StatusOK)
+		})))
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	reqtest.ExpectStatus(t, http.MethodGet, srv.URL+"/portal/engagements/"+engagementID, http.StatusOK,
+		reqtest.Session(authntest.SeedSession(t, db.App, support)))
+
+	if got := readSession(t, db, support).Engagements; len(got) != 1 || !got[0].IsLastOpened {
+		t.Fatalf("the Support Person's care = %+v, want it marked as opened last", got)
+	}
+	if got := readSession(t, db, testdb.PortalUID("client")).Engagements; len(got) != 1 || got[0].IsLastOpened {
+		t.Fatalf("the Client's care = %+v, want no mark from somebody else opening it", got)
+	}
+}
