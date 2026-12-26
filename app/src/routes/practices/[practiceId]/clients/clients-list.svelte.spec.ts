@@ -836,15 +836,29 @@ describe('an empty page', () => {
 	});
 });
 
-/**
- * A name that `here` Clients in the list match, and `everywhere` of every Client.
- */
 describe('a read that fails', () => {
 	it('says in plain words that the Clients did not load, and keeps the server\'s text off the screen', async () => {
 		await setup(textResponse('Server rejected the Clients list request'));
 
 		await expect.element(testPage.getByText("Your Clients didn't load.", { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Server rejected the Clients list request')).not.toBeInTheDocument();
+	});
+
+	it('keeps the failure of a filter that was since changed off the screen', async () => {
+		await setup();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
+		const late = Promise.withResolvers<Response>();
+		apiFetchWithSession.mockReturnValueOnce(late.promise);
+		const before = apiFetchWithSession.mock.calls.length;
+		pageState.url.searchParams.set('owes', 'true');
+		await vi.waitFor(() => expect(apiFetchWithSession.mock.calls.length).toBe(before + 1));
+		pageState.url.searchParams.set('care', 'past');
+		await vi.waitFor(() => expect(apiFetchWithSession.mock.calls.length).toBe(before + 2));
+
+		late.resolve(textResponse('no'));
+
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
+		await expect.element(testPage.getByText(/Your Clients didn't load/)).not.toBeInTheDocument();
 	});
 
 	it('loads the list again, and the roster behind the Doula pill, from "Try again"', async () => {
