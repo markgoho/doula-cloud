@@ -127,8 +127,7 @@ says so and is noindexed.
 
 		<PageSection heading="Who keeps this page">
 			<p>
-				I'm Mark. I'm also building {PRODUCT_NAME}, software for running a doula practice.
-				It opens in January 2027. <a href="/">What it does</a>
+				I'm Mark. I also built {PRODUCT_NAME}, software for running a doula practice. <a href="/">What it does</a>
 			</p>
 		</PageSection>
 	</SearchPageFrame>

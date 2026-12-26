@@ -1,6 +1,6 @@
 # `/tools/contractor-doula-pay`: what a contractor is paid and what the agency keeps
 
-**Draft of 2026-12-11, written on [#3091](https://github.com/markgoho/doula-cloud/issues/3091).** It is a free tool under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md): nothing stands between an agency owner and the result. The one form on the page is the waitlist card, at the end, after the calculator. It is written in our words until a doula's replace them.
+**Draft of 2026-12-11, written on [#3091](https://github.com/markgoho/doula-cloud/issues/3091).** It is a free tool under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md): nothing stands between an agency owner and the result. The page has no form. Its one ask, signup, is at the end, after the calculator. It is written in our words until a doula's replace them.
 
 The page sits in the search-page frame (#3082). The frame writes the one `h1` and the "Last updated" line. The page states no fact from outside, so it has no Sources section.
 
@@ -19,7 +19,7 @@ There are none from outside. Every figure is arithmetic on what the visitor type
 
 - It says nothing about tax, employment status (a contractor or an employee) or the law, and says so in the notice.
 - It does not say what a fair split is, or what other agencies pay.
-- It does not say DoulaCloud pays contractors. It does not: there is no payout or pay run. The About section is the same two sentences as the Medicaid fee page's, about the waitlist only.
+- It does not say DoulaCloud pays contractors. It does not: there is no payout or pay run. The About section is the same two sentences as the Medicaid fee page's, about signing up only.
 - It carries no count of users and names no other tool.
 
 ## The page
@@ -69,9 +69,13 @@ Table (printed from `pay.ts`):
 
 > In DoulaCloud, a contractor sees the fee on the offer before accepting a birth, and you record what you paid and when. It doesn't send the money for you. [Working with contractors](contractor-doulas-page.md)
 >
-> I'm Mark, and I'm building DoulaCloud. It's software for running a doula practice, and it opens in January 2027. Put your name down and I'll write to you when it opens.
+> I'm Mark, and I built DoulaCloud. It's software for running a doula practice.
 
-**The waitlist card** (`WaitlistCard`, unchanged).
+**Section: Try DoulaCloud on your next three births**
+
+> You can set up your practice without a credit card. After your first three births, it's $20 a birth.
+
+**[Take my first three births free]**, to signup
 
 ## Review
 

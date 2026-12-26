@@ -4,46 +4,23 @@
 
 The pricing page is [`pricing-page.md`](pricing-page.md).
 
-## Before DoulaCloud opens
-
-This document is the copy for the day DoulaCloud opens. Until then the live pages print it with the lines below changed, so nothing on the site says DoulaCloud has opened and no button leads to signup, which is behind an allowlist. Every replacement is a sentence already live on the site, or a button's own words from the waitlist form. Each is put back on opening day on the draft pull request [#3140](https://github.com/markgoho/doula-cloud/pull/3140).
-
-| Here | Before DoulaCloud opens |
-|---|---|
-| Header: Pricing · Ask · Sign in · Start | The mark and the name, then Pricing, the site's sections and Ask. No Sign in, no Start |
-| Footer | Adds the site's sections and keeps Pricing · Ask a question · Help · Support · Terms of Service · Privacy Policy · hello@doula.cloud |
-| The first screen | Adds "Coming January 2027" above the headline, as the waitlist page has it |
-| **Take my first three births free** on `/`, and **Start** on `/pricing` | **Join the waitlist**, going to the one waitlist form on `/` (the form's own heading) |
-| Beta: "DoulaCloud is in Beta. I'm still changing it, so if something breaks, email me." | "DoulaCloud opens in January 2027 as a beta. Things will change as I hear from doulas, so if something doesn't work the way you'd expect, email me." (the support page's sentence) |
-| Who built DoulaCloud: "DoulaCloud opened in January 2027." | Cut. The first screen and Beta say when it opens |
-| What DoulaCloud doesn't have: "I'm turning Medicaid billing on for one practice at a time." | "After DoulaCloud opens, I'll turn it on for one practice at a time." |
-| Set up your practice, on `/`: the heading | No heading. The paragraph and the button stay |
-| Set up your practice, on `/pricing`: the heading | Join the waitlist |
-| `/support`: "DoulaCloud opened in January 2027." | "DoulaCloud opens in January 2027 as a beta." |
-
 ## The site's pages
 
 | Page | What it is for | Indexed | Linked from |
 |---|---|---|---|
 | `/` | Says what DoulaCloud is, what it does, what it costs and who built it, and asks for one thing: start | Yes ([ADR-0044](../adr/0044-the-founder-goes-where-doulas-already-gather-and-the-site-is-arrived-at.md)) | The name in the header, on every page |
 | `/pricing` | The price and everything that goes with it | Yes (ADR-0044) | The header and the footer, and the home page's price section |
-| `/support` | The page Stripe reviews ([`support-page.md`](support-page.md)). One sentence changes when this site opens, below | As it is today | The footer, and the pricing page's refund section |
+| `/support` | The page Stripe reviews ([`support-page.md`](support-page.md)) | As it is today | The footer, and the pricing page's refund section |
 | `/terms`, `/privacy` | Unchanged | As they are today | The footer |
 | `/p/<slug>/` | Unchanged. A Practice's own page | As it is today | Nothing on the site |
 | `/pilot-terms` | Removed on 2026-12-10 (#3136), because it described a pilot that did not run ([ADR-0067](../adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)). The address redirects to `/support` | No | Nothing |
-| `/check-your-inbox`, `/on-the-list` | They stay while Buttondown still redirects to them, and nothing links to them. The waitlist form is gone from `/` | No | Nothing |
+| `/check-your-inbox`, `/on-the-list` | They stay for a person who confirms late, and nothing links to them. The waitlist form is gone | No | Nothing |
 
 There is no about page, no features page, no page of questions, and no blog. The founder is on the home page. [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md), superseding part of ADR-0044, lets search pages start before launch, a page for each job, honest comparison pages, free calculators and counts from public registers, each indexed; each is its own page with its own copy document and review, and none changes this table.
 
-**Where "Start" goes:** the app's `/signup`. The app's public address is `doula-cloud-app.web.app` today (`docs/environment.md`, `APP_BASE_URL`). Whether the app gets an address under `doula.cloud` before January is #284's to raise. **"Sign in"** goes to the app's sign-in page.
+**Where "Start" and "Take my first three births free" go:** the app's signup, `https://app.doula.cloud/signup`. **"Sign in"** goes to `https://app.doula.cloud/login`. Both are in `site/src/lib/product.ts`.
 
-**The waitlist form comes down** with the teaser (ADR-0044). The site asks for no email address anywhere.
-
-**One sentence on `/support` changes in the same deploy.** Until then it reads "DoulaCloud opens in January 2027 as a beta" and a line asking for email (it said "in a private pilot with a small number of practices" until #3136), which the home page's "DoulaCloud opened in January 2027" would contradict. It was there to tell Stripe's reviewer why a product nobody could use yet needed live payments, and from January that question is not asked. It becomes:
-
-> DoulaCloud opened in January 2027.
-
-Nothing else on `/support` changes here, and its refund section is not this document's to touch.
+**There is no form on the site** but a practice's own request form ([ADR-0044](../adr/0044-the-founder-goes-where-doulas-already-gather-and-the-site-is-arrived-at.md)).
 
 ## How the price is written
 
@@ -51,15 +28,25 @@ The copy below says "$20". The page never types it: it prints the price of the v
 
 ## On every page
 
-**Header.** The mark and the name, which link to `/`. Then four links:
+**Header.** The mark and the name, which link to `/`. Then Pricing, the site's sections, Ask, Sign in and Start:
 
-> Pricing · Ask · Sign in · Start
+> Pricing · Guides · Tools · Legislation · Compare · Ask · Sign in · Start
 
 "Start" is the design system's primary button. It is no brighter and no larger than the system makes it (ADR-0047).
 
 **Footer.**
 
 > Pricing · Ask a question · Help · Support · Terms of Service · Privacy Policy · hello@doula.cloud
+
+## The panel at the foot of a page
+
+Every page that explains or sells DoulaCloud, and every free tool, closes on the same three things (`StartPanel.svelte`, `StartSection.svelte`). `/contractor-doulas` says "agency" for "practice". `/postpartum-doula-hours` says "Try it with your next three families". The free tools say "Try DoulaCloud on your next three births", because "it" there would be the tool, and give the price in place of "Then add your next client."
+
+> **Try it on your next three births**
+>
+> You can set up your practice without a credit card. Then add your next client.
+>
+> **[Take my first three births free]**
 
 No pop-up, no bar that follows the reader down the page, and no chat window (ADR-0047).
 
@@ -162,7 +149,7 @@ Credits don't expire.
 
 DoulaCloud doesn't send texts or sync with your calendar. A client can't book a visit or fill in an intake form, and you can't import clients from another tool. There's no app in an app store.
 
-Medicaid billing is for New York first, and it isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time. [How to bill New York Medicaid from DoulaCloud](doula-medicaid-billing.md)
+Medicaid billing is for New York first, and I'm turning it on for one practice at a time. [How to bill New York Medicaid from DoulaCloud](doula-medicaid-billing.md)
 
 ## Beta
 
@@ -192,7 +179,7 @@ Three questions to press and a link to ask another. The words are in [`ask-page.
 
 ## Set up your practice
 
-Your first three births are free. DoulaCloud is for practices in the United States.
+You don't need a card, and your first three births are free. DoulaCloud is for practices in the United States.
 
 **[Take my first three births free]**
 

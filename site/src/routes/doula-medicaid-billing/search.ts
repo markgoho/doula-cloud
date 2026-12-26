@@ -7,8 +7,8 @@ export default defineSearchPage({
 	title: 'Medicaid billing software for doulas in New York',
 	headline: "The baby is two months old, and Medicaid still hasn't paid you",
 	description:
-		"You'll start a New York Medicaid claim from the visits you've written down, and see if it was paid. DoulaCloud opens in January 2027, and Medicaid billing comes after.",
-	updated: '2026-12-25',
+		"You'll start a New York Medicaid claim from the visits you've written down, and see if it was paid. I'm turning it on for one practice at a time.",
+	updated: '2027-01-01',
 	sources: [
 		{
 			url: 'https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf?utm_source=doula.cloud&utm_medium=referral',

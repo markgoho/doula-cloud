@@ -6,7 +6,7 @@ import {
 	type Jurisdiction,
 	type ListedBill
 } from '#lib/legislation.js';
-import { defineSearchPage, type SearchPage, type SearchPageSource } from '#lib/searchPage.js';
+import { defineSearchPage, sinceLaunch, type SearchPage, type SearchPageSource } from '#lib/searchPage.js';
 import { STATE_NAMES } from '#lib/states.js';
 
 /**
@@ -261,7 +261,7 @@ export function statePage(fees: StateFees): SearchPage {
 		related: [MEDICAID_FEES_PATH, jurisdictionPath(fees.code)],
 		title: titleOf(fees),
 		description: descriptionOf(fees),
-		updated: fees.updated,
+		updated: sinceLaunch(fees.updated),
 		sources: fees.sources
 	});
 }

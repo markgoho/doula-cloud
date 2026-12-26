@@ -7,6 +7,7 @@
 	import { page } from '$app/state';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
+	import { utmLinksScriptElement } from '#lib/utmLinks.js';
 
 	let { children } = $props();
 
@@ -38,6 +39,10 @@
 	     Service and the Privacy Policy (#1556). -->
 	<SiteFooter />
 </div>
+
+<!-- After every link on the page, which the script rewrites (ADR-0082). -->
+<!-- eslint-disable-next-line svelte/no-at-html-tags -- a fixed string of our own, not visitor input -->
+{@html utmLinksScriptElement}
 
 <style>
 	div {

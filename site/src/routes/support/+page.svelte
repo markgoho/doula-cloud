@@ -25,7 +25,7 @@ password, no cookie and no JavaScript.
 	/>
 </svelte:head>
 
-<ReadingPage {title} updated="2026-12-26">
+<ReadingPage {title} updated="2027-01-01">
 	<PageSection heading="What {PRODUCT_NAME} is">
 		<p>
 			{PRODUCT_NAME} is practice-management software for doulas and doula agencies. A practice uses it to
@@ -39,7 +39,7 @@ password, no cookie and no JavaScript.
 			holds a practice's money.
 		</p>
 		<p>
-			{PRODUCT_NAME} opens in January 2027 as a beta. Things will change as I hear from doulas, so if
+			{PRODUCT_NAME} opened in January 2027 and is a beta. Things will change as I hear from doulas, so if
 			something doesn't work the way you'd expect, <a href="mailto:hello@doula.cloud">email me</a>.
 		</p>
 	</PageSection>
@@ -96,8 +96,8 @@ password, no cookie and no JavaScript.
 
 	<PageSection heading="Contact us">
 		<p>
-			Email <strong>hello@doula.cloud</strong>. That address reaches a person, and it is also where
-			privacy and data requests go.
+			Email <strong>hello@doula.cloud</strong>, or call <a href="tel:+15856011330">(585) 601-1330</a>. If you
+			email, you're emailing me, Mark. Send privacy and data requests there too.
 		</p>
 	</PageSection>
 </ReadingPage>

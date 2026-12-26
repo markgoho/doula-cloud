@@ -2,7 +2,7 @@
 
 **Written 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md).** The founder has not read this version aloud yet.
 
-**The reader:** a postpartum doula who works nights and sells hours. **Where the page starts:** feels the problem. **Where it ends:** ready to try it, at the waitlist until DoulaCloud opens and at signup from then. **No postpartum doula has read it.** The first one who does outranks it.
+**The reader:** a postpartum doula who works nights and sells hours. **Where the page starts:** feels the problem. **Where it ends:** ready to try it, at signup. **No postpartum doula has read it.** The first one who does outranks it.
 
 The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 
@@ -29,15 +29,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 | Where | Words |
 |---|---|
 | `<title>` | Tracking hours as a postpartum doula — DoulaCloud |
-| Meta description | Record each night, and you and your client both see the hours left. DoulaCloud is software for running a doula practice, births or postpartum, and it opens in January 2027. |
-
-## On the day DoulaCloud opens
-
-| Here | From that day |
-|---|---|
-| ", and it opens in January 2027" | Cut, in the first screen and in the meta description |
-| **Join the waitlist** | **Take my first three births free**, to signup |
-| The waitlist panel | Heading "Try it on your next three births". "You can set up your practice without a credit card. Add your next client and start there." The same button |
+| Meta description | Record each night, and you and your client both see the hours left. DoulaCloud is software for running a doula practice, births or postpartum. |
 
 ---
 
@@ -47,9 +39,9 @@ It's 6 a.m. and you're in the car, adding up the nights on your phone. The famil
 
 In DoulaCloud, you record how long each night was. The hours left go down, and your client sees the same number you do.
 
-DoulaCloud is software for running a doula practice, and it opens in January 2027.
+DoulaCloud is software for running a doula practice.
 
-**[Join the waitlist]**, to the form at the foot of the page
+**[Take my first three births free]**, to signup
 
 ## Agree on the hours first
 
@@ -99,9 +91,13 @@ If you leave, you can download everything and delete your practice yourself.
 
 [Pricing](pricing-page.md)
 
-Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens, you can set up your practice without a credit card.
+## Try it with your next three families
 
-[The waitlist card, headed "Join the waitlist"]
+You can set up your practice without a credit card. Then add your next client.
+
+Postpartum care on its own counts, so your first three families are free.
+
+**[Take my first three births free]**, to signup
 
 ---
 

@@ -9,7 +9,8 @@ The price is printed from the Terms in force (#1841), never typed.
 	import AskLine from '#lib/components/AskLine.svelte';
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
+	import StartLink from '#lib/components/StartLink.svelte';
+	import StartPanel from '#lib/components/StartPanel.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import page from './search.js';
@@ -27,8 +28,8 @@ The price is printed from the Terms in force (#1841), never typed.
 			In {PRODUCT_NAME}, you put your backup on the birth ahead of time. When you call, your backup opens that
 			birth on a phone and reads it.
 		</p>
-		<p>{PRODUCT_NAME} is software for running a doula practice, and it opens in January 2027.</p>
-		<a class="start" href="#waitlist">Join the waitlist</a>
+		<p>{PRODUCT_NAME} is software for running a doula practice.</p>
+		<StartLink />
 	{/snippet}
 
 	<EntrySection heading="Put your backup on the birth early">
@@ -97,12 +98,5 @@ The price is printed from the Terms in force (#1841), never typed.
 		<p><a href="/pay-per-birth">How paying by the birth works</a></p>
 	</EntrySection>
 
-	<div id="waitlist">
-		<WaitlistPanel>
-			<p class="lead">
-				Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens,
-				you can set up your practice without a credit card.
-			</p>
-		</WaitlistPanel>
-	</div>
+	<StartPanel />
 </SearchPageFrame>

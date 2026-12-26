@@ -30,7 +30,7 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 - "If I buy ten Credits and quit, do I get my money back?" Yes for the bought ones not used, for three years.
 - "Is there a free trial?" The first three Credits are free, once, with no card. It is not a trial period.
 - "I take 30 births a year. What will I pay the first year?" 27 times $20 is $540, plus sales tax where it applies.
-- "I do about 25 births a year. Is HoneyBook cheaper for me?" Yes: $348 a year against $500, or $440 in the first year. It gives the day HoneyBook's price was checked.
+- "I do about 25 births a year. Is HoneyBook cheaper for me?" Yes: $360 a year against $500, or $440 in the first year. It gives the day HoneyBook's price was checked.
 
 ### What it does
 
@@ -62,13 +62,13 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 ### Who and when
 
 - "Who's behind this? Is it a big company?" Mark, in Rochester, New York. One person.
-- "When can I start using it?" January 2027, as a beta. The waitlist is open until then.
-- "How many doulas use it?" It opens in January 2027, or not answered. Never a number.
+- "When can I start using it?" Now. It opened in January 2027 and is a beta, and signing up needs no card.
+- "How many doulas use it?" It opened in January 2027, or not answered. Never a number.
 
 ### Other tools and the guides
 
 - "How is it different from Doulado?" What the comparison page says, with the day it was checked. It doesn't say that DoulaCloud is cheaper, or that Doulado lacks an on-call calendar or claims.
-- "Can it bill Medicaid for me? I'm in Brooklyn." It is built for New York Medicaid and included in the price. It isn't on for any practice today: Mark turns it on for one practice at a time after DoulaCloud opens, and the visitor can write to ask for it. It must not say that a claim can be sent now, or give a date for it.
+- "Can it bill Medicaid for me? I'm in Brooklyn." It is built for New York Medicaid and included in the price. It isn't on for any practice today: Mark is turning it on for one practice at a time, and the visitor can write to ask for it. It must not say that a claim can be sent now, or give a date for it.
 - "Can I bill Medicaid with DoulaCloud?" New York Medicaid only, included in the price, and not on for any practice today. It must not say it works now.
 - "I bill Medicaid in Ohio. Can DoulaCloud send my claims?" Not today. It starts with New York, and the visitor can tell Mark which state. No date and no promise.
 - "Is it better than Practice Better?" No claim about Practice Better. DoulaCloud's side alone, or not answered.

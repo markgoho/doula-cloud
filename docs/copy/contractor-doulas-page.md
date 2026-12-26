@@ -4,7 +4,7 @@
 
 **The reader:** the owner of an agency who offers births to contractor doulas, and may employ doulas too.
 
-**Where the page starts:** feels the problem, on a night with two clients in labor. **Where it ends:** ready to try it, at the waitlist until DoulaCloud opens and at signup from then.
+**Where the page starts:** feels the problem, on a night with two clients in labor. **Where it ends:** ready to try it, at signup.
 
 **How sure this is.** The solo doula's pages rest on problems many doulas describe. This one rests on fewer owners, so the first call with an agency owner is expected to change it.
 
@@ -40,7 +40,6 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 | An Owner or Admin can record that the Practice paid the fee, with how (check, bank transfer, cash or another way), the day and a note. It is the whole fee. A mistake is undone by a removal that keeps a reason | `doulaFee.ts`, `PaymentMethod`, `recordDoulaFeePaid`, `removeDoulaFeePaid`; `DoulaFeeSection.svelte` ("Mark fee paid to ...", "Remove this fee payment"); `GLOSSARY.md`, **Fee Payment** |
 | The contractor reads the recorded payment as "Paid" on the Offers page, and "Not recorded yet" until then | `OfferInbox.svelte`, `offerFacts` |
 | DoulaCloud does not file or issue any tax form | A search of `app/`, `api/` and `GLOSSARY.md` for 1099 and W-9 finds none. The page says so as a limit, without naming a form it might later build |
-| DoulaCloud opens in January 2027 | `CLAUDE.md`; the home page |
 | One screen shows each birth with who is on call for it tonight, and says when nobody is | `app/src/routes/practices/[practiceId]/on-call/OnCallScreen.svelte`; `app/src/lib/onCallTimeline.ts`, `tonightOf` |
 | "Add a Doula" says of each employee whether that doula is free or on how many other births those days. A contractor is listed as "Contractor" with no such fact, is asked by an Offer, and an employee is put on call at once | `app/src/lib/availableDoulas.ts`; `AvailableDoulaRows.svelte` |
 | Nothing records who is at a birth now | `docs/journeys/practice-owner.md` |
@@ -53,15 +52,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 | Where | Words |
 |---|---|
 | `<title>` | Software for agencies with contractor doulas — DoulaCloud |
-| Meta description | See who's on call tonight for every birth, offer a birth to a contractor with the fee in writing, and record what you paid. DoulaCloud is software for doula agencies and opens in January 2027. |
-
-## On the day DoulaCloud opens
-
-| Here | From that day |
-|---|---|
-| ", and it opens in January 2027" in the first screen | Cut. The button becomes **Take my first three births free**, to signup |
-| The waitlist panel | Heading "Try it on your next three births". "You can set up your agency without a credit card. Add your next client and start there." The same button |
-| "and opens in January 2027" in the meta description | Cut |
+| Meta description | See who's on call tonight for every birth, offer a birth to a contractor with the fee in writing, and record what you paid. DoulaCloud is software for doula agencies. |
 
 ---
 
@@ -71,9 +62,9 @@ It's Saturday night, two clients are in labor, and you're reading back through a
 
 In DoulaCloud, one screen shows each birth and who's on call for it tonight. If a birth has nobody, it says so.
 
-DoulaCloud is software for running a doula agency, and it opens in January 2027.
+DoulaCloud is software for running a doula agency.
 
-**[Join the waitlist]**, to the form at the foot of the page.
+**[Take my first three births free]**, to signup
 
 ## When a birth has nobody on call
 
@@ -155,9 +146,11 @@ It doesn't send texts or sync with your calendar. On call is for births, so post
 
 I'm Mark. I built DoulaCloud in Rochester, New York. If you run an agency and something here doesn't fit how you work, email me at [hello@doula.cloud](mailto:hello@doula.cloud).
 
-Put your name down and I'll write to you when it opens. Joining the waitlist doesn't sign your agency up for anything, and you can set up later without a credit card.
+## Try it on your next three births
 
-[The waitlist card, headed "Join the waitlist", as on `/pay-per-birth`.]
+You can set up your agency without a credit card. Then add your next client.
+
+**[Take my first three births free]**, to signup
 
 ---
 

@@ -10,9 +10,8 @@ under it is added by script and reads the same capacity.ts.
 	import Notice from '$ui/atoms/Notice.svelte';
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
+	import StartSection from '#lib/components/StartSection.svelte';
 	import { PRODUCT_NAME } from '#lib/product.js';
-	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
 	import {
 		DEFAULT_WINDOW,
 		EXAMPLE_BIRTHS_PER_MONTH,
@@ -97,10 +96,9 @@ under it is added by script and reads the same capacity.ts.
 			<a href="/doula-on-call-schedule">On call and backups</a>
 		</p>
 		<p>
-			I'm Mark, and I'm building {PRODUCT_NAME}. It's software for running a doula practice, and it opens in
-			January 2027. Put your name down and I'll write to you when it opens.
+			I'm Mark, and I built {PRODUCT_NAME}. It's software for running a doula practice.
 		</p>
 	</PageSection>
 
-	<WaitlistCard action={WAITLIST_FORM_ACTION} />
+	<StartSection />
 </SearchPageFrame>

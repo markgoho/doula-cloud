@@ -6,5 +6,5 @@ export default defineSearchPage({
 	title: 'Contractor doula pay calculator',
 	description:
 		'Enter a package fee and what you pay a contractor doula, as a percentage or a flat amount. See what you pay the contractor and what your agency keeps, for one client and for a month of clients. You can use it without signing up.',
-	updated: '2026-12-11'
+	updated: '2027-01-01'
 });

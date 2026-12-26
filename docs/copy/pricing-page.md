@@ -25,24 +25,15 @@ The page inventory, the header, the footer and how the price is printed are in [
 
 The social card is the home page's.
 
-## On the day DoulaCloud opens
-
-| Here | From that day |
-|---|---|
-| ", and it opens in January 2027" | Cut, in the first screen and in the meta description |
-| **Join the waitlist** | **Take my first three births free**, to signup |
-| The waitlist panel | Heading "Try it on your next three births". "You can set up your practice without a credit card. Add your next client and start there." The same button |
-| "I'll only ask for a credit card when you buy your first Credit." | Stays |
-
 ---
 
 # $20 a birth, and your first three are free
 
 There's no monthly fee and no plan to pick. You pay when you take on a birth, and not in a month when you don't take on anyone.
 
-DoulaCloud is software for running a doula practice in the United States, and it opens in January 2027. [What it does](home-page.md)
+DoulaCloud is software for running a doula practice in the United States. [What it does](home-page.md)
 
-**[Join the waitlist]**, to the form at the foot of the page
+**[Take my first three births free]**, to signup
 
 Beside it, the bill, the same one the [home page](home-page.md) carries.
 
@@ -80,7 +71,7 @@ You buy Credits when you need them, one at a time or a few at once. I won't char
 
 New York Medicaid pays a doula up to $1,500 for one pregnancy in New York City, and up to $1,350 in the rest of the state. You have to send claims to get it, and DoulaCloud is built to send them.
 
-Medicaid billing isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time. If you want it early, write to me at [hello@doula.cloud](mailto:hello@doula.cloud). If you bill Medicaid in another state, tell me which one, because that's how I'll pick the next.
+Medicaid billing isn't on yet. I'm turning it on for one practice at a time. If you want it early, write to me at [hello@doula.cloud](mailto:hello@doula.cloud). If you bill Medicaid in another state, tell me which one, because that's how I'll pick the next.
 
 Once it's on, you can:
 
@@ -114,11 +105,13 @@ You can download everything and delete your practice yourself, without a call. I
 
 Three questions to press and a link to ask another. The words are in [`ask-page.md`](ask-page.md), under "Questions to press" (#4586).
 
-Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens, you can set up your practice without a credit card.
+## Try it on your next three births
+
+You can set up your practice without a credit card. Then add your next client.
 
 Or write to me at [hello@doula.cloud](mailto:hello@doula.cloud).
 
-[The waitlist card, headed "Join the waitlist"]
+**[Take my first three births free]**, to signup
 
 ---
 

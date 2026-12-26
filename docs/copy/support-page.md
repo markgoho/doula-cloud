@@ -46,7 +46,7 @@ DoulaCloud is practice-management software for doulas and doula agencies. A prac
 
 DoulaCloud is not a payment service. When a practice invoices a client, the practice is the merchant: it holds its own agreement with Stripe, the money is paid into its own account, and it is responsible for the care it provides and for what it charges. DoulaCloud never receives or holds a practice's money.
 
-DoulaCloud opens in January 2027 as a beta. Things will change as I hear from doulas, so if something doesn't work the way you'd expect, [email me](mailto:hello@doula.cloud).
+DoulaCloud opened in January 2027 and is a beta. Things will change as I hear from doulas, so if something doesn't work the way you'd expect, [email me](mailto:hello@doula.cloud).
 
 ## Using DoulaCloud on your phone
 
@@ -76,7 +76,7 @@ If you dispute a purchase of Credits with your bank or card company, we remove t
 
 ## Contact us
 
-Email **hello@doula.cloud**. That address reaches a person, and it is also where privacy and data requests go.
+Email **hello@doula.cloud**, or call [(585) 601-1330](tel:+15856011330). If you email, you're emailing me, Mark. Send privacy and data requests there too.
 
 ---
 
@@ -86,7 +86,7 @@ Email **hello@doula.cloud**. That address reaches a person, and it is also where
 | --- | --- |
 | *"DoulaCloud is practice-management software for doulas and doula agencies…"* | Stripe's minimum: the business name and a description of the goods or services. Without it the account cannot be activated at all. |
 | *"DoulaCloud is not a payment service… never receives or holds a practice's money."* | Connect Terms §3.4(b). Also puts [#383](https://github.com/markgoho/doula-cloud/issues/383)'s money-transmission ruling somewhere a regulator or a Practice's lawyer can read it without asking. |
-| *"DoulaCloud opens in January 2027 as a beta. Things will change as I hear from doulas…"* | Pre-empts the reviewer's real question — why does a product that is not available need live payments? |
+| *"DoulaCloud opened in January 2027 and is a beta. Things will change as I hear from doulas…"* | Says since when the product is available, and what a beta means for the person reading |
 | *"One Credit covers one birth…"* | A refund policy must name what is being refunded. Publicly answers [#286](https://github.com/markgoho/doula-cloud/issues/286). |
 | *"…at the price paid for them…"* | Credits rise in price over time. Refunding at today's price would let a Practice profit on an unused balance. |
 | *"…to the original payment method."* | A refund check that sits uncashed becomes escheatable property in its own right under [APL §1315(1-a)](https://www.nysenate.gov/legislation/laws/ABP/1315). |
@@ -94,4 +94,4 @@ Email **hello@doula.cloud**. That address reaches a person, and it is also where
 | *"…within three years…"* | Matches two clocks that are already three years long. [§1139](https://www.nysenate.gov/legislation/laws/TAX/1139) is how long New York gives us to reclaim sales tax we have already remitted, so every refundable dollar of tax stays recoverable for the life of the promise. And [APL §1315(1-b)](https://www.nysenate.gov/legislation/laws/ABP/1315) escheats an unspent balance to New York at three years' dormancy — so a shorter window would mean refusing a practice its own money and then surrendering the same money to the State. The practice can ask for it back for as long as we are allowed to hold it. Cost accepted: a refund outside the current or next filing quarter needs an **AU-11** claim rather than [§1132(e)](https://www.nysenate.gov/legislation/laws/TAX/1132)'s straight exclusion from the ST-100. Amended on [#439](https://github.com/markgoho/doula-cloud/issues/439); it was 90 days when a Credit cost $5.00. |
 | *"Email us before disputing the charge with your bank."* | Stripe asks for a dispute policy. A business that invites contact first is a business with a low chargeback rate, which is what the reviewer is assessing. |
 | *"If you dispute a purchase of Credits…"* | The Terms' own paragraph, word for word, so a practice reads what a dispute does before opening one (#4320). |
-| *"Email **hello@doula.cloud**."* | Stripe's required customer service contact. Email is explicitly accepted. A business phone, (585) 601-1330, exists since [#1795](https://github.com/markgoho/doula-cloud/issues/1795) and is already on every Stripe receipt; it goes on this page at launch, not before ([#2292](https://github.com/markgoho/doula-cloud/issues/2292)), because before launch it would only draw sales calls. |
+| *"Email **hello@doula.cloud**, or call (585) 601-1330."* | Stripe's required customer service contact. Email is explicitly accepted. The phone number is the one on every Stripe receipt ([#1795](https://github.com/markgoho/doula-cloud/issues/1795)). It went on this page at launch, not before ([#2292](https://github.com/markgoho/doula-cloud/issues/2292)), because before launch it would only have drawn sales calls. Only the email address is said to reach a person, because a call can go to voicemail. |

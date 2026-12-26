@@ -2,6 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
+import { SIGNUP_URL } from '#lib/product.js';
 import PageInLayout from './PageInLayout.svelte';
 import Page from './+page.svelte';
 import { expectTheSiteFooter } from './siteFooter.expect.js';
@@ -14,7 +15,7 @@ async function setup() {
 	return render(Page);
 }
 
-describe('the home page at / (#284), before DoulaCloud opens', () => {
+describe('the home page at / (#284)', () => {
 	it('opens on the headline and the price line, word for word from the copy document', async () => {
 		await setup();
 		await expect.element(testPage.getByRole('heading', { level: 1, name: headline })).toBeVisible();
@@ -26,18 +27,16 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 		await expect
 			.element(testPage.getByText('DoulaCloud is software for running a birth or postpartum doula practice, on your phone or your computer.'))
 			.toBeVisible();
-		await expect.element(testPage.getByText('Coming January 2027')).toBeVisible();
 	});
 
-	it('asks for one thing, the waitlist, and every button goes to its one form', async () => {
+	it('asks for one thing, signup, and has no form', async () => {
 		await setup();
-		const joins = testPage.getByRole('link', { name: 'Join the waitlist', exact: true });
-		expect(joins.elements().length).toBeGreaterThanOrEqual(3);
-		for (const join of joins.elements()) {
-			expect(join.getAttribute('href')).toBe('#waitlist');
+		const starts = testPage.getByRole('link', { name: 'Take my first three births free' });
+		expect(starts.elements()).toHaveLength(3);
+		for (const start of starts.elements()) {
+			expect(start.getAttribute('href')).toBe(SIGNUP_URL);
 		}
-		expect(document.querySelectorAll('form')).toHaveLength(1);
-		expect(document.querySelectorAll('#waitlist form')).toHaveLength(1);
+		expect(document.querySelector('form')).toBeNull();
 		await expect.element(testPage.getByRole('link', { name: 'hello@doula.cloud' }).first()).toHaveAttribute(
 			'href',
 			'mailto:hello@doula.cloud'
@@ -66,29 +65,6 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 		expect(sources.some((source) => source.getAttribute('media')?.includes('prefers-color-scheme: dark'))).toBe(true);
 	});
 
-	it('leads nowhere near signup', async () => {
-		const { container } = await setup();
-		const hrefs = [...container.querySelectorAll('a')].map((link) => link.getAttribute('href') ?? '');
-		expect(hrefs.some((href) => /signup|login|web\.app/.test(href))).toBe(false);
-	});
-
-	it('posts the waitlist form to Buttondown with all six field names exactly (#358)', async () => {
-		const { container } = await setup();
-		const form = container.querySelector('form');
-		expect(form?.getAttribute('method')).toBe('post');
-		expect(form?.getAttribute('action')).toBe('https://buttondown.com/api/emails/embed-subscribe/doulacloud');
-		expect(
-			[...(form?.elements ?? [])].map((element) => (element as HTMLInputElement).name).filter(Boolean)
-		).toEqual([
-			'metadata__first_name',
-			'email',
-			'metadata__utm_source',
-			'metadata__utm_medium',
-			'metadata__utm_campaign',
-			'metadata__utm_content'
-		]);
-	});
-
 	it('draws the price as a receipt, in the bill', async () => {
 		await setup();
 		await expect.element(testPage.getByRole('table', { name: 'What you pay' })).toBeVisible();
@@ -114,6 +90,7 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 		await setup();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'What DoulaCloud does', exact: true })).toBeVisible();
 		for (const label of [
+			'A link for your website',
 			'Contracts',
 			'Getting paid',
 			'Birth plans',
@@ -135,13 +112,12 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Pricing', exact: true })).toHaveAttribute('href', '/pricing');
 	});
 
-	it('has each section the copy document names, in order, and the waitlist form after the problem', async () => {
+	it('has each section the copy document names, in order', async () => {
 		await setup();
 		const headings = testPage.getByRole('heading', { level: 2 }).elements().map((heading) => heading.textContent);
 		expect(headings).toEqual([
 			"It's 3 a.m. and your client is in labor",
 			'What do you want to fix first?',
-			'Join the waitlist',
 			'What DoulaCloud does',
 			'What DoulaCloud costs',
 			'Refunds',
@@ -150,14 +126,15 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 			'Who built DoulaCloud',
 			'If you leave',
 			'How you start',
-			'Questions about DoulaCloud'
+			'Questions about DoulaCloud',
+			'Set up your practice'
 		]);
 	});
 
-	it('says DoulaCloud opens in January 2027, and never that it has opened', async () => {
+	it('says DoulaCloud has opened, and that it is a beta', async () => {
 		await setup();
-		expect(document.body.textContent).toContain('opens in January 2027 as a beta');
-		expect(document.body.textContent).not.toMatch(/opened in January/);
+		expect(document.body.textContent).toContain('DoulaCloud opened in January 2027.');
+		expect(document.body.textContent).toContain('DoulaCloud is a beta.');
 	});
 
 	it('shows exactly one picture of the product, and the picture needs no script', async () => {

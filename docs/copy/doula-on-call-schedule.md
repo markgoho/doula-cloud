@@ -2,7 +2,7 @@
 
 **Rewritten 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md).** First written 2026-12-10 on [#3089](https://github.com/markgoho/doula-cloud/issues/3089), and read aloud by the founder that day. He has not read this version aloud yet.
 
-**The reader:** a solo birth doula, alone or with a backup. **Where the page starts:** feels the problem. **Where it ends:** ready to try it, at the waitlist until DoulaCloud opens and at signup from then.
+**The reader:** a solo birth doula, alone or with a backup. **Where the page starts:** feels the problem. **Where it ends:** ready to try it, at signup.
 
 The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 
@@ -31,7 +31,6 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 | Saving time away with nobody covering emails every owner and admin. The subject is "DoulaCloud: a birth needs on-call cover" and the body links to the On call screen, behind sign-in. Naming a covering doula emails nobody | `api/internal/oncall/outbox.go`, `gapNoticeSubject` and `gapNoticeText`; `gap_handlers.go`, `recordSaved` |
 | An owner or admin records time away for any doula on the birth, and a doula only their own | `gap_handlers.go`, `mayWriteFor`; GLOSSARY, "Coverage gap" |
 | DoulaCloud does not pick a backup. An owner or admin chooses one with "Add a Doula", which puts an employee on call or sends a contractor an Offer by email. Days that two doulas' days do not meet send no email. Nothing fires on a clock | `app/src/lib/components/organisms/AvailableDoulasDrawer.svelte`; `api/internal/offer/outbox.go`; `gap_handlers.go`, `recordSaved`; [ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md) |
-| DoulaCloud opens in January 2027 | `CLAUDE.md`; the home page |
 | A solo doula's days away with nobody covering offer "Find a backup": an email address, the births, and a fee for each. It sends an Offer for each birth, open for seven days | `on-call/FindBackupDrawer.svelte`; `app/src/lib/findBackup.ts`; `api/internal/offer/offer.go`, `Lifetime` (read 2026-12-25) |
 | The Handoff screen has the client's phone number, handoff notes, who is on call, new messages, the last Visit's note, the birth plan and the care plan. It has no address | `engagements/[engagementId]/handoff/+page.svelte` (read 2026-12-25) |
 
@@ -40,15 +39,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 | Where | Words |
 |---|---|
 | `<title>` | On-call schedules and backup for doulas — DoulaCloud |
-| Meta description | Put your backup on a birth before you need one, and see which days nobody is on call. DoulaCloud is software for running a doula practice, and it opens in January 2027. |
-
-## On the day DoulaCloud opens
-
-| Here | From that day |
-|---|---|
-| ", and it opens in January 2027" in the first screen | Cut. The button becomes **Take my first three births free**, to signup |
-| The waitlist panel | Heading "Try it on your next three births". "You can set up your practice without a credit card. Add your next client and start there." The same button |
-| ", and it opens in January 2027" in the meta description | Cut |
+| Meta description | Put your backup on a birth before you need one, and see which days nobody is on call. DoulaCloud is software for running a doula practice. |
 
 ---
 
@@ -58,9 +49,9 @@ Your backup said yes in a text two months ago. Now your backup needs a phone num
 
 In DoulaCloud, you put your backup on the birth ahead of time. When you call, your backup opens that birth on a phone and reads it.
 
-DoulaCloud is software for running a doula practice, and it opens in January 2027.
+DoulaCloud is software for running a doula practice.
 
-**[Join the waitlist]**, to the form at the foot of the page.
+**[Take my first three births free]**, to signup
 
 ## Put your backup on the birth early
 
@@ -106,9 +97,11 @@ If you leave, you can download everything and delete your practice yourself.
 
 [How paying by the birth works](/pay-per-birth)
 
-Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens, you can set up your practice without a credit card.
+## Try it on your next three births
 
-[The waitlist card, headed "Join the waitlist", as on `/pay-per-birth`.]
+You can set up your practice without a credit card. Then add your next client.
+
+**[Take my first three births free]**, to signup
 
 ---
 

@@ -31,7 +31,7 @@ describe('how wide a page is', () => {
 	])('at %s, takes the whole window: %s', async (path, isWhole) => {
 		await testPage.viewport(1920, 1000);
 		await tagAt(path);
-		const lastLink = testPage.getByRole('banner').getByRole('link', { name: 'Compare' }).element();
+		const lastLink = testPage.getByRole('banner').getByRole('link', { name: 'Start' }).element();
 		expect(lastLink.getBoundingClientRect().right > 1750).toBe(isWhole);
 	});
 });

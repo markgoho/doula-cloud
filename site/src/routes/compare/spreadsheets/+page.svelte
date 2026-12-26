@@ -10,7 +10,8 @@ The price is printed from the Terms in force (#1841), never typed.
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import MedicaidBilling from '#lib/components/MedicaidBilling.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
+	import StartLink from '#lib/components/StartLink.svelte';
+	import StartPanel from '#lib/components/StartPanel.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import page from './search.js';
@@ -28,8 +29,8 @@ The price is printed from the Terms in force (#1841), never typed.
 		<p class="lead">
 			Your backup doesn't know that. {PRODUCT_NAME} keeps one record for each birth, and a backup you put on the birth can open it.
 		</p>
-		<p>{PRODUCT_NAME} is software for running a doula practice, and it opens in January 2027.</p>
-		<a class="start" href="#waitlist">Join the waitlist</a>
+		<p>{PRODUCT_NAME} is software for running a doula practice.</p>
+		<StartLink />
 	{/snippet}
 
 	<EntrySection heading="Where it comes apart">
@@ -98,12 +99,5 @@ The price is printed from the Terms in force (#1841), never typed.
 		</p>
 	</EntrySection>
 
-	<div id="waitlist">
-		<WaitlistPanel>
-			<p class="lead">
-				Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens,
-				you can set up your practice without a credit card.
-			</p>
-		</WaitlistPanel>
-	</div>
+	<StartPanel />
 </SearchPageFrame>

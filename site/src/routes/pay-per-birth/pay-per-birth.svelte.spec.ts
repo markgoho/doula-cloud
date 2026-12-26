@@ -2,6 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
+import { SIGNUP_URL } from '#lib/product.js';
 import { searchPages } from '#lib/searchPages.js';
 import PageInLayout from '../PageInLayout.svelte';
 import { expectTheSiteFooter } from '../siteFooter.expect.js';
@@ -32,7 +33,6 @@ describe('/pay-per-birth (#3088)', () => {
 		await expect.element(testPage.getByRole('heading', { level: 1, name: definition.headline })).toBeVisible();
 		expect(definition.title).toBe('Doula software you pay for by the birth');
 		await expect.element(testPage.getByText("you're looking for the birth plan", { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText('DoulaCloud opens in January 2027.', { exact: true })).toBeVisible();
 	});
 
 	// The price is the one the Terms in force state, so a rise changes this
@@ -80,12 +80,13 @@ describe('/pay-per-birth (#3088)', () => {
 		await expect.element(testPage.getByText('the three years only applies to refunds', { exact: false })).toBeVisible();
 	});
 
-	it('asks for one thing, a name on the waitlist', async () => {
+	it('asks for one thing, signup', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText("Put your name down and I'll write to you when it opens.", { exact: false })).toBeVisible();
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Join the waitlist' })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Join the waitlist' })).toHaveAttribute('href', '#waitlist');
-		expect(document.querySelectorAll('#waitlist form')).toHaveLength(1);
+		expect(document.querySelector('form')).toBeNull();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Try it on your next three births' })).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Take my first three births free' }).first())
+			.toHaveAttribute('href', SIGNUP_URL);
 	});
 
 	it('says nothing about free Credits for each further doula, or a limit', async () => {

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import PageInLayout from '../../PageInLayout.svelte';
 import { searchPages } from '#lib/searchPages.js';
-import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
+import { SIGNUP_URL } from '#lib/product.js';
 import Page from './+page.svelte';
 import search from './search.js';
 
@@ -32,15 +32,14 @@ describe('/tools/contractor-doula-pay (#3091)', () => {
 		await expect.element(table.getByText('$2,400.00')).toBeVisible();
 	});
 
-	it('asks for nothing before the result: the one form, the waitlist, comes after the calculator', async () => {
+	it('asks for nothing before the result: the one ask, signup, comes after the calculator', async () => {
 		await render(PageInLayout, { page: Page });
 		await expect.element(testPage.getByLabelText('Package fee for one client')).toBeVisible();
-		const forms = [...document.querySelectorAll('form')];
-		expect(forms).toHaveLength(1);
+		expect(document.querySelector('form')).toBeNull();
+		const start = testPage.getByRole('link', { name: 'Take my first three births free' }).element();
+		expect(start.getAttribute('href')).toBe(SIGNUP_URL);
 		const calculator = document.querySelector('#fee');
-		expect(calculator?.closest('form')).toBeNull();
-		expect(calculator?.compareDocumentPosition(forms[0]!) === Node.DOCUMENT_POSITION_FOLLOWING).toBe(true);
-		expect(forms[0]?.getAttribute('action')).toBe(WAITLIST_FORM_ACTION);
+		expect(calculator?.compareDocumentPosition(start)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 	});
 });
 

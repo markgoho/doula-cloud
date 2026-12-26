@@ -16,7 +16,7 @@ which is the only part that needs a script, and [state] passes nothing.
 	import type { Snippet } from 'svelte';
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
+	import StartSection from '#lib/components/StartSection.svelte';
 	import { STAGE_LABELS } from '#lib/legislation.js';
 	import {
 		formatCents,
@@ -29,7 +29,6 @@ which is the only part that needs a script, and [state] passes nothing.
 	import hub from './search.js';
 	import type { StateData } from './stateData.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
-	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
 
 	interface Properties {
 		data: StateData;
@@ -157,8 +156,8 @@ which is the only part that needs a script, and [state] passes nothing.
 	{#if fees.code === 'NY'}
 		<PageSection heading="Bill New York Medicaid from DoulaCloud">
 			<p>
-				With {PRODUCT_NAME}, you'll start a claim from the visits you've already written down. It isn't on yet, and
-				after {PRODUCT_NAME} opens I'll turn it on for one practice at a time.
+				With {PRODUCT_NAME}, you'll start a claim from the visits you've already written down. I'm
+				turning it on for one practice at a time.
 				<a href="/doula-medicaid-billing">Medicaid billing for New York doulas</a>
 			</p>
 		</PageSection>
@@ -178,12 +177,11 @@ which is the only part that needs a script, and [state] passes nothing.
 			<a href="/doula-payment-schedule">Getting paid by your clients</a>
 		</p>
 		<p>
-			I'm Mark, and I'm building {PRODUCT_NAME}. It's software for running a doula practice, and it opens in
-			January 2027. Put your name down and I'll write to you when it opens.
+			I'm Mark, and I built {PRODUCT_NAME}. It's software for running a doula practice.
 		</p>
 	</PageSection>
 
-	<WaitlistCard action={WAITLIST_FORM_ACTION} />
+	<StartSection />
 </SearchPageFrame>
 
 <style>
