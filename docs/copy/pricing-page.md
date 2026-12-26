@@ -91,8 +91,8 @@ It isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a t
 Once it's on, you can:
 
 - **Check that Medicaid covers your client** before you bill, and see which plan it is.
-- **Start the claim from your visits.** The dates, the billing codes and what New York Medicaid should pay are already filled in.
-- **See what happened to it:** paid, or denied and why, with the last day you can fix it.
+- **Start the claim from your visits.** The dates and the billing codes are already filled in. If the claim goes to the state and not to a health plan, you also see what it should pay.
+- **See what happened to it:** paid, or denied and why. For a claim to the state, you also see the last day you can fix it.
 
 You don't pay extra for a claim, a coverage check, or sending a denied claim again. Each doula has to be enrolled in New York Medicaid and sign a form for the state every year. A practice can bill as a group.
 
