@@ -30,6 +30,7 @@ export interface Properties {
 		| 'loadHours'
 		| 'recordPayment'
 		| 'remind'
+		| 'downloadPdf'
 		| 'setReminders'
 		| 'reversePayment'
 		| 'refundPayment'

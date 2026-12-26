@@ -55,6 +55,7 @@ interface SetupOptions {
 		input: { method: PaymentMethod; note?: string; paidOn: string }
 	) => Promise<void>;
 	onRemind?: (invoiceId: string) => Promise<void>;
+	onDownloadPdf?: (invoice: Invoice) => Promise<void>;
 	onVoidInvoice?: (invoiceId: string) => Promise<void>;
 	onWriteOffInvoice?: (invoiceId: string) => Promise<void>;
 	onReversePayment?: (invoiceId: string, paymentId: string, reason: string) => Promise<void>;
@@ -189,6 +190,7 @@ async function setup({
 	onLoadHours,
 	onRecordPayment = vi.fn().mockResolvedValue(undefined),
 	onRemind = vi.fn().mockResolvedValue(undefined),
+	onDownloadPdf = vi.fn().mockResolvedValue(undefined),
 	onSetReminders = vi.fn().mockResolvedValue(undefined),
 	onVoidInvoice = vi.fn().mockResolvedValue(undefined),
 	onWriteOffInvoice = vi.fn().mockResolvedValue(undefined),
@@ -227,6 +229,7 @@ async function setup({
 		onLoadHours,
 		onRecordPayment,
 		onRemind,
+		onDownloadPdf,
 		onSetReminders,
 		onVoidInvoice,
 		onWriteOffInvoice,
@@ -234,7 +237,7 @@ async function setup({
 		onRefundPayment
 	});
 	if (isMenusOpened) await openMenus();
-	return { rerender, onCreate, onRecordPayment, onRemind, onSetReminders, onVoidInvoice, onWriteOffInvoice, onReversePayment, onRefundPayment };
+	return { rerender, onCreate, onRecordPayment, onRemind, onDownloadPdf, onSetReminders, onVoidInvoice, onWriteOffInvoice, onReversePayment, onRefundPayment };
 }
 
 afterEach(() => {
@@ -1817,5 +1820,36 @@ describe('InvoiceSection.svelte reminding the Client (#3299)', () => {
 		await expect.element(page.getByText('STRIPE-in_1', { exact: true })).toBeVisible();
 		await expect.element(now).not.toBeInTheDocument();
 		await expect.element(page.getByRole('checkbox')).not.toBeInTheDocument();
+	});
+});
+
+describe('InvoiceSection as a PDF', () => {
+	it('is in the menu of an Invoice with other acts', async () => {
+		const { onDownloadPdf } = await setup({ invoices: [invoiceOpen], isOwnerOrAdmin: true });
+
+		await page.getByRole('button', { name: 'Download PDF' }).click();
+
+		expect(onDownloadPdf).toHaveBeenCalledExactlyOnceWith(invoiceOpen);
+	});
+
+	it('is a button of its own for a reader with no other act, whatever the status', async () => {
+		const { onDownloadPdf } = await setup({ invoices: [invoicePaid], isOwnerOrAdmin: false });
+
+		await expect.element(page.getByRole('button', { name: /^More acts/ })).not.toBeInTheDocument();
+		await page.getByRole('button', { name: 'Download PDF' }).click();
+
+		expect(onDownloadPdf).toHaveBeenCalledExactlyOnceWith(invoicePaid);
+	});
+
+	it.each([
+		['no connection', new TypeError('Failed to fetch'), CONNECTION_PROBLEM],
+		['a refusal', new Error("This Invoice can't be found"), "This Invoice can't be found"],
+		['anything else', 'no', "We couldn't download the PDF. Try again."]
+	])('says what went wrong: %s', async (_, failure, words) => {
+		await setup({ invoices: [invoicePaid], isOwnerOrAdmin: false, onDownloadPdf: vi.fn().mockRejectedValue(failure) });
+
+		await page.getByRole('button', { name: 'Download PDF' }).click();
+
+		await expect.element(page.getByText(words)).toBeVisible();
 	});
 });

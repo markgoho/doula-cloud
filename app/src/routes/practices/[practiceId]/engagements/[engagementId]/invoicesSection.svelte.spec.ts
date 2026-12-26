@@ -4,6 +4,7 @@ import { apiFetchWithSession } from '#testing/apiMock.js';
 import { invoicesScreen } from '#testing/invoicesSection.js';
 import { openInvoice } from '#testing/openInvoice.js';
 import type { EngagementSummary } from '#lib/engagementDetail.js';
+import { triggerBlobDownload } from '#lib/blobDownload.js';
 import { noteWrite } from '#lib/heldReads.svelte.js';
 import type { Invoice } from '#lib/invoice.js';
 import { jsonResponse } from '#lib/testResponse.js';
@@ -14,6 +15,7 @@ import { contractorInvoices, detail, session } from './page.fixture.js';
 import { sent, settle } from '#testing/sectionCalls.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
+vi.mock('#lib/blobDownload.js', { spy: true });
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
 const base = '/api/practices/practice-1';
@@ -515,4 +517,13 @@ describe('InvoicesSection acts on an Invoice', () => {
 		expect(changed).not.toHaveBeenCalled();
 		expect(sent()).toHaveLength(1);
 	});
+});
+
+it('hands an Invoice to the browser as a PDF named for it', async () => {
+	vi.mocked(triggerBlobDownload).mockReturnValue();
+	const { section } = setup({ answer: (path) => (path === `${list}/${openInvoice.id}/pdf` ? new Response('%PDF') : undefined) });
+
+	await section.downloadPdf(openInvoice);
+
+	expect(triggerBlobDownload).toHaveBeenCalledExactlyOnceWith(expect.any(Blob), `invoice-${openInvoice.reference}.pdf`);
 });

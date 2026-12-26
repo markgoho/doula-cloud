@@ -115,6 +115,7 @@ export type ActivityAction =
 	| 'invoice_paid'
 	| 'invoice_payment_failed'
 	| 'invoice_payment_processing'
+	| 'invoice_pdf_downloaded'
 	| 'invoice_raised'
 	| 'invoice_receipt_downloaded'
 	| 'invoice_reminded'
@@ -4595,6 +4596,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/added-hours/{addedHoursId}/pdf': Blob;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsListInvoicesResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/medicaid-block': PaymentsMedicaidBlock;
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/{invoiceId}/pdf': Blob;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/pdf': Blob;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/sold-as': ContractSoldAs;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/doula-fees': FeepaymentListResponse;

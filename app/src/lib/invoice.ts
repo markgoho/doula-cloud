@@ -15,6 +15,7 @@ import type { IconName } from './components/atoms/Icon/manifest.js';
 import type { RecordFact } from './components/molecules/RecordFacts.types.js';
 
 import { formatCalendarDay, formatCalendarDayNear } from './dates.js';
+import { fetchBlob } from './blobDownload.js';
 import { reminderDeliveryWords } from './contract.js';
 import { refusalError } from './formErrors.js';
 import { formatMoney } from './money.js';
@@ -202,6 +203,7 @@ const WRITE_OFF = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/write-o
 const SET_REMINDERS = 'PUT /api/practices/{practiceId}/invoices/{invoiceId}/reminders' as const;
 const SCHEDULE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/payment-schedule' as const;
 const REMIND = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/remind' as const;
+const PDF = 'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/{invoiceId}/pdf' as const;
 const READ_TERMS = 'GET /api/practices/{practiceId}/payments/payment-terms' as const;
 const SAVE_TERMS = 'PUT /api/practices/{practiceId}/payments/payment-terms' as const;
 
@@ -531,6 +533,12 @@ export async function remindInvoice(fetcher: Fetcher, practiceId: string, invoic
 	}
 	return readRoute(REMIND, response);
 }
+
+/**
+One Invoice as a PDF, as it stands now (#3299), for whoever reads its money.
+*/
+export const downloadInvoicePdf = (fetcher: Fetcher, practiceId: string, engagementId: string, invoiceId: string): Promise<Blob> =>
+	fetchBlob(fetcher, routePath(PDF, { practiceId, engagementId, invoiceId }));
 
 /**
 Turns an open Invoice's reminders on and off (#3299): `reminders` are the ones still to come that should be on, and any other is off. Owner and Admin only.
