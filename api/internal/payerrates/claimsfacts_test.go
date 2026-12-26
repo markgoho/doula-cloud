@@ -733,16 +733,16 @@ func TestOnlyThePlansThatSaySoTakeADeniedClaimAsAReplacement(t *testing.T) {
 }
 
 func TestAMinorsRecordsAreKeptFromTheAgeOfMajority(t *testing.T) {
-	const care, tenYears, sixteen = "2027-03-10", "2037-03-10", "2010-06-01"
+	const care, tenYears, endOfTheYear, sixteen = "2027-03-10", "2037-03-10", "2037-12-31", "2010-06-01"
 	for name, c := range map[string]struct {
 		payer, born, first, want string
 	}{
 		"16 at Healthfirst":                        {healthfirst, sixteen, care, "2038-12-31"},
-		"13 at Fidelis Care":                       {fidelis, "2013-09-01", care, "2037-12-31"},
-		"13 at MetroPlusHealth":                    {"mmc-ny-metroplus", "2013-09-01", care, "2037-12-31"},
+		"13 at Fidelis Care":                       {fidelis, "2013-09-01", care, endOfTheYear},
+		"13 at MetroPlusHealth":                    {"mmc-ny-metroplus", "2013-09-01", care, endOfTheYear},
 		"16 at Fidelis Care, later from the care":  {fidelis, sixteen, care, tenYears},
 		"18 on the day of care":                    {healthfirst, "2009-03-10", care, tenYears},
-		"17 at the first Visit and 18 at the last": {healthfirst, "2009-03-10", "2027-03-01", "2037-12-31"},
+		"17 at the first Visit and 18 at the last": {healthfirst, "2009-03-10", "2027-03-01", endOfTheYear},
 		"no date of birth":                         {healthfirst, "", care, tenYears},
 		"16 at a plan that asks for no more":       {hip, sixteen, care, tenYears},
 	} {
