@@ -75,15 +75,16 @@ Then [the loss question](#the-loss-question), last.
 | 4 | What's on your own phone or in your own notebook about a client this week, even though the agency has a system? | What the agency's system doesn't do |
 | 5 | Tell me about the last time you checked what you'd be paid for a job. Where did you look? | What an Offer has to show |
 | 6 | Tell me about the last tool you had to sign in to for the first time. What happened when somebody couldn't get in? Who let them back in? | Whether Google sign-in is missed, and who resets a doula's sign-in ([ADR-0026](../adr/0026-two-populations-two-sign-in-methods-and-one-token-table.md)) |
+| 7 | At the last birth you went to, what did you have the agency's system open on? Was it yours, or did somebody else use it too? | Whether a second step on a doula's own phone can be asked of everyone, and whether a shared laptop is real ([#167](https://github.com/markgoho/doula-cloud/issues/167)) |
 
 If the doula is a contractor, also ask:
 
 | | Ask | What the answer settles |
 | --- | --- | --- |
-| 7 | Tell me about the last job you were offered. What did they tell you, in what order, and what did you ask before you said yes? | What an Offer says, and whether a due date, an area and a fee are enough ([#230](https://github.com/markgoho/doula-cloud/issues/230)) |
-| 8 | Did the fee change between the first message and your yes? | Whether an Offer needs an answer other than yes or no |
-| 9 | Who paid you for it, and did you send them an invoice? | Whether a contractor's money goes through the Practice, as the app has it |
-| 10 | Tell me about the last month you worked for more than one agency, or had your own clients beside the agency's. What did you use for each? | How common it is ([ADR-0048](../adr/0048-nothing-holds-a-practice-here-but-the-next-family.md)) |
+| 8 | Tell me about the last job you were offered. What did they tell you, in what order, and what did you ask before you said yes? | What an Offer says, and whether a due date, an area and a fee are enough ([#230](https://github.com/markgoho/doula-cloud/issues/230)) |
+| 9 | Did the fee change between the first message and your yes? | Whether an Offer needs an answer other than yes or no |
+| 10 | Who paid you for it, and did you send them an invoice? | Whether a contractor's money goes through the Practice, as the app has it |
+| 11 | Tell me about the last month you worked for more than one agency, or had your own clients beside the agency's. What did you use for each? | How common it is ([ADR-0048](../adr/0048-nothing-holds-a-practice-here-but-the-next-family.md)) |
 
 Then [the loss question](#the-loss-question), last.
 
