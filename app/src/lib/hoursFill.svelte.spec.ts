@@ -38,6 +38,20 @@ describe('HoursFill', () => {
 		expect(fill).toMatchObject({ ...said, isLoading: false, hours: undefined });
 	});
 
+	it.each([
+		[{}, 'All not billed yet'],
+		[{ from: '2026-12-01' }, 'From Dec 1, 2026'],
+		[{ to: '2026-12-15' }, 'Up to Dec 15, 2026'],
+		[{ from: '2026-12-01', to: '2026-12-15' }, 'Dec 1, 2026 to Dec 15, 2026']
+	])('puts the days it shows in words: %o', async (days, words) => {
+		const fill = new HoursFill(vi.fn().mockResolvedValue(hours));
+		Object.assign(fill, days);
+
+		await fill.read();
+
+		expect(fill.shownWords).toBe(words);
+	});
+
 	it('drops the answer to a read a later one overtook', async () => {
 		const first = Promise.withResolvers<InvoiceHours>();
 		const failing = Promise.withResolvers<InvoiceHours>();

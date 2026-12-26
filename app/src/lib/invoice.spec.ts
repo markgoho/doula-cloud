@@ -5,6 +5,7 @@ import {
 	cardPaymentsRefusal,
 	cardPaymentsWait,
 	billingAfterRaising,
+	billingModeOptions,
 	createInvoice,
 	createPaymentSchedule,
 	formatAmount,
@@ -409,6 +410,16 @@ describe('the days an Invoice can fall due on (#2828)', () => {
 // #2200: who reads "Clients cannot pay by card" decides what it asks of
 // her. The Owner connects Stripe; an Admin can reach Getting paid, where
 // she can ask the Owners; anyone else is told who can.
+describe('billingModeOptions', () => {
+	it.each([
+		[{ clientsCanPay: true, isOwner: true }, ''],
+		[{ clientsCanPay: false, isOwner: true }, ' Connect Stripe first, in Settings.'],
+		[{ clientsCanPay: false, isOwner: false }, ' A Practice Owner must connect Stripe first.']
+	])('says who has to connect Stripe before a card is taken: %o', (reader, ending) => {
+		expect(billingModeOptions(reader)[0]?.description).toBe(`DoulaCloud sends the bill and the Client pays by card or bank account.${ending}`);
+	});
+});
+
 describe('cardPaymentsWait and cardPaymentsRefusal', () => {
 	const owner = { isOwner: true, isOwnerOrAdmin: true };
 	const admin = { isOwner: false, isOwnerOrAdmin: true };
