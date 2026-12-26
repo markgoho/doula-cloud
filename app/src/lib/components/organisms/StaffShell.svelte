@@ -30,8 +30,8 @@
 	 * account in a drawer, which a native <dialog> traps focus in and
 	 * Escape shuts. A person in several Practices also gets a row above the
 	 * page that names the one they are in and switches from there (#3759).
-	 * A screen that offers no section (`/account`, the
-	 * agreement screen) has no bar to draw, so a slim bar at the top keeps
+	 * A screen that offers no section (the agreement screen, Your account
+	 * for a person in no Practice) has no bar to draw, so a slim bar at the top keeps
 	 * the lockup and the account in reach.
 	 *
 	 * `main` is the panel and a container, so a Template inside it reads the

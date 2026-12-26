@@ -17,12 +17,9 @@
 	 * app makes). So step one always asks for the password again; there is
 	 * no branch on `getFirebaseAuth().currentUser` to skip it.
 	 *
-	 * The shell around it is the `(signed-out)` group's (#1114), not a
-	 * layout of this route's own: the person here holds a live Staff
-	 * session that has not cleared MFA, so there is no chosen Practice
-	 * for a Staff bar to name and no Practice-scoped destination she can
-	 * reach until she enrolls. That group's own layout comment carries the
-	 * full reasoning.
+	 * The shell around it is the `(person)` group's. It keeps the nav of the
+	 * Practice she came from, and draws none for a session that Practice
+	 * refuses until she enrolls.
 	 *
 	 * Two steps, never rendered together, the same shape `accept-invite`
 	 * already uses for its own two-step form: step one re-authenticates
@@ -42,7 +39,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { getFirebaseAuth } from '#lib/firebase.js';
-	import { apiBaseURL, apiFetchWithSession, probeSession } from '#lib/api.js';
+	import { apiBaseURL, apiFetchWithSession } from '#lib/api.js';
 	import { tellOtherTabs } from '#lib/sessionChannel.js';
 import { routeRequest } from '#lib/bffRoute.js';
 	import { gotoWithArrival } from '#lib/outcome.js';
@@ -69,6 +66,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import TotpCodeField from '#lib/components/molecules/TotpCodeField.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
+	import { loadAccountSession, resetAccountSession } from '../../session.svelte.js';
 
 	const passwordId = 'mfa-enroll-password';
 	const codeId = 'mfa-enroll-code';
@@ -109,12 +107,24 @@ import { routeRequest } from '#lib/bffRoute.js';
 	let sessionProbe: Promise<SessionInfo | undefined> | undefined;
 
 	onMount(async () => {
-		sessionProbe = probeSession('GET /api/staff/session');
+		sessionProbe = readSession();
 		session = await sessionProbe;
-		if (!session) {
-			await goto(resolve('/(signed-out)/login'));
-		}
 	});
+
+	// The layout's own read, shared with it. A session that has ended is
+	// already on its way to the sign-in page, so only another refusal is sent.
+	async function readSession(): Promise<SessionInfo | undefined> {
+		let isSignedOut = false;
+		try {
+			const result = await loadAccountSession();
+			if (result.ok) return result.session;
+			({ isSignedOut } = result);
+		} catch {
+			// A read that never answered goes to the sign-in page too.
+		}
+		if (!isSignedOut) await goto(resolve('/(signed-out)/login'));
+		return undefined;
+	}
 
 	function signOutOfFirebaseSDK() {
 		void signOut(getFirebaseAuth());
@@ -134,6 +144,8 @@ import { routeRequest } from '#lib/bffRoute.js';
 	// on this screen with a failure: it lands on the root, as no `returnTo`
 	// does.
 	async function landAfterEnrollment(): Promise<void> {
+		// Your account draws from the same read, and it has just changed.
+		resetAccountSession();
 		const returnTo = readReturnTo(page.url);
 		const arrival = session?.soleOwner
 			? 'Two-factor authentication is on. Next, get your recovery codes from Your account.'
@@ -337,6 +349,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 {#snippet content()}
 	{#if step === 'password'}
 		<!-- `novalidate`: the page refuses the submit, not the browser (#467). -->
+		<!-- typed-work:ignore: a password is never kept on a device -->
 		<StackedForm onSubmit={handlePasswordSubmit}>
 			<stack-l space="var(--space-related)">
 				<Text text="It keeps your Clients' records private if someone gets your password. An Owner needs it to download or delete those records." />
@@ -386,6 +399,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 			onCancel={handleCancelSignOut}
 		/>
 	{:else}
+		<!-- typed-work:ignore: a sign-in code is never kept on a device -->
 		<StackedForm onSubmit={handleCodeSubmit}>
 			<stack-l space="var(--space-related)">
 				<Heading level={2} variant="section" text="On a computer" />

@@ -58,6 +58,12 @@ const practiceName = 'Highland Midwifery and Riverside Doula Collective of the F
 What a layout asks for itself, which no page's fixture knows about.
 */
 function answerShell(routePath: string, practiceId: string | undefined, path: string): Response | undefined {
+	if (
+		routePath.startsWith('(person)') &&
+		path === pathOf('GET /api/practices/{practiceId}/session', { practiceId: 'practice-1' })
+	) {
+		return jsonResponse({ ...practiceSession(roles).session, practiceName });
+	}
 	if (routePath.startsWith('practices')) {
 		// The device's own copy is saved behind the screen, and draws nothing.
 		if (path.includes('/device-copy')) return jsonResponse('not here', 503);

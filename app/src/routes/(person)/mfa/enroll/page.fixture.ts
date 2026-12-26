@@ -7,6 +7,7 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { SessionInfo } from '#lib/landing.js';
 import type { RouteFixture } from '../../../routeFixture.js';
+import { resetAccountSession } from '../../session.svelte.js';
 import Page from './+page.svelte';
 
 // jscpd:ignore-start -- a signed-in session body, restated by each screen that probes /api/staff/session; the account fixture's carries hostile content these do not need
@@ -33,6 +34,7 @@ export const fixture: RouteFixture = {
 	component: Page,
 	params: {},
 	url: 'https://example.test/mfa/enroll',
+	beforeMount: resetAccountSession,
 	respond: () => jsonResponse(session),
 	readyText: 'Set up two-factor authentication'
 };

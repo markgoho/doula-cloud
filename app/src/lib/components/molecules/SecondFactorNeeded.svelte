@@ -34,7 +34,7 @@
 
 	let { message, returnTo, isFocusedOnAppear = false }: Properties = $props();
 
-	const href = $derived(`${resolve('/(signed-out)/mfa/enroll')}?returnTo=${encodeURIComponent(returnTo)}`);
+	const href = $derived(`${resolve('/(person)/mfa/enroll')}?returnTo=${encodeURIComponent(returnTo)}`);
 </script>
 
 <Notice variant="info" {message} {isFocusedOnAppear} link={{ href, label: 'Set up two-factor authentication' }} />

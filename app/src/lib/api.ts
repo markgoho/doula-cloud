@@ -95,7 +95,7 @@ export async function didFollowSessionRefusal(response: Response): Promise<boole
 		return true;
 	}
 	if (await isMFARequired(response)) {
-		const enrollment = resolve('/(signed-out)/mfa/enroll');
+		const enrollment = resolve('/(person)/mfa/enroll');
 		return didLeaveBarred(
 			enrollment,
 			() => `${enrollment}?returnTo=${encodeURIComponent(location.pathname + location.search)}`

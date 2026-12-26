@@ -82,7 +82,7 @@ export const HELP_PAGES: Readonly<Record<string, HelpAnswer>> = {
 	'/(signed-out)/recovery-code': SIGNING_IN,
 	'/(signed-out)/forgot-password': SIGNING_IN,
 	'/(signed-out)/reset-password': SIGNING_IN,
-	'/(signed-out)/mfa/enroll': { none: 'It sets two-factor authentication up step by step, and nobody is locked out of anything yet.' },
+	'/(person)/mfa/enroll': { none: 'It sets two-factor authentication up step by step, and nobody is locked out of anything yet.' },
 	'/(signed-out)/verify-email': PASSING,
 	'/(signed-out)/signup': JOINING,
 	'/(signed-out)/signup/practice': JOINING,

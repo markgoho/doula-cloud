@@ -10,6 +10,7 @@ import { forgetHeldReads, holdScope } from '#lib/heldReads.svelte.js';
 import { rememberPracticeColors } from '#lib/personHue.js';
 import { rememberPracticePictures } from '#lib/personPictures.svelte.js';
 import type { BillingMode } from '#lib/invoice.js';
+import { practiceSessionOf, sessionOfMembership } from '../../practiceSessionOf.js';
 import { openTypedForms } from '#lib/typedForms.js';
 import { holdDevice } from '#lib/deviceCopy.js';
 import type { LayoutLoad } from './$types';
@@ -188,7 +189,7 @@ async function readPractice({
 	if (response.status === 401) {
 		redirect(303, staffLoginAfterRefusal(returnTo));
 	} else if (await isMFARequired(response)) {
-		redirect(303, `${resolve('/(signed-out)/mfa/enroll')}?returnTo=${encodeURIComponent(returnTo)}`);
+		redirect(303, `${resolve('/(person)/mfa/enroll')}?returnTo=${encodeURIComponent(returnTo)}`);
 	} else if (await isTermsAgreementRequired(response)) {
 		// The session read is left open while an agreement is due, so this
 		// is not reached today; were it ever refused, it is still not a
@@ -210,26 +211,7 @@ async function readPractice({
 	const detour = practiceDetour(params.practiceId, pathname, body);
 	if (detour !== undefined) redirect(303, detour);
 
-	const session: PracticeSession = {
-		practiceId: params.practiceId,
-		staffId: body.staffId,
-		practiceName: body.practiceName,
-		roles: body.roles,
-		isContractor: body.isContractor,
-		pendingDeletion: body.pendingDeletion,
-		secondFactor: body.secondFactor,
-		agreementDue: body.agreementDue,
-		hasClients: body.hasClients,
-		hasOtherDoulas: body.hasOtherDoulas,
-		hasMultipleDoulas: body.hasMultipleDoulas,
-		hasOtherStaff: body.hasOtherStaff,
-		hasOtherOwnerOrAdmin: body.hasOtherOwnerOrAdmin,
-		clientsCanPay: body.clientsCanPay,
-		billingMode: body.billingMode,
-		timezone: body.timezone,
-		onCallChangesAt: body.onCallChangesAt,
-		flags: body.flags
-	};
+	const session = practiceSessionOf(params.practiceId, body);
 	noteSessionRead(session);
 	rememberPracticePictures(params.practiceId, body.pictures);
 	rememberPracticeColors(body.colors);
@@ -253,17 +235,7 @@ async function sessionFromMembership(
 	const membership = staff.memberships.find((each) => each.practiceId === practiceId);
 	if (membership === undefined) return undefined;
 	rememberPracticeColors();
-	return {
-		practiceId,
-		staffId: staff.staffId,
-		practiceName: membership.practiceName,
-		roles: membership.roles,
-		isContractor: membership.employmentType === 'contractor',
-		secondFactor: staff.secondFactor,
-		timezone: membership.timezone,
-		onCallChangesAt: membership.onCallChangesAt,
-		flags: membership.flags
-	};
+	return sessionOfMembership(staff, membership);
 }
 
 /**

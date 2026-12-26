@@ -16,7 +16,7 @@ export function loadAccountSession(): Promise<AccountSessionResult> {
 	void accountSaves.made;
 	accountRead.latest ??= (async () => {
 		const response = await apiFetchWithSession(...routeRequest('GET /api/staff/session', {}));
-		if (!response.ok) return { ok: false, message: await apiErrorMessage(response) };
+		if (!response.ok) return { ok: false, message: await apiErrorMessage(response), isSignedOut: response.status === 401 };
 		return { ok: true, session: await readRoute('GET /api/staff/session', response) };
 	})();
 	return accountRead.latest;

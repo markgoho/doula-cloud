@@ -1,120 +1,65 @@
 <script lang="ts">
 	/*
-	 * The shell for a signed-in Staff screen that belongs to the person
-	 * and to no Practice: `/account`. It was `account/+layout.svelte`
-	 * until a second consumer arrived (#1526, since moved to ops).
+	 * The shell for a signed-in Staff screen that belongs to the person and
+	 * has no Practice in its address: Your account and its question pages, and
+	 * two-factor enrollment. The address having no Practice (#437) says what
+	 * the page's facts reach, not where the person is: they came from a
+	 * Practice, and its nav stays beside the page.
 	 *
-	 * The account route's own shell (#484). It sits above the
-	 * Practice-scoped tree and inherits only the bare root layout, so
-	 * before this it was the one authenticated Staff screen with no skip
-	 * link, bar or `<main>` landmark at all -- this supplies exactly that,
-	 * matching every other authenticated Staff route.
+	 * Which Practice: the one this tab was last in, or else the one signing in
+	 * would land on (`decideLanding`). There is no nav for a person in no
+	 * Practice, one who has yet to choose, and one the Practice refuses until
+	 * they set up two-factor authentication or agree to its Terms.
 	 *
-	 * Grown here rather than folded into a shared `(staff)` group with
-	 * practices/+layout.svelte: that layout's own session read is a
-	 * second, un-memoized `/api/staff/session` fetch, separate from
-	 * loadAccountSession() below -- sharing the layout file would mean
-	 * either paying for both fetches on every /account visit, or
-	 * reworking that layout's session handling to share
-	 * session.svelte.ts's memoization for a route it does not otherwise
-	 * touch. Reading `loadAccountSession()`'s existing session for the
-	 * bar keeps /account's one fetch its own.
-	 *
-	 * The shell's own content, with no Practice in this route: `navItems`
-	 * is empty, because every nav item StaffShell offers is a
-	 * Practice-scoped section (Clients, Invoices, ...) and /account is
-	 * scoped to the person, not a Practice (#437) -- there is no
-	 * Practice-scoped destination to offer here. `practices` is empty
-	 * too: Your account's Back link is the way to her Practice (#2044),
-	 * and PracticeSwitcher only ever renders once its
-	 * `currentPracticeId` matches one of its options, and /account has
-	 * no current Practice to match -- a second, always-empty copy of
-	 * that list would cost a render and carry nothing. The avatar stays:
-	 * it is the only door back to /account itself (#452), so sign-out
-	 * has to work from inside /account too, and it never carries a
-	 * push-unregister scope here, the same no-Practice case
-	 * practices-layout.svelte.spec.ts already covers for that layout.
-	 *
-	 * With no section, a narrow screen draws a slim bar at the top holding
-	 * the lockup and the avatar, in place of the bottom bar.
-	 *
-	 * loadAccountSession() memoizes the fetch this layout and +page.svelte
-	 * both need, so mounting together on every visit to /account costs one
-	 * request, not two.
+	 * loadAccountSession() memoizes the fetch this layout and the pages both
+	 * need, so mounting together costs one request, not two.
 	 */
 	import { onDestroy } from 'svelte';
-	import { resolve } from '$app/paths';
-	import { page } from '#lib/appState.svelte.js';
-	import { helpHref } from '#lib/helpPage.js';
 	import { forgetAccountRead } from '#lib/accountRead.svelte.js';
-	import { apiFetchWithSession } from '#lib/api.js';
-	import { sendStaffFeedback } from '#lib/feedback.js';
 	import { rememberOwnPicture } from '#lib/personPictures.svelte.js';
+	import { lastSessionHeld } from '#lib/practiceSession.js';
 	import { signOutTo } from '#lib/signOutTo.js';
-	import Link from '#lib/components/atoms/Link.svelte';
+	import type { SessionInfo } from '#lib/landing.js';
 	import ArrivalNotice from '#lib/components/molecules/ArrivalNotice.svelte';
-	import StaffFeedback from '#lib/components/organisms/StaffFeedback.svelte';
-	import StaffShell from '#lib/components/organisms/StaffShell.svelte';
+	import type { PracticeSession } from '../practices/[practiceId]/+layout.js';
+	import StaffFrame from '../StaffFrame.svelte';
+	import { navPracticeOf, readNavPractice } from './navPractice.js';
 	import { loadAccountSession } from './session.svelte.js';
 
 	let { children } = $props();
 
-	let firstName = $state('');
-	let lastName = $state('');
-	let email = $state<string | undefined>();
-	let pictureOf = $state<string | undefined>();
+	let person = $state<SessionInfo | undefined>();
+	let practice = $state.raw(lastSessionHeld<PracticeSession>());
 
 	/*
 	 * An effect, not onMount (#2044): it follows `accountSaves`, so a save on
 	 * one of Your account's question pages (see `resetAccountSession`) runs
-	 * this again, and the bar names her by
-	 * the name she has just saved rather than the one she arrived with.
+	 * this again, and the nav names the person by the name just saved.
 	 */
 	$effect(() => {
-		void loadAccountSession().then((result) => {
-			if (!result.ok) return;
-			firstName = result.session.firstName;
-			lastName = result.session.lastName;
-			email = result.session.email;
-			pictureOf = result.session.staffId;
-			rememberOwnPicture(result.session.staffId, result.session.pictureVersion);
-		});
+		void readPerson(loadAccountSession());
 	});
 
-	onDestroy(forgetAccountRead);
+	async function readPerson(read: ReturnType<typeof loadAccountSession>) {
+		const result = await read;
+		if (!result.ok) return;
+		person = result.session;
+		rememberOwnPicture(person.staffId, person.pictureVersion);
+		const membership = navPracticeOf(person, practice?.practiceId);
+		if (membership?.practiceId !== practice?.practiceId) {
+			practice = membership && (await readNavPractice(person, membership));
+		}
+	}
 
-	let feedback = $state<StaffFeedback>();
+	onDestroy(forgetAccountRead);
 </script>
 
-<Link href="#main" label="Skip to main content" variant="skip" />
-<!--
-	Rendered before the session lands, same as practices/+layout.svelte's
-	own shell: this one names no Practice and offers no section, so painting
-	it immediately means the page beside it never moves.
--->
-<StaffShell
-	navItems={[]}
-	practices={[]}
-	currentPracticeId=""
-	{firstName}
-	{lastName}
-	{pictureOf}
-	{email}
-	accountHref={resolve('/(person)/account')}
-	helpHref={helpHref(page)}
-	onOpenFeedback={() => feedback?.open()}
+<StaffFrame
+	practiceId={practice?.practiceId}
+	practiceSession={practice}
+	{person}
 	signOut={() => signOutTo('/(signed-out)/login')}
 >
 	<ArrivalNotice />
 	{@render children()}
-</StaffShell>
-<!-- Keyed on the path, matching practices/+layout.svelte's own reason
-     (#1527): /account has no child route today, but this stays correct
-     if one is ever added under it. -->
-{#key page.url.pathname}
-	<StaffFeedback
-		bind:this={feedback}
-		email={email ?? ''}
-		onSend={(input) => sendStaffFeedback(apiFetchWithSession, input)}
-	/>
-{/key}
+</StaffFrame>

@@ -113,7 +113,7 @@ describe('the acts that end more than this session (#4416)', () => {
 
 	it.each(ACTS)('%s leaves nothing that says a session ended, or whose it was', async (_name, act) => {
 		const { answerRead } = await setup();
-		accountRead.latest = Promise.resolve({ ok: false, message: 'held' });
+		accountRead.latest = Promise.resolve({ ok: false, message: 'held', isSignedOut: true });
 
 		await signOutTo(PORTAL_DOOR, { act });
 		goto.mockClear();

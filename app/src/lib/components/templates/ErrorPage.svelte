@@ -85,7 +85,7 @@
 	const copy = $derived(kind ? copyByKind[kind] : undefined);
 	const enrollHref = $derived(
 		kind === 'secondFactor' || kind === 'actSecondFactor'
-			? withReturnTo(resolve('/(signed-out)/mfa/enroll'), `${page.url.pathname}${page.url.search}`)
+			? withReturnTo(resolve('/(person)/mfa/enroll'), `${page.url.pathname}${page.url.search}`)
 			: undefined
 	);
 	const heading = $derived(copy ? copy.title : title!);

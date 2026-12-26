@@ -8,7 +8,8 @@ import { toPageState } from '../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
 import { takeArrival } from '#lib/outcome.js';
 import { goto, pageState } from '#testing/routePage.js';
-import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
+import { resetAccountSession } from '../../session.svelte.js';
 import { signInWithEmailAndPassword, signOut, generateSecret, assertionForEnrollment, multiFactor as multiFactorFunction } from '#testing/firebaseMock.js';
 
 /*
@@ -65,7 +66,6 @@ const totpSecret = {
 beforeEach(() => {
 	for (const mock of [
 		goto,
-		apiFetch,
 		apiFetchWithSession,
 		globalFetch,
 		signInWithEmailAndPassword,
@@ -79,8 +79,9 @@ beforeEach(() => {
 	])
 		mock.mockReset();
 
+	resetAccountSession();
 	pageState.url = urlWith();
-	apiFetch.mockResolvedValue(jsonResponse(session));
+	apiFetchWithSession.mockResolvedValue(jsonResponse(session));
 	multiFactorFunction.mockReturnValue({ getSession, enroll });
 	getSession.mockResolvedValue({});
 	generateSecret.mockResolvedValue(totpSecret);
@@ -120,7 +121,7 @@ function arrivalAtLanding(): () => string | undefined {
 }
 
 function withMember(over: object): void {
-	apiFetch.mockResolvedValue(jsonResponse({ ...session, ...over }));
+	apiFetchWithSession.mockResolvedValue(jsonResponse({ ...session, ...over }));
 }
 
 async function setup() {
@@ -171,7 +172,26 @@ describe('TOTP enrollment -- step one, re-authenticating', () => {
 	});
 
 	it('sends a visitor with no session at all to the login screen', async () => {
-		apiFetch.mockResolvedValue(jsonResponse('no matching staff session', 404));
+		apiFetchWithSession.mockResolvedValue(jsonResponse('no matching staff session', 404));
+
+		await setup();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/login'));
+	});
+
+	it('leaves a session that has ended to the way it is already going', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse('Unauthorized', 401));
+
+		await setup();
+		await testPage.getByLabelText('Password').fill('correct horse');
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+
+		await expect.element(testPage.getByRole('button', { name: 'Continue' })).toBeEnabled();
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('sends a visitor whose session cannot be read to the login screen', async () => {
+		apiFetchWithSession.mockRejectedValue(new TypeError('lost'));
 
 		await setup();
 
@@ -200,7 +220,7 @@ describe('TOTP enrollment -- step one, re-authenticating', () => {
 
 	it('waits for a slow session probe and re-authenticates with its email (#2506)', async () => {
 		const answerProbe = Promise.withResolvers<Response>();
-		apiFetch.mockReturnValue(answerProbe.promise);
+		apiFetchWithSession.mockReturnValue(answerProbe.promise);
 		await setup();
 		await testPage.getByLabelText('Password').fill('correct horse');
 
@@ -215,7 +235,7 @@ describe('TOTP enrollment -- step one, re-authenticating', () => {
 	});
 
 	it('never re-authenticates when the session probe finds no session', async () => {
-		apiFetch.mockResolvedValue(jsonResponse('no matching staff session', 404));
+		apiFetchWithSession.mockResolvedValue(jsonResponse('no matching staff session', 404));
 		await setup();
 		await testPage.getByLabelText('Password').fill('correct horse');
 
@@ -317,8 +337,8 @@ describe('TOTP enrollment -- an email address not yet verified (#1504)', () => {
 
 	it('sends a new verification link on request and says so', async () => {
 		signInUnverified();
-		apiFetchWithSession.mockResolvedValue(new Response(undefined, { status: 202 }));
 		await goToVerifyStep();
+		apiFetchWithSession.mockResolvedValue(new Response(undefined, { status: 202 }));
 
 		await testPage.getByRole('button', { name: 'Send a new verification link' }).click();
 
@@ -328,8 +348,8 @@ describe('TOTP enrollment -- an email address not yet verified (#1504)', () => {
 
 	it('reports a refused request for a new link in the server’s words', async () => {
 		signInUnverified();
-		apiFetchWithSession.mockResolvedValue(jsonResponse('Too many requests. Try again later.', 429));
 		await goToVerifyStep();
+		apiFetchWithSession.mockResolvedValue(jsonResponse('Too many requests. Try again later.', 429));
 
 		await testPage.getByRole('button', { name: 'Send a new verification link' }).click();
 
