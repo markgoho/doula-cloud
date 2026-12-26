@@ -75,4 +75,18 @@ describe('BlockLink', () => {
 
 		expect(onClick).toHaveBeenCalledOnce();
 	});
+
+	it('draws a badge beside the name and reads it with the line, never as part of the name', async () => {
+		await render(BlockLink, {
+			href: '/care',
+			label: 'Hilltop Doulas',
+			description: 'Birth care, due Mar 4, 2027',
+			variant: 'row',
+			badge: 'Last opened'
+		});
+		const link = page.getByRole('link');
+
+		await expect.element(link).toHaveAccessibleName('Hilltop Doulas');
+		await expect.element(link).toHaveAccessibleDescription('Last opened Birth care, due Mar 4, 2027');
+	});
 });

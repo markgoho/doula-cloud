@@ -1747,6 +1747,7 @@ export interface ClientauthEngagementSummary {
 	dueDate?: string;
 	kind?: EngagementkindKind;
 	careOf?: string;
+	isLastOpened: boolean;
 }
 
 export interface ClientauthPortalFeedbackResponse {
