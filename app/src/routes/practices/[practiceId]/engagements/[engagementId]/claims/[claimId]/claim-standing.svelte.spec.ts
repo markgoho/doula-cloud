@@ -62,6 +62,14 @@ describe('Where a Claim stands (#3475)', () => {
 		await expect.element(page.getByRole('button', { name: 'Correct and send again' })).toBeVisible();
 	});
 
+	it("says whose day a plan's deadline is", async () => {
+		const note = "Fidelis Care's published rule. Your contract can differ.";
+		await setup({ ...paidInPart, claimStatus: { ...paidInPart.claimStatus, deadline: { label: 'Correct by', date: '2027-05-17', note } } });
+
+		await expect.element(page.getByText('Correct by: May 17, 2027')).toBeVisible();
+		await expect.element(page.getByText(note)).toBeVisible();
+	});
+
 	it('files a Claim the payer did not accept again, and says so when a refusal comes back', async () => {
 		await setup(notAccepted, { ...notAccepted, version: 2, status: 'draft' });
 		await expect.element(page.getByText('Subscriber ID is not on file')).toBeVisible();

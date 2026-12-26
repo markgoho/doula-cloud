@@ -98,6 +98,9 @@
 	{#if standingFacts.length > 0}
 		<RecordFacts facts={standingFacts} isPacked />
 	{/if}
+	{#if standing.deadline?.note}
+		<Text text={standing.deadline.note} tone="muted" />
+	{/if}
 	{#if reviewRows.length > 0}
 		<SummaryList rows={reviewRows} />
 	{/if}

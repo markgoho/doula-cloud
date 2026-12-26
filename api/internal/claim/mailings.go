@@ -249,7 +249,7 @@ func mailingGiven(ctx context.Context, w http.ResponseWriter, c staffauth.Call, 
 		return wrong(fieldMailedOn, MsgMailedOnBeforeCare)
 	}
 	payer, _ := payerrates.Must().Payer(payerOf(view.Lines))
-	timely, _ := payer.Filing.TimelyBy(dates[0])
+	timely, _ := payer.Filing.Binding().TimelyBy(dates[0])
 	day := max(req.MailedOn, string(practicetimezone.Day(timely).AddDays(1)))
 	at, in := asOf(ctx, zone, day), view.input(c.PracticeID)
 

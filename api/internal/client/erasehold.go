@@ -111,6 +111,16 @@ const decided = `(c.paid_on IS NOT NULL
 	                                       AND EXISTS (SELECT 1 FROM ` + claimSends + ` s WHERE s.version_id = n.id)
 	                                      ORDER BY n.version DESC LIMIT 1))))`
 
+// lastVisit is the day of the Client's last Visit with the Practice that has
+// begun, on a Claim or not, by the instant in $3.
+const lastVisit = `COALESCE((SELECT max((COALESCE(lv.started_at, lv.scheduled_at) AT TIME ZONE $2)::date)
+	  FROM visits lv JOIN engagements le ON le.id = lv.engagement_id
+	 WHERE le.client_id = $1 AND COALESCE(lv.started_at, lv.scheduled_at) <= $3)::text, '')`
+
+// bornOn is the Client's date of birth, from the held records once erased.
+const bornOn = `COALESCE((SELECT h.date_of_birth FROM client_erasure_holds h WHERE h.client_id = $1),
+	(SELECT b.date_of_birth FROM clients b WHERE b.id = $1))::text`
+
 // unrecorded is whether the payer answered the Claim before a record of the day
 // it went.
 const unrecorded = `EXISTS (SELECT 1 FROM (` + waiting + `) w WHERE w.claim_id = c.id)`
@@ -128,8 +138,8 @@ func submittedClaims(ctx context.Context, tx *sql.Tx, practiceID, clientID strin
 		return nil, fmt.Errorf("client: read submitted claims: %w", err)
 	}
 	rows, err := tx.QueryContext(ctx,
-		`SELECT l.payer_id, max(l.service_date)::text, `+billedDay+`, `+paymentDay+`, NOT `+decided+`, `+unrecorded+submittedClaimLines+`
-		 GROUP BY c.id, l.payer_id, c.paid_on ORDER BY c.id`, clientID, zone.String())
+		`SELECT l.payer_id, min(l.service_date)::text, max(l.service_date)::text, COALESCE(`+bornOn+`, ''), `+lastVisit+`, `+billedDay+`, `+paymentDay+`, NOT `+decided+`, `+unrecorded+submittedClaimLines+`
+		 GROUP BY c.id, l.payer_id, c.paid_on ORDER BY c.id`, clientID, zone.String(), clock.Now(ctx))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("client: read submitted claims: %w", err)
@@ -138,7 +148,7 @@ func submittedClaims(ctx context.Context, tx *sql.Tx, practiceID, clientID strin
 	var out []submittedClaim
 	for rows.Next() {
 		var sc submittedClaim
-		if err := rows.Scan(&sc.payerID, &sc.days.Service, &sc.days.Billed, &sc.days.Payment, &sc.days.AwaitingPayment, &sc.unrecorded); err != nil {
+		if err := rows.Scan(&sc.payerID, &sc.days.FirstService, &sc.days.Service, &sc.days.BornOn, &sc.days.LastVisit, &sc.days.Billed, &sc.days.Payment, &sc.days.AwaitingPayment, &sc.unrecorded); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("client: scan submitted claim: %w", err)
 		}

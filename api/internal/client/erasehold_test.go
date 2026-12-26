@@ -654,3 +654,36 @@ func TestErase_APracticeDeletionHoldsNothing(t *testing.T) {
 		t.Errorf("member ID = %q, want destroyed by the cascade", *member)
 	}
 }
+
+// billedTo moves the seeded Claim to another payer.
+func (e *eraseEnv) billedTo(payerID string) {
+	e.T.Helper()
+	mustExec(e.T, e.DB.Admin, `ALTER TABLE claim_lines DISABLE TRIGGER claim_lines_frozen`)
+	mustExec(e.T, e.DB.Admin, `UPDATE claim_lines SET payer_id = $1`, payerID)
+}
+
+func TestErase_AMinorOnAPlanIsHeldFromTheAgeOfMajorityAndTheHoldKeepsTheDay(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("2026-12-10", "accepted")
+	e.billedTo("mmc-ny-healthfirst")
+	mustExec(t, e.DB.Admin, `UPDATE clients SET date_of_birth = '2010-06-01' WHERE id = $1`, e.ClientID)
+
+	e.requireHeldUntil(e.erasureResponse().Held, "2038-06-01")
+
+	hold := reqtest.Expect[client.Hold](t, http.MethodGet, e.holdURL(), http.StatusOK, e.SignedIn)
+	if hold.Until == nil || *hold.Until != "2038-06-01" {
+		t.Errorf("after the Erasure the hold ends %v, want the same day", hold.Until)
+	}
+}
+
+func TestErase_HealthfirstHoldsFromTheLastVisitThatHasBegun(t *testing.T) {
+	e := newEraseEnv(t, fixture.At(time.Date(2027, 6, 1, 12, 0, 0, 0, time.UTC)))
+	e.submitClaim("2026-12-10", "accepted")
+	e.billedTo("mmc-ny-healthfirst")
+	lateOnApril2InNewYork := time.Date(2027, 4, 3, 2, 0, 0, 0, time.UTC)
+	for _, at := range []time.Time{lateOnApril2InNewYork, time.Date(2027, 8, 1, 16, 0, 0, 0, time.UTC)} {
+		mustExec(t, e.DB.Admin, `INSERT INTO visits (engagement_id, staff_id, scheduled_at) SELECT engagement_id, $1, $2 FROM claims`, e.Staff.ID, at)
+	}
+
+	e.requireHeldUntil(e.erasureResponse().Held, "2037-04-02")
+}

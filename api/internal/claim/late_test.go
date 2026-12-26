@@ -305,7 +305,7 @@ func TestLate_AFailedCorrectionIsNotSentAgainAfterItsDays(t *testing.T) {
 
 func TestLate_APlanWithNoWindowOnFileIsAskedNothing(t *testing.T) {
 	e := newEnv(t)
-	e.onPlan(planFidelis, clearinghouse.TransactionRemittance)
+	e.onPlan("mmc-ny-cdphp", clearinghouse.TransactionRemittance)
 	v := e.readyDraft()
 	e.moveTo(day91)
 

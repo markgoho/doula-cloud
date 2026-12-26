@@ -1803,7 +1803,7 @@
       "quote": "\"providers must contact the member's MMC plan for billing instructions that apply on and after April 1, 2025.\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "Q-PLAN",
+      "note": "HIP and MetroPlusHealth publish the same codes for doulas with no modifier ([HIP-DOULA] slide 14, [METRO-DOULA]). Nothing was found for the other ten. Q-PLAN",
       "allowed": {
         "because": "The manual gives these codes for the benefit in both programs. The Practice's contract with the plan has the plan's own, and a line can be corrected. Asked in Q-PLAN.",
         "until": "2027-03-31"
@@ -1830,7 +1830,7 @@
       "quote": "\"New York State Medicaid covers doula services for Medicaid fee-for-service (FFS) and Medicaid Managed Care (MMC) members\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "The benefit is the same. That no plan has a rule of its own is not stated. Q-PLAN",
+      "note": "HIP and MetroPlusHealth publish the same limits for doulas ([HIP-DOULA] slide 14, [METRO-DOULA]), and neither says one visit a day. For the other ten, the benefit is the same, and that no plan has a rule of its own is not stated. Q-PLAN",
       "allowed": {
         "because": "The benefit is the same in both programs by the manual, and the limits are its limits. Asked in Q-PLAN.",
         "until": "2027-03-31"
@@ -1848,26 +1848,98 @@
     {
       "id": "M5",
       "group": "ny-plans",
-      "rule": "A plan has no filing window on file, so no deadline is shown",
+      "rule": "A first Claim to seven plans has the plan's own published time from the date of service: 90 days for Anthem, Fidelis Care and MetroPlusHealth, 120 for HIP and Highmark, 180 for MVP, and never more than 180 for Healthfirst",
       "where": [
-        "payerrates/claimsfacts.go"
+        "payerrates/claimsfacts.go",
+        "claim/late.go"
       ],
-      "tag": "inferred",
+      "facts": [
+        "mmc-ny-*.filing.timelyDays"
+      ],
+      "pin": "c35c5d988289",
+      "source": "[ANTHEM-TF]; [FIDELIS] page 34; [METRO-CLAIMS]; [HIP-TF]; [HIGHMARK] page 12; [MVP] page 71; [HEALTHFIRST] 17.3",
+      "quote": "\"90 days for participating providers and facilities\"; \"within ninety (90) calendar days of the date of service\"; \"Claims must be submitted within 90 days of the date of service or discharge\"; \"new claims must be received within 120 days of the\"; \"Timely filing is within 120 days from the date of service\"; \"a timely filing limitation of 180 days\"; \"more than 180 (one hundred eighty) days after the date of service\"",
+      "tag": "quoted",
       "scope": "data",
-      "note": "Right to leave blank. Each plan's window has to be asked for. Q-PLAN",
-      "allowed": {
-        "because": "Nothing is shown and nothing is refused, so no wrong date is given. Asked in Q-PLAN.",
-        "until": "2027-03-31"
-      },
+      "note": "Built by [#4882](https://github.com/markgoho/doula-cloud/issues/4882). [`ny-plan-claim-rules.md`](ny-plan-claim-rules.md) has the table. Healthfirst's manual lists reasons for which it takes a later one",
       "against": [
         "29"
       ],
       "againstPayers": "mmc-ny-*"
     },
     {
+      "id": "M5a",
+      "group": "ny-plans",
+      "rule": "A corrected Claim to six plans has the plan's own published time: 60 days from the payment notice for Anthem and Fidelis Care, 90 for Highmark, 180 from the denial or the payment for MVP, 220 from the date of service for HIP, and the time of a first Claim for Healthfirst",
+      "where": [
+        "payerrates/claimsfacts.go",
+        "claim/late.go"
+      ],
+      "facts": [
+        "mmc-ny-*.filing.correctionDays|correctionServiceDays",
+        "mmc-ny-*.filing.correctionSource"
+      ],
+      "pin": "5dab188dd99f",
+      "source": "[ANTHEM-CC]; [FIDELIS] page 79; [HIGHMARK] page 12; [MVP] page 71; [HIP-CC]; [HEALTHFIRST] 17.6",
+      "quote": "\"60 days from Explanation of Payment (EOP)\"; \"within sixty (60) days of the remittance advice\"; \"within 90 days from the date of Explanation of Payment (EOP)\"; \"Providers may request an adjustment within 180 days\"; \"providers have 220 days\"; \"Corrected Claims submission must follow timely filing guidelines for new claims\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "MetroPlusHealth gives a time for an appeal and none for a correction, so none shows. Built by [#4882](https://github.com/markgoho/doula-cloud/issues/4882)"
+    },
+    {
+      "id": "M5b",
+      "group": "ny-plans",
+      "rule": "The Practice's contract with a plan comes before the plan's published time, so a Claim past it is marked late and still goes",
+      "where": [
+        "payerrates/claimsfacts.go",
+        "claim/late.go"
+      ],
+      "facts": [
+        "mmc-ny-*.filing.contract"
+      ],
+      "pin": "45d88aafaf72",
+      "source": "[MVP] page 71; [HIGHMARK] page 12; [HIP-TF]; [HEALTHFIRST] 17.3",
+      "quote": "\"or as specified in your contract\"; \"or per the terms of the provider agreement\"; \"Unless otherwise specified by the applicable participation agreement\"; \"In no event will Healthfirst pay claims submitted more than 180\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Healthfirst's own number is the longest its contracts give, so its line says the contract can be shorter. DoulaCloud holds no contract, so nothing is refused on a plan's published time"
+    },
+    {
+      "id": "M5c",
+      "group": "ny-plans",
+      "rule": "The other five plans have no time on file, so no last day is shown",
+      "where": [
+        "payerrates/claimsfacts.go"
+      ],
+      "tag": "inferred",
+      "scope": "data",
+      "note": "CDPHP and UnitedHealthcare name a time and give no number. None was found for Excellus or Independent Health. Molina's site refuses an automated reader. Q-PLAN",
+      "allowed": {
+        "because": "Nothing is shown and nothing is refused, so no wrong date is given. Asked in Q-PLAN.",
+        "until": "2027-03-31"
+      }
+    },
+    {
       "id": "M6",
       "group": "ny-plans",
-      "rule": "A denied plan Claim is not sent again until the plan's rule is in the file; a paid one is replaced, with no limit on tries",
+      "rule": "A denied Claim to HIP, UnitedHealthcare, Healthfirst or MVP is replaced, with frequency 7 and the plan's own claim number",
+      "where": [
+        "claim/decision.go"
+      ],
+      "facts": [
+        "mmc-ny-*.afterDenial"
+      ],
+      "pin": "3edeb43ec92a",
+      "source": "[HIP-CC]; [UHC-NY]; [HEALTHFIRST] 17.6; [MVP] page 73",
+      "quote": "\"or was denied by the Plan\"; \"If a claim was denied and you resubmit the claim as a new claim, then you will receive a duplicate claim rejection\"; \"The claim type/frequency (CLM05-03) must be a 7.\"; \"an adjustment of a previously adjudicated (approved or denied) claim\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Healthfirst counts a claim it paid or denied as accepted, and corrects an accepted one with 7. Built by [#4882](https://github.com/markgoho/doula-cloud/issues/4882)"
+    },
+    {
+      "id": "M6a",
+      "group": "ny-plans",
+      "rule": "A denied Claim to one of the other eight plans is not sent again until the plan's rule is in the file; a paid one is replaced, with no limit on tries",
       "where": [
         "claim/decision.go"
       ],
@@ -1875,7 +1947,7 @@
       "quote": "\"Resubmission requirements can vary by payer. Always confirm this guidance with the payer's companion guide.\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "No plan's rule was found, and a wrong guess is a second denial, so the Claim says what to ask the plan. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). Q-PLAN",
+      "note": "A wrong guess is a second denial, so the Claim says what to ask the plan. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). Anthem and Highmark take frequency 7 for a correction and do not say if a denied claim is one. Fidelis Care's manual says 7 for its paper form. Q-PLAN",
       "allowed": {
         "because": "The Claim is held and says what to ask the plan, so nothing is sent on a guess. Asked in Q-PLAN.",
         "until": "2027-03-31"
@@ -1886,18 +1958,58 @@
       "group": "ny-plans",
       "rule": "Records are kept 10 years from the service",
       "facts": [
-        "mmc-ny-*.retention"
+        "mmc-ny-*.retention.years",
+        "mmc-ny-*.retention.from.service"
       ],
       "pin": "c800deb399b8",
       "source": "[DM]",
       "quote": "\"MMC plans may require in-network Doulas to maintain medical records for ten years after the date of service\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "\"May require\": each plan's contract sets the period, and none has been read. The page refused an automated request on 2026-12-22 ([#3919](https://github.com/markgoho/doula-cloud/issues/3919)), so the quote is from an earlier pass. For a minor: 10 years, or 3 years after majority if later. Q-PLAN",
+      "note": "\"May require\": each plan's contract sets the period. The page refused an automated request on 2026-12-22 ([#3919](https://github.com/markgoho/doula-cloud/issues/3919)), so the quote is from an earlier pass. No plan's manual was found to ask for more than 10 years for an adult: Healthfirst and Fidelis Care ask for 10, and the others read ask for 6. For a minor see M7a: the other plans' 3 years after majority always end sooner than 10 years from the service for a Client over 11. Q-PLAN",
       "allowed": {
         "because": "It is the longer of the two periods found, so a record is kept too long at worst. Asked in Q-PLAN.",
         "until": "2027-03-31"
       }
+    },
+    {
+      "id": "M7a",
+      "group": "ny-plans",
+      "rule": "For a Client who was under 18 at a Visit on the Claim, records are kept at least 10 years from the age of 18 at Healthfirst, and 6 at Fidelis Care and MetroPlusHealth",
+      "where": [
+        "payerrates/claimsfacts.go",
+        "client/erasehold.go"
+      ],
+      "facts": [
+        "mmc-ny-*.retention.minor"
+      ],
+      "pin": "872ba561cecf",
+      "code": [
+        "payerrates.ageOfMajority=18"
+      ],
+      "source": "[HEALTHFIRST] page 52; [FIDELIS] page 43; [METRO-MANUAL] page 140",
+      "quote": "\"for 10 (ten) years from the age of majority\"; \"six (6) years from the age of majority for children\"; \"for a minor, six (6) years after majority\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The later of this and M7 holds. With no date of birth on record, M7 alone holds. Built by [#4882](https://github.com/markgoho/doula-cloud/issues/4882)"
+    },
+    {
+      "id": "M7b",
+      "group": "ny-plans",
+      "rule": "Healthfirst's 10 years count from the Client's last Visit with the Practice, on a Claim or not",
+      "where": [
+        "payerrates/claimsfacts.go",
+        "client/erasehold.go"
+      ],
+      "facts": [
+        "mmc-ny-*.retention.from.last-visit"
+      ],
+      "pin": "bc939a6ad3dd",
+      "source": "[HEALTHFIRST] page 52",
+      "quote": "\"for a period of 10 (ten) years after the last visit date\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "A Visit on any Engagement of the Client's counts, once it has begun"
     },
     {
       "id": "M8",
@@ -1910,7 +2022,7 @@
       "quote": "the plan pays only where the doula is enrolled in fee-for-service, contracted with the plan, and billing the plan",
       "tag": "inferred",
       "scope": "data",
-      "note": "The contract is stated. That the plan ties the doula to the group by NPI is not. Q-PLAN",
+      "note": "The contract is stated. MetroPlusHealth ties the doula to the group as the state does, by affiliation ([METRO-DOULA]). That another plan ties the doula to the group by NPI is not stated. Q-PLAN",
       "allowed": {
         "because": "It is what New York asks for fee-for-service, and the plan pays only a doula who is enrolled there. Asked in Q-PLAN.",
         "until": "2027-03-31"
@@ -1978,7 +2090,7 @@
       "quote": "\"CDPHP\", \"Excellus BlueCross BlueShield\", \"Fidelis Care\", \"Healthfirst\" and so on",
       "tag": "inferred",
       "scope": "data",
-      "note": "Stedi support said on December 24, 2026 that all nine ids look correct. Two points are still open with it: whether HIP's id covers its Medicaid Managed Care members, and whether UnitedHealthcare's remittances for the plan need their own enrollment under 04567. Q-STEDI-1",
+      "note": "Stedi support said on December 24, 2026 that all nine ids look correct. HIP's guide for doulas gives 55247 for its Medicaid members ([HIP-DOULA] slide 15). UnitedHealthcare's list gives its New York plan's remittances the id `NYU01`, which Stedi lists as another name for 87726, and gives 04567 to other states ([UHC-ERA]). Q-STEDI-1",
       "allowed": {
         "because": "The carrier is right in each row, and an eligibility check for a real member answers under the same id before a Claim goes. Asked in Q-STEDI-1.",
         "until": "2027-03-31"
@@ -5227,6 +5339,93 @@
       "title": "NPPES NPI Registry API",
       "url": "https://npiregistry.cms.hhs.gov/api-page",
       "detail": "version 2.1"
+    },
+    {
+      "key": "HIP-DOULA",
+      "by": "EmblemHealth",
+      "title": "Resources for Doula Service Providers",
+      "url": "https://www.emblemhealth.com/content/dam/emblemhealth/pdfs/provider/toolkit/welcome-to-emblemhealth/doula-provider-resources-deck-emblemhealth.pdf"
+    },
+    {
+      "key": "HIP-TF",
+      "by": "EmblemHealth",
+      "title": "Claims Submission - Timely Filing",
+      "url": "https://www.emblemhealth.com/providers/claims-corner/submissions/claims-submission-timely-filing"
+    },
+    {
+      "key": "HIP-CC",
+      "by": "EmblemHealth",
+      "title": "Corrected Claim Submission policy",
+      "url": "https://www.emblemhealth.com/content/dam/emblemhealth/pdfs/provider/reimbursement-policies/corrected-claim-submission-reimbursement-policy-emblemhealth.pdf"
+    },
+    {
+      "key": "METRO-DOULA",
+      "by": "MetroPlusHealth",
+      "title": "letter to doula and OB/GYN providers",
+      "url": "https://metroplus.org/press/re-doula-services/",
+      "detail": "August 25, 2025"
+    },
+    {
+      "key": "METRO-CLAIMS",
+      "by": "MetroPlusHealth",
+      "title": "Claims page",
+      "url": "https://metroplus.org/providers/claims/"
+    },
+    {
+      "key": "METRO-MANUAL",
+      "by": "MetroPlusHealth",
+      "title": "Provider Manual",
+      "url": "https://metroplus.org/wp-content/uploads/2026/07/H0423_PRV26_3833_C-06162026-PRV-26073_Jun26-Provider-Manual_R8_UA.pdf",
+      "detail": "June 2026"
+    },
+    {
+      "key": "UHC-ERA",
+      "by": "UnitedHealthcare",
+      "title": "EDI ERA payer list for affiliates",
+      "url": "https://www.uhcprovider.com/content/dam/provider/docs/public/resources/edi/EDI-ERA-Payer-List-for-Affiliates-Strategic-Alliances.pdf"
+    },
+    {
+      "key": "UHC-NY",
+      "by": "UnitedHealthcare Community Plan",
+      "title": "2027 care provider manual for New York",
+      "url": "https://www.uhcprovider.com/content/dam/provider/docs/public/admin-guides/comm-plan/NY-UHCCP-Dual-LTC-CHIP-Care-Provider-Manual.pdf"
+    },
+    {
+      "key": "FIDELIS",
+      "by": "Fidelis Care",
+      "title": "2027 Provider Manual, Medicaid",
+      "url": "https://www.fideliscare.org/Portals/0/Providers/ProviderManuals/Provider-Manual-Medicaid-English.pdf"
+    },
+    {
+      "key": "HEALTHFIRST",
+      "by": "Healthfirst",
+      "title": "New York Provider Manual",
+      "url": "https://assets.healthfirst.org/pdf_9432a72611d0176a1f6a5503a1d88d94/",
+      "detail": "November 2, 2026"
+    },
+    {
+      "key": "ANTHEM-TF",
+      "by": "Anthem",
+      "title": "Claims Timely Filing policy, New York Medicaid",
+      "url": "https://providers.anthem.com/docs/gpp/NY_ABC_CAID_RP_ClaimsTimelyFiling.pdf"
+    },
+    {
+      "key": "ANTHEM-CC",
+      "by": "Anthem",
+      "title": "Corrected Claims policy, New York Medicaid",
+      "url": "https://providers.anthem.com/docs/gpp/NY_ABC_CAID_RP_CorrectedClaims.pdf"
+    },
+    {
+      "key": "HIGHMARK",
+      "by": "Highmark Blue Cross Blue Shield",
+      "title": "2026 Medicaid Managed Care provider manual",
+      "url": "https://providerpublic.mybcbswny.com/docs/gpp/NYNY_NYW_ProviderManual.pdf"
+    },
+    {
+      "key": "MVP",
+      "by": "MVP Health Care",
+      "title": "Provider Policies effective January 1, 2027",
+      "url": "https://www.mvphealthcare.com/-/media/project/mvp/healthcare/documents/provider-policies-and-payment-policies/2027/january/mvp-provider-policies-effective-january-1-2027.pdf"
     }
   ],
   "answers": [

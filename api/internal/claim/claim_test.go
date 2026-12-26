@@ -566,14 +566,14 @@ func TestDraft_ARateNotInTheFileForTheDateIsNamed(t *testing.T) {
 	e.wantCodes(e.draft(e.visit("2023-06-01", 45)), claim.CodeNoRate, claim.CodeRecommendationNeeded, "doula_not_started", codeStatementGap, codeGroupGap)
 }
 
-func TestDraft_AManagedCarePlanWarnsItsRateIsNotPublishedAndShowsNoDeadline(t *testing.T) {
+func TestDraft_AManagedCarePlanWarnsItsRateIsNotPublishedAndShowsItsOwnDeadline(t *testing.T) {
 	e := newEnv(t)
 	e.onPlan("mmc-ny-fidelis", clearinghouse.TransactionRemittance)
 
 	v := e.draft(e.visit(visitDay, 45), e.visit("2027-03-11", 45))
 	e.wantCodes(v)
 	l := v.Lines[0]
-	if l.ExpectedCents != nil || l.RateCents != nil || l.DaysLeft != nil || l.TimelyBy != nil || l.PayerID != "mmc-ny-fidelis" {
+	if l.ExpectedCents != nil || l.RateCents != nil || l.TimelyBy == nil || *l.TimelyBy != "2027-06-08" || l.PayerID != "mmc-ny-fidelis" {
 		t.Fatalf("line = %+v", l)
 	}
 	if !slices.Contains(v.Warnings, l.PayerName+" has not published its rate, so no expected amount shows") {
