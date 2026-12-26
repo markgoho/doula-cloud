@@ -77,6 +77,9 @@
 			More visits don't cost extra, and twins count as one birth.
 		</p>
 		<p>
+			You choose how many weeks your care usually runs after a birth, and you can set a different number for one client. Nothing closes after that, so you can still message and invoice your client.
+		</p>
+		<p>
 			Adding a client is free, so you can add someone who's still deciding. Once you're hired, you add the birth or the
 			postpartum care, and you use the Credit that day, even if the birth is months away.
 		</p>

@@ -58,6 +58,8 @@ Each of these is one Credit:
 
 More visits don't cost extra, and twins count as one birth.
 
+You choose how many weeks your care usually runs after a birth, and you can set a different number for one client. Nothing closes after that, so you can still message and invoice your client.
+
 Adding a client is free, so you can add someone who's still deciding. Once you're hired, you add the birth or the postpartum care, and you use the Credit that day, even if the birth is months away.
 
 Adding another doula to your practice doesn't change what you pay, and neither does what you charge. Every feature is included, from the contract and the birth plan to invoices.
@@ -133,6 +135,7 @@ Or write to me at [hello@doula.cloud](mailto:hello@doula.cloud).
 | The headline | The price and the offer, first | [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md); ADR-0088 |
 | "A Credit is $20. One Credit covers one birth…" | The agreement's sentence, word for word. It puts plain words beside "Credit" | `message.md`; the Terms |
 | The three kinds of care | The founder's rule of 2026-12-25: one client, one birth, one stretch of care is one Credit, whether it starts before the birth or after. Each case is named because a doula reads for the one that is theirs | `GLOSSARY.md`, **Engagement**; [ADR-0084](../adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md); [ADR-0090](../adr/0090-one-birth-is-one-engagement-and-later-care-for-it-is-added-to-the-contract.md) |
+| "You choose how many weeks…" | The founder's rule: each Practice sets its own stretch of care. It is a guide, and nothing locks when it is over | ADR-0090; `api/internal/carelength` |
 | "Adding a client is free… Once you're hired, you add the birth or the postpartum care, and you use the Credit that day, even if the birth is months away." | A Credit locks when the Engagement is created, and not before | `GLOSSARY.md`, **Credit** |
 | "twins are one birth" | A Credit is for the Engagement, however many babies are born | [#4022](https://github.com/markgoho/doula-cloud/issues/4022) |
 | "Adding another doula… neither does what you charge" | No seat price and no percentage | [#3766](https://github.com/markgoho/doula-cloud/issues/3766); [#3945](https://github.com/markgoho/doula-cloud/issues/3945) |

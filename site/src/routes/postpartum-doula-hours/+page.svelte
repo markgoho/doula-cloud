@@ -40,6 +40,9 @@ The price is printed from the Terms in force (#1841), never typed.
 			Your client reads the hours, the rate and the price, and signs online. You don't need a due date to start.
 		</p>
 		<p>
+			You choose how many weeks your care usually runs after a birth, and you can set a different number for one client. You can keep messaging and invoicing after that.
+		</p>
+		<p>
 			{PRODUCT_NAME} suggests contract wording for your shortest shift, the notice you need to change a shift, and a baby
 			who comes early or late. You can change any of it.
 		</p>

@@ -88,7 +88,7 @@ A page that explains or sells DoulaCloud passes `pitch`, and is drawn as
 
 {#snippet readNext()}
 	{#if related.length > 0}
-		<section class="stack-l" class:is-wide={pitch}>
+		<section class="stack-l" class:is-wide={pitch} data-read-next>
 			<h2>Read next</h2>
 			<PageCards pages={related} />
 		</section>
