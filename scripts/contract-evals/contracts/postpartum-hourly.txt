@@ -1,0 +1,40 @@
+kind: postpartum
+hard: Sold by the hour, with a daytime rate and an overnight rate of its own, a table that has lost its columns, and two totals.
+missing: photos, on_call
+---
+@section Opening
+> POSTPARTUM DOULA AGREEMENT
+> Between Little Harbor Postpartum and ⟦client_name:______________________⟧
+> Baby's due date or birth date: ⟦due_date:____________⟧
+> Care starts on: ⟦start_date:____________⟧ Care ends on or before: ⟦end_date:____________⟧
+# HOURS AND RATES
+> Daytime hours booked: ⟦hours:______⟧ x ⟦hourly_rate:$______⟧ an hour = ⟦price:$__________⟧
+> Overnight hours booked: ⟦overnight_hours:______⟧ x ⟦overnight_rate:$______⟧ an hour =
+  ⟦price:$__________⟧
+> A daytime shift is at least ⟦not:four hours⟧. An overnight shift is from 10 p.m. to
+  6 a.m.
+# WHAT YOUR DOULA DOES
+> - Helps you feed your baby in the way you choose
+> - Holds the baby so you can sleep, shower or eat
+> - Cooks a simple meal and washes the baby's laundry
+> - Shows you bathing, diapering and soothing
+# WHAT YOUR DOULA DOES NOT DO
+> - Give medical care or medical advice to you or your baby
+> - Deep cleaning, or care for older children alone
+> - Drive your baby anywhere
+# PAYMENT
+> A retainer of ⟦not:20%⟧ of the total is due when you sign. We send an invoice every
+  Sunday for the hours of that week, due within ⟦not:five days⟧.
+> Holidays are billed at one and a half times the rate.
+# CHANGING A SHIFT
+> Tell us at least ⟦not:24 hours⟧ ahead and we will move the shift. With less notice,
+  the shift is billed.
+# IF YOUR DOULA IS SICK
+> We will send another doula from our team or find you a new time.
+# ENDING CARE EARLY
+> You can stop at any time with ⟦not:one week's⟧ notice. The retainer is not returned.
+  Unused hours that you have paid for are returned within ⟦not:14 days⟧.
+# PRIVACY
+> What your doula sees and hears in your home stays with your doula.
+x sign Parent signature ______________________ Date __________
+x sign Little Harbor Postpartum ______________________ Date __________

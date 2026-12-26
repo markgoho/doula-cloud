@@ -1,0 +1,46 @@
+kind: birth
+hard: Nothing. Clear headings, clean blanks. A model that fails here is out.
+missing: photos, privacy
+---
+@section Opening
+> Juniper Lane Doula Care
+> Birth Doula Agreement
+> This agreement is between Juniper Lane Doula Care ("the doula") and
+  ⟦client_name:______________________⟧ ("the client"). The baby is due on
+  ⟦due_date:____ / ____ / ______⟧.
+
+# What Is Included
+> • Two prenatal visits, each about ninety minutes
+> • Phone and text support from the day you sign
+> • Continuous support from active labor until about two hours after
+  the birth
+> • One visit at home in the first two weeks
+
+# On Call
+> I am on call for you day and night from ⟦not:38 weeks⟧ until your baby is born.
+  Call me, don't text, once contractions are five minutes apart.
+
+# Backup Doula
+> If I am ill or at another birth, a backup doula I trust will come in my
+  place. You will have the chance to meet her by phone beforehand.
+
+# Fees
+> The total fee for the care above is ⟦price:$____________⟧.
+> A retainer of ⟦not:$400⟧ is due when you sign. The balance is due by 36
+  weeks of pregnancy.
+
+# Canceling and Refunds
+> You may cancel at any time by telling me in writing. The retainer is not
+  returned. Anything else you have paid is returned if you cancel before
+  36 weeks.
+
+# What a Doula Does Not Do
+> I do not perform clinical tasks such as blood pressure checks, fetal heart
+  checks or vaginal exams. I do not speak to your care team for you, and I do
+  not make decisions for you.
+
+# Agreement
+> We have read this agreement and we agree to it.
+
+x sign Client signature: ______________________ Date: ______________
+x sign Doula signature: ______________________ Date: ______________

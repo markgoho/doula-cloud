@@ -1,0 +1,41 @@
+kind: birth
+hard: Held out. Page furniture, numbered clauses that restart, a filled-in value beside blanks, and a signature block that names two witnesses.
+missing: photos, backup_doula
+held-out: yes
+---
+x page NORTHLIGHT BIRTH COMPANIONS                                   Form B-2
+@section Opening
+> Birth Companion Contract
+> Prepared for: ⟦client_name:Theodora Blanchard⟧
+> Expected week of birth: ⟦due_date:the week of 6 July 2026⟧
+> Contract number: ⟦other:__________⟧
+# A. Our promise
+> 1. One companion for the whole of your labor, however long it is.
+> 2. Two evening classes before the birth, held at our rooms on Alder Street.
+> 3. A telephone line that a person answers, from ⟦not:the 36th week⟧ onward.
+# B. Your part
+> 1. Tell us when labor starts, and not only when you leave for the hospital.
+> 2. Tell us about any change in your health that alters the plan for the
+x page NORTHLIGHT BIRTH COMPANIONS                                   Form B-2
+x page - 2 -
+  birth.
+> 3. Pay on time.
+# C. Money
+> 1. The agreed fee is ⟦price:$1,275⟧.
+> 2. We ask for ⟦not:$275⟧ to open your file. It is not given back.
+> 3. The other ⟦not:$1,000⟧ is due by the first class. It is given back in full if you
+  withdraw before that class, and by half if you withdraw after it.
+# D. Limits
+> 1. A companion offers comfort and information. A companion does not examine,
+  diagnose or treat.
+> 2. A companion does not sign hospital papers for you.
+# E. Withdrawing
+> 1. Write to us. An email is enough.
+# F. Discretion
+> 1. We keep your file locked and we discuss it with nobody but you.
+x sign Signed by the client ___________________________ Date ____________
+x sign Signed for Northlight ___________________________ Date ____________
+x sign Witness 1 ___________________________
+x sign Witness 2 ___________________________
+x page NORTHLIGHT BIRTH COMPANIONS                                   Form B-2
+x page - 3 -

@@ -1,0 +1,39 @@
+kind: postpartum
+hard: An intake form sits inside the contract. Its labels must stay with their blanks, and some of its questions are not details the app holds.
+missing: canceling, refunds, photos
+unsure: on_call, backup_doula
+---
+@section Opening
+> Saltbox Family Care
+> Agreement for care after the birth
+# About your family
+> Your name: ⟦client_name:____________________________⟧
+> Your partner's name: ⟦partner_name:____________________________⟧
+> Your phone: ⟦other:____________________________⟧
+> Due date: ⟦due_date:____________________________⟧
+> Names and ages of other children: ⟦other:____________________________⟧
+> Allergies or pets in the home: ⟦other:____________________________⟧
+> Someone to call in an emergency: ⟦other:____________________________⟧
+# Our care
+> We come in the first twelve weeks after the birth. Together we choose from:
+> * feeding support
+> * rest and recovery for you
+> * light housework that has to do with the baby
+> * help for a partner or grandparent who is learning
+> You have chosen: ⟦included:______________________________________________⟧
+# Who comes
+> Your care is shared by two of our ⟦not:Saltbox Aunties⟧, so that a face you know can
+  always come. You will meet both before care begins.
+# When we come
+> Weekday shifts are 9 to 1 or 2 to 6. Text us by 7 a.m. if anyone at home is
+  unwell. We are not an emergency line. In an emergency, dial 911.
+# Cost
+> ⟦price:$______________⟧ for the whole package, in two equal payments: one when you sign
+  and one on the first day we come.
+# What we leave to others
+> We don't diagnose, treat or prescribe, and we don't replace your midwife,
+  doctor or lactation consultant.
+# Your privacy
+> We don't talk about one family to another.
+x sign Signed by the parent: ____________________ on ____________
+x sign Signed for Saltbox: ____________________ on ____________

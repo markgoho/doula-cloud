@@ -1,0 +1,29 @@
+kind: birth
+hard: The whole contract is in Spanish. Titles stay in Spanish, and the topics are found all the same.
+missing: photos, backup_doula
+---
+@section Inicio
+> Acuerdo de servicios de doula
+> Entre Casa Colibrí Doulas y ⟦client_name:______________________⟧
+> Fecha probable de parto: ⟦due_date:______________⟧
+# Lo que incluye
+> • Dos visitas antes del parto
+> • Apoyo continuo durante el parto
+> • Una visita en casa durante la primera semana
+> • Mensajes de texto de lunes a sábado
+# Disponibilidad
+> Estoy disponible de día y de noche desde la semana ⟦not:38⟧ hasta que nazca su
+  bebé. Llámeme en cuanto empiecen las contracciones.
+# Costo y pagos
+> El costo total es de ⟦price:$__________⟧. Al firmar se paga un anticipo de ⟦not:$250⟧. El
+  resto se paga antes de la semana 36.
+# Cancelación
+> Puede cancelar por escrito en cualquier momento. El anticipo no se devuelve.
+  Si cancela antes de la semana 36, le devuelvo lo demás que haya pagado.
+# Lo que no hace una doula
+> No hago exámenes médicos, no receto y no doy consejos médicos. Para eso están
+  su partera o su doctora.
+# Privacidad
+> Lo que usted me cuenta es privado. No lo comparto con nadie sin su permiso.
+x sign Firma de la clienta: ______________________ Fecha: __________
+x sign Firma de la doula: ______________________ Fecha: __________

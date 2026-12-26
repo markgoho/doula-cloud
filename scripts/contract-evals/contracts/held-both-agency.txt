@@ -1,0 +1,49 @@
+kind: both
+hard: Held out. A long agency contract with sub-headings, initials, a yes or no choice, hours with rates, and a made-up name for its doulas.
+missing: 
+held-out: yes
+---
+x page Marigold & Main Doula Agency | Client Agreement v7
+@section Opening
+> Client Agreement
+> Client: ⟦client_name:«Client_Name»⟧
+> Partner or support person: ⟦partner_name:«Partner_Name»⟧
+> Due date: ⟦due_date:«EDD»⟧
+# 1 Birth care
+#? 1.1 What you get
+> ● Three prenatal visits
+> ● A Marigold at your birth
+> ● One visit within ten days
+#? 1.2 On call
+> Your ⟦not:Lead Marigold⟧ is on call from ⟦not:38 weeks⟧. If your ⟦not:Lead Marigold⟧ is at another
+  birth, your ⟦not:Second Marigold⟧ comes.
+# 2 Postpartum care
+> Hours booked: ⟦hours:«Hours»⟧ at ⟦hourly_rate:«Rate»⟧ an hour
+> Overnights booked: ⟦overnight_hours:«Nights»⟧ at ⟦overnight_rate:«Night_Rate»⟧ an hour
+> ● Shifts run at least ⟦not:three hours⟧
+> ● Hours are used within ⟦not:sixteen weeks⟧ of the birth
+x page Marigold & Main Doula Agency | Client Agreement v7
+x page 2/3
+# 3 Price
+> Total for all care: ⟦price:«Total»⟧
+> ● ⟦not:$600⟧ on signing
+> ● The rest in ⟦not:two⟧ equal payments, at 32 and 36 weeks
+> I understand the payment dates. Initials ⟦initials:______⟧
+# 4 Changes, canceling and refunds
+#? 4.1 Changing a shift
+> We need ⟦not:48 hours⟧ to change a shift.
+#? 4.2 Canceling
+> Write to office@marigoldandmain.example. The ⟦not:$600⟧ is not refunded. Hours you
+  have paid for and not used are refunded.
+> I understand what is refunded. Initials ⟦initials:______⟧
+# 5 What we don't do
+> A Marigold gives no medical care and does not stay alone with older children.
+# 6 Your story and your pictures
+> We never share a birth story or a picture without asking.
+> You may contact me later to ask. ⟦yes_no:[ ] Yes [ ] No⟧
+# 7 Privacy
+> Your Marigolds see your file. No one else does.
+x sign Client                          Marigold & Main
+x sign ____________________            ____________________
+x sign Date ____________               Date ____________
+x page 3/3

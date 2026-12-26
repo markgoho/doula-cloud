@@ -1,0 +1,44 @@
+kind: birth
+hard: A finished contract from an earlier client. Every detail is a real value, so nothing looks like a blank, and a miss would put one family's name in the next family's contract.
+missing: what_a_doula_does_not_do, privacy
+---
+@section Opening
+> Contract for Birth Doula Services
+> Hello ⟦client_name:Danielle Whitcomb⟧ and ⟦partner_name:Marcus Whitcomb⟧,
+> Thank you for asking me to be with you for the birth of your baby, who is
+  due on ⟦due_date:March 14, 2026⟧. This letter says what we have agreed.
+
+# What I will do
+> We will meet twice before the birth, once at your home and once by video.
+  I will join you when labor is strong and stay until you and the baby have
+  settled. ⟦client_name:Danielle⟧, you can text me whenever a question comes up, and I
+  will answer the same day.
+
+# My availability
+> I will be on call for you from ⟦start_date:February 28, 2026⟧ until the baby comes. I
+  take no more than ⟦not:two births⟧ a month so that I can keep this promise. If I
+  am sick, my colleague Rosalind Petty will come instead.
+
+# Payment
+> The cost of my care is ⟦price:$1,650⟧. ⟦not:$300⟧ of that holds your place and is due
+  with this letter. The rest is due by 37 weeks.
+
+# If plans change
+> If you decide not to go ahead, please tell me as soon as you can. The
+  ⟦not:$300⟧ is mine to keep. I will return anything beyond it unless I have already
+  gone on call.
+> If ⟦client_name:Danielle⟧ has a planned cesarean, I will be there before and after the
+  surgery, and in the operating room if the hospital lets me.
+
+# Photos
+> I love to take a few pictures if you would like some. They are yours. I will
+  not post one unless ⟦client_name:Danielle⟧ or ⟦partner_name:Marcus⟧ has said yes to that picture.
+
+@section Closing
+> Please sign below and send this back to me. I can't wait to meet your little
+  one.
+
+> With warmth,
+x sign Odette Farrow, birth doula
+x sign Signed: Danielle Whitcomb       Date: 10/02/2025
+x sign Signed: Marcus Whitcomb        Date: 10/02/2025

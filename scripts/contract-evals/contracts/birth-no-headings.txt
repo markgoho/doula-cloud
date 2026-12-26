@@ -1,0 +1,34 @@
+kind: birth
+hard: A letter with no headings at all. The cuts have to come from what each paragraph is about, and more than one way to cut is fair.
+missing: photos, privacy
+---
+@section Opening
+> Dear ⟦client_name:____________⟧,
+> I am so glad to be your doula. Here is what we talked about, written down so
+  neither of us has to remember it.
+@section What is included
+> I will visit you twice before the birth and once after. In labor I will come
+  to your home or meet you where you are giving birth, whichever you prefer, and
+  I will stay until your baby has had a first feed.
+@section On call
+> From two weeks before ⟦due_date:____________⟧ my phone is on and beside my bed. If I
+  have a fever or a family emergency, Winnie Sadler, who has been a doula for
+  eleven years, will come in my place.
+@section? Not medical
+> I am not a nurse or a midwife. I won't check you or the baby, and I won't tell
+  you what to decide. I will help you ask your questions.
+@section Payment
+> My fee is ⟦price:____________⟧. I ask for a quarter of it now and the rest by the time
+  you are 36 weeks. Venmo, check and cash are all fine.
+@section Changes
+> Life changes. If you need to stop working with me, write to me. I keep the
+  first quarter, and I give back what you have paid beyond it if you write
+  before the 36th week.
+> If the baby comes so fast that I miss the birth, I will give you two more
+  visits at home in place of my time at the birth.
+@section Closing
+> If this all sounds right, sign one copy and keep the other.
+> Yours,
+x sign Philippa Marsh
+x sign I agree: ______________________________
+x sign Today's date: _________________________

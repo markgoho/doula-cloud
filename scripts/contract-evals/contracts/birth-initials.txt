@@ -1,0 +1,44 @@
+kind: birth
+hard: Eight places to initial and four yes or no choices, inside the text. The initials belong to the terms. The signature lines do not.
+missing: on_call
+---
+@section Opening
+> CLIENT SERVICES CONTRACT
+> Client: ⟦client_name:_________________________⟧ Partner: ⟦partner_name:_________________________⟧
+> Due date: ⟦due_date:_______________⟧ Planned place of birth: ⟦other:_______________⟧
+# Services
+> The client is hiring Tidewater Doula Collective for labor support, two
+  prenatal visits and one postpartum visit. ⟦initials:____⟧ (initial)
+# Payment
+> The full fee is ⟦price:$_________⟧. Half is due at signing and half by the
+  first day of the ninth month. ⟦initials:____⟧ (initial)
+> A payment more than ten days late may pause care until it is made.
+  ⟦initials:____⟧ (initial)
+# Backup
+> The client understands that Tidewater works as a team and that any one of its
+  ⟦not:Shore Doulas⟧ may attend the birth. ⟦initials:____⟧ (initial)
+# Cancellation
+> If the client cancels after the 34th week, no part of the fee is
+  returned. Before then, half is returned. ⟦initials:____⟧ (initial)
+# Scope
+> A doula does not give medical care. The client will take every medical
+  question to the client's own provider. ⟦initials:____⟧ (initial)
+# Records
+> Tidewater keeps notes of each visit and shares them with no one outside the
+  collective. ⟦initials:____⟧ (initial)
+# Sharing and feedback
+> Please choose one for each line.
+> Tidewater may take photos at the birth. ⟦yes_no:☐ Yes ☐ No⟧
+> Tidewater may post those photos online. ⟦yes_no:☐ Yes ☐ No⟧
+> Tidewater may quote my written feedback. ⟦yes_no:☐ Yes ☐ No⟧
+> Tidewater may give my name to a family who asks for a reference.
+  ⟦yes_no:☐ Yes ☐ No⟧
+> The client may change any of these answers later in writing. ⟦initials:____⟧ (initial)
+@section Closing
+> By signing, the client agrees to everything above.
+x sign ______________________________     ______________
+x sign Client signature                   Date
+x sign ______________________________     ______________
+x sign Partner signature (optional)       Date
+x sign ______________________________     ______________
+x sign For Tidewater Doula Collective     Date

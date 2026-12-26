@@ -1,0 +1,29 @@
+kind: birth
+hard: Held out. Headings that run into their paragraph, every blank a different shape, and a fee that is a range.
+missing: privacy, photos
+held-out: yes
+---
+@section Opening
+> QUIET RIVER DOULA -- AGREEMENT TO PROVIDE LABOR SUPPORT
+> NAME(S): ⟦client_name:..............................⟧ DUE: ⟦due_date:../../....⟧
+@section Support
+> SUPPORT. The doula will meet the family ⟦included:( )⟧ times before the birth. The
+  doula will attend the birth. The doula will visit once after the birth.
+@section Calls
+> CALLS. From ⟦not:week 37⟧ the doula keeps a phone at hand at all times. Before that
+  the doula replies within a day. If the doula can't come, a partner from the
+  ⟦not:River Circle⟧ will.
+@section Fee
+> FEE. Families choose what they pay between ⟦not:$800⟧ and ⟦not:$1,600⟧. This family will pay
+  ⟦price:$..........⟧. ⟦not:$200⟧ is paid today.
+@section Leaving
+> LEAVING THE AGREEMENT. Either side may leave with a written note. The ⟦not:$200⟧
+  stays with the doula. The rest goes back to the family, unless labor has
+  begun.
+@section Not a clinician
+> NOT A CLINICIAN. The doula takes no vital signs, gives no medicine and makes no
+  medical decisions.
+@section? Agreement
+> WE AGREE TO THE ABOVE.
+x sign FAMILY ............................ DOULA ............................
+x sign DATE ..............
