@@ -1,0 +1,58 @@
+kind: birth
+hard: Copied from a PDF. A header, a footer and a page number land in the middle of a sentence and in the middle of a list.
+missing: photos
+---
+x page Harbor & Hearth Birth Services LLC
+x page 418 Old Quarry Road, Suite 2 | hello@harborandhearth.example
+@section Opening
+> BIRTH DOULA SERVICES AGREEMENT
+> This Birth Doula Services Agreement ("Agreement") is made on
+  ⟦other:_______________⟧ between Harbor & Hearth Birth Services LLC ("Harbor &
+  Hearth") and ⟦client_name:[CLIENT NAME]⟧ and ⟦partner_name:[PARTNER NAME]⟧.
+# 1. SCOPE OF SERVICES
+> 1.1 Harbor & Hearth will provide the following services in connection with
+  the birth expected on or about ⟦due_date:[ESTIMATED DUE DATE]⟧:
+> (a) three prenatal meetings of up to two hours each;
+> (b) unlimited email support between the hours of 9:00 a.m. and 6:00 p.m.,
+x page Harbor & Hearth Birth Services LLC - Confidential
+x page Page 1 of 3
+  Monday through Friday;
+> (c) in-person support during active labor and birth; and
+> (d) two postpartum meetings within six weeks of the birth.
+> 1.2 Prenatal meetings not used before the birth may not be exchanged for
+  postpartum meetings.
+# 2. ON-CALL PERIOD
+> 2.1 The on-call period begins at ⟦not:37 weeks⟧ and 0 days and ends at the birth or
+  at 42 weeks and 0 days, whichever comes first.
+> 2.2 During the on-call period Harbor & Hearth will answer a call within
+  one hour. Travel time to the place of birth is not included in that hour.
+# 3. BACKUP
+> 3.1 If the primary doula cannot attend, Harbor & Hearth will send another
+  doula from its team. The fee does not change.
+# 4. FEES AND PAYMENT
+> 4.1 The fee is ⟦price:$2,150.00⟧, which includes a non-refundable deposit of
+  ⟦not:$500.00⟧ due on signing.
+> 4.2 The balance is due no later than the first day of the on-call period.
+> 4.3 A labor lasting more than 24 hours after the doula arrives is billed
+x page Harbor & Hearth Birth Services LLC - Confidential
+x page Page 2 of 3
+  at ⟦not:$60.00⟧ for each further hour.
+> 4.4 A returned payment carries a charge of ⟦not:$35.00⟧.
+# 5. CANCELLATION
+> 5.1 The client may cancel in writing at any time. If the client cancels
+  before the on-call period, amounts paid above the deposit are refunded
+  within 30 days. After that date nothing is refunded.
+# 6. LIMITS OF THE DOULA'S ROLE
+> 6.1 A doula is not a midwife, nurse or physician and gives no medical advice,
+  diagnosis or treatment.
+# 7. CONFIDENTIALITY
+> 7.1 Harbor & Hearth keeps the client's information private except where the
+  law requires disclosure or the client agrees in writing.
+# 8. ENTIRE AGREEMENT
+> 8.1 This Agreement is the whole agreement between the parties and is
+  governed by the laws of the state in which the birth takes place.
+x sign CLIENT
+x sign By: ____________________________ Date: ____________
+x sign HARBOR & HEARTH BIRTH SERVICES LLC
+x sign By: ____________________________ Date: ____________
+x page Page 3 of 3

@@ -1,0 +1,42 @@
+kind: birth
+hard: Copied from a word processor. Lists inside lists, where the inner bullet comes out as a plain letter "o", and one inner item runs over two lines.
+missing: backup_doula, privacy
+---
+@section Opening
+> Fern Hollow Births: Letter of Agreement
+> For ⟦client_name:<<Client>>⟧, due ⟦due_date:<<Due Date>>⟧
+# Your package
+>  ▪ Before the birth
+>      o Two visits at your home
+>      o One visit to your place of birth, if visitors are allowed there
+        in the month before you are due
+>      o A birth preferences worksheet
+>  ▪ During the birth
+>      o I come when you ask me to, day or night
+>      o Comfort measures, position changes and encouragement
+>  ▪ After the birth
+>      o I stay one to two hours
+>      o One visit in week one
+>      o One phone call in week six
+# When to call me
+>  ▪ Any time after 37 weeks for:
+>      o Waters breaking
+>      o Regular contractions
+>      o A feeling that something is different. If you are worried about
+        bleeding or the baby's movement, call your midwife or doctor first
+>  ▪ Before 37 weeks, between 8 a.m. and 8 p.m. for anything else
+# Your investment
+>  ▪ Total: ⟦price:<<Total>>⟧
+>  ▪ Due today: ⟦not:$350⟧
+>  ▪ Due at 36 weeks: the rest
+# Things I don't do
+>  ▪ Medical tasks of any kind
+>  ▪ Driving you to your place of birth
+# If you change your mind
+>  ▪ More than eight weeks before your due date: everything but today's
+     ⟦not:$350⟧ comes back to you
+>  ▪ Eight weeks or less: nothing comes back
+# Pictures
+>  ▪ I will only take pictures on your own phone
+x sign Signed ____________________ (you)
+x sign Signed ____________________ (Imogen Tully, Fern Hollow Births)

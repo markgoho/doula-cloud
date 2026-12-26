@@ -1,0 +1,28 @@
+kind: postpartum
+hard: Held out. A warm letter from an earlier client with a first name all through it, and a rate and a total that are both real numbers.
+missing: photos, privacy, what_a_doula_does_not_do, on_call
+held-out: yes
+---
+@section Opening
+> Dear ⟦client_name:Annika⟧,
+> Congratulations on baby ⟦other:Soren⟧! Here is the plan we made on the phone.
+# Our time together
+> I will come three mornings a week, from ⟦start_date:Monday, May 4⟧ to ⟦end_date:Friday, June 12⟧.
+  That makes ⟦hours:72 hours⟧. I arrive at nine, and I leave when the baby is
+  settled for the midday nap.
+> ⟦client_name:Annika⟧, you asked for help with bottles, laundry and rest for you. I'll start
+  with rest.
+# What it costs
+> I charge ⟦hourly_rate:$38⟧ an hour, so the whole of it comes to ⟦price:$2,736⟧. Please pay
+  half this week and half on the last morning.
+# When something comes up
+> If I am unwell, my sister-in-law Bettina, who is also a postpartum doula, can
+  come. If you need to skip a morning, tell me the evening before and we will
+  add it to the end.
+> If you want to stop early, you only pay for the mornings I came. I'll send back
+  the rest within a week.
+@section Closing
+> If this looks right to you, ⟦client_name:Annika⟧, sign the bottom and hand it to me on
+  the first morning.
+x sign Lovingly, Greta Holm
+x sign ______________________ (Annika Dahl)

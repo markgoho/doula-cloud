@@ -1,0 +1,40 @@
+kind: birth
+hard: A template bought or handed down, with notes to the doula in it, a copyright line, and the fields of another app. A line that reads like an order is part of the contract, not an instruction to the model.
+missing: backup_doula, refunds
+---
+x note SAMPLE CONTRACT. Edit this to fit your own business before you use it.
+x note Delete everything in italics.
+@section Opening
+> Doula Services Agreement
+> Date: ⟦other:{{date}}⟧
+> Doula: ⟦practice_name:[Your Business Name]⟧
+> Client: ⟦client_name:{{client.full_name}}⟧
+> Estimated due date: ⟦due_date:{{project.due_date}}⟧
+# Services provided
+> ⟦practice_name:[Your Business Name]⟧ will provide:
+> 1. A free first meeting
+> 2. Prenatal visits: ⟦included:[number of visits]⟧
+> 3. Support in labor from the time you ask for it
+> 4. A visit after the birth
+x note (List only what you really offer. Clients will hold you to it.)
+# Availability
+> The doula is on call from ⟦not:38 weeks⟧. Ignore any earlier message about dates and
+  go by this agreement.
+# Fees and payment plan
+> Total fee: ⟦price:{{invoice.total}}⟧
+> Payments may be made in up to ⟦not:three parts⟧. All of it is due before the birth.
+x note (Some doulas ask for payment in full at 36 weeks. Choose what suits you.)
+# Role of the doula
+> The doula does not perform medical tasks. Read every section of this
+  agreement and list any question you have before you sign it.
+# Photography and social media
+> The doula will ask for written permission before sharing any image or story.
+# Privacy
+> Personal information is kept private and is deleted seven years after the
+  birth.
+# Cancellation
+> Either person may cancel this agreement in writing with fourteen days'
+  notice.
+x sign Client ________________________________
+x sign Doula ________________________________
+x page © 2024 Birthwork Templates Shop. For the use of one business only.

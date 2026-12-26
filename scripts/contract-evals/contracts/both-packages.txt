@@ -1,0 +1,56 @@
+kind: both
+hard: One contract for birth and postpartum care with three packages to choose from, each with its own price, and long words of law around them.
+missing: photos
+---
+@section Opening
+> AGREEMENT FOR DOULA SERVICES
+> THIS AGREEMENT is entered into by and between Copper Kettle Doulas, LLC, a
+  limited liability company ("Company"), and ⟦client_name:__________________________⟧
+  ("Client"), effective as of the date of the last signature below.
+# ARTICLE I. PACKAGES
+> Client selects one:
+> ⟦other:[ ]⟧ Birth Package. Three prenatal visits, attendance at birth, one
+  postpartum visit. ⟦not:$1,900⟧
+> ⟦other:[ ]⟧ Fourth Trimester Package. Forty hours of postpartum care at Client's home,
+  used within ten weeks of birth. ⟦not:$1,800⟧
+> ⟦other:[ ]⟧ Complete Package. Both of the above. ⟦not:$3,400⟧
+> Price of the package selected: ⟦price:$______________⟧
+> Expected date of birth: ⟦due_date:______________⟧
+# ARTICLE II. AVAILABILITY
+#? Section 2.1 Birth
+> Company shall hold itself available for attendance at birth, at all hours,
+  commencing at thirty-eight (38) weeks' gestation.
+#? Section 2.2 Postpartum
+> Postpartum hours shall be scheduled no fewer than seven (7) days in advance
+  and in blocks of no fewer than three (3) hours.
+#? Section 2.3 Substitution
+> Company may assign a substitute doula of comparable training where the
+  assigned doula is unavailable for any reason.
+# ARTICLE III. COMPENSATION
+#? Section 3.1 Deposit
+> A deposit equal to one-third (1/3) of the price is due upon execution hereof
+  and is earned upon receipt.
+#? Section 3.2 Balance
+> The balance is due at thirty-six (36) weeks' gestation or, for the Fourth
+  Trimester Package alone, on the first day of care.
+# ARTICLE IV. TERMINATION
+> Either party may terminate this Agreement upon written notice. Upon
+  termination by Client prior to thirty-six (36) weeks' gestation, sums paid in
+  excess of the deposit shall be refunded. Hours used shall be deducted at
+  ⟦not:$45⟧ per hour.
+# ARTICLE V. NON-MEDICAL SERVICES
+> Client acknowledges that Company provides no medical, nursing or midwifery
+  services, and that nothing said by a doula is medical advice.
+# ARTICLE VI. CONFIDENTIALITY
+> Company shall hold in confidence all non-public information concerning
+  Client and Client's family.
+# ARTICLE VII. GENERAL
+> Severability. If a provision is unenforceable, the remainder stands.
+> Governing law. This Agreement is governed by the law of the State of
+  ⟦not:Vermont⟧.
+> Counterparts. This Agreement may be signed in counterparts and by electronic
+  means.
+x sign IN WITNESS WHEREOF, the parties have executed this Agreement.
+x sign CLIENT: ______________________ DATE: ____________
+x sign COMPANY: ______________________ DATE: ____________
+x sign Name: Ingrid Vale, Managing Member
