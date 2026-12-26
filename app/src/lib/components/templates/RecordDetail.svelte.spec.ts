@@ -528,6 +528,14 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		expect(container.querySelectorAll(':scope .split-grid[data-picked]')).toHaveLength(0);
 	});
 
+	it('names only the open section as a region, so a screen reader meets no empty ones', async () => {
+		await page.viewport(1400, 900);
+		await listSetup();
+
+		await expect.element(page.getByRole('region', { name: 'Visits' })).toBeVisible();
+		expect(page.getByRole('region').elements()).toHaveLength(1);
+	});
+
 	it('opens the picked section and marks its line as the current location', async () => {
 		const { container } = await listSetup({ sectionList: list({ picked: 'contract' }) });
 
@@ -864,6 +872,13 @@ describe('RecordDetail.svelte recordPage (ADR-0089)', () => {
 		expect(container.querySelector(':scope .rp-top')).toHaveAttribute('hidden', 'until-found');
 		expect(getComputedStyle(container.querySelector(':scope #visits-heading')!).clipPath).toBe('inset(50%)');
 		expect(getComputedStyle(container.querySelector(':scope #hours-heading')!).clipPath).toBe('none');
+	});
+
+	it('names a tab\'s own sections as regions, and none it has put away', async () => {
+		await pageSetup({ picked: 'visits' });
+
+		await expect.element(page.getByRole('region', { name: 'Visits' })).toBeVisible();
+		expect(page.getByRole('region').elements().map((region) => region.id)).toEqual(['visits', 'hours']);
 	});
 
 	it('opens the tab of a section that is not its first', async () => {
