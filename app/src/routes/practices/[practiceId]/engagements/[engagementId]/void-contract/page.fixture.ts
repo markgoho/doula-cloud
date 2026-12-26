@@ -2,9 +2,17 @@ import type { ContractInvoice } from '#lib/bff.generated.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { practiceSession, bindPage, type RouteFixture, type RouteVariant } from '../../../../../routeFixture.js';
 import { contract } from '../page.fixture.js';
-import { engagement } from '../payment-schedule/page.fixture.js';
+import { engagementSummary } from '../engagementSummary.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './+page.svelte';
+
+export const engagement: typeof engagementSummary = {
+	...engagementSummary,
+	clientName: 'Wilhelmina-Josephine',
+	clientDisplayName: 'Wilhelmina-Josephine Featherstonehaugh-Ravenscroft',
+	kind: 'birth',
+	dueDate: '2099-12-20'
+};
 
 const invoice = (number: number, overrides: Partial<ContractInvoice> = {}): ContractInvoice => ({
 	id: `invoice-${number}`,

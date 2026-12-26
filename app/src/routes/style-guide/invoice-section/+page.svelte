@@ -2,11 +2,12 @@
 	import type { DemoVariant } from '../drag-surface/dragSurface.js';
 
 	interface Properties {
-		isChangingDefaults?: boolean;
+		asking?: 'invoice' | 'hours';
 	}
 
 	export const variants: readonly DemoVariant<Properties>[] = [
-		{ name: 'Invoice section, amount and due day opened', props: { isChangingDefaults: true } }
+		{ name: 'Invoice section, sending an Invoice', props: { asking: 'invoice' } },
+		{ name: 'Invoice section, billing the hours worked', props: { asking: 'hours' } }
 	];
 
 	export const hasModal = true;
@@ -123,8 +124,8 @@
 
 	// #2829: the longest figures, a four-figure Contract with a retainer
 	// already billed, and the same Contract with nothing left.
-	const billing = { priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 };
-	const fullyBilled = { priceCents: 450_000, billedCents: 450_000, unbilledCents: 0 };
+	const billing = { contractId: 'c_1', priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 };
+	const fullyBilled = { contractId: 'c_1', priceCents: 450_000, billedCents: 450_000, unbilledCents: 0 };
 
 	const worked: InvoiceHours = {
 		visits: [
@@ -141,442 +142,142 @@
 		unbilledCents: 275_000
 	};
 
-	let { isChangingDefaults = false }: Properties = $props();
+	let { asking }: Properties = $props();
 
-	const paymentsSettingsHref ='https://example.test/practices/practice-1/settings/payments';
-	// #1280: any real IANA zone does -- this page's own "today" reads
-	// don't depend on which one, only that a real name is there.
-	const practiceTimezone = 'America/New_York';
-	const paymentTermsDays = 30;
-	const engagementDueDate = '2027-03-14';
+	const nothing = async () => {};
+
+	/*
+	 * #1280: any real IANA zone does. Today here depends on it and on nothing else,
+	 * only that a real name is there.
+	 */
+	const shared = {
+		contractStatus: 'signed',
+		clientsCanPay: true,
+		isOwner: true,
+		isOwnerOrAdmin: true,
+		billingMode: 'stripe' as const,
+		clientName: 'Persephone Vandermeulen-Achterberg',
+		paymentsSettingsHref: 'https://example.test/practices/practice-1/settings/payments',
+		practiceTimezone: 'America/New_York',
+		paymentTermsDays: 30,
+		engagementKind: 'birth',
+		engagementDueDate: '2027-03-14',
+		onCreate: nothing,
+		onRecordPayment: nothing,
+		onRemind: nothing,
+		onSetReminders: nothing,
+		onVoidInvoice: nothing,
+		onWriteOffInvoice: nothing,
+		onReversePayment: nothing,
+		onRefundPayment: nothing
+	};
+	const doula = { isOwner: false, isOwnerOrAdmin: false };
+	const nothingOwed = { owedCents: 0, overdueCents: 0, openCount: 0, overdueCount: 0 };
+	const overdue = { owedCents: 425_000, overdueCents: 425_000, openCount: 1, overdueCount: 1, oldestOverdueOn: '2027-10-14' };
+	const reminders: Invoice = {
+		...defined(invoices[1]),
+		id: 'in_11',
+		reference: 'INV-0011',
+		amountCents: 125_000,
+		daysOverdue: 0,
+		dueOn: '2028-02-03',
+		reminded: undefined,
+		sent: { at: '2027-11-30T15:00:00Z', by: 'Anne-Marie Ochieng-Whitfield' },
+		reminders: [
+			{ timing: 'before', on: '2028-01-31', state: 'on', by: 'Anne-Marie Ochieng-Whitfield' },
+			{ timing: 'after', on: '2028-02-06', state: 'off' }
+		]
+	};
 </script>
 
 <stack-l space="var(--space-6)">
 	<h1>Invoice section</h1>
 
-	<section>
-		<h2>Clients can pay</h2>
-		<InvoiceSection
-			{invoices}
-			contractStatus="signed"
-			clientsCanPay={true}
-			isOwner={false}
-			isOwnerOrAdmin={false}
-			billingMode="stripe"
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
+	{#if asking}
+		<section>
+			<h2>{asking === 'hours' ? 'Billing the hours worked (#4285)' : 'Sending an Invoice (#3299)'}</h2>
+			<InvoiceSection {...shared} {asking} invoices={[]} {billing} owed={nothingOwed} onLoadHours={async () => worked} />
+		</section>
+		<section>
+			<h2>How this Practice bills, asked the first time (#271)</h2>
+			<!-- #1590: no Stripe account yet, so the first option carries its third sentence, the longest words this question has. -->
+			<InvoiceSection {...shared} {...doula} {asking} invoices={[]} billingMode={undefined} clientsCanPay={false} {billing} owed={nothingOwed} onLoadHours={async () => worked} />
+		</section>
+	{:else}
+		<section>
+			<h2>An Owner: one paid, one overdue, one with its reminders to come (#3299)</h2>
+			<InvoiceSection {...shared} invoices={[...invoices, reminders]} billing={{ ...billing, priceCents: 1_250_000 }} owed={overdue} />
+		</section>
 
-	<section>
-		<h2>An Owner: three figures, an overdue row open (#3034)</h2>
-		<InvoiceSection
-			{invoices}
-			{billing}
-			owed={{ owedCents: 425_000, overdueCents: 425_000, openCount: 1, overdueCount: 1, oldestOverdueOn: '2027-10-14' }}
-			contractStatus="signed"
-			clientsCanPay={true}
-			isOwner={true}
-			isOwnerOrAdmin={true}
-			billingMode="stripe"
-			paymentScheduleHref="https://example.test/payment-schedule"
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
+		<section>
+			<h2>A Doula, who may send an Invoice and not settle one</h2>
+			<InvoiceSection {...shared} {...doula} {invoices} />
+		</section>
 
-	<section>
-		<h2>A Contract sold by the hour (#4285)</h2>
-		<InvoiceSection
-			invoices={[{ ...defined(invoices[1]), id: 'in_10', amountCents: 100_000, hoursCents: 135_000, visits: worked.visits }]}
-			{billing}
-			owed={{ owedCents: 100_000, overdueCents: 0, openCount: 1, overdueCount: 0 }}
-			contractStatus="signed"
-			clientsCanPay={true}
-			isOwner={true}
-			isOwnerOrAdmin={true}
-			isSoldByTheHour
-			billingMode="stripe"
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="postpartum"
-			onCreate={async () => {}}
-			onLoadHours={async () => worked}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
+		<section>
+			<h2>A Contract sold by the hour (#4285)</h2>
+			<InvoiceSection
+				{...shared}
+				invoices={[{ ...defined(invoices[1]), id: 'in_12', amountCents: 100_000, hoursCents: 135_000, visits: worked.visits }]}
+				{billing}
+				owed={{ owedCents: 100_000, overdueCents: 0, openCount: 1, overdueCount: 0 }}
+				isSoldByTheHour
+				engagementKind="postpartum"
+				onLoadHours={async () => worked}
+			/>
+		</section>
 
-	<section>
-		<h2>An Owner, after money was returned</h2>
-		<InvoiceSection
-			invoices={refundedInvoices}
-			contractStatus="signed"
-			clientsCanPay={true}
-			isOwner={true}
-			isOwnerOrAdmin={true}
-			billingMode="stripe"
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
+		<section>
+			<h2>An Owner, after money was returned</h2>
+			<InvoiceSection {...shared} invoices={refundedInvoices} {billing} owed={nothingOwed} />
+		</section>
 
-	<!-- #2381: an Owner's row while a bank payment clears offers no
-	     Record payment, and says when it comes back. -->
-	<section>
-		<h2>An Owner, while a payment is on its way</h2>
-		<InvoiceSection
-			invoices={[{ ...defined(invoices[1]), id: 'in_9', daysOverdue: 0, billingMode: 'stripe', paymentProcessing: true }]}
-			contractStatus="signed"
-			clientsCanPay={true}
-			isOwner={true}
-			isOwnerOrAdmin={true}
-			billingMode="stripe"
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
+		<!-- #2381: an Owner's row while a bank payment clears offers no
+		     Record payment, and says when it comes back. -->
+		<section>
+			<h2>An Owner, while a payment is on its way</h2>
+			<InvoiceSection {...shared} invoices={[{ ...defined(invoices[1]), id: 'in_13', daysOverdue: 0, billingMode: 'stripe', paymentProcessing: true }]} />
+		</section>
 
-	<section>
-		<h2>No Invoices yet</h2>
-		<InvoiceSection
-			invoices={[]}
-			contractStatus="signed"
-			clientsCanPay={true}
-			isOwner={false}
-			isOwnerOrAdmin={false}
-			billingMode="stripe"
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
+		<section>
+			<h2>No Invoices yet</h2>
+			<InvoiceSection {...shared} invoices={[]} {billing} owed={nothingOwed} />
+		</section>
 
-	<!-- #270: Clients cannot pay this Practice yet -- an Owner gets a link
-	     to the Payments settings screen, anyone else gets the same Notice
-	     with no link (a Practice may have more than one Owner, and this
-	     screen does not fetch the Staff roster to name one). -->
-	<section>
-		<h2>Clients cannot pay, seen by the Owner</h2>
-		<InvoiceSection
-			invoices={[]}
-			contractStatus="signed"
-			clientsCanPay={false}
-			isOwner={true}
-			isOwnerOrAdmin={true}
-			billingMode="stripe"
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
+		<!-- #270: an Owner gets a link to the Payments settings screen, anyone
+		     else the same Notice with no link. -->
+		<section>
+			<h2>Clients cannot pay, seen by the Owner</h2>
+			<InvoiceSection {...shared} invoices={[]} clientsCanPay={false} />
+		</section>
 
-	<section>
-		<h2>Clients cannot pay, seen by anyone else</h2>
-		<InvoiceSection
-			invoices={[]}
-			contractStatus="signed"
-			clientsCanPay={false}
-			isOwner={false}
-			isOwnerOrAdmin={false}
-			billingMode="stripe"
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
+		<section>
+			<h2>Clients cannot pay, seen by anyone else</h2>
+			<InvoiceSection {...shared} {...doula} invoices={[]} clientsCanPay={false} />
+		</section>
 
-	<!-- #275: a Contract that cannot be billed hides Create Invoice and says
-	     why, whether or not Clients can pay. -->
-	<section>
-		<h2>Contract not yet signed</h2>
-		<InvoiceSection
-			invoices={[]}
-			contractStatus="sent"
-			clientsCanPay={true}
-			isOwner={false}
-			isOwnerOrAdmin={false}
-			billingMode="stripe"
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
+		<!-- #275: a Contract that cannot be billed says why in the button's place. -->
+		<section>
+			<h2>Contract not yet signed</h2>
+			<InvoiceSection {...shared} {...doula} invoices={[]} contractStatus="sent" />
+		</section>
 
-	<section>
-		<h2>Contract voided</h2>
-		<InvoiceSection
-			invoices={[]}
-			contractStatus="voided"
-			clientsCanPay={true}
-			isOwner={false}
-			isOwnerOrAdmin={false}
-			billingMode="stripe"
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
+		<section>
+			<h2>Contract voided</h2>
+			<InvoiceSection {...shared} {...doula} invoices={[]} contractStatus="voided" />
+		</section>
 
-	<!-- #2094: a contractor Doula reads each Invoice's date and status and
-	     never its money (ADR-0008, amended 2026-10-26), and may still raise
-	     an Invoice. Her rows, then the information line. -->
-	<section>
-		<h2>A contractor Doula</h2>
-		<InvoiceSection
-			invoices={[]}
-			{contractorInvoices}
-			contractStatus="signed"
-			clientsCanPay={true}
-			isOwner={false}
-			isOwnerOrAdmin={false}
-			canReadInvoiceMoney={false}
-			billingMode="stripe"
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
+		<!-- #2094: a contractor Doula reads each Invoice's date and status and
+		     never its money (ADR-0008), and may still raise one. -->
+		<section>
+			<h2>A contractor Doula</h2>
+			<InvoiceSection {...shared} {...doula} invoices={[]} {contractorInvoices} canReadInvoiceMoney={false} />
+		</section>
 
-	<!-- #271: the Practice has never chosen a rail -- asked inline, on the
-	     first Invoice raise, rather than assumed from an absent Stripe
-	     Connect account. -->
-	<!-- #1590: no Stripe account yet, so the first option carries its third
-	     sentence -- the longest words this question has. -->
-	<section>
-		<h2>Billing mode not yet chosen</h2>
-		<InvoiceSection
-			invoices={[]}
-			contractStatus="signed"
-			clientsCanPay={false}
-			isOwner={false}
-			isOwnerOrAdmin={false}
-			billingMode={undefined}
-			isAskingBillingMode
-			{billing}
-			{isChangingDefaults}
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
-
-	<!-- #2106: the same Practice before Create Invoice is pressed -- the
-	     section's facts and one action, with the question not yet asked. -->
-	<section>
-		<h2>Billing mode not yet chosen, not yet asked</h2>
-		<InvoiceSection
-			invoices={[]}
-			contractStatus="signed"
-			clientsCanPay={false}
-			isOwner={false}
-			isOwnerOrAdmin={false}
-			billingMode={undefined}
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
-
-	<!-- #271: Owner/Admin, an open by-hand Invoice -- Record payment, Void
-	     and Write off all offered; an open Invoice raised by card below
-	     offers them too. -->
-	<section>
-		<h2>Owner or Admin: recording a Payment, voiding, or writing off</h2>
-		<InvoiceSection
-			{invoices}
-			contractStatus="signed"
-			clientsCanPay={true}
-			isOwner={true}
-			isOwnerOrAdmin={true}
-			billingMode="by_hand"
-			{billing}
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
-
-	<!-- #2829: every dollar of the Contract is billed, so the section says
-	     so and offers no Create Invoice. -->
-	<section>
-		<h2>Owner or Admin: everything billed</h2>
-		<InvoiceSection
-			{invoices}
-			contractStatus="signed"
-			clientsCanPay={true}
-			isOwner={true}
-			isOwnerOrAdmin={true}
-			billingMode="by_hand"
-			billing={fullyBilled}
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
-
-	<!-- #2832: a later Invoice on the rail already chosen, with the Contract
-	     part billed -- the amount and the due day stated on one line, and
-	     under Change, the two questions. -->
-	<section>
-		<h2>Owner or Admin: a balance still to bill</h2>
-		<InvoiceSection
-			{invoices}
-			contractStatus="signed"
-			clientsCanPay={true}
-			isOwner={true}
-			isOwnerOrAdmin={true}
-			billingMode="by_hand"
-			{billing}
-			{isChangingDefaults}
-			paymentScheduleHref="https://example.test/payment-schedule"
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onRemind={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
+		<!-- #2829: every dollar of the Contract is billed, so there is nothing to send. -->
+		<section>
+			<h2>Everything billed</h2>
+			<InvoiceSection {...shared} {invoices} billing={fullyBilled} owed={overdue} />
+		</section>
+	{/if}
 </stack-l>

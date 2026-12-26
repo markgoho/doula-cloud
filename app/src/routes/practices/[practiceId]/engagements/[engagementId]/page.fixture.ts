@@ -1045,7 +1045,7 @@ export const typical: RouteVariant<RouteParameters> = {
 			return jsonResponse({
 				items: typicalInvoices,
 				hasMore: false,
-				contractBilling: { priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 },
+				contractBilling: { contractId: 'contract-1', priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 },
 				owed: { owedCents: 90_000, overdueCents: 90_000, oldestOverdueOn: '2026-11-08' }
 			});
 		}

@@ -205,7 +205,7 @@ func setInvoiceReminding(ctx context.Context, tx *sql.Tx, page map[string]*Invoi
 	for _, t := range targets {
 		out := page[t.invoiceID]
 		out.Reminders = set[t.invoiceID]
-		reach := reached[t.clientID]
+		reach := reached[t.clientID].OnceJoined()
 		switch {
 		case t.isBeingPaid:
 			out.refusal = msgRemindBeingPaid

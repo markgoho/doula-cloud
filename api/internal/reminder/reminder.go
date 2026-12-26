@@ -49,6 +49,7 @@ const (
 	OnItsWay      Withheld = "on_its_way"
 	NotInvited    Withheld = "not_invited"
 	InviteLost    Withheld = "invite_lost"
+	NotJoined     Withheld = "not_joined"
 	NoAccess      Withheld = "no_access"
 	Merged        Withheld = "merged"
 )
@@ -69,6 +70,7 @@ const (
 	msgExpired       = "This Client's portal invite has expired, so a reminder has nowhere to go. Send a new portal invite first."
 	msgWithdrawn     = "This Client's portal invite was withdrawn, so a reminder has nowhere to go. Send a new portal invite first."
 	msgNotDelivered  = "This Client's portal invite didn't arrive, so a reminder has nowhere to go. Send a new portal invite first."
+	msgNotJoined     = "This Client hasn't accepted the portal invite yet, so a reminder has nowhere to go."
 	msgAccessRemoved = "This Client no longer has portal access, so a reminder has nowhere to go."
 )
 
@@ -77,6 +79,17 @@ const (
 type Reach struct {
 	Withheld Withheld
 	Refusal  string
+	// isJoined is whether the Client signs in already.
+	isJoined bool
+}
+
+// OnceJoined is r for a mail that carries no invitation, so only a Client who
+// signs in already can open what it is about.
+func (r Reach) OnceJoined() Reach {
+	if r.Withheld != "" || r.isJoined {
+		return r
+	}
+	return Reach{Withheld: NotJoined, Refusal: msgNotJoined}
 }
 
 const clientsReachQuery = `SELECT c.id::text, c.standing::text, ` + portalinvite.HerAccessColumns + `
@@ -105,7 +118,7 @@ func ClientsReach(ctx context.Context, tx *sql.Tx, clientIDs []string, now time.
 			return nil, fmt.Errorf("reminder: scan client's reach: %w", err)
 		}
 		if ok, refusal := check(clientstanding.Standing(standing)); !ok {
-			out[id] = Reach{Merged, refusal}
+			out[id] = Reach{Withheld: Merged, Refusal: refusal}
 			continue
 		}
 		out[id] = reachOf(portalinvite.Derive(stored, expiresAt, delivery, now))
@@ -119,23 +132,23 @@ func ClientsReach(ctx context.Context, tx *sql.Tx, clientIDs []string, now time.
 
 func reachOf(access *portalinvite.Access) Reach {
 	if access.CanReachPortal() {
-		return Reach{}
+		return Reach{isJoined: access.State == portalinvite.StateAccepted}
 	}
 	if access == nil {
-		return Reach{NotInvited, msgNoInvite}
+		return Reach{Withheld: NotInvited, Refusal: msgNoInvite}
 	}
 	switch access.State {
 	case portalinvite.StateRefused:
-		return Reach{NoAccess, msgRefused}
+		return Reach{Withheld: NoAccess, Refusal: msgRefused}
 	case portalinvite.StateUnlinked:
-		return Reach{NoAccess, msgAccessRemoved}
+		return Reach{Withheld: NoAccess, Refusal: msgAccessRemoved}
 	case portalinvite.StateExpired:
-		return Reach{InviteLost, msgExpired}
+		return Reach{Withheld: InviteLost, Refusal: msgExpired}
 	case portalinvite.StateRevoked:
-		return Reach{InviteLost, msgWithdrawn}
+		return Reach{Withheld: InviteLost, Refusal: msgWithdrawn}
 	case portalinvite.StateInvited, portalinvite.StateAccepted:
 		// An invitation she has not lost: the reminder is refused because
 		// it never arrived, which the sentence below says.
 	}
-	return Reach{InviteLost, msgNotDelivered}
+	return Reach{Withheld: InviteLost, Refusal: msgNotDelivered}
 }

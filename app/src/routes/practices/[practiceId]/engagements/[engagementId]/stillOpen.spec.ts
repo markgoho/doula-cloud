@@ -18,7 +18,7 @@ const balance = (kind: CarehoursBalance['kind'], leftMinutes: number): Carehours
 });
 
 const owed = (owedCents: number) => ({ owedCents, overdueCents: 0, openCount: 1, overdueCount: 0 });
-const billing = (unbilledCents: number) => ({ priceCents: 500_000, billedCents: 500_000 - unbilledCents, unbilledCents });
+const billing = (unbilledCents: number) => ({ contractId: 'contract-1', priceCents: 500_000, billedCents: 500_000 - unbilledCents, unbilledCents });
 
 describe('stillOpenRows', () => {
 	it('names everything still open, each with where it is dealt with', () => {

@@ -941,7 +941,7 @@ export function enrollmentTaskIdOf(practiceId: string): string {
 }
 
 /**
-A signed Contract on the Engagement, so Create Invoice has something to bill against.
+A signed Contract on the Engagement, so Send an Invoice has something to bill against.
 */
 export function seedSignedContract(engagementId: string, amountCents = 335_000): void {
 	execSQL(

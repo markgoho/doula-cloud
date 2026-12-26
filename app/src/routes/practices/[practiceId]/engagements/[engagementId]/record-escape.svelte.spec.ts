@@ -88,8 +88,8 @@ const FORMS: RecordForm[] = [
 	{ name: 'Payer', section: 'Payer', opener: /^Record who pays$/, respond: answering('/payer-periods', { items: [] }) },
 	{ name: 'Claims', section: 'Claims', opener: /^Start a Claim$/, respond: (path) => (path.endsWith('/claims/visits') ? jsonResponse(claimVisits) : answering('/claims', { items: [] })(path)) },
 	{ name: 'Void a Superbill', section: 'Superbills', opener: /^Void SB-9999$/, respond: withAnOutOfDateSuperbill.respond },
-	{ name: 'Invoice Change', section: 'Invoices', opener: /^Change when this Invoice is due/ },
-	{ name: 'Create an Invoice', section: 'Invoices', opener: /^Create Invoice$/, respond: answering('/payments/billing-mode', {}) },
+	{ name: 'Send an Invoice', section: 'Invoices', opener: /^(Create|Send) an(other)? Invoice$/ },
+	{ name: 'Send the first Invoice', section: 'Invoices', opener: /^(Create|Send) an(other)? Invoice$/, respond: answering('/payments/billing-mode', {}) },
 	{ name: 'Record payment', section: 'Invoices', opener: /^Record payment/, respond: answering('/contract/invoices', { items: [openInvoice] }) },
 	{ name: 'Reverse payment', section: 'Invoices', opener: /^More acts/, item: /^Reverse payment$/, respond: answering('/contract/invoices', { items: [paidInvoice] }) },
 	{ name: 'Offer to a Doula', section: 'Offers', opener: /^Offer to a Doula$/ },
@@ -106,6 +106,8 @@ async function setup({ section, opener, item, data = {}, respond = base }: Recor
 	apiFetchWithSession.mockImplementation((path: string) => Promise.resolve(respond(path)));
 	await render(Page, { data: { ...detail, session, ...data } } as never);
 	if (section) await openSection(section);
+	// A paid Invoice's acts are inside its card.
+	if (item) await testPage.getByText(openInvoice.reference, { exact: true }).click();
 	const button = () => testPage.getByRole('button', { name: opener }).first();
 	await expect.element(button()).toBeVisible();
 	const openIt = async () => {

@@ -76,16 +76,17 @@
 				{engagementKind}
 				{engagementDueDate}
 				paymentsSettingsHref={resolve('/practices/[practiceId]/settings/payments', { practiceId: reference.practiceId })}
-				paymentScheduleHref={resolve('/practices/[practiceId]/engagements/[engagementId]/payment-schedule', reference)}
+				lastReminders={section.lastReminders}
 				{landOnInvoiceId}
 				isRaising={page.url.hash === NEW_INVOICE_HASH}
 				isSoldByTheHour={section.isSoldByTheHour}
-				onCreate={(billingMode, due, amountCents, hours) => section.create(billingMode, due, amountCents, undefined, hours)}
+				onCreate={section.create}
 				onLoadHours={section.loadHours}
 				medicaidBlock={section.medicaidBlock}
-				onCreateNotCovered={(service) => section.create(undefined, undefined, undefined, service)}
+				onCreateNotCovered={section.createNotCovered}
 				onRecordPayment={section.recordPayment}
 				onRemind={section.remind}
+				onSetReminders={section.setReminders}
 				onReversePayment={section.reversePayment}
 				onRefundPayment={section.refundPayment}
 				onVoidInvoice={section.voidInvoice}

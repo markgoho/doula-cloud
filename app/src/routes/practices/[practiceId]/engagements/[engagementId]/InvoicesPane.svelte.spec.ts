@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import { componentOf } from '#testing/componentOf.js';
-import { invoicesPaneSection } from '#testing/invoicesSection.js';
+import { invoicesPaneSection, openInvoice } from '#testing/invoicesSection.js';
 import { loadFailure, type PaneSetup } from '#testing/sectionPane.js';
 import InvoicesPaneComponent from './InvoicesPane.svelte';
 import type { Properties } from './InvoicesPane.types.js';
@@ -36,7 +36,17 @@ async function setup({ section, properties }: PaneSetup<Properties> = {}) {
 }
 
 const loading = () => page.getByRole('status', { name: 'Loading the Invoices' });
-const createButton = () => page.getByRole('button', { name: 'Send Invoice' });
+const createButton = () => page.getByRole('button', { name: 'Send an Invoice' });
+
+async function sendOne() {
+	await createButton().click();
+	for (const answer of ['All at once', 'In 7 days']) {
+		await page.getByRole('radio', { name: answer }).click();
+		await page.getByRole('button', { name: 'Continue' }).click();
+	}
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await page.getByRole('button', { name: /^Send \$.* Invoice$/ }).click();
+}
 
 describe('the Invoices pane', () => {
 	it('waits for the Contract read before saying anything', async () => {
@@ -110,10 +120,31 @@ describe('the Invoices pane', () => {
 		const create = vi.fn(async () => {});
 		await setup({ section: { create } });
 
-		await createButton().click();
+		await sendOne();
 
 		await expect.element(page.getByText('Invoice sent to Millie Boyd by email.')).toBeVisible();
-		expect(create).toHaveBeenCalledWith(undefined, undefined, undefined, undefined, undefined);
+		expect(create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ reminders: [] }));
+	});
+
+	it('hands a reminder, and one turned on, to the section', async () => {
+		const remind = vi.fn(async () => {});
+		const setReminders = vi.fn(async () => {});
+		const invoice = { ...openInvoice, dueOn: '2099-12-01', canRemind: true, reminders: [{ timing: 'before' as const, on: '2099-11-28', state: 'off' as const }] };
+		await setup({ section: { invoices: [invoice], remind, setReminders } });
+
+		await page.getByRole('checkbox', { name: /^Email a reminder/ }).click();
+		await vi.waitFor(() => expect(setReminders).toHaveBeenCalledExactlyOnceWith('invoice-1', ['before']));
+		await page.getByRole('button', { name: 'Email a reminder now' }).click();
+		await vi.waitFor(() => expect(remind).toHaveBeenCalledExactlyOnceWith('invoice-1'));
+	});
+
+	it('asks the section which hours are not on an Invoice yet, on a Contract sold by the hour', async () => {
+		const loadHours = vi.fn(async () => ({ visits: [], missing: [], totals: [] }));
+		await setup({ section: { isSoldByTheHour: true, loadHours } });
+
+		await page.getByRole('button', { name: 'Bill hours worked' }).click();
+
+		await vi.waitFor(() => expect(loadHours).toHaveBeenCalled());
 	});
 
 	it("keeps the form and says the refusal when the section's create is refused", async () => {
@@ -125,10 +156,10 @@ describe('the Invoices pane', () => {
 			}
 		});
 
-		await createButton().click();
+		await sendOne();
 
 		await expect.element(page.getByText('No Contract is signed.')).toBeVisible();
-		await expect.element(createButton()).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Check and send' })).toBeVisible();
 	});
 
 	it('says why no Invoice can be created for this Client', async () => {
@@ -139,13 +170,13 @@ describe('the Invoices pane', () => {
 	});
 
 	it("sends an Owner's statement of what Medicaid does not cover", async () => {
-		const create = vi.fn(async () => {});
-		await setup({ section: { create, medicaidBlock: { blocked: true, canOverride: true, notCovered: [] } } });
+		const createNotCovered = vi.fn(async () => {});
+		await setup({ section: { createNotCovered, medicaidBlock: { blocked: true, canOverride: true, notCovered: [] } } });
 
 		await question('Service').choose('Another service, written in');
 		await page.getByLabelText('Service this Invoice is for').fill('Lactation visit');
 		await page.getByRole('button', { name: 'Send Invoice for this service' }).click();
 
-		await vi.waitFor(() => expect(create).toHaveBeenCalledWith(undefined, undefined, undefined, 'Lactation visit'));
+		await vi.waitFor(() => expect(createNotCovered).toHaveBeenCalledWith('Lactation visit'));
 	});
 });

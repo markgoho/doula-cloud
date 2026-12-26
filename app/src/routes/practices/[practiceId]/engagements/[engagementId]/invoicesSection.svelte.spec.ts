@@ -6,6 +6,7 @@ import type { EngagementSummary } from '#lib/engagementDetail.js';
 import { noteWrite } from '#lib/heldReads.svelte.js';
 import type { Invoice } from '#lib/invoice.js';
 import { jsonResponse } from '#lib/testResponse.js';
+import type { InvoicePlan } from '#lib/invoicePlan.svelte.js';
 import { EngagementFacts } from './engagementFacts.svelte.js';
 import { InvoicesSection, type InvoicesScreen } from './invoicesSection.svelte.js';
 import { contractorInvoices, detail, session } from './page.fixture.js';
@@ -26,7 +27,7 @@ const contractor = { ...session, roles: ['doula'], isContractor: true };
 const moneyRead = {
 	items: [openInvoice],
 	hasMore: false,
-	contractBilling: { priceCents: 200_000, billedCents: 50_000, unbilledCents: 150_000 },
+	contractBilling: { contractId: 'contract-1', priceCents: 200_000, billedCents: 50_000, unbilledCents: 150_000 },
 	owed: { owedCents: 50_000, overdueCents: 0, nextDueOn: '2099-12-01' }
 };
 
@@ -245,6 +246,7 @@ describe('InvoicesSection reads', () => {
 });
 
 describe('InvoicesSection raising an Invoice', () => {
+	const plan: InvoicePlan = { invoices: [{ due: { dueOn: '2099-12-01' } }] };
 	const raised: Invoice = { ...openInvoice, id: 'invoice-2', amountCents: 100_000 };
 
 	const raising =
@@ -259,20 +261,53 @@ describe('InvoicesSection raising an Invoice', () => {
 		let isRaised = false;
 		const { section, changed } = setup({
 			answer: raising(() =>
-				jsonResponse(isRaised ? { ...moneyRead, owed: { owedCents: 150_000, overdueCents: 0 } } : moneyRead)
+				jsonResponse(isRaised ? { ...moneyRead, items: [raised, openInvoice], owed: { owedCents: 150_000, overdueCents: 0 } } : moneyRead)
 			)
 		});
 		await section.load();
 		apiFetchWithSession.mockClear();
 		isRaised = true;
 
-		await section.create('by_hand', { dueOn: '2099-12-01' }, 100_000);
+		await section.create({ billingMode: 'by_hand', invoices: [{ amountCents: 100_000, due: { dueOn: '2099-12-01' } }], reminders: ['before'] });
 
-		expect(sent()[0]).toEqual(['POST', list, { billingMode: 'by_hand', amountCents: 100_000, dueOn: '2099-12-01' }]);
+		expect(sent()[0]).toEqual(['POST', list, { billingMode: 'by_hand', amountCents: 100_000, reminders: ['before'], dueOn: '2099-12-01' }]);
+		expect(section.lastReminders).toEqual(['before']);
 		expect(section.invoices).toEqual([raised, openInvoice]);
-		expect(section.billing).toEqual({ priceCents: 200_000, billedCents: 150_000, unbilledCents: 50_000 });
+		expect(section.billing).toEqual({ contractId: 'contract-1', priceCents: 200_000, billedCents: 150_000, unbilledCents: 50_000 });
 		expect(changed).toHaveBeenCalledWith('invoiceRaised');
 		await vi.waitFor(() => expect(section.owed).toEqual({ owedCents: 150_000, overdueCents: 0 }));
+	});
+
+	it('raises several together, and bills them all', async () => {
+		const second = { ...raised, id: 'invoice-3', amountCents: 50_000 };
+		const { section } = setup({
+			answer: (path) => {
+				if (path === `${base}/engagements/engagement-1/contract/payment-schedule`) return jsonResponse({ invoices: [raised, second] }, 201);
+			}
+		});
+		await section.load();
+		apiFetchWithSession.mockClear();
+		const invoices = [
+			{ amountCents: 100_000, due: { dueOn: '2099-12-01' } },
+			{ amountCents: 50_000, due: { gestationalWeek: 37 } }
+		];
+
+		await section.create({ billingMode: 'by_hand', invoices, reminders: [] });
+
+		expect(sent()[0]).toEqual([
+			'POST',
+			`${base}/engagements/engagement-1/contract/payment-schedule`,
+			{
+				billingMode: 'by_hand',
+				reminders: [],
+				parts: [
+					{ amountCents: 100_000, dueOn: '2099-12-01' },
+					{ amountCents: 50_000, gestationalWeek: 37 }
+				]
+			}
+		]);
+		expect(section.invoices).toEqual([raised, second, openInvoice]);
+		expect(section.billing).toEqual({ contractId: 'contract-1', priceCents: 200_000, billedCents: 200_000, unbilledCents: 0 });
 	});
 
 	it('still reports the Invoice as raised when what is owed cannot be read again, and keeps no stale figure', async () => {
@@ -283,7 +318,7 @@ describe('InvoicesSection raising an Invoice', () => {
 		await section.load();
 		isRaised = true;
 
-		await expect(section.create()).resolves.toBeUndefined();
+		await expect(section.create(plan)).resolves.toBeUndefined();
 
 		await vi.waitFor(() => expect(section.isOutOfDate).toBe(true));
 		expect(section.owed).toBeUndefined();
@@ -298,7 +333,7 @@ describe('InvoicesSection raising an Invoice', () => {
 		});
 		await section.load();
 
-		await section.create();
+		await section.create(plan);
 
 		expect(section.invoices).toEqual([raised, openInvoice]);
 		expect(section.billing).toBeUndefined();
@@ -316,7 +351,7 @@ describe('InvoicesSection raising an Invoice', () => {
 		await section.load();
 		apiFetchWithSession.mockClear();
 
-		await section.create();
+		await section.create(plan);
 
 		expect(sent().map(([method, path]) => [method, path])).toEqual([
 			['POST', list],
@@ -330,7 +365,7 @@ describe('InvoicesSection raising an Invoice', () => {
 	it('sends the service an Owner says Medicaid does not cover', async () => {
 		const { section } = setup({ answer: raising(() => jsonResponse(moneyRead)) });
 
-		await section.create(undefined, undefined, undefined, 'Lactation visit');
+		await section.createNotCovered('Lactation visit');
 
 		expect(sent()[0]).toEqual(['POST', list, { notCoveredService: 'Lactation visit' }]);
 	});
@@ -349,11 +384,11 @@ describe('InvoicesSection raising an Invoice', () => {
 		const hours = { from: '2026-11-01', visits: [{ visitId: 'v1', kind: 'any' as const, minutes: 60 }] };
 
 		await expect(section.loadHours({ from: '2026-11-01' })).resolves.toEqual({ visits: [], missing: [], totals: [] });
-		await section.create(undefined, undefined, 5000, undefined, hours);
+		await section.create({ invoices: [{ amountCents: 5000, due: { dueOn: '2099-12-01' } }], hours });
 
 		expect(sent().slice(0, 2)).toEqual([
 			['POST', `${list}/hours`, { from: '2026-11-01' }],
-			['POST', list, { amountCents: 5000, hours }]
+			['POST', list, { amountCents: 5000, hours, dueOn: '2099-12-01' }]
 		]);
 	});
 
@@ -365,7 +400,7 @@ describe('InvoicesSection raising an Invoice', () => {
 					: undefined
 		});
 
-		await expect(section.create()).rejects.toThrow('No Contract is signed.');
+		await expect(section.create(plan)).rejects.toThrow('No Contract is signed.');
 
 		expect(changed).not.toHaveBeenCalled();
 		expect(sent()).toHaveLength(1);
@@ -386,6 +421,12 @@ describe('InvoicesSection acts on an Invoice', () => {
 			change: 'invoiceReminded',
 			act: (section: InvoicesSection) => section.remind('invoice-1'),
 			request: ['POST', `${invoice}/remind`, undefined]
+		},
+		{
+			name: 'turns a reminder on',
+			change: 'invoiceReminded',
+			act: (section: InvoicesSection) => section.setReminders('invoice-1', ['after']),
+			request: ['PUT', `${invoice}/reminders`, { reminders: ['after'] }]
 		},
 		{
 			name: 'reverses a Payment',
@@ -432,14 +473,14 @@ describe('InvoicesSection acts on an Invoice', () => {
 
 		expect(section.isOutOfDate).toBe(false);
 		expect(section.error).toBe(SERVICE_PROBLEM);
-		expect(apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
+		expect(apiFetchWithSession.mock.calls.filter(([, init]) => init?.method)).toHaveLength(1);
 	});
 
 	it.each(acts)('$name, keeps the rows last read and no figure when the next read fails', async ({ act }) => {
 		let isDown = false;
 		const { section } = setup({
 			answer: (path, init) => {
-				if (init?.method === 'POST') isDown = true;
+				if (init?.method) isDown = true;
 				else if (path === list && isDown) return jsonResponse('down', 500);
 			}
 		});
@@ -465,7 +506,7 @@ describe('InvoicesSection acts on an Invoice', () => {
 	it.each(acts)('throws the refusal and reads nothing when it $name and is refused', async ({ act }) => {
 		const { section, changed } = setup({
 			answer: (_path, init) =>
-				init?.method === 'POST' ? jsonResponse({ code: 'permission_denied', message: 'Not yours.' }, 403) : undefined
+				init?.method ? jsonResponse({ code: 'permission_denied', message: 'Not yours.' }, 403) : undefined
 		});
 
 		await expect(act(section)).rejects.toThrow('Not yours.');

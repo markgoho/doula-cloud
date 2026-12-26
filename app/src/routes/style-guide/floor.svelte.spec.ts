@@ -258,6 +258,13 @@ const CRITERIA: Readonly<Record<string, Criterion>> = {
  * deleting it would make one invisible instead.
  */
 const UNDERIVABLE: Readonly<Record<string, string>> = {
+	'molecules/InvoiceTimeline.svelte#1': (
+		"34rem is a decided floor (#3299), about 6.5rem for each of an Invoice's five days: from it the days run across " +
+		'with the line above them, and below it they run down with the line beside them. The line is drawn from one ' +
+		'day to the next, so it has to know which way they run, and a wrap is an event no selector reports. The same ' +
+		'words sit in both, in one tree, and wrap in either, so no criterion kind has a failure to find just under it. ' +
+		'Permanent.'
+	),
 	'molecules/RecordFacts.svelte#1': (
 		"34rem is a decided floor (#3040, the founder's choice on #3026): from it the facts are cells that wrap " +
 		"onto further rows, and below it each labeled fact is a row, label beside value, so a phone's first " +

@@ -17,7 +17,6 @@ import type { RecordFact } from './components/molecules/RecordFacts.types.js';
 import { formatCalendarDay, formatCalendarDayNear } from './dates.js';
 import { reminderDeliveryWords } from './contract.js';
 import { refusalError } from './formErrors.js';
-import { dollarsToCents } from './money.js';
 import { formatMoney } from './money.js';
 import type { InvoiceHoursChoice } from './invoiceHours.js';
 import { DOULA_PARAMETERS, EVERY_DOULA, narrowedAddress, setDoulaNarrowing, type DoulaNarrowing } from './doulaNarrowing.js';
@@ -27,6 +26,7 @@ import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js
 import type {
 	PaymentmethodPaymentMethod,
 	BillingmodeBillingMode,
+	InvoicereminderTiming,
 	PaymentsBillingModeView,
 	PaymentsListInvoicesResponse,
 	PaymentsContractBilling,
@@ -199,6 +199,8 @@ const REVERSE_PAYMENT = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/p
 const REFUND_PAYMENT = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/refund' as const;
 const VOID = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/void' as const;
 const WRITE_OFF = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/write-off' as const;
+const SET_REMINDERS = 'PUT /api/practices/{practiceId}/invoices/{invoiceId}/reminders' as const;
+const SCHEDULE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/payment-schedule' as const;
 const REMIND = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/remind' as const;
 const READ_TERMS = 'GET /api/practices/{practiceId}/payments/payment-terms' as const;
 const SAVE_TERMS = 'PUT /api/practices/{practiceId}/payments/payment-terms' as const;
@@ -269,20 +271,20 @@ export async function loadInvoices(
 	fetcher: Fetcher,
 	practiceId: string,
 	engagementId: string
-): Promise<{ invoices: Invoice[]; billing?: ContractBilling; owed?: OwedSummary; soldByTheHour: boolean }> {
+): Promise<{ invoices: Invoice[]; billing?: ContractBilling; owed?: OwedSummary; soldByTheHour: boolean; lastReminders: InvoicereminderTiming[] }> {
 	const response = await fetcher(routePath(CONTRACT_INVOICES, { practiceId, engagementId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
 	const body: PaymentsListInvoicesResponse = await readRoute(CONTRACT_INVOICES, response);
-	return { invoices: body.items, billing: body.contractBilling, owed: body.owed, soldByTheHour: body.soldByTheHour };
+	return { invoices: body.items, billing: body.contractBilling, owed: body.owed, soldByTheHour: body.soldByTheHour, lastReminders: body.lastReminders };
 }
 
 /** `billing` after an Invoice for `amountCents` is raised, so the section
  * reads the new figures before the list is next read. */
 export function billingAfterRaising(billing: ContractBilling, amountCents: number): ContractBilling {
 	return {
-		priceCents: billing.priceCents,
+		...billing,
 		billedCents: billing.billedCents + amountCents,
 		unbilledCents: Math.max(billing.unbilledCents - amountCents, 0)
 	};
@@ -298,7 +300,7 @@ export async function loadContractorInvoices(
 	fetcher: Fetcher,
 	practiceId: string,
 	engagementId: string
-): Promise<{ invoices: ContractorInvoice[]; hasUnbilled: boolean; open: ContractorOpenSummary; soldByTheHour: boolean }> {
+): Promise<{ invoices: ContractorInvoice[]; hasUnbilled: boolean; open: ContractorOpenSummary; soldByTheHour: boolean; lastReminders: InvoicereminderTiming[] }> {
 	const response = await fetcher(routePath(CONTRACT_INVOICES, { practiceId, engagementId }));
 	if (!response.ok) {
 		throw await refusalError(response);
@@ -308,7 +310,8 @@ export async function loadContractorInvoices(
 		invoices: body.items,
 		hasUnbilled: body.hasUnbilled,
 		open: { openCount: body.openCount, overdueCount: body.overdueCount, nextDueOn: body.nextDueOn },
-		soldByTheHour: body.soldByTheHour
+		soldByTheHour: body.soldByTheHour,
+		lastReminders: body.lastReminders
 	};
 }
 
@@ -334,14 +337,6 @@ export const MAX_INVOICE_WEEK = 42;
 
 const FULL_TERM_WEEKS = 40;
 
-/** The day an Invoice raised at `now` falls due on `netDays` of payment
- * terms: a day is 24 hours counted from the instant it is raised, read as
- * a day in the Practice's zone, as the BFF's `DueAfterTerms` and
- * `practiceDay` read it. */
-export function termsDueDay(timeZone: string, now: Date, netDays: number): string {
-	return dayIn(new Date(now.getTime() + netDays * 24 * 60 * 60 * 1000), timeZone);
-}
-
 /** The day gestational week `week` begins on, from an Engagement's due
  * date: week 40 is the due date itself and week N is 40 - N weeks before
  * it, the rule the BFF's `oncall.WeekStart` counts with. Calendar-day
@@ -352,83 +347,67 @@ export function weekOfPregnancyDay(dueDate: string, week: number): string {
 	return start.toISOString().slice(0, 10);
 }
 
-export function readInvoiceWeek(typed: string): number | undefined {
-	const week = Number(typed);
-	const isUsable = typed.trim() !== '' && Number.isSafeInteger(week) && week >= MIN_INVOICE_WEEK && week <= MAX_INVOICE_WEEK;
-	return isUsable ? week : undefined;
-}
-
-export function invoiceWeekHint(typed: string, engagementDueDate: string): string {
-	const week = readInvoiceWeek(typed);
-	return week === undefined
-		? `Week ${FULL_TERM_WEEKS} is the due date, ${formatCalendarDay(engagementDueDate)}.`
-		: `Week ${week} is ${formatCalendarDay(weekOfPregnancyDay(engagementDueDate, week))}.`;
-}
-
-export function invoiceAmountError(typed: string, leftCents: number): string | undefined {
-	const cents = dollarsToCents(typed);
-	if (cents === undefined || cents === 0) return 'Enter an amount to bill greater than $0.00';
-	return cents > leftCents ? `Amount to bill must be ${formatAmount(leftCents)} or less` : undefined;
-}
-
-export function invoiceDueDateError(dueOn: string, today: string): string | undefined {
-	if (dueOn.trim() === '') return 'Enter the day this Invoice is due';
-	return dueOn < today ? "The due day can't be before today" : undefined;
-}
-
-export function invoiceDueWeekError(typed: string, engagementDueDate: string, today: string): string | undefined {
-	const week = readInvoiceWeek(typed);
-	if (week === undefined) return `Enter a week of pregnancy from ${MIN_INVOICE_WEEK} to ${MAX_INVOICE_WEEK}`;
-	return weekOfPregnancyDay(engagementDueDate, week) < today
-		? `Week ${week} is before today. Enter a later week or choose a date`
-		: undefined;
-}
-
 export function canBillByWeek(engagementKind: string, engagementDueDate: string | undefined): engagementDueDate is string {
 	return engagementKind === 'birth' && !!engagementDueDate;
 }
 
-/** Creates an Invoice against engagementId's current Contract, for
- * `amountCents` of it, or for everything not yet billed when none is
- * given (#2829). The BFF holds the total billed to the Contract's own
- * amount_cents, so no request can make Invoices disagree with the signed
- * Contract (#947). Whether Clients can pay this Practice at all is a
- * standing fact the caller already has (EngagementDetail.clientsCanPay,
- * #270) and checks before ever showing the form that calls this -- so a
- * refusal here (409, e.g. Stripe still not connected) is always thrown
- * like any other non-2xx response, with the response body text, never a
- * routed gate state.
+/**
+ * Raises one Invoice against engagementId's current Contract, for
+ * `amountCents` of it, or for everything not yet billed when none is given
+ * (#2829). The BFF holds the total billed to the Contract's own amount_cents,
+ * so no request can make Invoices disagree with the signed Contract (#947).
  *
- * billingMode (#271) is read only the first time this Practice ever
- * raises an Invoice -- the backend ignores it once a mode is already
- * set, so callers pass it only from the inline "how does this Practice
- * bill?" ask InvoiceSection shows exactly then.
- *
- * due (#2828) names the day the Invoice falls due when it is not the one
- * the Practice's payment terms give; omitted, the terms decide. */
+ * `billingMode` (#271) is read only the first time this Practice ever raises
+ * an Invoice. `due` (#2828) is the day it falls due; omitted, the Practice's
+ * payment terms decide. `reminders` (#3299) are the ones set with it;
+ * omitted, none are and the Practice's last choice stands.
+ */
 export async function createInvoice(
 	fetcher: Fetcher,
 	practiceId: string,
 	engagementId: string,
-	billingMode?: BillingMode,
-	due?: InvoiceDueChoice,
-	amountCents?: number,
-	notCoveredService?: string,
-	hours?: InvoiceHoursChoice
+	{ due, ...asked }: RaisedAs = {}
 ): Promise<Invoice | RaisedInvoice> {
 	const response = await fetcher(
 		...routeRequest(RAISE, { practiceId, engagementId }, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ billingMode, amountCents, notCoveredService, hours, ...due })
+			body: JSON.stringify({ ...asked, ...due })
 		})
 	);
-	// refusalError, matching recordPayment below: InvoiceSection reads
-	// PostInvoiceHandler's `details.billingMode` (#1775) onto the
-	// billing-mode question, and apiErrorMessage would discard it.
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
 	return readRoute(RAISE, response);
+}
+
+export interface RaisedAs {
+	billingMode?: BillingMode;
+	due?: InvoiceDueChoice;
+	amountCents?: number;
+	/**
+	What an Owner or an Admin says Medicaid does not cover (#3478).
+	*/
+	notCoveredService?: string;
+	hours?: InvoiceHoursChoice;
+	reminders?: InvoicereminderTiming[];
+}
+
+/**
+Raises several Invoices of one Contract together (#3939), each with its own due day, oldest due first. Owner and Admin only.
+*/
+export async function createPaymentSchedule(
+	fetcher: Fetcher,
+	practiceId: string,
+	engagementId: string,
+	{ parts, ...asked }: Pick<RaisedAs, 'billingMode' | 'reminders'> & { parts: { amountCents?: number; due: InvoiceDueChoice }[] }
+): Promise<Invoice[]> {
+	const body = JSON.stringify({ ...asked, parts: parts.map(({ due, amountCents }) => ({ amountCents, ...due })) });
+	const response = await fetcher(...routeRequest(SCHEDULE, { practiceId, engagementId }, { headers: { 'Content-Type': 'application/json' }, body }));
+	if (!response.ok) {
+		throw await refusalError(response);
+	}
+	const { invoices } = await readRoute(SCHEDULE, response);
+	return invoices;
 }
 
 export const MEDICAID_REFUSAL =
@@ -553,6 +532,24 @@ export async function remindInvoice(fetcher: Fetcher, practiceId: string, invoic
 	return readRoute(REMIND, response);
 }
 
+/**
+Turns an open Invoice's reminders on and off (#3299): `reminders` are the ones still to come that should be on, and any other is off. Owner and Admin only.
+*/
+export async function setInvoiceReminders(
+	fetcher: Fetcher,
+	practiceId: string,
+	invoiceId: string,
+	reminders: readonly InvoicereminderTiming[]
+): Promise<InvoiceReminding> {
+	const response = await fetcher(
+		...routeRequest(SET_REMINDERS, { practiceId, invoiceId }, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reminders }) })
+	);
+	if (!response.ok) {
+		throw await refusalError(response);
+	}
+	return readRoute(SET_REMINDERS, response);
+}
+
 /** Reverses a manually recorded Payment (#945): a new, additive
  * payments row that nets paymentId's amount to zero and returns
  * invoiceId to 'open' once nothing covers it any more. Owner and Admin
@@ -671,6 +668,13 @@ export function writeOffInvoice(fetcher: Fetcher, practiceId: string, invoiceId:
  * same conversion. */
 export function formatAmount(amountCents: number): string {
 	return formatMoney(amountCents, 'USD');
+}
+
+/**
+An amount as a person says it, with no cents where there are none: "$900".
+*/
+export function shortAmount(amountCents: number): string {
+	return formatAmount(amountCents).replace(/\.00$/, '');
 }
 
 /** The Invoice statuses the BFF stores verbatim, in the words a person
@@ -829,6 +833,7 @@ export function invoiceStampFacts(
 const REMINDER_BLOCKS: Partial<Record<ReminderWithheld, string>> = {
 	not_invited: 'not invited to the portal',
 	invite_lost: 'portal invite not open',
+	not_joined: 'portal invite not accepted yet',
 	no_access: 'no portal access',
 	merged: 'Client record joined with another'
 };

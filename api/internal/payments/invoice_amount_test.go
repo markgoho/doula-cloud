@@ -29,8 +29,10 @@ func (e *env) billing(engagementID string) payments.ContractBilling {
 
 func (e *env) requireBilling(engagementID string, billed, unbilled int64) {
 	e.T.Helper()
-	want := payments.ContractBilling{PriceCents: seededPriceCents, BilledCents: billed, UnbilledCents: unbilled}
-	if got := e.billing(engagementID); got != want {
+	got := e.billing(engagementID)
+	contractID := testdb.Scalar[string](e.T, e.DB.Admin, `SELECT id::text FROM contracts WHERE engagement_id = $1 ORDER BY created_at DESC LIMIT 1`, engagementID)
+	want := payments.ContractBilling{ContractID: contractID, PriceCents: seededPriceCents, BilledCents: billed, UnbilledCents: unbilled}
+	if got != want {
 		e.T.Fatalf("contractBilling = %+v, want %+v", got, want)
 	}
 }
