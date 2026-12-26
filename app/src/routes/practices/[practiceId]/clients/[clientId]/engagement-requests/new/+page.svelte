@@ -192,16 +192,16 @@
 		});
 	}
 
-	function engagementHref(engagementId: string): string {
-		return resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId: page.params.practiceId!, engagementId });
-	}
-
 	function billingHref(): string {
 		return resolve('/practices/[practiceId]/settings/credits', { practiceId: page.params.practiceId! });
 	}
 
 	function draftKey(): string {
 		return `engagement-request:${page.params.clientId}`;
+	}
+
+	function engagementHref(engagementId: string): string {
+		return resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId: page.params.practiceId!, engagementId });
 	}
 
 	interface Draft {
