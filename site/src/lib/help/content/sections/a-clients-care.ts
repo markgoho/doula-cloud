@@ -7,17 +7,17 @@ export default {
 		{
 			name: 'screen-work-alone',
 			readers: ['work-alone'],
-			alt: "The top of Elena Marchetti's page, 37 weeks, due March 21, open on Summary. A box lists Visits, Care Plan, Birth Plan, Messages, Contract and Invoices. On call, Details and Care are beside it. Care has Care until 6 weeks after the birth, End care, Birth outcome, Kind of care and Handoff."
+			alt: "The top of Elena Marchetti's page, 37 weeks, due March 21, open on Summary. A box lists Visits, Care Plan, Birth Plan, Messages, Contract and Invoices. On call, Details and Care are beside it. Care has Care until 6 weeks after the birth, End care, Birth outcome, Kind of care, Handoff and Add care."
 		},
 		{
 			name: 'screen-run-a-team',
 			readers: ['run-a-team'],
-			alt: "The top of Millie Boyd's page, 37 weeks, due March 22, open on Summary. A box lists Visits, Care Plan, Birth Plan, Messages, Contract and Invoices. On call, Doulas, Details and Care are beside it. Care has Care until 6 weeks after the birth, End care, Birth outcome, Kind of care and Handoff."
+			alt: "The top of Millie Boyd's page, 37 weeks, due March 22, open on Summary. A box lists Visits, Care Plan, Birth Plan, Messages, Contract and Invoices. On call, Doulas, Details and Care are beside it. Care has Care until 6 weeks after the birth, End care, Birth outcome, Kind of care, Handoff and Add care."
 		},
 		{
 			name: 'screen-on-a-team',
 			readers: ['on-a-team'],
-			alt: "The top of Millie Boyd's page, 37 weeks, due March 22, open on Summary. A box lists Visits, Care Plan, Birth Plan, Messages, Contract and Invoices. On call, Doulas, Details and Care are beside it. Care has Care until 6 weeks after the birth, End care, Birth outcome, Kind of care and Handoff."
+			alt: "The top of Millie Boyd's page, 37 weeks, due March 22, open on Summary. A box lists Visits, Care Plan, Birth Plan, Messages, Contract and Invoices. On call, Doulas, Details and Care are beside it. Care has Care until 6 weeks after the birth, End care, Birth outcome, Kind of care, Handoff and Add care."
 		},
 		{
 			name: 'screen-contractor',
@@ -61,7 +61,7 @@ export default {
 				},
 				{
 					question: 'What is **Hours**?',
-					answer: "It's below your Visits when the [Contract](contracts#send-a-contract) has a number of hours in it. It counts how long each Visit lasted, and shows what is left."
+					answer: "It's below your Visits when the [Contract](contracts#send-a-contract) has a number of hours in it. It counts how long each postpartum Visit lasted, and shows what is left."
 				},
 				{
 					readers: ['on-a-team', 'contractor'],
@@ -366,8 +366,8 @@ export default {
 			key: 'end-care',
 			heading: 'End care',
 			words: [
-				{ readers: ['work-alone', 'run-a-team'], text: "**Care until** says when care should be over. It doesn't end by itself then. To change it for this Client, press the pencil next to it. For everyone, go to [Length of care](settings/care-length).", builtLabels: { 'Care until': 'the words Care until, then a number of weeks after the birth or a day' } },
-				{ readers: ['on-a-team', 'contractor'], text: "**Care until** says when care should be over. It doesn't end by itself then. An Owner or an Admin can change it.", builtLabels: { 'Care until': 'the words Care until, then a number of weeks after the birth or a day' } },
+				{ readers: ['work-alone', 'run-a-team'], text: "**Care until** says when care should be over. Care doesn't end by itself on that day. To change it for this Client, press the pencil next to it. For everyone, go to [Length of care](settings/care-length).", builtLabels: { 'Care until': 'the words Care until, then a number of weeks after the birth or a day' } },
+				{ readers: ['on-a-team', 'contractor'], text: "**Care until** says when care should be over. Care doesn't end by itself on that day. An Owner or an Admin can change it.", builtLabels: { 'Care until': 'the words Care until, then a number of weeks after the birth or a day' } },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'When your care for the Client is over, press **End care** and choose why. You have to record the birth outcome first, for postpartum care too.' },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Before you choose, it lists anything still open, like a booked Visit or an unpaid Invoice. Ending care leaves those as they are, so press one to deal with it first.' },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'If the Client left before the end and you never heard, choose **Not known how the pregnancy ended**.' },
@@ -384,8 +384,8 @@ export default {
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
 					question: 'Ended it too soon, or does the Client want more?',
 					answer: [
-						{ readers: ['work-alone'], text: 'Press **Reopen care**, which uses no Credit. You then have to put yourself back on it as the Doula.' },
-						{ readers: ['run-a-team'], text: 'Press **Reopen care**, which uses no Credit. Then add your employees again. A contractor comes back only with a new [Offer](offers#send-an-offer).' },
+						{ readers: ['work-alone'], text: 'Press **Reopen care**, which uses no Credit. You then have to put yourself back on it as the Doula. To sell more care, [add it to the Contract](contracts#add-care-to-a-contract).' },
+						{ readers: ['run-a-team'], text: 'Press **Reopen care**, which uses no Credit. Then add your employees again. A contractor comes back only with a new [Offer](offers#send-an-offer). To sell more care, [add it to the Contract](contracts#add-care-to-a-contract).' },
 						{ readers: ['on-a-team'], text: 'Ask an Owner or an Admin to reopen it.' }
 					]
 				}

@@ -39,7 +39,7 @@ export default {
 				{ part: 'time-away', at: { role: 'heading', name: 'On call' }, nudge: BESIDE_HEADING },
 				{ part: 'due-date', at: { role: 'button', name: 'Change due date' }, nudge: { x: 110 } },
 				{ part: 'record-the-birth', at: { role: 'link', name: 'Birth outcome', isPartial: true }, nudge: { x: 330, y: 45 } },
-				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: { x: 60, y: 85 } },
+				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: { x: -45, y: 20 } },
 				{ part: 'end-care', at: { role: 'button', name: 'End care' }, nudge: { x: 183 } }
 			]
 		},
@@ -58,7 +58,7 @@ export default {
 				{ part: 'doulas', at: { role: 'heading', name: 'Doulas' }, nudge: BESIDE_HEADING },
 				{ part: 'due-date', at: { role: 'button', name: 'Change due date' }, nudge: { x: 110 } },
 				{ part: 'record-the-birth', at: { role: 'link', name: 'Birth outcome', isPartial: true }, nudge: { x: 330, y: 45 } },
-				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: { x: 60, y: 85 } },
+				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: { x: -45, y: 20 } },
 				{ part: 'end-care', at: { role: 'button', name: 'End care' }, nudge: { x: 183 } }
 			]
 		},
@@ -78,7 +78,7 @@ export default {
 				{ part: 'cant-do-this-one', at: CANT_DO, nudge: { x: 245 } },
 				{ part: 'due-date', at: { role: 'button', name: 'Change due date' }, nudge: { x: 110 } },
 				{ part: 'record-the-birth', at: { role: 'link', name: 'Birth outcome', isPartial: true }, nudge: { x: 330, y: 45 } },
-				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: { x: 60, y: 85 } },
+				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: { x: -45, y: 20 } },
 				{ part: 'end-care', at: { role: 'button', name: 'End care' }, nudge: { x: 183 } }
 			]
 		},
@@ -97,7 +97,7 @@ export default {
 				{ part: 'doulas', at: { role: 'heading', name: 'Doulas' }, nudge: BESIDE_HEADING },
 				{ part: 'cant-do-this-one', at: CANT_DO, nudge: { x: 245 } },
 				{ part: 'record-the-birth', at: { role: 'link', name: 'Birth outcome', isPartial: true }, nudge: { x: 330, y: 45 } },
-				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: { x: 60, y: 85 } },
+				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: { x: -45, y: 20 } },
 				{ part: 'end-care', at: { role: 'heading', name: 'Care' }, nudge: BESIDE_HEADING }
 			]
 		},

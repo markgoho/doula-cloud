@@ -159,7 +159,7 @@ export default {
 			steps: [
 				"Open the [Client's page](a-clients-page) and press **Contract**.",
 				'Press **Add postpartum care**.',
-				'Say what you are adding and what it costs. If you sell care by the hour, you can choose that and enter the hours.',
+				"If it asks how this care is sold, choose **One price** or **By the hour**. Then say what you're adding and the price, or enter the hours.",
 				'Send it. The Client gets an email, and has to sign before the price changes.'
 			],
 			notes: [
@@ -169,7 +169,7 @@ export default {
 				},
 				{
 					question: 'No button?',
-					answer: 'If something you sent is still waiting for the Client, you can press **Withdraw** on it. If the care has ended, press **Reopen care** first.'
+					answer: 'Once the Client has signed for one addition, it says **Add more care** or **Add more hours**. If something you sent is still waiting for the Client, you can press **Withdraw** on it. If the care has ended, press **Reopen care** first.'
 				}
 			]
 		},

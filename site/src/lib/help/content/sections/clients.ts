@@ -121,7 +121,7 @@ export default {
 				{ readers: ['on-a-team'], text: 'Press **Ask to add care**.' }
 			],
 			pictures: [
-				{ name: 'add', alt: 'It asks for a given name, a family name, a preferred name, an email address and a phone number. All but the given name are optional. The button is Save and continue.' }
+				{ name: 'add', alt: 'It asks for a given name, a family name, a preferred name, an email address and a phone number. All but the given name are optional. The buttons are Save and continue and Cancel.' }
 			],
 			notes: [
 				{

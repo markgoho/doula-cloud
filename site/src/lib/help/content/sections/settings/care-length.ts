@@ -9,6 +9,7 @@ export default {
 			heading: 'The weeks',
 			words: [
 				"It's 6 weeks after the birth for birth care, and 12 for postpartum care, until you change them. Each can be anything from 1 to 52.",
+				'A birth with [postpartum care added](contracts#add-care-to-a-contract) goes by the longer of the two.',
 				{ text: "A Client's page then says **Care until**, with the weeks. Once the birth is recorded, it says the day.", builtLabels: { 'Care until': 'the words Care until, then a number of weeks after the birth or a day' } }
 			],
 			pictures: [{ name: 'weeks', alt: 'Length of care. Birth care, after the birth, 6 weeks. Postpartum care, after the birth, 12 weeks. The button is Save.' }],
@@ -24,7 +25,7 @@ export default {
 			heading: 'When you change it',
 			words: [
 				'It changes for every Client whose care is still going, except one you gave a length of its own.',
-				{ text: "To do that for one Client, open the Client's page and look under **Care**. Press the pencil next to **Care until**.", builtLabels: { 'Care until': 'the words Care until, then a number of weeks after the birth or a day' } }
+				{ text: "To give one Client a different length, open the Client's page and look under **Care**. Press the pencil next to **Care until**.", builtLabels: { 'Care until': 'the words Care until, then a number of weeks after the birth or a day' } }
 			]
 		}
 	],
