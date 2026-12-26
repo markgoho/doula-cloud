@@ -89,6 +89,8 @@ var titles = titleByAction{ //nolint:gosec // G101: titles of actions such as cr
 	"invoice_notice_sent":                    "Invoice email sent",
 	"invoice_paid":                           "Invoice paid",
 	"invoice_reminded":                       "Invoice reminder sent",
+	"invoice_reminders_set":                  "Invoice reminders changed",
+	"invoice_reminders_stopped":              "Invoice reminders stopped",
 	"invoice_receipt_downloaded":             "Payment receipt downloaded",
 	"invoice_payment_failed":                 "Payment failed",
 	"invoice_payment_processing":             "Payment on its way",

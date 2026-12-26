@@ -4,6 +4,7 @@ import (
 	"doula-cloud/api/internal/billingneeds"
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/invoicereminder"
 	"doula-cloud/api/internal/outbox"
 	"doula-cloud/api/internal/question"
 	"doula-cloud/api/internal/sealedread"
@@ -77,6 +78,8 @@ const (
 	// #3471: the 60- and 14-day reminders for dates the law sets, not nudged:
 	// the dates are weeks out and nobody waits on the scan.
 	billingDateReminderPath = "/api/internal/billing/queue-date-reminders"
+	// #3299: the reminders set with an Invoice, not nudged: each is days out.
+	invoiceReminderPath = "/api/internal/billing/queue-invoice-reminders"
 	// #4292 and #4335: the sweeps of stored objects no row names, one for
 	// each kind of object, not nudged.
 	signedPDFSweepPath         = "/api/internal/contracts/sweep-signed-pdfs"
@@ -403,6 +406,13 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Path:   billingDateReminderPath,
 			Door:   outbox.NotificationDoor,
 			Worker: billingneeds.Reminders{},
+		},
+		{
+			// #3299: queues the reminders set with an Invoice on the day each
+			// is for; the Invoice notice outbox sends them.
+			Path:   invoiceReminderPath,
+			Door:   outbox.NotificationDoor,
+			Worker: invoicereminder.Sender{},
 		},
 		// #4292's sweep and #4335's three, in #1987's shape: each deletes the
 		// stored objects of one kind that a failed request left and no row

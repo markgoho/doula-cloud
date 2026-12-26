@@ -313,6 +313,12 @@ var dataTables = []DataTable{
 		ExportFile: "invoice_visit_hours.csv",
 	},
 	{
+		Name:       "invoice_reminders",
+		Stays:      followsEngagement,
+		ExportFile: "invoice_reminder.csv",
+		Omitted:    map[string][]string{"which mail carried it": {"outbox_id"}},
+	},
+	{
 		Name:       "messages",
 		Kept:       map[string][]string{careRecord: {"body", "attachment_content_type", "attachment_filename", "attachment_object_path"}},
 		Stays:      followsEngagement,

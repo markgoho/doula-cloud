@@ -117,6 +117,8 @@ export type ActivityAction =
 	| 'invoice_raised'
 	| 'invoice_receipt_downloaded'
 	| 'invoice_reminded'
+	| 'invoice_reminders_set'
+	| 'invoice_reminders_stopped'
 	| 'invoice_voided'
 	| 'invoice_written_off'
 	| 'invoices_exported'
@@ -2402,6 +2404,24 @@ export interface HandoffNote {
 	createdAt: string;
 }
 
+export interface InvoicereminderReminder {
+	timing: InvoicereminderTiming;
+	on: string;
+	state: InvoicereminderState;
+	by?: string;
+}
+
+export type InvoicereminderState =
+	| 'on'
+	| 'off'
+	| 'stopped'
+	| 'not_sent'
+	| 'queued'
+	| 'sent'
+	| 'not_delivered';
+
+export type InvoicereminderTiming = 'before' | 'after';
+
 export type InvoicestatusStatus = 'open' | 'paid' | 'uncollectible' | 'void';
 
 export type MailsuppressCause = 'bounce' | 'complaint';
@@ -3088,6 +3108,7 @@ export interface PaymentsContractorInvoicesResponse {
 	hasMore: boolean;
 	hasUnbilled: boolean;
 	soldByTheHour: boolean;
+	lastReminders: InvoicereminderTiming[];
 	openCount: number;
 	overdueCount: number;
 	nextDueOn?: string;
@@ -3117,6 +3138,7 @@ export interface PaymentsInvoiceReminder {
 
 export interface PaymentsInvoiceReminding {
 	reminded?: PaymentsInvoiceReminder;
+	reminders?: InvoicereminderReminder[];
 	canRemind?: boolean;
 	canRemindOn?: string;
 	remindWithheld?: ReminderWithheld;
@@ -3159,6 +3181,7 @@ export interface PaymentsInvoiceView {
 	refunds?: ActivitypageStamp[];
 	refundFailed?: ActivitypageStamp;
 	reminded?: PaymentsInvoiceReminder;
+	reminders?: InvoicereminderReminder[];
 	canRemind?: boolean;
 	canRemindOn?: string;
 	remindWithheld?: ReminderWithheld;
@@ -3179,6 +3202,7 @@ export interface PaymentsListInvoicesResponse {
 	contractBilling?: PaymentsContractBilling;
 	owed?: PaymentsOwedSummary;
 	soldByTheHour: boolean;
+	lastReminders: InvoicereminderTiming[];
 }
 
 export interface PaymentsMedicaidBlock {
@@ -3231,6 +3255,7 @@ export interface PaymentsPracticeInvoiceView {
 	refunds?: ActivitypageStamp[];
 	refundFailed?: ActivitypageStamp;
 	reminded?: PaymentsInvoiceReminder;
+	reminders?: InvoicereminderReminder[];
 	canRemind?: boolean;
 	canRemindOn?: string;
 	remindWithheld?: ReminderWithheld;
@@ -4605,6 +4630,7 @@ export interface BffRoutes {
 	'POST /api/assistant/token': Assistanttokens;
 	'POST /api/clearinghouse/webhook': void;
 	'POST /api/internal/billing/queue-date-reminders': void;
+	'POST /api/internal/billing/queue-invoice-reminders': void;
 	'POST /api/internal/claims/process-submission-outbox': void;
 	'POST /api/internal/claims/recurring-differences': ClaimDifferences;
 	'POST /api/internal/consultation-requests/expire-waiting': void;
@@ -4828,6 +4854,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/hours-kind': VisitSetHoursKindResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/type': VisitSetTypeResponse;
 	'PUT /api/practices/{practiceId}/enrollment-tasks/{taskId}/assignee': PayerenrollmentTask;
+	'PUT /api/practices/{practiceId}/invoices/{invoiceId}/reminders': PaymentsInvoiceReminding;
 	'PUT /api/practices/{practiceId}/mfa-required': void;
 	'PUT /api/practices/{practiceId}/my-engagement-requests/seen': void;
 	'PUT /api/practices/{practiceId}/name': PracticenameResponse;

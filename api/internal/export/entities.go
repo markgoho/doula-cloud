@@ -43,6 +43,7 @@ const (
 	colNote               = "note"
 	colRequestedAt        = "requested_at"
 	colVisitID            = "visit_id"
+	colInvoiceID          = "invoice_id"
 	colReason             = "reason"
 	colEmail              = "email"
 	colPhone              = "phone"
@@ -525,10 +526,18 @@ func entities() []entity {
 		{
 			file:        "invoice_visit_hours.csv",
 			description: "The Visits and minutes each Invoice filled in from hours worked covers. Minutes below zero take back minutes an earlier Invoice covered.",
-			header:      []string{"invoice_id", colVisitID, "kind", colMinutes},
+			header:      []string{colInvoiceID, colVisitID, "kind", colMinutes},
 			query: `SELECT invoice_id::text, visit_id::text, kind::text, minutes::text
 			          FROM invoice_visit_hours WHERE practice_id = $1
 			         ORDER BY invoice_id, visit_id, kind`,
+		},
+		{
+			file:        "invoice_reminder.csv",
+			description: "The email reminders set for each Invoice: before or after its due day, whether it is on, who last set it, and when its day was dealt with.",
+			header:      []string{colInvoiceID, "timing", "is_on", "set_by_staff_id", "set_at", "stopped_at", "handled_at"},
+			query: `SELECT invoice_id::text, timing::text, is_on::text, set_by_staff_id::text, set_at::text, stopped_at::text, handled_at::text
+			          FROM invoice_reminders WHERE practice_id = $1
+			         ORDER BY invoice_id, timing`,
 		},
 		{
 			// note (#271) is a Staff-typed free-text field, only ever set

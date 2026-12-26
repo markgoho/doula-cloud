@@ -192,6 +192,12 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, clients stripemode.
 	// mail the Client twice.
 	ir.ReplayableGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/remind", false, staffauth.OwnerAndAdmin, PostRemindInvoiceHandler(enq))
 
+	// Turning the reminders set with an Invoice on and off (#3299): the same
+	// Owner and Admin who may send one by hand.
+	ir.ExemptGated("PUT /api/practices/{practiceId}/invoices/{invoiceId}/reminders",
+		"full-replacement PUT, inherently idempotent (docs/api-design.md section 3); no Idempotency-Key applies",
+		false, staffauth.OwnerAndAdmin, PutInvoiceRemindersHandler())
+
 	// The Client's own money read (#1011): her Invoices on the one
 	// Engagement her session resolved, behind clientauth.Middleware and
 	// never a Staff role. Reads only, so no idempotency.Router applies.

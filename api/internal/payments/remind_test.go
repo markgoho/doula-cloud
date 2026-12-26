@@ -2,6 +2,7 @@ package payments_test
 
 import (
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -163,8 +164,9 @@ func TestPostRemindInvoiceHandler_RefusesWhileABankPaymentIsOnItsWay(t *testing.
 	markProcessing(t, e.DB, invoiceID)
 
 	for view, got := range e.reminding(invoiceID) {
-		if got != (payments.InvoiceReminding{}) {
-			t.Errorf("%s = %+v, want nothing about a reminder", view, got)
+		got.Reminders = nil
+		if !reflect.DeepEqual(got, payments.InvoiceReminding{}) {
+			t.Errorf("%s = %+v, want nothing about sending one now", view, got)
 		}
 	}
 	out := e.postRefused(remindPath(invoiceID), http.StatusConflict)
@@ -222,7 +224,7 @@ func TestInvoiceReminding_OnlyOnAnOpenInvoice(t *testing.T) {
 
 	e.expect(http.MethodPost, invoiceActionPath(invoiceID, "void"), http.StatusOK)
 	for view, got := range e.reminding(invoiceID) {
-		if got != (payments.InvoiceReminding{}) {
+		if !reflect.DeepEqual(got, payments.InvoiceReminding{}) {
 			t.Errorf("%s on a voided Invoice = %+v, want nothing", view, got)
 		}
 	}

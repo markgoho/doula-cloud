@@ -91,6 +91,7 @@ var seedStatements = []string{
 	 VALUES ({id5}, -1, {time}, 'reversal', {id6}, 'zz:payments.reason')`,
 	`INSERT INTO invoice_notice_outbox (practice_id, invoice_id, kind, next_attempt_at, created_at, last_error, sent_to_address)
 	 VALUES ({practice}, {id5}, 'raised', {time}, {time}, 'zz:invoice_notice_outbox.last_error', 'zz:invoice_notice_outbox.sent_to_address')`,
+	`INSERT INTO invoice_reminders (invoice_id, timing, practice_id, is_on, set_by_staff_id, set_at) VALUES ({id5}, 'before', {practice}, true, {staff}, {time})`,
 	`INSERT INTO payment_received_outbox (payment_id, practice_id, last_error) VALUES ({id6}, {practice}, 'zz:payment_received_outbox.last_error')`,
 
 	`INSERT INTO credit_ledger (practice_id, origin, quantity, drawn_lot_id, consumed_engagement_id, consumed_at, unit_price_cents, tax_cents,

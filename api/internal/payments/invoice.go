@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/invoicenotice"
+	"doula-cloud/api/internal/invoicereminder"
 	"doula-cloud/api/internal/invoicestatus"
 	"doula-cloud/api/internal/overdue"
 	"doula-cloud/api/internal/pagecursor"
@@ -184,8 +185,9 @@ type ContractorInvoicesResponse struct {
 	// bill, never how much: she may raise an Invoice and may not read the
 	// price (ADR-0008).
 	HasUnbilled bool `json:"hasUnbilled"`
-	// SoldByTheHour is ListInvoicesResponse's own.
-	SoldByTheHour bool `json:"soldByTheHour"`
+	// SoldByTheHour and LastReminders are ListInvoicesResponse's own.
+	SoldByTheHour bool                     `json:"soldByTheHour"`
+	LastReminders []invoicereminder.Timing `json:"lastReminders"`
 	// OpenCount and OverdueCount (#2991) are how many of the Engagement's
 	// Invoices are open and how many of those are overdue, over all of them
 	// rather than this page, and NextDueOn is the earliest due day among the
@@ -249,6 +251,10 @@ type CreateInvoiceRequest struct {
 	// held to what is left to bill. The hours count as billed whatever the
 	// amount.
 	Hours *InvoiceHoursRequest `json:"hours,omitzero"`
+	// Reminders is when to email the Client about this Invoice again (#3299).
+	// One whose day has already come is left out. Absent sets none and leaves
+	// what the next Invoice starts from as it was; empty is a choice of none.
+	Reminders []invoicereminder.Timing `json:"reminders,omitzero"`
 }
 
 // railOf is the BillingMode an InvoiceTransition's Check asks for, read off
@@ -275,6 +281,9 @@ type ListInvoicesResponse struct {
 	// SoldByTheHour is whether the current Contract is signed and sold by the
 	// hour, so an Invoice can fill in from hours worked (#4285).
 	SoldByTheHour bool `json:"soldByTheHour"`
+	// LastReminders is what the Practice chose the last time it sent an
+	// Invoice, which the next one starts from (#3299).
+	LastReminders []invoicereminder.Timing `json:"lastReminders"`
 }
 
 // PostInvoiceHandler creates an Invoice against :engagementId's current
@@ -312,6 +321,10 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) apierr.Endpoint[InvoiceView] {
 			apierr.WriteError(w, msgAmountIsNotYours, http.StatusForbidden)
 			return
 		}
+		if refusal := unknownReminder(req.Reminders); refusal != nil {
+			refusal.write(w)
+			return
+		}
 		statement, billing, ok := raiseBilling(w, r, c, contractID, priceCents, req)
 		if !ok {
 			return
@@ -343,6 +356,7 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) apierr.Endpoint[InvoiceView] {
 		if !ok {
 			return
 		}
+		rs.choose(req.Reminders)
 		dueAt, refusal, err := rs.dueAt(r.Context(), c, req, rs.raisedAt)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -447,6 +461,7 @@ type invoiceRaising struct {
 	raisedAt              time.Time
 	termsDueAt            time.Time
 	zone                  *time.Location
+	reminders             chosenReminders
 }
 
 // newInvoice is one Invoice about to be written, every answer in it
@@ -495,7 +510,7 @@ func startRaising(w http.ResponseWriter, r *http.Request, c staffauth.Call, cont
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return nil, false
 	}
-	return &invoiceRaising{contractID, mode, billingModeAlreadySet, raisedAt, termsDueAt, zone}, true
+	return &invoiceRaising{contractID: contractID, mode: mode, billingModeAlreadySet: billingModeAlreadySet, raisedAt: raisedAt, termsDueAt: termsDueAt, zone: zone}, true
 }
 
 // dueAt is the instant an Invoice raised at raisedAt falls due: on the day
@@ -518,6 +533,10 @@ func (rs *invoiceRaising) raise(w http.ResponseWriter, r *http.Request, c staffa
 	if err == nil && inv.hours != nil {
 		err = writeHours(r.Context(), c.Tx, c.PracticeID, view.ID, inv.hours)
 	}
+	var reminders []invoicereminder.Timing
+	if err == nil {
+		reminders, err = rs.setReminders(r.Context(), c, view.ID, inv.dueAt)
+	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -530,6 +549,9 @@ func (rs *invoiceRaising) raise(w http.ResponseWriter, r *http.Request, c staffa
 
 	fields := map[string]any{diffKeyAmountCents: inv.amountCents, diffKeyDueOn: view.DueOn}
 	maps.Copy(fields, inv.scheduled)
+	if len(reminders) > 0 {
+		fields[diffKeyReminders] = invoicereminder.ChoiceOf(reminders)
+	}
 	if inv.hours != nil {
 		maps.Copy(fields, inv.hours.activityFields())
 	}
@@ -550,6 +572,11 @@ func (rs *invoiceRaising) finish(w http.ResponseWriter, r *http.Request, c staff
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return false
 		}
+	}
+	if err := rs.rememberReminders(r.Context(), c.Tx, c.PracticeID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return false
 	}
 	tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.InvoiceNotice))
 	return true
@@ -652,6 +679,12 @@ func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
 			return
 		}
 
+		lastReminders, err := invoicereminder.LastChoice(r.Context(), c.Tx, c.PracticeID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
 		hasMore := next != nil
 		owed, err := readOwedSummary(r.Context(), c.Tx, c.EngagementID, days)
 		if err != nil {
@@ -666,6 +699,7 @@ func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
 				HasMore:       hasMore,
 				HasUnbilled:   billing != nil && billing.UnbilledCents > 0,
 				SoldByTheHour: rates != nil,
+				LastReminders: lastReminders,
 				OpenCount:     owed.OpenCount,
 				OverdueCount:  owed.OverdueCount,
 				NextDueOn:     owed.NextDueOn,
@@ -688,7 +722,7 @@ func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		w.JSON(http.StatusOK, ListInvoicesResponse{Items: items, NextCursor: next, HasMore: hasMore, ContractBilling: billing, Owed: owed, SoldByTheHour: rates != nil})
+		w.JSON(http.StatusOK, ListInvoicesResponse{Items: items, NextCursor: next, HasMore: hasMore, ContractBilling: billing, Owed: owed, SoldByTheHour: rates != nil, LastReminders: lastReminders})
 	}, staffauth.EngagementReach("Engagement not found")).Also(reflect.TypeFor[ContractorInvoicesResponse]())
 }
 

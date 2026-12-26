@@ -10,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/invoicereminder"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -234,6 +235,14 @@ func RecordBirthOutcomeHandler() apierr.Endpoint[BirthOutcomeResponse] {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
+		}
+
+		if next.outcome != nil && !same(current.outcome, next.outcome) {
+			if err := invoicereminder.StopForBirth(r.Context(), c.Tx, c.PracticeID, c.EngagementID, c.StaffID, *next.outcome == OutcomeLoss); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
 		}
 
 		writeBirthOutcome(r.Context(), w, c, next)
