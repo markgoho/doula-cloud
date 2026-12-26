@@ -61,6 +61,7 @@ About twelve minutes. Start with the three questions above, then:
 | 6 | What did you last sell that was neither a birth nor postpartum care? | Whether two kinds of care are enough ([#353](https://github.com/markgoho/doula-cloud/issues/353)) |
 | 7 | Tell me about the last client who came back for another baby. What did you go looking for from the first time? | Whether a returning Client's record needs a drawing of the two births or a sentence ([see below](#the-returning-client-with-the-screen)) |
 | 8 | Tell me about the last time a client wanted something changed in their birth plan. How did you find out, and who changed it? | Whether a Client only confirms a Birth Plan or can also ask for a change ([#301](https://github.com/markgoho/doula-cloud/issues/301)) |
+| 9 | Tell me about the last family who got money back for your care, from insurance or an employer's program such as Carrot. What did they ask you for, and what did you send? | What a Superbill has to say. A doula Carrot has approved can show Carrot's own current list, which no public page has ([#4329](https://github.com/markgoho/doula-cloud/issues/4329)) |
 
 Then [the loss question](#the-loss-question), last.
 

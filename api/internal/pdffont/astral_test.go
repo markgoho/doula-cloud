@@ -60,6 +60,35 @@ func TestParagraph_FallsBackToActualTextPastTheLastCode(t *testing.T) {
 	}
 }
 
+// #2554: PDFKit (Preview and Safari) and Acrobat misread a ToUnicode range
+// whose codes do not share a high byte, unless it is the whole of <0000> to
+// <FFFF>. A CMap may hold at most
+// 100 ranges in a block, too.
+func TestOutput_KeepsEachToUnicodeRangeWithinOneHighByte(t *testing.T) {
+	out := render(t, func(d *pdffont.Doc) { d.Paragraph(pdffont.Regular, 12, 8, babyLine) })
+	mapped := map[int64]bool{}
+	blocks := regexp.MustCompile(`(?s)(\d+) beginbfrange\n(.*?)endbfrange`).FindAllSubmatch(out, -1)
+	for _, block := range blocks {
+		ranges := regexp.MustCompile(`<(\w{4})> <(\w{4})> <(\w{4})>\n`).FindAllSubmatch(block[2], -1)
+		if count, _ := strconv.Atoi(string(block[1])); count != len(ranges) || count > 100 {
+			t.Fatalf("a block says it holds %d ranges and holds %d", count, len(ranges))
+		}
+		for _, r := range ranges {
+			first, _ := strconv.ParseInt(string(r[1]), 16, 32)
+			last, _ := strconv.ParseInt(string(r[2]), 16, 32)
+			if first>>8 != last>>8 || !bytes.Equal(r[1], r[3]) {
+				t.Fatalf("range %s", r[0])
+			}
+			for code := first; code <= last; code++ {
+				mapped[code] = true
+			}
+		}
+	}
+	if got, want := len(mapped), 0x10000-32; got != want {
+		t.Fatalf("%d codes are mapped to themselves, want %d", got, want)
+	}
+}
+
 // Every cross-reference entry still points at its object, and startxref
 // at the table, once the ToUnicode CMaps have grown.
 func assertCrossReferences(t *testing.T, pdf []byte) {

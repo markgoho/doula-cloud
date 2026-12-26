@@ -74,6 +74,29 @@ func cmapStream(cmap string) []byte {
 	return fmt.Appendf(nil, "<</Length %d>>\nstream\n%s\nendstream", len(cmap), cmap)
 }
 
+type codeRange struct{ first, last rune }
+
+// maxRangesInABlock is the most a CMap's one bfrange block may hold.
+const maxRangesInABlock = 100
+
+// identityRanges is every code but the astral ones, each range within one
+// high byte, as a CMap's ranges must be (ISO 32000-1, 9.10.3). PDFKit and
+// Acrobat read fpdf's own <0000> <FFFF>, but not a range that crosses a high
+// byte short of that: PDFKit then copies out only the emoji, and Acrobat
+// reads Arabic letters as Armenian ones (#2554).
+func identityRanges() []codeRange {
+	var ranges []codeRange
+	for first := rune(0); first <= 0xFFFF; first += 0x100 {
+		last := first + 0xFF
+		if first <= firstAstralCode && lastAstralCode <= last {
+			ranges = append(ranges, codeRange{first, firstAstralCode - 1}, codeRange{lastAstralCode + 1, last})
+			continue
+		}
+		ranges = append(ranges, codeRange{first, last})
+	}
+	return ranges
+}
+
 // mapAstral rewrites each face's ToUnicode CMap in pdf, as fpdf wrote it,
 // to map astral's codes, and moves the cross-reference table's offsets by
 // what that adds.
@@ -82,7 +105,13 @@ func mapAstral(pdf []byte, astral map[rune]rune) []byte {
 		return pdf
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "2 beginbfrange\n<0000> <%04X> <0000>\n<%04X> <FFFF> <%04X>\nendbfrange\n", firstAstralCode-1, lastAstralCode+1, lastAstralCode+1)
+	for block := range slices.Chunk(identityRanges(), maxRangesInABlock) {
+		fmt.Fprintf(&b, "%d beginbfrange\n", len(block))
+		for _, r := range block {
+			fmt.Fprintf(&b, "<%04X> <%04X> <%04X>\n", r.first, r.last, r.first)
+		}
+		b.WriteString("endbfrange\n")
+	}
 	fmt.Fprintf(&b, "%d beginbfchar\n", len(astral))
 	for _, r := range slices.Sorted(maps.Keys(astral)) {
 		fmt.Fprintf(&b, "<%04X> <%s>\n", astral[r], utf16Hex(string(r)))

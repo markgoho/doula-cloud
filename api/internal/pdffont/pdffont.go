@@ -19,7 +19,7 @@
 //
 // Readers rebuild a right-to-left line's typed order by their own
 // heuristics, which conflict, so the invisible layer suits one and is
-// checked in four (#2549; readers_test.go runs the first two):
+// checked in six (#2549, #2554; readers_test.go runs the first two):
 //
 //   - PyMuPDF 2.0 (MuPDF 1.28.5), which the layer is laid out for, copies
 //     every case out as typed. MuPDF 1.27's mutool drops the space before
@@ -34,10 +34,17 @@
 //     own bidi pass: on a left-to-right line Arabic words come out left to
 //     right, a bracket closing an Arabic run comes out turned, and an emoji
 //     between Arabic words is dropped.
+//   - Adobe Acrobat Reader 26.3 on Windows keeps each Arabic word whole
+//     and a wrapped Arabic paragraph in order, but on a line with a
+//     bracket, a digit or an emoji among the Arabic it orders the words by
+//     its own bidi pass, and it puts a mark before its letter.
+//   - PDFKit on macOS 15.8 (Preview, Safari) takes a line with Arabic in
+//     it apart into its letters, by position, on lines of their own.
 //
 // A PDF Chromium prints from the same text does no better in any of them.
-// A character outside the BMP, such as 👶, copies out in all four
-// (#2550, tounicode.go; astral_test.go checks it in PDFium).
+// A character outside the BMP, such as 👶, copies out in the
+// first four and in Acrobat (#2550, tounicode.go; astral_test.go checks it in
+// PDFium).
 //
 // Keeping MuPDF exact puts some of the layer away from its outlines
 // (#2551). A neutral stretch, every run of characters that is not strong
