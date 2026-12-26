@@ -1,11 +1,11 @@
 {
 	"width": 1280,
-	"height": 800,
+	"height": 844,
 	"markers": [
 		{
 			"key": "waiting",
 			"x": 46.09,
-			"y": 16.78
+			"y": 17.27
 		}
 	]
 }

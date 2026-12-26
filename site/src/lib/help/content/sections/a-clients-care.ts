@@ -49,7 +49,7 @@ export default {
 					},
 					{
 						question: 'Does the Client get an email?',
-						answer: 'Only when you add several Visits at once. When you add just one, or move one, tell the Client yourself.'
+						answer: "Yes, when you add a Visit with a day that's still to come, or move one. If it has no day yet, the email goes when you give it one. A Client who hasn't set up a sign-in gets none, so let that Client know yourself."
 				},
 				{
 					question: 'Did the Client ask for a Visit?',

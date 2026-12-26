@@ -1,16 +1,16 @@
 {
 	"width": 1280,
-	"height": 988,
+	"height": 1098,
 	"markers": [
 		{
 			"key": "who-owes-what",
 			"x": 33.59,
-			"y": 30.32
+			"y": 37.27
 		},
 		{
 			"key": "record-a-payment",
 			"x": 46.56,
-			"y": 21.48
+			"y": 26.08
 		}
 	]
 }

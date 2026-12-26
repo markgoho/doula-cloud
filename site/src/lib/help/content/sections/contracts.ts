@@ -22,7 +22,7 @@ export default {
 		{
 			name: 'screen-on-a-team',
 			readers: ['on-a-team'],
-			alt: 'Contracts for a doula on a team. The menu is set to You. Not signed has Grace Whitfield, sent today, $1,500.00. The Contract for Grace is open beside the list, and its button says Remind again Mar 3.'
+			alt: 'Contracts for a doula on a team. You is checked. Not signed has Grace Whitfield, sent today, $1,500.00. The Contract for Grace is open beside the list, and its button says Remind again Mar 3.'
 		},
 		{
 			name: 'screen-contractor',
@@ -54,13 +54,13 @@ export default {
 				{ readers: ['work-alone'], text: 'When a Client signs a Contract you sent, you get an email. It moves down to **Signed**, and then you can send an [Invoice](invoices#send-an-invoice).' },
 				{
 					readers: ['run-a-team', 'on-a-team'],
-					text: 'When a Client signs, the person who sent the Contract gets an email. It moves down to **Signed**, and then you can send an [Invoice](invoices#send-an-invoice).'
+					text: 'When a Client signs, the person who sent the Contract gets an email. If that person has left, every Owner and Admin gets it instead. The Contract moves down to **Signed**, and then you can send an [Invoice](invoices#send-an-invoice).'
 				},
 				{ readers: ['contractor'], text: 'When a Client signs a Contract you sent, you get an email. It moves down to **Signed**.' },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Press a name to open it. A signed one has **Download signed PDF**, if you need a copy.' },
 				{ readers: ['work-alone', 'run-a-team'], text: 'To get the whole list as a spreadsheet, press **Download CSV**.' },
-				{ readers: ['run-a-team'], text: "To see only one Doula's Clients, press **Any Doula** and pick a name." },
-				{ readers: ['on-a-team'], text: "The menu opens this screen on your own Clients. To see everyone's, press **You** and pick **Any Doula**." }
+				{ readers: ['run-a-team'], text: "To see only one Doula's Clients, press **Any Doula** and pick a name. In a small team, each Doula has a box to press instead." },
+				{ readers: ['on-a-team'], text: "The menu opens this screen on your own Clients. To see everyone's, press **You** to turn it off." }
 			],
 			notes: [
 				{
@@ -137,7 +137,16 @@ export default {
 				{ readers: ['on-a-team'], question: 'Is the price wrong?', answer: 'Only an Owner or an Admin can change it. Ask before you send the Contract.' },
 				{
 					question: 'Did you send it with a mistake?',
-					answer: "A sent Contract can't be changed, and it can't be voided until the Client signs. [Send a Message](a-clients-care#messages) to let the Client know."
+					answer: [
+						{
+							readers: ['work-alone', 'run-a-team'],
+							text: "You can take it back until the Client signs. On the Client's care, press **Take this Contract back**. It turns into a draft again, so you can fix it and send it. The Client gets an email that you took it back."
+						},
+						{
+							readers: ['on-a-team', 'contractor'],
+							text: 'An Owner or an Admin can take it back until the Client signs, so ask one of them. It turns into a draft again, and can be fixed and sent. The Client gets an email about it.'
+						}
+					]
 				}
 			]
 		},
