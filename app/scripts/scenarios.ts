@@ -27,7 +27,7 @@ import {
 } from '../e2e/stack';
 import { connectStripeAccount } from '../e2e/stripeAccount';
 import { seedIssuedSuperbill } from '../e2e/superbill';
-import { CAMILLE, CAMILLE_LISTED_NAME, DEMO_ACCOUNTS, PRACTICE_NAME, seedDemoPractice } from './demo-practice';
+import { CAMILLE, CAMILLE_LISTED_NAME, daysBetween, DEMO_ACCOUNTS, PRACTICE_NAME, seedDemoPractice } from './demo-practice';
 import {
 	addClient,
 	ClientAlreadyHeld,
@@ -312,6 +312,12 @@ async function lossClient(request: APIRequestContext, flags: ReadonlySet<string>
 const RENATA = demoAddress('Renata', 'Alvarez');
 const PRIYA = demoAddress('Priya', 'Raman');
 const LENA = demoAddress('Lena', 'Vasquez');
+const DEE = demoAddress('Dee', 'Whitlock');
+const JOSS = demoAddress('Joss', 'Adeyemi');
+const MARISOL = demoAddress('Marisol', 'Terrazas');
+const ADITI = demoAddress('Aditi', 'Sundaram');
+// Rooted's birth rate is $1,500, so this leaves the $1,200 card 2 names.
+const ADA_DEPOSIT_CENTS = 30_000;
 
 async function sessionFor(request: APIRequestContext, email: string): Promise<Session> {
 	const idToken = await signInWithPassword(request, email);
@@ -900,6 +906,98 @@ async function cardPayments(request: APIRequestContext): Promise<ScenarioResult>
 	return soloResult(maya, '/settings/payments');
 }
 
+// The first 15 February at least three weeks after `today`, so the birth
+// card 5 offers is "in February" whenever the sessions run.
+function nextFebruary(today: string): string {
+	const year = Number(today.slice(0, 4));
+	return [year, year + 1].map((each) => `${each}-02-15`).find((day) => day >= dayAfter(today, 21))!;
+}
+
+// docs/research/usability-sessions.md (#1729): Rooted with the records its
+// five task cards name, dated to the day it runs. Each card's records are its
+// own, so one session leaves the next one's as they were. The Client names
+// are the cards', and a card and this function change together.
+async function usabilitySessions(request: APIRequestContext): Promise<ScenarioResult> {
+	const today = simulatedPracticeDateAfter(0);
+	const renata = await rooted(request);
+	const { practiceId, owner } = renata;
+	const { members } = await send(request, 'GET /api/practices/{practiceId}/staff', { practiceId }, owner);
+	const staffIdOf = (email: string) => defined(members.find((member) => member.email === email), email).staffId;
+	const birth = (givenName: string, familyName: string, dueInDays: number, doulaEmail?: string) =>
+		addClient(request, renata, today, { givenName, familyName, kind: 'birth', dueInDays }, {
+			doulaStaffId: doulaEmail === undefined ? undefined : staffIdOf(doulaEmail)
+		});
+	seedPurchasedCredits(practiceId, 6);
+
+	// Card 1: Marisol is on both births, and Aditi is on Rosa's as well, so
+	// Rosa's birth names one other Doula who can go.
+	await birth('June', 'Ferris', 0, MARISOL);
+	const rosa = await birth('Rosa', 'Lindqvist', 0, MARISOL);
+	await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}', { practiceId, engagementId: rosa.engagementId, staffId: staffIdOf(ADITI) }, owner);
+
+	// Card 2: a signed Contract with its deposit paid and $1,200 left.
+	const ada = await birth('Ada', 'Walker', 45, JOSS);
+	await contractFor(request, renata, today, ada, await portalSessionFor(request, renata, ada));
+	const invoice = (terms: { amountCents?: number }) =>
+		send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices', { practiceId, engagementId: ada.engagementId }, owner, { billingMode: 'by_hand', ...terms });
+	const deposit = await invoice({ amountCents: ADA_DEPOSIT_CENTS });
+	await send(request, 'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments', { practiceId, invoiceId: deposit.id }, owner, {
+		amountCents: ADA_DEPOSIT_CENTS,
+		method: 'check',
+		note: 'Deposit',
+		paidOn: today
+	});
+	await invoice({});
+
+	// Cards 3 and 4: one birth and one Birth Plan for each Doula.
+	const maria = await birth('Maria', 'Esposito', 1, PRIYA);
+	await startAndSavePlan(request, renata, maria, 'birth_plan', owner, {
+		'Planned birth location': 'Hospital',
+		'Who will be with you': 'My husband Paolo.',
+		'What helps you when you are in pain': 'A warm shower, and someone pressing on my hips.',
+		'Preferred pain relief': 'Epidural',
+		'Anything else about pain relief': 'As soon as they will give it to me. Nitrous while I wait.',
+		'Skin to skin': 'Yes',
+		'Feeding plan': 'Both'
+	});
+	const nia = await birth('Nia', 'Thompson', 1, JOSS);
+	await startAndSavePlan(request, renata, nia, 'birth_plan', owner, {
+		'Planned birth location': 'Hospital',
+		'Who will be with you': 'My sister Simone and my doula. Nobody else, and no students.',
+		'What helps you when you are in pain': 'Quiet, and being told what is happening.',
+		'Preferred pain relief': 'Unmedicated',
+		'Skin to skin': 'Yes',
+		'Feeding plan': 'Breast'
+	});
+
+	// Card 5: an Offer Lena has not answered.
+	const february = nextFebruary(today);
+	const grace = await birth('Grace', 'Okafor', daysBetween(today, february));
+	await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/offers', { practiceId, engagementId: grace.engagementId }, owner, {
+		staffId: staffIdOf(LENA),
+		amountCents: 90_000,
+		terms: 'The birth and two prenatal Visits, on call from 37 weeks until the baby is born.',
+		clientFirstInitial: 'G',
+		clientArea: 'South Wedge',
+		dueDate: february,
+		getsWork: 'first_yes'
+	});
+
+	return {
+		signInUrl: STAFF_SIGN_IN,
+		startUrl: practiceUrl(practiceId),
+		practiceId,
+		accounts: [
+			{ ...rootedAccount(RENATA), role: 'Card 1, the Owner' },
+			{ ...rootedAccount(DEE), role: 'Card 2, the Admin' },
+			{ ...rootedAccount(PRIYA), role: 'Card 3, a Doula' },
+			{ ...rootedAccount(JOSS), name: 'Joss Adeyemi', role: 'Card 4, a Doula' },
+			{ ...rootedAccount(LENA), role: 'Card 5, the contractor Doula' }
+		],
+		ownerCookie: cookieValue(owner)
+	};
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
 	'solo-practice': {
 		builds:
@@ -979,6 +1077,11 @@ export const SCENARIOS: Record<string, Scenario> = {
 	'on-call-quiet': {
 		builds: "Maya's solo Practice whose only birth is due in two hundred days: the On call screen's empty range and its link to the next birth.",
 		run: onCallQuiet
+	},
+	'usability-sessions': {
+		builds:
+			"Rooted with what the five task cards of docs/research/usability-sessions.md name, dated to the day it runs: June Ferris's and Rosa Lindqvist's births due today, Ada Walker's $1,200 balance, Maria Esposito's and Nia Thompson's Birth Plans, and Lena's Offer of Grace Okafor's birth. Runs once per dev:full start.",
+		run: usabilitySessions
 	},
 	'new-doula-invited': {
 		builds: 'A new Practice of its own with one pending Invitation, for an employed Doula with no account yet. The start address is its link.',

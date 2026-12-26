@@ -95,9 +95,12 @@ Any suspected unauthorized access, use, disclosure, modification or destruction 
 
 No ePHI goes to a vendor without a written agreement that meets 164.504(e), or a documented reason none is needed. The [vendor check](vendor-check.md) is the register. The sole exceptions are the content-free and amount-only channels it lists. A subcontractor BAA is signed by Elephantine LLC, not by the founder personally.
 
+**Stripe's card security, once a year** (PCI DSS 12.8.4 and 12.8.5). *Drafted 2026-12-26, for the founder to confirm.* The yearly review in P2 also downloads Stripe's current PCI attestation and its Responsibility Matrix from the Stripe Dashboard, and records the date of each.
+
 ## P14. Changes, new features and data lifecycle
 
 - Every feature carries the cross-cutting expectations in `CLAUDE.md` (audit trail, security, performance); a feature that adds an outbound channel or a field that carries ePHI updates the risk analysis in the same pull request.
+- **Vulnerabilities** (PCI DSS 6.3.1 and 6.3.3, for the page that shows Stripe's card form; [#4688](https://github.com/markgoho/doula-cloud/issues/4688)). *Drafted 2026-12-26, for the founder to confirm.* Findings come from Dependabot's security alerts on this repository and from the notices of a vendor the service uses. Each one keeps the rank its advisory gives it: critical, high, medium or low. One with no rank is treated as high until it is read. A fix for a critical one is live within a month of its release, and so is a high one's when the code it is in runs in the service. The others go in with the next update of that dependency. One that is not fixed is accepted in writing, as P2 says.
 - **Return or destruction** at the end of a Practice (164.504(e)(2)(ii)(J)): ADR-0048's archive is the return; ADR-0031's erasure cascade is the destruction, and for a Practice whose Owner accepted the agreement it takes the records of care too ([#4696](https://github.com/markgoho/doula-cloud/issues/4696)), with the exceptions the Practice BAA names (backups for up to 7 days; the claim-carried fields held under #1094 until the payer's retention period ends).
 - **Requests from a Practice:** access, amendment and an accounting of disclosures (164.524, 164.526, 164.528) are met through the product. The access deadline in the 2026 amendment (91 FR 74848) is **15 calendar days**, effective 2027-01-19, compliance 2027-07-19; the Practice BAA is written to it from the start (research file).
 
