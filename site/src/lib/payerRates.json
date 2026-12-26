@@ -1138,11 +1138,13 @@
       "pools": [],
       "clearinghouse": {"eligibility": "11315", "claims": "11315", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
+      "filing": {"timelyDays": 90, "correctionDays": 60, "contract": "first", "source": "https://www.fideliscare.org/Portals/0/Providers/ProviderManuals/Provider-Manual-Medicaid-English.pdf"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}], "minor": {"yearsFromMajority": 6, "source": "https://www.fideliscare.org/Portals/0/Providers/ProviderManuals/Provider-Manual-Medicaid-English.pdf"}},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
-        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"},
+        {"url": "https://www.fideliscare.org/Portals/0/Providers/ProviderManuals/Provider-Manual-Medicaid-English.pdf", "title": "2027 Provider Manual, Medicaid", "checked": "2026-12-26"}
       ],
       "checkedOn": "2026-12-15",
       "recheckBy": "2027-12-15"
@@ -1166,11 +1168,14 @@
       "pools": [],
       "clearinghouse": {"eligibility": "80141", "claims": "80141", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
+      "filing": {"timelyDays": 180, "correctionServiceDays": 180, "contract": "within", "source": "https://assets.healthfirst.org/pdf_9432a72611d0176a1f6a5503a1d88d94/"},
+      "afterDenial": {"send": "replacement", "source": "https://assets.healthfirst.org/pdf_9432a72611d0176a1f6a5503a1d88d94/"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}, {"event": "last-visit", "source": "https://assets.healthfirst.org/pdf_9432a72611d0176a1f6a5503a1d88d94/"}], "minor": {"yearsFromMajority": 10, "source": "https://assets.healthfirst.org/pdf_9432a72611d0176a1f6a5503a1d88d94/"}},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
-        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"},
+        {"url": "https://assets.healthfirst.org/pdf_9432a72611d0176a1f6a5503a1d88d94/", "title": "New York Provider Manual, November 2, 2026", "checked": "2026-12-26"}
       ],
       "checkedOn": "2026-12-15",
       "recheckBy": "2027-12-15"
@@ -1194,12 +1199,15 @@
       "pools": [],
       "clearinghouse": {"eligibility": "803", "claims": "803", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
+      "filing": {"timelyDays": 90, "correctionDays": 60, "correctionSource": "https://providers.anthem.com/docs/gpp/NY_ABC_CAID_RP_CorrectedClaims.pdf", "contract": "first", "source": "https://providers.anthem.com/docs/gpp/NY_ABC_CAID_RP_ClaimsTimelyFiling.pdf"},
       "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "notes": ["Stedi lists 803 as Anthem Blue Cross Blue Shield of New York. Whether that id carries the HealthPlus Medicaid plan is not confirmed."],
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
-        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"},
+        {"url": "https://providers.anthem.com/docs/gpp/NY_ABC_CAID_RP_ClaimsTimelyFiling.pdf", "title": "Claims Timely Filing policy", "checked": "2026-12-26"},
+        {"url": "https://providers.anthem.com/docs/gpp/NY_ABC_CAID_RP_CorrectedClaims.pdf", "title": "Corrected Claims policy", "checked": "2026-12-26"}
       ],
       "checkedOn": "2026-12-15",
       "recheckBy": "2027-12-15"
@@ -1223,12 +1231,14 @@
       "pools": [],
       "clearinghouse": {"eligibility": "246", "claims": "246", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
+      "filing": {"timelyDays": 120, "correctionDays": 90, "contract": "first", "source": "https://providerpublic.mybcbswny.com/docs/gpp/NYNY_NYW_ProviderManual.pdf"},
       "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "notes": ["Stedi lists 246 as Highmark Blue Cross Blue Shield (NY), Medicaid and CHP, and 55204 for the plan's other lines. Confirm which carries a Medicaid member on the first production eligibility response."],
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
-        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"},
+        {"url": "https://providerpublic.mybcbswny.com/docs/gpp/NYNY_NYW_ProviderManual.pdf", "title": "2026 Medicaid Managed Care provider manual", "checked": "2026-12-26"}
       ],
       "checkedOn": "2026-12-15",
       "recheckBy": "2027-12-15"
@@ -1252,11 +1262,15 @@
       "pools": [],
       "clearinghouse": {"eligibility": "55247", "claims": "55247", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "NOT_SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
+      "filing": {"timelyDays": 120, "correctionServiceDays": 220, "correctionSource": "https://www.emblemhealth.com/content/dam/emblemhealth/pdfs/provider/reimbursement-policies/corrected-claim-submission-reimbursement-policy-emblemhealth.pdf", "contract": "first", "source": "https://www.emblemhealth.com/providers/claims-corner/submissions/claims-submission-timely-filing"},
+      "afterDenial": {"send": "replacement", "source": "https://www.emblemhealth.com/content/dam/emblemhealth/pdfs/provider/reimbursement-policies/corrected-claim-submission-reimbursement-policy-emblemhealth.pdf"},
       "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
-        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"},
+        {"url": "https://www.emblemhealth.com/providers/claims-corner/submissions/claims-submission-timely-filing", "title": "Claims Submission - Timely Filing", "checked": "2026-12-26"},
+        {"url": "https://www.emblemhealth.com/content/dam/emblemhealth/pdfs/provider/reimbursement-policies/corrected-claim-submission-reimbursement-policy-emblemhealth.pdf", "title": "Corrected Claim Submission policy", "checked": "2026-12-26"}
       ],
       "checkedOn": "2026-12-15",
       "recheckBy": "2027-12-15"
@@ -1308,11 +1322,14 @@
       "pools": [],
       "clearinghouse": {"eligibility": "13265", "claims": "13265", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
+      "filing": {"timelyDays": 90, "contract": "first", "source": "https://metroplus.org/providers/claims/"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}], "minor": {"yearsFromMajority": 6, "source": "https://metroplus.org/wp-content/uploads/2026/07/H0423_PRV26_3833_C-06162026-PRV-26073_Jun26-Provider-Manual_R8_UA.pdf"}},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
-        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"},
+        {"url": "https://metroplus.org/providers/claims/", "title": "Claims page", "checked": "2026-12-26"},
+        {"url": "https://metroplus.org/wp-content/uploads/2026/07/H0423_PRV26_3833_C-06162026-PRV-26073_Jun26-Provider-Manual_R8_UA.pdf", "title": "Provider Manual, June 2026", "checked": "2026-12-26"}
       ],
       "checkedOn": "2026-12-15",
       "recheckBy": "2027-12-15"
@@ -1364,11 +1381,14 @@
       "pools": [],
       "clearinghouse": {"eligibility": "14165", "claims": "14165", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
+      "filing": {"timelyDays": 180, "correctionDays": 180, "contract": "first", "source": "https://www.mvphealthcare.com/-/media/project/mvp/healthcare/documents/provider-policies-and-payment-policies/2027/january/mvp-provider-policies-effective-january-1-2027.pdf"},
+      "afterDenial": {"send": "replacement", "source": "https://www.mvphealthcare.com/-/media/project/mvp/healthcare/documents/provider-policies-and-payment-policies/2027/january/mvp-provider-policies-effective-january-1-2027.pdf"},
       "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
-        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"},
+        {"url": "https://www.mvphealthcare.com/-/media/project/mvp/healthcare/documents/provider-policies-and-payment-policies/2027/january/mvp-provider-policies-effective-january-1-2027.pdf", "title": "Provider Policies effective January 1, 2027", "checked": "2026-12-26"}
       ],
       "checkedOn": "2026-12-15",
       "recheckBy": "2027-12-15"
@@ -1392,11 +1412,13 @@
       "pools": [],
       "clearinghouse": {"eligibility": "87726", "claims": "87726", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
+      "afterDenial": {"send": "replacement", "source": "https://www.uhcprovider.com/content/dam/provider/docs/public/admin-guides/comm-plan/NY-UHCCP-Dual-LTC-CHIP-Care-Provider-Manual.pdf"},
       "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
-        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"},
+        {"url": "https://www.uhcprovider.com/content/dam/provider/docs/public/admin-guides/comm-plan/NY-UHCCP-Dual-LTC-CHIP-Care-Provider-Manual.pdf", "title": "2027 care provider manual for New York", "checked": "2026-12-26"}
       ],
       "checkedOn": "2026-12-15",
       "recheckBy": "2027-12-15"

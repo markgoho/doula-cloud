@@ -47,15 +47,15 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
 | New York fee-for-service | 84 | 58 | 1 | 25 | 0 | 0 |
-| New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
+| New York Managed Care | 18 | 10 | 0 | 8 | 0 | 0 |
 | Eligibility | 16 | 10 | 2 | 4 | 0 | 0 |
 | Sending, responses and money | 23 | 16 | 3 | 4 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 63 | 51 | 0 | 6 | 6 | 0 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **253** | **182** | **6** | **56** | **9** | **0** |
+| **All** | **259** | **188** | **6** | **56** | **9** | **0** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 145 of 216.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 151 of 222.
 
 <!-- end -->
 
@@ -94,8 +94,8 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N56b | A withdrawn Claim's Visits follow the payer's last answer: an acceptance frees them, and a later refusal puts them back. A Visit another Claim or Superbill took in between is not sent or issued until that withdrawal is accepted | It only holds care back: a Visit the payer still counts as paid is not billed a second time, and it is freed as soon as a withdrawal is accepted. | 2027-03-31 |
 | M3 | Each plan takes T1032 and T1033 with no modifier | The manual gives these codes for the benefit in both programs. The Practice's contract with the plan has the plan's own, and a line can be corrected. Asked in Q-PLAN. | 2027-03-31 |
 | M4 | Each plan pays for 8 visits, 1 in a day, and 1 birth, 30 minutes at least | The benefit is the same in both programs by the manual, and the limits are its limits. Asked in Q-PLAN. | 2027-03-31 |
-| M5 | A plan has no filing window on file, so no deadline is shown | Nothing is shown and nothing is refused, so no wrong date is given. Asked in Q-PLAN. | 2027-03-31 |
-| M6 | A denied plan Claim is not sent again until the plan's rule is in the file; a paid one is replaced, with no limit on tries | The Claim is held and says what to ask the plan, so nothing is sent on a guess. Asked in Q-PLAN. | 2027-03-31 |
+| M5c | The other five plans have no time on file, so no last day is shown | Nothing is shown and nothing is refused, so no wrong date is given. Asked in Q-PLAN. | 2027-03-31 |
+| M6a | A denied Claim to one of the other eight plans is not sent again until the plan's rule is in the file; a paid one is replaced, with no limit on tries | The Claim is held and says what to ask the plan, so nothing is sent on a guess. Asked in Q-PLAN. | 2027-03-31 |
 | M7 | Records are kept 10 years from the service | It is the longer of the two periods found, so a record is kept too long at worst. Asked in Q-PLAN. | 2027-03-31 |
 | M8 | The doula needs an enrollment with the plan, with the group's NPI on it where the Practice bills as a group | It is what New York asks for fee-for-service, and the plan pays only a doula who is enrolled there. Asked in Q-PLAN. | 2027-03-31 |
 | M9 | A plan Claim does not need the New York Certification Statement | The statement is for eMedNY, and a plan's Claim never goes there. Asked in Q-PLAN. | 2027-03-31 |
@@ -252,16 +252,22 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 |---|---|---|---|---|---|---|---|
 | M1 | A plan member's care is billed to the plan | rates.json, claim/draft.go, claim/nextpayer.go | [PM] §4 | "Doula providers are required to bill the individual's MMC plan for covered doula services on and after April 1, 2025, and will continue to bill FFS only when the Medicaid member is enrolled in FFS." | quoted | data | A Claim made before the Payer changed gives up its Visits to a new Claim to the plan, once nothing is waiting on the first payer and no payment of its stands: claim/nextpayer.go, [#4080](https://github.com/markgoho/doula-cloud/issues/4080) |
 | M2 | The plan's rate is not known | rates.json, payerrates/payerrates.go | [PM] §15 | "The plan will reimburse no less than the FFS equivalent until 12 months after the end of the pregnancy" | quoted | data | That floor covers only members who were already receiving care before 2025-04-01. For everyone else the contract sets the rate |
-| M3 | Each plan takes T1032 and T1033 with no modifier | rates.json | [PM] §18.3 | "providers must contact the member's MMC plan for billing instructions that apply on and after April 1, 2025." | inferred | data | Q-PLAN |
-| M4 | Each plan pays for 8 visits, 1 in a day, and 1 birth, 30 minutes at least | rates.json, payerrates/claimsfacts.go | [PM] §4 | "New York State Medicaid covers doula services for Medicaid fee-for-service (FFS) and Medicaid Managed Care (MMC) members" | inferred | data | The benefit is the same. That no plan has a rule of its own is not stated. Q-PLAN |
-| M5 | A plan has no filing window on file, so no deadline is shown | payerrates/claimsfacts.go | none | none | inferred | data | Right to leave blank. Each plan's window has to be asked for. Q-PLAN |
-| M6 | A denied plan Claim is not sent again until the plan's rule is in the file; a paid one is replaced, with no limit on tries | claim/decision.go | [ST-RE] | "Resubmission requirements can vary by payer. Always confirm this guidance with the payer's companion guide." | inferred | data | No plan's rule was found, and a wrong guess is a second denial, so the Claim says what to ask the plan. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). Q-PLAN |
-| M7 | Records are kept 10 years from the service | rates.json | [DM] | "MMC plans may require in-network Doulas to maintain medical records for ten years after the date of service" | inferred | data | "May require": each plan's contract sets the period, and none has been read. The page refused an automated request on 2026-12-22 ([#3919](https://github.com/markgoho/doula-cloud/issues/3919)), so the quote is from an earlier pass. For a minor: 10 years, or 3 years after majority if later. Q-PLAN |
-| M8 | The doula needs an enrollment with the plan, with the group's NPI on it where the Practice bills as a group | programenrollment/programenrollment.go | [PM] §15 | the plan pays only where the doula is enrolled in fee-for-service, contracted with the plan, and billing the plan | inferred | data | The contract is stated. That the plan ties the doula to the group by NPI is not. Q-PLAN |
+| M3 | Each plan takes T1032 and T1033 with no modifier | rates.json | [PM] §18.3 | "providers must contact the member's MMC plan for billing instructions that apply on and after April 1, 2025." | inferred | data | HIP and MetroPlusHealth publish the same codes for doulas with no modifier ([HIP-DOULA] slide 14, [METRO-DOULA]). Nothing was found for the other ten. Q-PLAN |
+| M4 | Each plan pays for 8 visits, 1 in a day, and 1 birth, 30 minutes at least | rates.json, payerrates/claimsfacts.go | [PM] §4 | "New York State Medicaid covers doula services for Medicaid fee-for-service (FFS) and Medicaid Managed Care (MMC) members" | inferred | data | HIP and MetroPlusHealth publish the same limits for doulas ([HIP-DOULA] slide 14, [METRO-DOULA]), and neither says one visit a day. For the other ten, the benefit is the same, and that no plan has a rule of its own is not stated. Q-PLAN |
+| M5 | A first Claim to seven plans has the plan's own published time from the date of service: 90 days for Anthem, Fidelis Care and MetroPlusHealth, 120 for HIP and Highmark, 180 for MVP, and never more than 180 for Healthfirst | rates.json, payerrates/claimsfacts.go, claim/late.go | [ANTHEM-TF]; [FIDELIS] page 34; [METRO-CLAIMS]; [HIP-TF]; [HIGHMARK] page 12; [MVP] page 71; [HEALTHFIRST] 17.3 | "90 days for participating providers and facilities"; "within ninety (90) calendar days of the date of service"; "Claims must be submitted within 90 days of the date of service or discharge"; "new claims must be received within 120 days of the"; "Timely filing is within 120 days from the date of service"; "a timely filing limitation of 180 days"; "more than 180 (one hundred eighty) days after the date of service" | quoted | data | Built by [#4882](https://github.com/markgoho/doula-cloud/issues/4882). [`ny-plan-claim-rules.md`](ny-plan-claim-rules.md) has the table. Healthfirst's manual lists reasons for which it takes a later one |
+| M5a | A corrected Claim to six plans has the plan's own published time: 60 days from the payment notice for Anthem and Fidelis Care, 90 for Highmark, 180 from the denial or the payment for MVP, 220 from the date of service for HIP, and the time of a first Claim for Healthfirst | rates.json, payerrates/claimsfacts.go, claim/late.go | [ANTHEM-CC]; [FIDELIS] page 79; [HIGHMARK] page 12; [MVP] page 71; [HIP-CC]; [HEALTHFIRST] 17.6 | "60 days from Explanation of Payment (EOP)"; "within sixty (60) days of the remittance advice"; "within 90 days from the date of Explanation of Payment (EOP)"; "Providers may request an adjustment within 180 days"; "providers have 220 days"; "Corrected Claims submission must follow timely filing guidelines for new claims" | quoted | data | MetroPlusHealth gives a time for an appeal and none for a correction, so none shows. Built by [#4882](https://github.com/markgoho/doula-cloud/issues/4882) |
+| M5b | The Practice's contract with a plan comes before the plan's published time, so a Claim past it is marked late and still goes | rates.json, payerrates/claimsfacts.go, claim/late.go | [MVP] page 71; [HIGHMARK] page 12; [HIP-TF]; [HEALTHFIRST] 17.3 | "or as specified in your contract"; "or per the terms of the provider agreement"; "Unless otherwise specified by the applicable participation agreement"; "In no event will Healthfirst pay claims submitted more than 180" | quoted | data | Healthfirst's own number is the longest its contracts give, so its line says the contract can be shorter. DoulaCloud holds no contract, so nothing is refused on a plan's published time |
+| M5c | The other five plans have no time on file, so no last day is shown | payerrates/claimsfacts.go | none | none | inferred | data | CDPHP and UnitedHealthcare name a time and give no number. None was found for Excellus or Independent Health. Molina's site refuses an automated reader. Q-PLAN |
+| M6 | A denied Claim to HIP, UnitedHealthcare, Healthfirst or MVP is replaced, with frequency 7 and the plan's own claim number | rates.json, claim/decision.go | [HIP-CC]; [UHC-NY]; [HEALTHFIRST] 17.6; [MVP] page 73 | "or was denied by the Plan"; "If a claim was denied and you resubmit the claim as a new claim, then you will receive a duplicate claim rejection"; "The claim type/frequency (CLM05-03) must be a 7."; "an adjustment of a previously adjudicated (approved or denied) claim" | quoted | data | Healthfirst counts a claim it paid or denied as accepted, and corrects an accepted one with 7. Built by [#4882](https://github.com/markgoho/doula-cloud/issues/4882) |
+| M6a | A denied Claim to one of the other eight plans is not sent again until the plan's rule is in the file; a paid one is replaced, with no limit on tries | claim/decision.go | [ST-RE] | "Resubmission requirements can vary by payer. Always confirm this guidance with the payer's companion guide." | inferred | data | A wrong guess is a second denial, so the Claim says what to ask the plan. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). Anthem and Highmark take frequency 7 for a correction and do not say if a denied claim is one. Fidelis Care's manual says 7 for its paper form. Q-PLAN |
+| M7 | Records are kept 10 years from the service | rates.json | [DM] | "MMC plans may require in-network Doulas to maintain medical records for ten years after the date of service" | inferred | data | "May require": each plan's contract sets the period. The page refused an automated request on 2026-12-22 ([#3919](https://github.com/markgoho/doula-cloud/issues/3919)), so the quote is from an earlier pass. No plan's manual was found to ask for more than 10 years for an adult: Healthfirst and Fidelis Care ask for 10, and the others read ask for 6. For a minor see M7a: the other plans' 3 years after majority always end sooner than 10 years from the service for a Client over 11. Q-PLAN |
+| M7a | For a Client who was under 18 at a Visit on the Claim, records are kept at least 10 years from the age of 18 at Healthfirst, and 6 at Fidelis Care and MetroPlusHealth | rates.json, payerrates/claimsfacts.go, client/erasehold.go | [HEALTHFIRST] page 52; [FIDELIS] page 43; [METRO-MANUAL] page 140 | "for 10 (ten) years from the age of majority"; "six (6) years from the age of majority for children"; "for a minor, six (6) years after majority" | quoted | data | The later of this and M7 holds. It runs to December 31 of its year, because the day a hold ends is told and logged, and the exact day would give the date of birth away. With no date of birth on record, M7 alone holds. Built by [#4882](https://github.com/markgoho/doula-cloud/issues/4882) |
+| M7b | Healthfirst's 10 years count from the Client's last Visit with the Practice, on a Claim or not | rates.json, payerrates/claimsfacts.go, client/erasehold.go | [HEALTHFIRST] page 52 | "for a period of 10 (ten) years after the last visit date" | quoted | data | A Visit on any Engagement of the Client's counts, once it has begun |
+| M8 | The doula needs an enrollment with the plan, with the group's NPI on it where the Practice bills as a group | programenrollment/programenrollment.go | [PM] §15 | the plan pays only where the doula is enrolled in fee-for-service, contracted with the plan, and billing the plan | inferred | data | The contract is stated. MetroPlusHealth ties the doula to the group as the state does, by affiliation ([METRO-DOULA]). That another plan ties the doula to the group by NPI is not stated. Q-PLAN |
 | M9 | A plan Claim does not need the New York Certification Statement | programenrollment/programenrollment.go | [ETIN], [PM] §15 | "any electronic transaction with eMedNY"; "The doula, doula-only group, or multi-professional group is required to begin billing the MMC member's plan" | inferred | data | Was wrong until [#3867](https://github.com/markgoho/doula-cloud/issues/3867). No source says a plan's Claim depends on it, and a plan's Claim does not go to eMedNY. No source says in so many words that it does not |
 | M10 | A Claim to a plan needs a live claims enrollment at the clearinghouse only where the plan asks for one | rates.json | [ST-PAY] | `professionalClaimSubmission`: `SUPPORTED` for 11 of the 12, `ENROLLMENT_REQUIRED` for Independent Health; `claimPayment`: `ENROLLMENT_REQUIRED` for all 12 | quoted | data | Was wrong for 11 plans until [#3868](https://github.com/markgoho/doula-cloud/issues/3868), which also stopped asking the 12 for an eligibility enrollment and 11 for a status one. Compared with the list each week by `payer-support.yml`. A send with no live remittance enrollment needs the sender's statement; that rule is ours |
 | M11 | The clearinghouse id for Highmark is 246, for Anthem 803, for MVP 14165 | rates.json | [ST-PAY] | "Highmark Blue Cross Blue Shield (NY) - Medicaid and CHP"; "MVP Medicaid Managed Care"; 803 lists `MEDICAID` in its programs and New York as its state | quoted | data | Settles whether Highmark is 246 or 55204: 55204 is not the Medicaid id |
-| M12 | The id for the other 9: 141641028, 10323, 11315, 80141, 55247, 95308, 13265, 16146, 87726 | rates.json | [ST-PAY] | "CDPHP", "Excellus BlueCross BlueShield", "Fidelis Care", "Healthfirst" and so on | inferred | data | Stedi support said on December 24, 2026 that all nine ids look correct. Two points are still open with it: whether HIP's id covers its Medicaid Managed Care members, and whether UnitedHealthcare's remittances for the plan need their own enrollment under 04567. Q-STEDI-1 |
+| M12 | The id for the other 9: 141641028, 10323, 11315, 80141, 55247, 95308, 13265, 16146, 87726 | rates.json | [ST-PAY] | "CDPHP", "Excellus BlueCross BlueShield", "Fidelis Care", "Healthfirst" and so on | inferred | data | Stedi support said on December 24, 2026 that all nine ids look correct. HIP's guide for doulas gives 55247 for its Medicaid members ([HIP-DOULA] slide 15). UnitedHealthcare's list gives its New York plan's remittances the id `NYU01`, which Stedi lists as another name for 87726, and gives 04567 to other states ([UHC-ERA]). Q-STEDI-1 |
 
 <!-- end -->
 
@@ -531,13 +537,13 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 | Table | generic | data | hardcoded |
 |---|---|---|---|
 | New York fee-for-service | 24 | 55 | 5 |
-| New York Managed Care | 0 | 12 | 0 |
+| New York Managed Care | 0 | 18 | 0 |
 | Eligibility | 12 | 4 | 0 |
 | Sending, responses and money | 22 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 63 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **95** | **153** | **5** |
+| **All** | **95** | **159** | **5** |
 
 <!-- end -->
 
@@ -663,7 +669,7 @@ emednyproviderservices@emedny.org, printed in [x12-CG] sections 3 and 6, for con
 
 The provider line for each plan is in [MC].
 
-- **Q-PLAN** (M3, M4, M5, M6, M7, M8): "For doula services to a Medicaid member: Which codes, modifiers and places of service do you accept? What are your visit limits? What do you pay in New York City and in the rest of the state? How long after the date of service can a claim be filed, and how long after a denial can it be corrected? Is a denied claim sent again as frequency 1 or 7? How do you link a doula to a group? How many years must a doula keep a member's records, and from which day: the service, the claim or the payment?" **Answered in part by the plans' own published pages**, read on December 26, 2026: seven of the 12 print how long a claim can wait, HIP and MetroPlusHealth print their doula codes and limits, and HIP, UnitedHealthcare and Healthfirst say a denied claim is replaced with frequency 7. Each plan's contract comes first. The table and what is still open are in [`ny-plan-claim-rules.md`](ny-plan-claim-rules.md). [#4882](https://github.com/markgoho/doula-cloud/issues/4882) puts them in the rules, which until then still say what they said.
+- **Q-PLAN** (M3, M4, M5, M6, M7, M8): "For doula services to a Medicaid member: Which codes, modifiers and places of service do you accept? What are your visit limits? What do you pay in New York City and in the rest of the state? How long after the date of service can a claim be filed, and how long after a denial can it be corrected? Is a denied claim sent again as frequency 1 or 7? How do you link a doula to a group? How many years must a doula keep a member's records, and from which day: the service, the claim or the payment?" **Answered in part by the plans' own published pages**, read on December 26, 2026: seven of the 12 print how long a claim can wait, HIP and MetroPlusHealth print their doula codes and limits, and HIP, UnitedHealthcare, Healthfirst and MVP say a denied claim is replaced with frequency 7. Each plan's contract comes first. The table and what is still open are in [`ny-plan-claim-rules.md`](ny-plan-claim-rules.md). [#4882](https://github.com/markgoho/doula-cloud/issues/4882) put them in the rules.
 
 ### Stedi
 
@@ -874,6 +880,20 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 - **X12-1423**: X12, [Request for Interpretation 1423, 835 CLP02 Claim Status Code 4](https://x12.org/resources/requests-for-interpretation/rfi-1423-835-clp02-claim-status-code-4)
 - **ST-NPI**: Stedi, [Claim edit: Invalid NPI](https://www.stedi.com/changelog/claim-edit-invalid-npi)
 - **NPPES**: CMS, [NPPES NPI Registry API](https://npiregistry.cms.hhs.gov/api-page), version 2.1
+- **HIP-DOULA**: EmblemHealth, [Resources for Doula Service Providers](https://www.emblemhealth.com/content/dam/emblemhealth/pdfs/provider/toolkit/welcome-to-emblemhealth/doula-provider-resources-deck-emblemhealth.pdf)
+- **HIP-TF**: EmblemHealth, [Claims Submission - Timely Filing](https://www.emblemhealth.com/providers/claims-corner/submissions/claims-submission-timely-filing)
+- **HIP-CC**: EmblemHealth, [Corrected Claim Submission policy](https://www.emblemhealth.com/content/dam/emblemhealth/pdfs/provider/reimbursement-policies/corrected-claim-submission-reimbursement-policy-emblemhealth.pdf)
+- **METRO-DOULA**: MetroPlusHealth, [letter to doula and OB/GYN providers](https://metroplus.org/press/re-doula-services/), August 25, 2025
+- **METRO-CLAIMS**: MetroPlusHealth, [Claims page](https://metroplus.org/providers/claims/)
+- **METRO-MANUAL**: MetroPlusHealth, [Provider Manual](https://metroplus.org/wp-content/uploads/2026/07/H0423_PRV26_3833_C-06162026-PRV-26073_Jun26-Provider-Manual_R8_UA.pdf), June 2026
+- **UHC-ERA**: UnitedHealthcare, [EDI ERA payer list for affiliates](https://www.uhcprovider.com/content/dam/provider/docs/public/resources/edi/EDI-ERA-Payer-List-for-Affiliates-Strategic-Alliances.pdf)
+- **UHC-NY**: UnitedHealthcare Community Plan, [2027 care provider manual for New York](https://www.uhcprovider.com/content/dam/provider/docs/public/admin-guides/comm-plan/NY-UHCCP-Dual-LTC-CHIP-Care-Provider-Manual.pdf)
+- **FIDELIS**: Fidelis Care, [2027 Provider Manual, Medicaid](https://www.fideliscare.org/Portals/0/Providers/ProviderManuals/Provider-Manual-Medicaid-English.pdf)
+- **HEALTHFIRST**: Healthfirst, [New York Provider Manual](https://assets.healthfirst.org/pdf_9432a72611d0176a1f6a5503a1d88d94/), November 2, 2026
+- **ANTHEM-TF**: Anthem, [Claims Timely Filing policy, New York Medicaid](https://providers.anthem.com/docs/gpp/NY_ABC_CAID_RP_ClaimsTimelyFiling.pdf)
+- **ANTHEM-CC**: Anthem, [Corrected Claims policy, New York Medicaid](https://providers.anthem.com/docs/gpp/NY_ABC_CAID_RP_CorrectedClaims.pdf)
+- **HIGHMARK**: Highmark Blue Cross Blue Shield, [2026 Medicaid Managed Care provider manual](https://providerpublic.mybcbswny.com/docs/gpp/NYNY_NYW_ProviderManual.pdf)
+- **MVP**: MVP Health Care, [Provider Policies effective January 1, 2027](https://www.mvphealthcare.com/-/media/project/mvp/healthcare/documents/provider-policies-and-payment-policies/2027/january/mvp-provider-policies-effective-january-1-2027.pdf)
 
 <!-- end -->
 
@@ -950,6 +970,20 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 [X12-1423]: https://x12.org/resources/requests-for-interpretation/rfi-1423-835-clp02-claim-status-code-4
 [ST-NPI]: https://www.stedi.com/changelog/claim-edit-invalid-npi
 [NPPES]: https://npiregistry.cms.hhs.gov/api-page
+[HIP-DOULA]: https://www.emblemhealth.com/content/dam/emblemhealth/pdfs/provider/toolkit/welcome-to-emblemhealth/doula-provider-resources-deck-emblemhealth.pdf
+[HIP-TF]: https://www.emblemhealth.com/providers/claims-corner/submissions/claims-submission-timely-filing
+[HIP-CC]: https://www.emblemhealth.com/content/dam/emblemhealth/pdfs/provider/reimbursement-policies/corrected-claim-submission-reimbursement-policy-emblemhealth.pdf
+[METRO-DOULA]: https://metroplus.org/press/re-doula-services/
+[METRO-CLAIMS]: https://metroplus.org/providers/claims/
+[METRO-MANUAL]: https://metroplus.org/wp-content/uploads/2026/07/H0423_PRV26_3833_C-06162026-PRV-26073_Jun26-Provider-Manual_R8_UA.pdf
+[UHC-ERA]: https://www.uhcprovider.com/content/dam/provider/docs/public/resources/edi/EDI-ERA-Payer-List-for-Affiliates-Strategic-Alliances.pdf
+[UHC-NY]: https://www.uhcprovider.com/content/dam/provider/docs/public/admin-guides/comm-plan/NY-UHCCP-Dual-LTC-CHIP-Care-Provider-Manual.pdf
+[FIDELIS]: https://www.fideliscare.org/Portals/0/Providers/ProviderManuals/Provider-Manual-Medicaid-English.pdf
+[HEALTHFIRST]: https://assets.healthfirst.org/pdf_9432a72611d0176a1f6a5503a1d88d94/
+[ANTHEM-TF]: https://providers.anthem.com/docs/gpp/NY_ABC_CAID_RP_ClaimsTimelyFiling.pdf
+[ANTHEM-CC]: https://providers.anthem.com/docs/gpp/NY_ABC_CAID_RP_CorrectedClaims.pdf
+[HIGHMARK]: https://providerpublic.mybcbswny.com/docs/gpp/NYNY_NYW_ProviderManual.pdf
+[MVP]: https://www.mvphealthcare.com/-/media/project/mvp/healthcare/documents/provider-policies-and-payment-policies/2027/january/mvp-provider-policies-effective-january-1-2027.pdf
 [DOH-2026-12-17]: #doh-2026-12-17
 [STEDI-2026-12-24-AAA]: #stedi-2026-12-24-aaa
 [STEDI-2026-12-24-277]: #stedi-2026-12-24-277

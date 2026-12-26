@@ -1,6 +1,7 @@
 package payerrates_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -9,6 +10,8 @@ import (
 )
 
 const (
+	healthfirst   = "mmc-ny-healthfirst"
+	hip           = "mmc-ny-hip"
 	lastOrderDay  = "2027-06-09"
 	dayAfterOrder = "2027-06-10"
 )
@@ -86,7 +89,7 @@ func TestEachNewYorkManagedCarePlanFollowsTheProgramAndPublishesNoRate(t *testin
 		if minutes, ok := perinatal.MinimumMinutes(); !ok || minutes != 30 {
 			t.Errorf("%s perinatal minimum = %d, %v", plan.ID, minutes, ok)
 		}
-		if plan.Retention == nil || plan.Retention.Years != 10 || len(plan.Retention.From) != 1 || plan.Retention.From[0].Event != payerrates.FromService {
+		if plan.Retention == nil || plan.Retention.Years != 10 || len(plan.Retention.From) == 0 || plan.Retention.From[0].Event != payerrates.FromService {
 			t.Errorf("%s retention = %+v, want ten years from the date of service", plan.ID, plan.Retention)
 		}
 	}
@@ -119,8 +122,8 @@ func TestAManagedCarePlanAnswersEveryLookupTheProgramDoesExceptItsDeadlines(t *t
 	if s := program.CertificationStatement; s == nil || s.Group == nil || s.ServiceDate == nil || s.Eligibility == nil || plan.CertificationStatement != nil {
 		t.Error("the Certification Statement is New York fee-for-service's, and no plan's")
 	}
-	if plan.Filing != nil {
-		t.Errorf("a plan has deadlines the file does not state: %+v", plan.Filing)
+	if plan.Filing == nil || plan.Filing.FinalMonths != 0 || plan.Filing.CorrectionTries != 0 || plan.Filing.Binding() != nil || program.Filing.Binding() != program.Filing {
+		t.Errorf("a plan's deadlines are the program's, or stop a Claim its contract decides: %+v", plan.Filing)
 	}
 	if plan.LateClaims != nil || plan.LateReview != nil {
 		t.Error("a plan took New York fee-for-service's rules for a late claim")
@@ -203,7 +206,7 @@ func TestNewYorkFilingDeadlinesCountFromTheDateOfServiceAndTheNotice(t *testing.
 	if got, ok := filing.FinalBy("2026-12-01"); !ok || got != "2028-12-01" {
 		t.Errorf("FinalBy = %q, %v", got, ok)
 	}
-	if got, ok := filing.CorrectBy("2027-01-10"); !ok || got != "2027-03-11" {
+	if got, ok := filing.CorrectBy("2027-01-10", ""); !ok || got != "2027-03-11" {
 		t.Errorf("CorrectBy = %q, %v", got, ok)
 	}
 	for from, want := range map[string]string{"2024-02-29": "2026-02-28", "2026-02-28": "2028-02-28", "2026-08-31": "2028-08-31"} {
@@ -220,7 +223,7 @@ func TestNewYorkFilingDeadlinesCountFromTheDateOfServiceAndTheNotice(t *testing.
 	if _, ok := filing.FinalBy("soon"); ok {
 		t.Error("FinalBy accepted a date that is not a date")
 	}
-	if _, ok := filing.CorrectBy("soon"); ok {
+	if _, ok := filing.CorrectBy("soon", ""); ok {
 		t.Error("CorrectBy accepted a date that is not a date")
 	}
 	if _, ok := (&payerrates.Filing{}).TimelyBy("2026-12-01"); ok {
@@ -230,7 +233,7 @@ func TestNewYorkFilingDeadlinesCountFromTheDateOfServiceAndTheNotice(t *testing.
 	if _, ok := silent.TimelyBy("2026-12-01"); ok {
 		t.Error("no Filing still gave a deadline")
 	}
-	if _, ok := silent.CorrectBy("2026-12-01"); ok {
+	if _, ok := silent.CorrectBy("2026-12-01", ""); ok {
 		t.Error("no Filing still gave a correction deadline")
 	}
 	if _, ok := silent.FinalBy("2026-12-01"); ok {
@@ -475,6 +478,12 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a rule for a denied claim that is neither way":   withFact(`"afterDenial":{"send":"fax","source":"https://s.example"}`),
 		"a rule for a denied claim from an unlisted page": withFact(`"afterDenial":{"send":"original","source":"https://elsewhere.example"}`),
 		"a rule for a wrong doula from an unlisted page":  withFact(`"withdrawToChangeDoula":{"source":"https://elsewhere.example"}`),
+		"a minor's records from an unlisted page":         withFact(`"retention":{"years":6,"from":[{"event":"service","source":"https://s.example"}],"minor":{"yearsFromMajority":6,"source":"https://elsewhere.example"}}`),
+		"a minor's records kept for no years":             withFact(`"retention":{"years":6,"from":[{"event":"service","source":"https://s.example"}],"minor":{"yearsFromMajority":0,"source":"https://s.example"}}`),
+		"two correction windows":                          withFact(`"filing":{"correctionDays":60,"correctionServiceDays":220,"source":"https://s.example"}`),
+		"a correction window from an unlisted page":       withFact(`"filing":{"correctionDays":60,"correctionSource":"https://elsewhere.example","source":"https://s.example"}`),
+		"a source for a correction window not stated":     withFact(`"filing":{"timelyDays":60,"correctionSource":"https://s.example","source":"https://s.example"}`),
+		"a contract over a state's own window":            withFact(`"filing":{"timelyDays":60,"contract":"first","source":"https://s.example"}`),
 		"a filing window of no days":                      withFact(`"filing":{"timelyDays":0,"correctionDays":0,"correctionTries":0,"finalMonths":0,"source":"https://s.example"}`),
 		"a payer's limit no higher than ours":             withFact(`"filing":{"correctionTries":2,"triesCount":"every-resend","payerAccepts":{"corrections":2,"source":"https://s.example"},"source":"https://s.example"}`),
 		"a payer's limit from an unlisted page":           withFact(`"filing":{"correctionTries":2,"triesCount":"every-resend","payerAccepts":{"corrections":4,"source":"https://elsewhere.example"},"source":"https://s.example"}`),
@@ -677,5 +686,78 @@ func TestLifts_AnExceptionThePlaceNames(t *testing.T) {
 	}
 	if got := payer.ExceptionLabel("snow"); got != "snow" {
 		t.Errorf("label of an exception no longer in the file = %q, want its id", got)
+	}
+}
+
+func TestAPlansPublishedDeadlinesAreItsOwn(t *testing.T) {
+	type days struct {
+		timely, afterNotice, afterCare int
+		contract                       payerrates.ContractWindow
+	}
+	want := map[string]days{
+		"mmc-ny-healthplus":   {timely: 90, afterNotice: 60, contract: payerrates.ContractFirst},
+		fidelis:               {timely: 90, afterNotice: 60, contract: payerrates.ContractFirst},
+		healthfirst:           {timely: 180, afterCare: 180, contract: payerrates.ContractWithin},
+		"mmc-ny-highmark-wny": {timely: 120, afterNotice: 90, contract: payerrates.ContractFirst},
+		hip:                   {timely: 120, afterCare: 220, contract: payerrates.ContractFirst},
+		"mmc-ny-metroplus":    {timely: 90, contract: payerrates.ContractFirst},
+		"mmc-ny-mvp":          {timely: 180, afterNotice: 180, contract: payerrates.ContractFirst},
+	}
+	for _, p := range payerrates.Must().Payers {
+		if p.Kind != payerrates.KindManagedCare {
+			continue
+		}
+		var got days
+		if f := p.Filing; f != nil {
+			got = days{f.TimelyDays, f.CorrectionDays, f.CorrectionServiceDays, f.Contract}
+		}
+		if got != want[p.ID] {
+			t.Errorf("%s = %+v, want %+v", p.ID, got, want[p.ID])
+		}
+	}
+	if by, ok := mustPayer(t, hip).Filing.CorrectBy("2027-03-01", "2027-01-10"); !ok || by != "2027-08-18" {
+		t.Errorf("HIP's correction window ends %q, %v, want 220 days from the care", by, ok)
+	}
+}
+
+func TestOnlyThePlansThatSaySoTakeADeniedClaimAsAReplacement(t *testing.T) {
+	replaced := []string{hip, "mmc-ny-uhc-community", healthfirst, "mmc-ny-mvp"}
+	for _, p := range payerrates.Must().Payers {
+		if p.Kind != payerrates.KindManagedCare {
+			continue
+		}
+		if has := p.AfterDenial != nil && p.AfterDenial.Send == payerrates.SendReplacement; has != slices.Contains(replaced, p.ID) {
+			t.Errorf("%s after a denial = %+v", p.ID, p.AfterDenial)
+		}
+	}
+}
+
+func TestAMinorsRecordsAreKeptFromTheAgeOfMajority(t *testing.T) {
+	const care, tenYears, endOfTheYear, sixteen = "2027-03-10", "2037-03-10", "2037-12-31", "2010-06-01"
+	for name, c := range map[string]struct {
+		payer, born, first, want string
+	}{
+		"16 at Healthfirst":                        {healthfirst, sixteen, care, "2038-12-31"},
+		"13 at Fidelis Care":                       {fidelis, "2013-09-01", care, endOfTheYear},
+		"13 at MetroPlusHealth":                    {"mmc-ny-metroplus", "2013-09-01", care, endOfTheYear},
+		"16 at Fidelis Care, later from the care":  {fidelis, sixteen, care, tenYears},
+		"18 on the day of care":                    {healthfirst, "2009-03-10", care, tenYears},
+		"17 at the first Visit and 18 at the last": {healthfirst, "2009-03-10", "2027-03-01", endOfTheYear},
+		"no date of birth":                         {healthfirst, "", care, tenYears},
+		"16 at a plan that asks for no more":       {hip, sixteen, care, tenYears},
+	} {
+		days := payerrates.ClaimDays{FirstService: c.first, Service: care, BornOn: c.born}
+		if got, ok := mustPayer(t, c.payer).Retention.Until(days); !ok || got != c.want {
+			t.Errorf("%s: until %q, %v, want %s", name, got, ok, c.want)
+		}
+	}
+}
+
+func TestHealthfirstCountsFromTheLastVisit(t *testing.T) {
+	days := payerrates.ClaimDays{FirstService: "2027-03-10", Service: "2027-03-10", LastVisit: "2027-11-02"}
+	for id, want := range map[string]string{healthfirst: "2037-11-02", fidelis: "2037-03-10"} {
+		if got, ok := mustPayer(t, id).Retention.Until(days); !ok || got != want {
+			t.Errorf("%s: until %q, %v, want %s", id, got, ok, want)
+		}
 	}
 }

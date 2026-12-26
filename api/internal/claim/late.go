@@ -130,6 +130,31 @@ func correctionClosed(by string) string {
 	return "The time to correct this Claim ended on " + prettyDate(by) + "."
 }
 
+// contractNote says a plan's published day is not the contract's own, and that
+// a day has passed. It is empty for a payer whose days no contract changes.
+func contractNote(payer payerrates.Payer, by, today string) string {
+	isLate := by < today
+	switch contract := payer.Filing.Contract; {
+	case contract == payerrates.ContractWithin && isLate:
+		return "Past " + payer.Name + "'s longest time."
+	case contract == payerrates.ContractWithin:
+		return payer.Name + "'s longest time. Your contract can be shorter."
+	case contract == payerrates.ContractFirst && isLate:
+		return "Late by " + payer.Name + "'s published rule. Your contract can differ."
+	case contract == payerrates.ContractFirst:
+		return payer.Name + "'s published rule. Your contract can differ."
+	}
+	return ""
+}
+
+func correctionDeadline(payer payerrates.Payer, by, today string) *StatusDeadline {
+	d := &StatusDeadline{Label: labelCorrectBy, Date: by, Note: contractNote(payer, by, today)}
+	if by < today {
+		d.Label = labelCorrectionEnded
+	}
+	return d
+}
+
 // windowOf reads the payer's deadlines for a version nobody has decided yet. A
 // withdrawal has none. A correction of a paid Claim is bound by the days from
 // the payer's answer, and any other sending by the final window too, past which
@@ -160,12 +185,12 @@ func windowOf(ctx context.Context, tx *sql.Tx, in statusInput, payer payerrates.
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return w, err
 		}
-		if by, ok := filing.CorrectBy(answered); ok {
+		if by, ok := filing.CorrectBy(answered, earliestService(in.lines)); ok {
 			if in.frequency != FrequencyCorrection && final != "" && !over {
 				by = min(by, final)
 			}
-			w.deadline = &StatusDeadline{Label: labelCorrectBy, Date: by}
-			if by < today {
+			w.deadline = correctionDeadline(payer, by, today)
+			if by < today && filing.Binding() != nil {
 				w.closed, w.lastDay = correctionClosed(by), by
 				if over && in.frequency != FrequencyCorrection {
 					w.lastDay = min(by, final)
@@ -178,7 +203,7 @@ func windowOf(ctx context.Context, tx *sql.Tx, in statusInput, payer payerrates.
 		return w, nil
 	}
 	if timely, ok := filing.TimelyBy(earliestService(in.lines)); ok {
-		w.deadline = &StatusDeadline{Label: "Send by", Date: timely}
+		w.deadline = &StatusDeadline{Label: "Send by", Date: timely, Note: contractNote(payer, timely, today)}
 		if today > timely {
 			w.deadline.Label = fmt.Sprintf("%d days ended", filing.TimelyDays)
 		}
@@ -262,10 +287,11 @@ SELECT EXISTS (
      AND e.client_id = (SELECT e2.client_id FROM claims c2 JOIN engagements e2 ON e2.id = c2.engagement_id WHERE c2.id = $3))`
 
 // loadLate is the question a Claim past its filing window asks, nil when it is
-// in time, is a withdrawal, or goes to a payer whose window is not on file. A
+// in time, is a withdrawal, or goes to a payer whose window is not on file or is
+// its contract's to set. A
 // reason the Claim's own facts rule out is not in it.
 func loadLate(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in statusInput, today string) (*Late, error) {
-	timely, ok := payer.Filing.TimelyBy(earliestService(in.lines))
+	timely, ok := payer.Filing.Binding().TimelyBy(earliestService(in.lines))
 	if !ok || today <= timely || in.frequency == FrequencyVoid {
 		return nil, nil //nolint:nilnil // nil is the answer "not late", which a caller reads as such
 	}
@@ -418,7 +444,7 @@ func filingHold(ctx context.Context, tx *sql.Tx, in statusInput, given delay) er
 	if window.closed != "" {
 		return errWindowClosed
 	}
-	timely, ok := payer.Filing.TimelyBy(earliestService(in.lines))
+	timely, ok := payer.Filing.Binding().TimelyBy(earliestService(in.lines))
 	if !ok || today <= timely || in.frequency == FrequencyVoid {
 		return nil
 	}

@@ -53,7 +53,8 @@ New York fee-for-service wants a denied claim sent again as an original, frequen
 | HIP / EmblemHealth | A corrected claim is for one that was already paid, went to the deductible or copayment, or was denied. Frequency 7, and 8 to void | [HIP-CC] |
 | UnitedHealthcare Community Plan | A corrected claim replaces one already processed or denied. A denied claim sent again as a new one is rejected as a duplicate | [UHC-NY] claim correction and reconsideration |
 | Healthfirst | A claim it accepted, then paid or denied, is corrected with frequency 7. One it rejected before that is sent again as new | [HEALTHFIRST] 17.6 |
-| Anthem, Highmark, MVP | Frequency 7 for a replacement. They do not say "denied" in so many words | [ANTHEM-CC], [HIGHMARK], [MVP] |
+| MVP Health Care | A frequency code adjusts a claim already approved or denied, and 7 is the replacement | [MVP] pages 73 and 74 |
+| Anthem, Highmark | Frequency 7 for a replacement. They do not say "denied" in so many words | [ANTHEM-CC], [HIGHMARK] |
 | Fidelis Care | Resubmission code 7 on the paper form, for any change to a claim it has decided | [FIDELIS] section 12 |
 
 MVP wants a void and a new claim, not a replacement, when the billing provider, the member or the payer changes ([MVP] page 74).
@@ -84,12 +85,12 @@ MetroPlusHealth lets a doula-only group be the billing provider when the doula w
 | M12 | HIP's id is settled by its own guide. UnitedHealthcare's remittance id is settled by its own list |
 | M3 | Settled for HIP and MetroPlusHealth |
 | M4 | Settled for HIP and MetroPlusHealth, except one visit a day |
-| M5 | Seven plans publish a window. The file can hold it, and today it holds none |
-| M6 | A processed claim is replaced with frequency 7 at HIP, UnitedHealthcare and Healthfirst, denied ones included |
+| M5 | Seven plans publish a window, and the file holds it since [#4882](https://github.com/markgoho/doula-cloud/issues/4882) |
+| M6 | A processed claim is replaced with frequency 7 at HIP, UnitedHealthcare, Healthfirst and MVP, denied ones included |
 | M7 | Long enough for an adult, except that Healthfirst counts from the last visit. Too short for a minor at Healthfirst, and for one under 14 at Fidelis Care and MetroPlusHealth |
 | M8 | Settled for MetroPlusHealth |
 
-These rules live in `api/internal/payerrates/rules.json` and `rates.json`, and changing them there is build work: [Put what New York's Medicaid plans publish about deadlines, corrections and records into the claims rules (#4882)](https://github.com/markgoho/doula-cloud/issues/4882).
+These rules live in `api/internal/payerrates/rules.json` and `rates.json`. They went in with [Put what New York's Medicaid plans publish about deadlines, corrections and records into the claims rules (#4882)](https://github.com/markgoho/doula-cloud/issues/4882).
 
 **No published answer was found for** Q-DOH-1, 2, 5 and 8, Q-EMED-4, 5, 7, 10, 12, 14 and 18, Q-STEDI-3 and Q-STEDI-5. The state's doula manual is still the edition of March 2026, eMedNY's page of messages to doulas says "No Communications at this time", and the July and August 2026 Medicaid Updates say nothing about doula billing. No later issue was found at the addresses tried.
 

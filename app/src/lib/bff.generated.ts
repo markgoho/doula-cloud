@@ -936,6 +936,7 @@ export interface ClaimStatusCheck {
 export interface ClaimStatusDeadline {
 	label: string;
 	date: string;
+	note?: string;
 }
 
 export interface ClaimSubmission {

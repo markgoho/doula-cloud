@@ -76,7 +76,7 @@ func TestLate_Day90AsksNothingAndDay91AsksWhy(t *testing.T) {
 	e := newEnv(t)
 	v := e.readyDraft()
 	e.moveTo(day90)
-	if got := e.read(v.ClaimID); got.Late != nil || got.ClaimStatus.Deadline.Label != "Send by" || got.ClaimStatus.Deadline.Date != timelyDay {
+	if got := e.read(v.ClaimID); got.Late != nil || got.ClaimStatus.Deadline.Label != labelSendBy || got.ClaimStatus.Deadline.Date != timelyDay {
 		t.Fatalf("on day 90: late = %+v, deadline = %+v", got.Late, got.ClaimStatus.Deadline)
 	}
 
@@ -305,7 +305,7 @@ func TestLate_AFailedCorrectionIsNotSentAgainAfterItsDays(t *testing.T) {
 
 func TestLate_APlanWithNoWindowOnFileIsAskedNothing(t *testing.T) {
 	e := newEnv(t)
-	e.onPlan(planFidelis, clearinghouse.TransactionRemittance)
+	e.onPlan("mmc-ny-cdphp", clearinghouse.TransactionRemittance)
 	v := e.readyDraft()
 	e.moveTo(day91)
 

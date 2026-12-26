@@ -66,6 +66,9 @@ type StatusAction struct {
 type StatusDeadline struct {
 	Label string `json:"label"`
 	Date  string `json:"date"`
+	// Note says whose rule the date is where the Practice's contract can set
+	// another, absent where none can.
+	Note string `json:"note,omitempty"`
 }
 
 // StatusCheck is the newest answer to "Check status".
@@ -596,12 +599,12 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 		}
 		st = forReview(st, filing, in.lines, review)
 	}
-	if by, ok := filing.CorrectBy(got.paidOn); ok {
+	if by, ok := filing.CorrectBy(got.paidOn, earliestService(in.lines)); ok {
 		if final != "" && !isPaymentStanding && !over {
 			by = min(by, final)
 		}
-		st.Deadline = &StatusDeadline{Label: labelCorrectBy, Date: by}
-		if by < today {
+		st.Deadline = correctionDeadline(payer, by, today)
+		if by < today && filing.Binding() != nil {
 			return cannotSend(st, labelCannotSend, correctionClosed(by), review), nil
 		}
 	}

@@ -309,7 +309,7 @@ func TestPaidUnderTheWrongNPI_TheSameDoulaNeedsANewClaimToo(t *testing.T) {
 func TestPaidByAPlan_AnotherDoulaIsStillACorrection(t *testing.T) {
 	e, second := newMovingEnv(t)
 	paid := e.partlyPaid()
-	e.toPlan()
+	e.toPlan(planFidelis)
 
 	e.moveVisit(paid.Lines[0].VisitID, second)
 

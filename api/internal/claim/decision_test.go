@@ -310,10 +310,10 @@ func TestDecision_AStatusAnswerFromBeforeTheRemittanceDoesNotSettleIt(t *testing
 	}
 }
 
-func (e *env) toPlan() {
+func (e *env) toPlan(payerID string) {
 	e.T.Helper()
 	e.Exec(`ALTER TABLE claim_lines DISABLE TRIGGER claim_lines_frozen`)
-	e.Exec(`UPDATE claim_lines SET payer_id = $1`, planFidelis)
+	e.Exec(`UPDATE claim_lines SET payer_id = $1`, payerID)
 	e.Exec(`ALTER TABLE claim_lines ENABLE TRIGGER claim_lines_frozen`)
 }
 
@@ -322,7 +322,7 @@ func TestDecision_APlanWithNoRuleOnFileBlocksADeniedClaimAndNotAPaidOne(t *testi
 		e := newEnv(t)
 		v := e.sent()
 		e.remit("TRN-1", remitted("4", v.PatientControlNumber, "TCN-1", 0, deniedCode))
-		e.toPlan()
+		e.toPlan(planFidelis)
 
 		st := e.read(v.ClaimID).ClaimStatus
 		if st.State != claim.StateNotPaid || st.Action != nil || !strings.Contains(st.Reason, "DoulaCloud does not know yet how Fidelis") {
@@ -333,7 +333,7 @@ func TestDecision_APlanWithNoRuleOnFileBlocksADeniedClaimAndNotAPaidOne(t *testi
 	t.Run("paid in part", func(t *testing.T) {
 		e := newEnv(t)
 		v := e.partlyPaid()
-		e.toPlan()
+		e.toPlan(planFidelis)
 		if draft := e.correct(v.ClaimID); draft.FrequencyCode != claim.FrequencyCorrection {
 			t.Fatalf("draft = %+v", draft)
 		}

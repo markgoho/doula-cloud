@@ -74,18 +74,40 @@ type RegionArea struct {
 // not state, and no deadline shows for it. The timely and final windows count
 // from the date of service, the correction window from the day the provider
 // was told, and CorrectionTries is how many corrections DoulaCloud sends
-// before the claim cannot be sent again.
+// before the claim cannot be sent again. A Managed Care plan's windows are the
+// ones it publishes, and Contract says what its own contract can change.
 type Filing struct {
 	TimelyDays      int `json:"timelyDays,omitempty"`
 	FinalMonths     int `json:"finalMonths,omitempty"`
 	CorrectionDays  int `json:"correctionDays,omitempty"`
 	CorrectionTries int `json:"correctionTries,omitempty"`
+	// CorrectionServiceDays is the correction window of a payer that counts it
+	// from the date of service. A payer has this one or CorrectionDays.
+	CorrectionServiceDays int `json:"correctionServiceDays,omitempty"`
+	// CorrectionSource is where the correction window is stated, absent where
+	// Source states it too.
+	CorrectionSource string `json:"correctionSource,omitempty"`
+	// Contract is empty where the windows are the payer's own law.
+	Contract ContractWindow `json:"contract,omitempty"`
 	// TriesCount is what uses one of the CorrectionTries.
 	TriesCount TriesCount `json:"triesCount,omitempty"`
 	// PayerAccepts is nil where the file does not state the payer's own number.
 	PayerAccepts *PayerAccepts `json:"payerAccepts,omitzero"`
 	Source       string        `json:"source"`
 }
+
+// ContractWindow is what a plan's contract with a Practice can do to the
+// windows the plan publishes.
+type ContractWindow string
+
+const (
+	// ContractFirst is a published window that holds unless the contract sets
+	// another, longer or shorter.
+	ContractFirst ContractWindow = "first"
+	// ContractWithin is a published longest time. The contract sets the window,
+	// and never past it.
+	ContractWithin ContractWindow = "within"
+)
 
 // TriesCount is what a payer counts against the number of corrections.
 type TriesCount string
@@ -133,6 +155,9 @@ const (
 	FromService Counted = "service"
 	FromBilled  Counted = "billed"
 	FromPayment Counted = "payment"
+	// FromLastVisit is the Client's last Visit with the Practice, on a claim or
+	// not.
+	FromLastVisit Counted = "last-visit"
 )
 
 // RetentionStart is one date a payer counts from, and where it says so.
@@ -146,6 +171,19 @@ type RetentionStart struct {
 type Retention struct {
 	Years int              `json:"years"`
 	From  []RetentionStart `json:"from"`
+	// Minor is the payer's rule for a Client who was under 18 at a Visit on the
+	// claim, where it can keep the records longer.
+	Minor *MinorRetention `json:"minor,omitzero"`
+}
+
+// ageOfMajority is New York's, the only state with a payer that counts from it.
+const ageOfMajority = 18
+
+// MinorRetention is how many years after the age of majority a payer wants a
+// minor's records kept.
+type MinorRetention struct {
+	YearsFromMajority int    `json:"yearsFromMajority"`
+	Source            string `json:"source"`
 }
 
 // ClaimDays are the days a retention period can count from. AwaitingPayment
@@ -153,6 +191,11 @@ type Retention struct {
 type ClaimDays struct {
 	Service, Billed, Payment string
 	AwaitingPayment          bool
+	// FirstService is the earliest date of service on the claim and BornOn the
+	// Client's date of birth, which say if the Client was a minor. BornOn is
+	// empty where nobody recorded it.
+	FirstService, BornOn string
+	LastVisit            string
 }
 
 // TelehealthConsent is a payer's rule that consent to telehealth is in the
@@ -508,9 +551,22 @@ func (f *Filing) FinalBy(dateOfService string) (string, bool) {
 	return monthsAfter(dateOfService, f.FinalMonths)
 }
 
+// Binding is the deadlines past which a claim is not sent, nil where the
+// Practice's contract decides them and DoulaCloud only warns.
+func (f *Filing) Binding() *Filing {
+	if f == nil || f.Contract != "" {
+		return nil
+	}
+	return f
+}
+
 // CorrectBy is the last day to send a correction, counted from the day the
-// provider was told the claim needed one.
-func (f *Filing) CorrectBy(notified string) (string, bool) {
+// provider was told the claim needed one, or from the date of service where the
+// payer counts from that.
+func (f *Filing) CorrectBy(notified, dateOfService string) (string, bool) {
+	if f != nil && f.CorrectionServiceDays > 0 {
+		return shift(dateOfService, 0, f.CorrectionServiceDays)
+	}
 	if f == nil || f.CorrectionDays == 0 {
 		return "", false
 	}
@@ -536,9 +592,28 @@ func (r *Retention) Until(days ClaimDays) (string, bool) {
 				return "", false
 			}
 			latest = max(latest, days.Payment)
+		case FromLastVisit:
+			latest = max(latest, days.LastVisit)
 		}
 	}
-	return shift(latest, r.Years, 0)
+	until, ok := shift(latest, r.Years, 0)
+	return max(until, r.minorUntil(days)), ok
+}
+
+// minorUntil is the day a minor's records may stop being kept, empty for a
+// Client who was of age or whose date of birth nobody recorded. It is the last
+// day of its year: the day a hold ends is told and logged unsealed, and the
+// anniversary itself would give the date of birth away.
+func (r *Retention) minorUntil(days ClaimDays) string {
+	if r.Minor == nil {
+		return ""
+	}
+	if of, ok := shift(days.BornOn, ageOfMajority, 0); !ok || days.FirstService >= of {
+		return ""
+	}
+	until, _ := shift(days.BornOn, ageOfMajority+r.Minor.YearsFromMajority, 0)
+	year, _, _ := strings.Cut(until, "-")
+	return year + "-12-31"
 }
 
 func shift(date string, years, days int) (string, bool) {
@@ -606,9 +681,19 @@ func (p Payer) validateClaimsFacts() error {
 		}
 	}
 	if f := p.Filing; f != nil {
-		if f.TimelyDays < 0 || f.FinalMonths < 0 || f.CorrectionDays < 0 || f.CorrectionTries < 0 ||
-			f.TimelyDays+f.FinalMonths+f.CorrectionDays+f.CorrectionTries == 0 || !listed(f.Source) {
+		if f.TimelyDays < 0 || f.FinalMonths < 0 || f.CorrectionDays < 0 || f.CorrectionTries < 0 || f.CorrectionServiceDays < 0 ||
+			f.TimelyDays+f.FinalMonths+f.CorrectionDays+f.CorrectionTries+f.CorrectionServiceDays == 0 || !listed(f.Source) {
 			return fail("filing", "needs a window it states and a source the payer lists")
+		}
+		if (f.CorrectionDays > 0 && f.CorrectionServiceDays > 0) || (f.CorrectionSource != "" && (f.CorrectionDays+f.CorrectionServiceDays == 0 || !listed(f.CorrectionSource))) {
+			return fail("filing", "needs one correction window, and a source for it the payer lists")
+		}
+		stated := []ContractWindow{""}
+		if p.Kind == KindManagedCare {
+			stated = []ContractWindow{ContractFirst, ContractWithin}
+		}
+		if !slices.Contains(stated, f.Contract) || (f.Contract != "" && f.FinalMonths+f.CorrectionTries > 0) {
+			return fail("filing", "needs first or within for a plan's contract, with no final window and no number of corrections, and no contract for any other payer")
 		}
 		var counts TriesCount
 		if f.CorrectionTries > 0 {
@@ -634,10 +719,13 @@ func (p Payer) validateClaimsFacts() error {
 	}
 	if r := p.Retention; r != nil {
 		unusable := func(s RetentionStart) bool {
-			return !slices.Contains([]Counted{FromService, FromBilled, FromPayment}, s.Event) || !listed(s.Source)
+			return !slices.Contains([]Counted{FromService, FromBilled, FromPayment, FromLastVisit}, s.Event) || !listed(s.Source)
 		}
 		if r.Years <= 0 || len(r.From) == 0 || slices.ContainsFunc(r.From, unusable) {
-			return fail("retention", "needs years, and service, billed or payment to count from, each with a source the payer lists")
+			return fail("retention", "needs years, and service, billed, payment or last-visit to count from, each with a source the payer lists")
+		}
+		if m := r.Minor; m != nil && (m.YearsFromMajority <= 0 || !listed(m.Source)) {
+			return fail("retention", "needs years from majority for a minor and a source the payer lists")
 		}
 	}
 	for at, o := range p.StandingOrders {
@@ -744,8 +832,8 @@ func (f File) validateProgram(p Payer) error {
 // attestation, diagnosis codes, first-payer rule, not-covered list and
 // unmodeled limits, so a plan answers every lookup the program does, and the program's places of service where the plan
 // states none of its own. Filing, LateClaims, LateReview, AfterDenial and
-// WithdrawToChangeDoula are not inherited: a plan's own deadlines and its rules
-// for a denied claim and a wrong doula are not published.
+// WithdrawToChangeDoula are not inherited: they are the program's own, and a
+// plan has the ones it publishes or none.
 func (f File) inherit() {
 	for index, p := range f.Payers {
 		if p.Kind != KindManagedCare {

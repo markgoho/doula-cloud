@@ -20,26 +20,27 @@ import (
 
 // The refusals a correction or a void gives.
 const (
-	MsgCannotCorrect    = "Only a Claim the payer denied, or did not pay in full, can be corrected and sent again"
-	MsgNoPayerNumber    = "The payer sent no claim number with its payment, and a correction has to name one"
-	MsgCannotVoid       = "Only a Claim the payer has paid, even at $0.00, can be withdrawn"
-	MsgNotACorrection   = "Only a correction you have opened can be changed"
-	MsgVoidReason       = "Say why you are withdrawing this Claim"
-	MsgVoidReasonLong   = "Keep the reason to 500 characters or fewer"
-	MsgUnitsRange       = "Units must be a whole number from 1 to 99"
-	MsgPlaceNotAllowed  = "Choose a place of service from the list"
-	MsgDiagnosisAllowed = "Choose a diagnosis code from the list"
-	MsgModifierShape    = "Each modifier is two letters or digits, and a line takes four at most"
-	maxReasonLength     = 500
-	labelCannotSend     = "Can't be sent again"
-	labelCannotSendYet  = "Can't be sent"
-	labelCorrectBy      = "Correct by"
-	labelNotSent        = "Not sent"
-	diffVersion         = "version"
-	diffFrom            = "from"
-	diffFrequency       = "frequencyCode"
-	maxUnits            = 99
-	maxModifiers        = 4
+	MsgCannotCorrect     = "Only a Claim the payer denied, or did not pay in full, can be corrected and sent again"
+	MsgNoPayerNumber     = "The payer sent no claim number with its payment, and a correction has to name one"
+	MsgCannotVoid        = "Only a Claim the payer has paid, even at $0.00, can be withdrawn"
+	MsgNotACorrection    = "Only a correction you have opened can be changed"
+	MsgVoidReason        = "Say why you are withdrawing this Claim"
+	MsgVoidReasonLong    = "Keep the reason to 500 characters or fewer"
+	MsgUnitsRange        = "Units must be a whole number from 1 to 99"
+	MsgPlaceNotAllowed   = "Choose a place of service from the list"
+	MsgDiagnosisAllowed  = "Choose a diagnosis code from the list"
+	MsgModifierShape     = "Each modifier is two letters or digits, and a line takes four at most"
+	maxReasonLength      = 500
+	labelCannotSend      = "Can't be sent again"
+	labelCannotSendYet   = "Can't be sent"
+	labelCorrectBy       = "Correct by"
+	labelCorrectionEnded = "Time to correct ended"
+	labelNotSent         = "Not sent"
+	diffVersion          = "version"
+	diffFrom             = "from"
+	diffFrequency        = "frequencyCode"
+	maxUnits             = 99
+	maxModifiers         = 4
 )
 
 // NamedField is the field of a line a payer's words point at.

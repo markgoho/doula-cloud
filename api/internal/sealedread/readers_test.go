@@ -41,6 +41,7 @@ var readers = map[string]string{
 	"claimcharge.draftServices":        noValue,
 	"client.ClaimHeld":                 noValue,
 	"client.ReadClaimIdentity":         records,
+	"client.bornOn":                    "counted into the end of a hold, which tells at most the year",
 	"client.claimIdentityQuery":        shared,
 	"client.FinishHoldsOfPractice":     written,
 	"claimwaiting.KeptAnswers":         shared,
