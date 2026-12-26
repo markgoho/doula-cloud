@@ -7,22 +7,22 @@ export default {
 		{
 			name: 'screen-work-alone',
 			readers: ['work-alone'],
-			alt: "Elena Marchetti's care, 37 weeks, due March 21. Care lists Visits, On call, Birth Plan, Care Plan, Birth outcome and Kind of care. Billing is beside it, and Messages and On call are below."
+			alt: "The top of Elena Marchetti's page, 37 weeks, due March 21, open on Summary. A box lists Visits, Care Plan, Birth Plan, Messages, Contract and Invoices. On call, Details and Care are beside it. Care has Care until 6 weeks after the birth, End care, Birth outcome, Kind of care, Handoff and Add care."
 		},
 		{
 			name: 'screen-run-a-team',
 			readers: ['run-a-team'],
-			alt: "Millie Boyd's care, 37 weeks, due March 22. Care lists Visits, On call, Birth Plan, Care Plan, Birth outcome and Kind of care. Billing and Doulas are beside it, and Messages and On call are below."
+			alt: "The top of Millie Boyd's page, 37 weeks, due March 22, open on Summary. A box lists Visits, Care Plan, Birth Plan, Messages, Contract and Invoices. On call, Doulas, Details and Care are beside it. Care has Care until 6 weeks after the birth, End care, Birth outcome, Kind of care, Handoff and Add care."
 		},
 		{
 			name: 'screen-on-a-team',
 			readers: ['on-a-team'],
-			alt: "Millie Boyd's care, 37 weeks, due March 22. Care lists Visits, On call, Birth Plan, Care Plan, Birth outcome and Kind of care. Billing and Doulas are beside it, and Messages and On call are below."
+			alt: "The top of Millie Boyd's page, 37 weeks, due March 22, open on Summary. A box lists Visits, Care Plan, Birth Plan, Messages, Contract and Invoices. On call, Doulas, Details and Care are beside it. Care has Care until 6 weeks after the birth, End care, Birth outcome, Kind of care, Handoff and Add care."
 		},
 		{
 			name: 'screen-contractor',
 			readers: ['contractor'],
-			alt: "Morgan Grier's care, 37 weeks, due March 20. Care lists Visits, Hours, On call, Birth Plan, Care Plan, Birth outcome and Kind of care. Billing and Doulas are beside it, and Messages and On call are below."
+			alt: "The top of Morgan Grier's page, 37 weeks, due March 20, open on Summary. A box lists Visits, Care Plan, Birth Plan, Messages, Contract and Invoices. On call, Doulas, Details and Care are beside it. Care has Care until 6 weeks after the birth, Birth outcome, Kind of care and Handoff."
 		}
 	],
 	parts: [
@@ -54,19 +54,38 @@ export default {
 				{
 					question: 'Did the Client ask for a Visit?',
 					answer: [
-						{ readers: ['work-alone'], text: 'It shows at the top of **Visits**, and you get an email.' },
-						{ readers: ['run-a-team'], text: 'It shows at the top of **Visits**. The Doulas on the birth get an email. If there are none, every Owner and Admin does.' },
-						{ readers: ['on-a-team', 'contractor'], text: 'It shows at the top of **Visits**, and every Doula on the birth gets an email.' }
+						{ readers: ['work-alone'], text: 'It shows at the top of **Summary**, and you get an email.' },
+						{ readers: ['run-a-team'], text: 'It shows at the top of **Summary**. The Doulas on the birth get an email. If there are none, every Owner and Admin does.' },
+						{ readers: ['on-a-team', 'contractor'], text: 'It shows at the top of **Summary**, and every Doula on the birth gets an email.' }
 					]
 				},
 				{
 					question: 'What is **Hours**?',
-					answer: "It's there when the [Contract](contracts#send-a-contract) is for a number of hours. It counts how long each Visit lasted, and shows what is left."
+					answer: "It's below your Visits when the [Contract](contracts#send-a-contract) has a number of hours in it. It counts how long each postpartum Visit lasted, and shows what is left."
 				},
 				{
 					readers: ['on-a-team', 'contractor'],
 					question: 'Is a Visit for someone else?',
 					answer: 'You can add only your own. An Owner or an Admin can add one for another Doula, or give yours to someone else.'
+				}
+			]
+		},
+		{
+			key: 'care-plan',
+			heading: 'Care Plan',
+			words: [
+				{ readers: ['work-alone'], text: 'The Care Plan is for you, and the Client never sees it. Use it for what you need to know at 3 AM, like how the last birth went.' },
+				{ readers: ['run-a-team', 'on-a-team', 'contractor'], text: 'The Care Plan is for Staff, and the Client never sees it. Use it for what a backup needs to know at 3 AM, like how the last birth went.' },
+				'Press **Care Plan**, then **Start the Care Plan**. Press **Add** next to a question to answer it, or the pencil to change an answer.'
+			],
+			pictures: [
+				{ name: 'care-plan', alt: 'Part of a Care Plan, called After the birth. Feeding last time has an answer and a pencil. Mood after the last birth, and Help lined up for the first two weeks, each have an Add button.' }
+			],
+			notes: [
+				{
+					readers: ['work-alone', 'run-a-team'],
+					question: 'Want different questions?',
+					answer: 'You choose them in [Settings](settings/care-plan), and they can differ from the Birth Plan.'
 				}
 			]
 		},
@@ -97,30 +116,11 @@ export default {
 			]
 		},
 		{
-			key: 'care-plan',
-			heading: 'Care Plan',
-			words: [
-				{ readers: ['work-alone'], text: 'The Care Plan is for you, and the Client never sees it. Use it for what you need to know at 3 AM, like how the last birth went.' },
-				{ readers: ['run-a-team', 'on-a-team', 'contractor'], text: 'The Care Plan is for Staff, and the Client never sees it. Use it for what a backup needs to know at 3 AM, like how the last birth went.' },
-				'Press **Care Plan**, then **Start the Care Plan**. Press **Add** next to a question to answer it, or the pencil to change an answer.'
-			],
-			pictures: [
-				{ name: 'care-plan', alt: 'Part of a Care Plan, called After the birth. Feeding last time has an answer and a pencil. Mood after the last birth, and Help lined up for the first two weeks, each have an Add button.' }
-			],
-			notes: [
-				{
-					readers: ['work-alone', 'run-a-team'],
-					question: 'Want different questions?',
-					answer: 'You choose them in [Settings](settings/care-plan), and they can differ from the Birth Plan.'
-				}
-			]
-		},
-		{
 			key: 'messages',
 			heading: 'Messages',
 			words: [
-				{ readers: ['work-alone'], text: 'Write to the Client here. The Client reads it after signing in, and answers in the same place.' },
-				{ readers: ['run-a-team', 'on-a-team', 'contractor'], text: "Write to the Client here. Everyone employed at the Practice can read these Messages, and so can a contractor who's a Doula here." },
+				{ readers: ['work-alone'], text: 'Press **Messages** to write to the Client. The Client reads it after signing in, and answers in the same place.' },
+				{ readers: ['run-a-team', 'on-a-team', 'contractor'], text: "Press **Messages** to write to the Client. Everyone employed at the Practice can read these Messages, and so can a contractor who's a Doula here." },
 				'The paperclip adds one picture or PDF, up to 10 MB.'
 			],
 			pictures: [
@@ -143,6 +143,17 @@ export default {
 						{ readers: ['run-a-team'], text: "Every Doula on the birth gets a notice, on any phone or browser where that is [turned on](your-account#notifications). If there are none, Owners and Admins get it. Messages don't come by email." }
 					]
 				}
+			]
+		},
+		{
+			key: 'contract-and-invoices',
+			heading: 'Contract and Invoices',
+			words: [
+				'Press **Contract** to make one and send it, or to see if the Client has signed. [Contracts](contracts#send-a-contract) explains how.',
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Once the Client has signed, press **Invoices** to bill the Client, or to see what has been sent. [Invoices](invoices#send-an-invoice) explains how.' },
+				{ readers: ['contractor'], text: 'Once the Client has signed, press **Invoices** to bill the Client, or to see which are still open. You don\'t see amounts.' },
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Below the Invoices, **Payer** says who pays for the care. Unless you change it, that is **Private pay**, which means the Client. For an insurer or Medicaid, press **Record who pays**.' },
+				{ readers: ['work-alone', 'run-a-team'], text: 'A Superbill is a receipt the Client can send to an insurer to ask for money back. Go to **Invoices** and press **Start a Superbill**.' }
 			]
 		},
 		{
@@ -171,6 +182,82 @@ export default {
 					readers: ['work-alone', 'run-a-team'],
 					question: 'Should on call start sooner, or later?',
 					answer: 'Under **On call**, press **Change start**. It changes this birth only. For every birth, change the [On-call rule](on-call#on-call-rule).'
+				}
+			]
+		},
+		{
+			key: 'doulas',
+			readers: ['run-a-team', 'on-a-team', 'contractor'],
+			heading: 'Doulas',
+			words: [
+				{ readers: ['run-a-team'], text: "These are the Doulas for this care. Press **Change** to add an employee or take someone off. If nobody is on it yet, press **Add a Doula**. Unless it's you, that Doula gets an email." },
+				{ readers: ['run-a-team'], text: "For a contractor, press **Offers**, then **Offer to a Doula**. [Send an Offer](offers#send-an-offer) has the steps. Once you've paid a contractor, press **Doula fees**, then **Record fee payment**." },
+				{ readers: ['on-a-team', 'contractor'], text: 'These are the Doulas for this care, with you. An Owner or an Admin adds people and takes them off.' }
+			],
+			pictures: [
+				{ name: 'doulas', readers: ['run-a-team'], alt: 'Doulas. Priya Raman and Bethany Kroll each have Remove. Below is Add a Doula, with a list to choose from.' }
+			],
+			notes: [
+				{
+					readers: ['run-a-team'],
+					question: "Did a Doula press **I can't do this one**?",
+					answer: 'You get an email, and the request shows at the top of this screen. Press **Remove** to take the Doula off. To keep an employee on, press **Keep on**.'
+				}
+			]
+		},
+		{
+			key: 'cant-do-this-one',
+			readers: ['on-a-team', 'contractor'],
+			heading: "If you can't do this one",
+			words: [
+				"Press **I can't do this one**. You can add a reason, and only Owners and Admins read it. They get an email.",
+				"You're still on until one of them answers. Until then, you can press **Take back**."
+			],
+			pictures: [
+				{ name: 'cant-do', alt: "**I can't do this one**. You stay on until an Owner or Admin answers. There is a box for a reason, which is optional." }
+			]
+		},
+		{
+			key: 'backup-offer',
+			readers: ['work-alone'],
+			heading: 'Your Offer to a backup',
+			isOnScreen: false,
+			words: [
+				"When you [find a backup](on-call#find-a-backup), the Offer is kept with the birth. You don't get an email about the answer, so look here.",
+				'Under **Doulas**, press **Offers**. The Offer says **Awaiting a decision**, **Accepted**, **Declined** or **Expired**. It runs out after 7 days.',
+				"After a yes, that doula joins your Practice as a contractor, and can open this Client's care. After a no, you see the reason if there is one, and you can ask someone else."
+			],
+			notes: [
+				{
+					question: 'Changed your mind?',
+					answer: 'While it says **Awaiting a decision**, you can press **Withdraw**.'
+				}
+			]
+		},
+		{
+			key: 'due-date',
+			readers: ['work-alone', 'run-a-team', 'on-a-team'],
+			heading: 'The due date',
+			words: [
+				'Press the pencil next to the due date. If a birth has no date yet, press **Add due date**.',
+				{ readers: ['work-alone'], text: 'The weeks and [on call](on-call#births) move with it. If you chose your own days for this birth, those stay, so check them.' },
+				{ readers: ['run-a-team', 'on-a-team'], text: 'The weeks and [on call](on-call#births) move with it. Days chosen for each Doula stay as they are, so check them.' }
+			],
+			notes: [
+				{
+					question: "Won't the date save?",
+					answer: [
+						{ readers: ['work-alone', 'run-a-team'], text: "A date more than 8 weeks from the first one gets a warning. If it's right, press **Save this date anyway**." },
+						{ readers: ['on-a-team'], text: 'You can move it up to 8 weeks from the first one. For more than that, ask an Owner or an Admin.' }
+					]
+				},
+				{
+					question: "Can't change the date?",
+					answer: 'The date goes away once you record how the pregnancy ended, so there is nothing left to change.'
+				},
+				{
+					question: 'Is it the wrong kind of care?',
+					answer: "Press **Kind of care**, and choose **Birth** or **Postpartum**. You can't choose **Birth** after the birth outcome is recorded."
 				}
 			]
 		},
@@ -263,93 +350,6 @@ export default {
 						{ readers: ['on-a-team'], text: 'Ask an Owner. Once care has ended, the record can still be corrected, but not removed.' }
 					]
 				}
-			]
-		},
-		{
-			key: 'due-date',
-			readers: ['work-alone', 'run-a-team', 'on-a-team'],
-			heading: 'The due date',
-			words: [
-				'Press the pencil next to the due date. If a birth has no date yet, press **Add due date**.',
-				{ readers: ['work-alone'], text: 'The weeks and [on call](on-call#births) move with it. If you chose your own days for this birth, those stay, so check them.' },
-				{ readers: ['run-a-team', 'on-a-team'], text: 'The weeks and [on call](on-call#births) move with it. Days chosen for each Doula stay as they are, so check them.' }
-			],
-			notes: [
-				{
-					question: "Won't the date save?",
-					answer: [
-						{ readers: ['work-alone', 'run-a-team'], text: "A date more than 8 weeks from the first one gets a warning. If it's right, press **Save this date anyway**." },
-						{ readers: ['on-a-team'], text: 'You can move it up to 8 weeks from the first one. For more than that, ask an Owner or an Admin.' }
-					]
-				},
-				{
-					question: "Can't change the date?",
-					answer: 'The date goes away once you record how the pregnancy ended, so there is nothing left to change.'
-				},
-				{
-					question: 'Is it the wrong kind of care?',
-					answer: "Press **Kind of care**, and choose **Birth** or **Postpartum**. You can't choose **Birth** after the birth outcome is recorded."
-				}
-			]
-		},
-		{
-			key: 'doulas',
-			readers: ['run-a-team', 'on-a-team', 'contractor'],
-			heading: 'Doulas',
-			words: [
-				{ readers: ['run-a-team'], text: "These are the Doulas for this care. Press **Change** to add an employee or take someone off. If nobody is on it yet, press **Add a Doula**. Unless it's you, that Doula gets an email." },
-				{ readers: ['run-a-team'], text: "For a contractor, press **Offers**, then **Offer to a Doula**. [Send an Offer](offers#send-an-offer) has the steps. Once you've paid a contractor, press **Doula fees**, then **Record fee payment**." },
-				{ readers: ['on-a-team', 'contractor'], text: 'These are the Doulas for this care, with you. An Owner or an Admin adds people and takes them off.' }
-			],
-			pictures: [
-				{ name: 'doulas', readers: ['run-a-team'], alt: 'Doulas. Priya Raman and Bethany Kroll each have Remove. Below is Add a Doula, with a list to choose from.' }
-			],
-			notes: [
-				{
-					readers: ['run-a-team'],
-					question: "Did a Doula press **I can't do this one**?",
-					answer: 'You get an email, and the request shows at the top of this screen. Press **Remove** to take the Doula off. To keep an employee on, press **Keep on**.'
-				}
-			]
-		},
-		{
-			key: 'cant-do-this-one',
-			readers: ['on-a-team', 'contractor'],
-			heading: "If you can't do this one",
-			words: [
-				"Press **I can't do this one**. You can add a reason, and only Owners and Admins read it. They get an email.",
-				"You're still on until one of them answers. Until then, you can press **Take back**."
-			],
-			pictures: [
-				{ name: 'cant-do', alt: "**I can't do this one**. You stay on until an Owner or Admin answers. There is a box for a reason, which is optional." }
-			]
-		},
-		{
-			key: 'backup-offer',
-			readers: ['work-alone'],
-			heading: 'Your Offer to a backup',
-			isOnScreen: false,
-			words: [
-				"When you [find a backup](on-call#find-a-backup), the Offer is kept with the birth. You don't get an email about the answer, so look here.",
-				'Under **Doulas**, press **Offers**. The Offer says **Awaiting a decision**, **Accepted**, **Declined** or **Expired**. It runs out after 7 days.',
-				"After a yes, that doula joins your Practice as a contractor, and can open this Client's care. After a no, you see the reason if there is one, and you can ask someone else."
-			],
-			notes: [
-				{
-					question: 'Changed your mind?',
-					answer: 'While it says **Awaiting a decision**, you can press **Withdraw**.'
-				}
-			]
-		},
-		{
-			key: 'contract-and-invoices',
-			heading: 'Contract and Invoices',
-			words: [
-				'Press **Contract** to make one and send it, or to see if the Client has signed. [Contracts](contracts#send-a-contract) explains how.',
-				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Once the Client has signed, press **Invoices** to bill the Client, or to see what has been sent. [Invoices](invoices#send-an-invoice) explains how.' },
-				{ readers: ['contractor'], text: 'Once the Client has signed, press **Invoices** to bill the Client, or to see which are still open. You don\'t see amounts.' },
-				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: '**Payer** says who pays for the care. Unless you change it, that is **Private pay**, which means the Client. For an insurer or Medicaid, press **Payer**, then **Record who pays**.' },
-				{ readers: ['work-alone', 'run-a-team'], text: 'A Superbill is a receipt the Client can send to an insurer to ask for money back. Press **Superbills**, then **Start a Superbill**.' }
 			]
 		},
 		{

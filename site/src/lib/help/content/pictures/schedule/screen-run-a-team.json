@@ -1,31 +1,31 @@
 {
 	"width": 1280,
-	"height": 1793,
+	"height": 1853,
 	"markers": [
 		{
 			"key": "visit-requests",
 			"x": 39.84,
-			"y": 8.35
+			"y": 8.08
 		},
 		{
 			"key": "today",
 			"x": 66.02,
-			"y": 37.8
+			"y": 36.58
 		},
 		{
 			"key": "open-a-visit",
 			"x": 26.94,
-			"y": 79.03
+			"y": 79.74
 		},
 		{
 			"key": "calendar",
 			"x": 89.84,
-			"y": 46.95
+			"y": 45.43
 		},
 		{
 			"key": "add-a-visit",
 			"x": 71.24,
-			"y": 3.18
+			"y": 3.08
 		}
 	]
 }

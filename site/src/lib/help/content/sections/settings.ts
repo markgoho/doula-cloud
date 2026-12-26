@@ -58,7 +58,7 @@ export default {
 		{
 			key: 'care',
 			heading: 'Care',
-			pages: ['settings/client-fields', 'settings/care-plan', 'settings/birth-plan', 'settings/contract-template', 'settings/on-call', 'settings/urgent-calls'],
+			pages: ['settings/client-fields', 'settings/care-plan', 'settings/birth-plan', 'settings/contract-template', 'settings/care-length', 'settings/on-call', 'settings/urgent-calls'],
 			notes: [
 				{
 					readers: ['on-a-team', 'contractor'],

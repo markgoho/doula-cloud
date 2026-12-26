@@ -7,7 +7,7 @@ export default {
 		{
 			key: 'use',
 			heading: 'What uses a Credit',
-			words: 'You use one for each birth, or for postpartum care on its own, when [you add care](a-clients-page#add-care).',
+			words: 'You use one for each birth, or for postpartum care on its own, when [you add care](a-clients-page#add-care). More care for the same birth, up to a year after it, doesn\'t use another.',
 			notes: [
 				{
 					question: 'Out of Credits?',

@@ -149,7 +149,7 @@ export default {
 			heading: 'Choose the days',
 			words: [
 				'You start with the next 30 days. The arrows move you along, and **Today** brings you back.',
-				'The menu next to them has tonight, a week, or **Choose days** for dates of your own.',
+				'Next to them you can switch to tonight or a week, or press **Choose days** for dates of your own.',
 				{ readers: ['work-alone'], text: 'If you have time away coming up, press **Needing cover** to see only the births that still need a backup.' },
 				{
 					readers: ['run-a-team'],
