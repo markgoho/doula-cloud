@@ -23,7 +23,7 @@ changes. Copy and where each fact was read: docs/copy/medicaid-billing.md.
 		{`New York Medicaid pays a doula up to $1,500 for one pregnancy in New York City, and up to $1,350 in the rest of the state. You have to send claims to get it, and ${PRODUCT_NAME} is built to send them.`}
 	</p>
 	<p>
-		{`It isn't on yet. After ${PRODUCT_NAME} opens, I'll turn it on for one practice at a time. If you want it early, write to me at`}
+		{`Medicaid billing isn't on yet. After ${PRODUCT_NAME} opens, I'll turn it on for one practice at a time. If you want it early, write to me at`}
 		<a href="mailto:hello@doula.cloud">hello@doula.cloud</a>. If you bill Medicaid in another state, tell me which
 		one, because that's how I'll pick the next.
 	</p>

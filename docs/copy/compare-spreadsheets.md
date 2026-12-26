@@ -37,7 +37,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed,
 
 You set it up, so you know the due dates are on the second tab, the signed contract is in your email and the plan for Saturday is somewhere in a group text.
 
-Your backup doesn't know that. DoulaCloud keeps one record for each birth, and a backup you add to your practice can open it.
+Your backup doesn't know that. DoulaCloud keeps one record for each birth, and a backup you put on the birth can open it.
 
 DoulaCloud is software for running a doula practice, and it opens in January 2027.
 
@@ -61,7 +61,7 @@ DoulaCloud is software for running a doula practice, and it opens in January 202
 
 New York Medicaid pays a doula up to $1,500 for one pregnancy in New York City, and up to $1,350 in the rest of the state. You have to send claims to get it, and DoulaCloud is built to send them.
 
-It isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time. If you want it early, write to me at [hello@doula.cloud](mailto:hello@doula.cloud). If you bill Medicaid in another state, tell me which one, because that's how I'll pick the next.
+Medicaid billing isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time. If you want it early, write to me at [hello@doula.cloud](mailto:hello@doula.cloud). If you bill Medicaid in another state, tell me which one, because that's how I'll pick the next.
 
 Once it's on, you can:
 

@@ -57,7 +57,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 
 It's 10 p.m. and you're on the state's billing site, looking up your claims. The visit dates are in your notebook. You're trying to work out which visit didn't get paid, and why.
 
-With DoulaCloud, you'll start a claim from the visits you've already written down. If it isn't paid, you'll see why, and what to do next. It's for New York first, and it isn't on yet.
+With DoulaCloud, you'll start a claim from the visits you've already written down. If it isn't paid, you'll see why, and what to do next. Medicaid billing is for New York first, and it isn't on yet.
 
 DoulaCloud is software for running a doula practice. It opens in January 2027, and after that I'll turn on Medicaid billing for one practice at a time.
 
