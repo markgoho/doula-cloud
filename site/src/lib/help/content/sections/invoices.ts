@@ -121,7 +121,7 @@ export default {
 				{ readers: ['on-a-team'], text: 'Choose **All at once**, or **Part of it now** and how much.' },
 				{ readers: ['work-alone', 'run-a-team'], text: 'Choose when it is due. If the Client pays in parts, it asks about each one.' },
 				{ readers: ['on-a-team'], text: 'Choose when it is due.' },
-				"Choose if the Client gets a reminder 3 days before it's due, or 3 days after if it's still unpaid.",
+				"It may ask about a reminder. Choose if the Client gets one 3 days before it's due, or 3 days after if it's still unpaid.",
 				'Check your answers, then press the button that says **Send**, with the amount.'
 			],
 			pictures: [

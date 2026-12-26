@@ -147,6 +147,11 @@ export default {
 					answer: 'Up to 7 days. The Offer says when next to **Answer by**, and it closes by itself after that.'
 				},
 				{
+					readers: ['contractor'],
+					question: 'Does **Terms** say to cover certain days?',
+					answer: 'You may be on call for only those days, or for the whole birth. Ask your Practice which it is before you accept. Once you accept, [On call](on-call#births) shows the days you have.'
+				},
+				{
 					question: 'Does it say **First Doula to say yes**?',
 					answer: 'Your Practice may have asked other Doulas too. Once one says yes, it closes for the rest.'
 				},
