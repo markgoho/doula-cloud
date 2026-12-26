@@ -29,7 +29,7 @@ describe('MedicaidBilling', () => {
 	it('says that it is turned on for one practice at a time before it lists what it does', async () => {
 		await render(MedicaidBilling);
 		const text = document.body.textContent;
-		expect(text).toContain("It isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time.");
+		expect(text).toContain("Medicaid billing isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time.");
 		expect(text.indexOf('one practice at a time')).toBeLessThan(text.indexOf('Check that Medicaid covers your client'));
 	});
 

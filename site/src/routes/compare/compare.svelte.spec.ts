@@ -64,7 +64,7 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 		await render(Page);
 		const text = document.body.textContent.replaceAll(/\s+/g, ' ');
 		expect(text).toContain(comparison.claims);
-		expect(text).toContain("It isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time.");
+		expect(text).toContain("Medicaid billing isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time.");
 	});
 
 	it('links to no site but this one (ADR-0069)', async () => {
