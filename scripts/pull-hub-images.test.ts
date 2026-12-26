@@ -134,14 +134,17 @@ describe('ci.yml', () => {
       .map((text) => ({ name: /name: (.+)/.exec(text)?.[1] ?? '', text }));
   }
 
-  test('api-test pulls the testdb images through the script before Test', () => {
+  test('api-test pulls the testdb image through the script before Test', () => {
     const api = steps('api-test');
     const pull = api.findIndex((s) => s.text.includes('pull-hub-images.sh'));
     const pullRun = api.findIndex((s) => s.name === 'Test');
     expect(pull).toBeGreaterThanOrEqual(0);
     expect(pull).toBeLessThan(pullRun);
     expect(api[pull]?.text).toContain('internal/testdb/setup.go');
-    expect(api[pull]?.text).toContain('ReaperDefaultImage');
+    // Nothing pulls Ryuk's image, so Test must not start it.
+    expect(api[pullRun]?.text).toContain(
+      "TESTCONTAINERS_RYUK_DISABLED: 'true'"
+    );
   });
 
   test('the Postgres ref api-test pulls is the one testdb asks for', () => {
