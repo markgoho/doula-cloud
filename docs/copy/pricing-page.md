@@ -53,8 +53,8 @@ A Credit is $20. One Credit covers one birth, with the visits before and after i
 Each of these is one Credit:
 
 - **Birth care.** It starts when you're hired and goes through your last visit after the birth.
-- **Birth care with extra postpartum care.** Put the extra visits or hours in the same contract, and it's one Credit.
-- **Postpartum care on its own.** You start after the birth, for as many visits, weeks or hours as you and your client agree on. Adding hours later doesn't use another Credit.
+- **Birth care and postpartum care.** Put both in one contract, or add the postpartum care to it later, even if your visits had ended. Your client signs for the added care online. Add it within a year of the birth, and it's all one Credit.
+- **Postpartum care on its own.** You start after the birth, for as many visits, weeks or hours as you and your client agree on. Adding more later doesn't use another Credit, up to a year after the birth.
 
 More visits don't cost extra, and twins count as one birth.
 
@@ -132,7 +132,7 @@ Or write to me at [hello@doula.cloud](mailto:hello@doula.cloud).
 |---|---|---|
 | The headline | The price and the offer, first | [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md); ADR-0088 |
 | "A Credit is $20. One Credit covers one birth…" | The agreement's sentence, word for word. It puts plain words beside "Credit" | `message.md`; the Terms |
-| The three kinds of care | The founder's rule of 2026-12-25: one client, one birth, one stretch of care is one Credit, whether it starts before the birth or after. Each case is named because a doula reads for the one that is theirs | `GLOSSARY.md`, **Engagement**; [ADR-0084](../adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md) |
+| The three kinds of care | The founder's rule of 2026-12-25: one client, one birth, one stretch of care is one Credit, whether it starts before the birth or after. Each case is named because a doula reads for the one that is theirs | `GLOSSARY.md`, **Engagement**; [ADR-0084](../adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md); [ADR-0090](../adr/0090-one-birth-is-one-engagement-and-later-care-for-it-is-added-to-the-contract.md) |
 | "Adding a client is free… Once you're hired, you add the birth or the postpartum care, and you use the Credit that day, even if the birth is months away." | A Credit locks when the Engagement is created, and not before | `GLOSSARY.md`, **Credit** |
 | "twins are one birth" | A Credit is for the Engagement, however many babies are born | [#4022](https://github.com/markgoho/doula-cloud/issues/4022) |
 | "Adding another doula… neither does what you charge" | No seat price and no percentage | [#3766](https://github.com/markgoho/doula-cloud/issues/3766); [#3945](https://github.com/markgoho/doula-cloud/issues/3945) |

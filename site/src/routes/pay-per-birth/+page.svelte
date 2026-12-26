@@ -63,7 +63,7 @@ to put a name down.
 			A Credit is {price}. One Credit covers one birth, with the visits before and after it. Twins are one birth.
 		</p>
 		<p>
-			You use the Credit the day you add a birth for a client who's hired you, even if the birth is months away. If a client comes back for another baby, that's a new
+			You use the Credit the day you add a birth for a client who's hired you, even if the birth is months away. If you add postpartum care within a year of the birth, that birth's Credit still covers it. If a client comes back for another baby, that's a new
 			Credit. If you only do the postpartum care, that's one Credit too.
 		</p>
 		<p>
