@@ -228,7 +228,7 @@ describe('the Clients page as cards', () => {
 		await setup(jsonResponse({ items: [clientAt(3), { ...loss, clientId: 'client-loss', name: 'Only A Loss' }], hasMore: false }));
 
 		await expect.element(cardLink(clientAt(3).name)).toHaveAccessibleDescription(/weeks postpartum/);
-		await expect.element(cardLink('Only A Loss')).toHaveAccessibleDescription(/^Ended Nov 30/);
+		await expect.element(cardLink('Only A Loss')).toHaveAccessibleDescription(/^Pregnancy ended Nov 30/);
 		await expect.element(cardLink('Only A Loss')).not.toHaveAccessibleDescription(/postpartum/);
 	});
 
@@ -241,7 +241,7 @@ describe('the Clients page as cards', () => {
 		await expect.element(cardLink(ended.name)).toBeVisible();
 		expect(cardLink(ended.name).element().hasAttribute('aria-describedby')).toBe(false);
 		expect(cardLink('Open Ended').element().hasAttribute('aria-describedby')).toBe(false);
-		await expect.element(cardLink('Quiet Loss')).toHaveAccessibleDescription(/Ended Nov 30/);
+		await expect.element(cardLink('Quiet Loss')).toHaveAccessibleDescription(/Pregnancy ended Nov 30/);
 	});
 
 	it('says a postpartum Engagement is postpartum, and a birth due past forty weeks only that it is due', async () => {

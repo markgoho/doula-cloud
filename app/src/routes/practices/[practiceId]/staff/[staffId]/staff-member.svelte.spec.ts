@@ -493,7 +493,7 @@ describe('the Clients section', () => {
 			.element(section.getByRole('link', { name: 'Persephone Adeyemi-Wollstonecraft-Featherstonehaugh' }))
 			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-0');
 		expect(section.getByRole('link').elements()).toHaveLength(herCare.items.length);
-		await expect.element(section.getByText('Birth, ended Dec 10', { exact: false })).toBeVisible();
+		await expect.element(section.getByText('Birth, pregnancy ended Dec 10', { exact: false })).toBeVisible();
 	});
 
 	it("leaves out a Client's other care, which someone else holds", async () => {

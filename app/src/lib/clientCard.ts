@@ -126,6 +126,14 @@ export function careLine(client: ClientListItem, timeZone: string, now: Date = n
 	return undefined;
 }
 
+/**
+A baby beside the line only where there is one or one is expected (ADR-0015).
+*/
+export function careLineIcon(client: ClientListItem): IconName {
+	const line = primaryLine(client.openEngagements ?? []);
+	return line?.pregnancyEndedOn && line.birthOutcome !== 'live_birth' ? 'hand-heart' : 'baby';
+}
+
 export function nextVisitLine(client: ClientListItem, timeZone: string, now: Date = new Date()): string | undefined {
 	return client.nextVisitAt ? formatNextVisit(client.nextVisitAt, timeZone, now) : undefined;
 }
