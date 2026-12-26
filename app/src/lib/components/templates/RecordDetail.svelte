@@ -122,6 +122,8 @@
 		pick();
 	}
 
+	// A section put away with `hidden="until-found"` keeps its box, so one that
+	// kept its name too would be read out as an empty region.
 	function isShown(section: Section): boolean {
 		if (!isPaneOpen) return section.isHome === true;
 		return pickedTab === undefined ? section === pickedSection : section.tab === pickedTab;
@@ -488,7 +490,7 @@
 							</div>
 							{#each sections as section (section.heading)}
 								{@const id = anchorId(section.heading)}
-								<section {id} aria-labelledby="{id}-heading" data-open={id === openId ? '' : undefined} data-width={section.width ?? 'measure'} data-caps-cards={section.capsCards ? '' : undefined} hidden={id === openId ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+								<section {id} aria-labelledby={id === openId ? `${id}-heading` : undefined} data-open={id === openId ? '' : undefined} data-width={section.width ?? 'measure'} data-caps-cards={section.capsCards ? '' : undefined} hidden={id === openId ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 									<stack-l space="var(--space-4)">
 										<div class="pane-heading">
 											{#if section.icon}<Icon name={section.icon} size={20} />{/if}
@@ -506,7 +508,7 @@
 
 		{#snippet recordSection(section: Section)}
 			{@const id = anchorId(section.heading)}
-			<section {id} aria-labelledby="{id}-heading" data-width={section.width ?? 'measure'} data-home={section.isHome ? '' : undefined} data-caps-cards={section.capsCards ? '' : undefined} data-said-by-tab={isSaidByTab(section) ? '' : undefined} hidden={isShown(section) ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+			<section {id} aria-labelledby={isShown(section) ? `${id}-heading` : undefined} data-width={section.width ?? 'measure'} data-home={section.isHome ? '' : undefined} data-caps-cards={section.capsCards ? '' : undefined} data-said-by-tab={isSaidByTab(section) ? '' : undefined} hidden={isShown(section) ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 				<stack-l space="var(--space-4)">
 					{#if section.aside}
 						<div class="heading-line">

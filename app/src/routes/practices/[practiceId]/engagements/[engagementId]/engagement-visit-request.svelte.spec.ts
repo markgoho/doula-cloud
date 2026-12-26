@@ -86,7 +86,7 @@ describe('a Visit request on the Client’s page (#3687)', () => {
 		await setup([]);
 
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'About' })).toBeVisible();
-		await expect.element(testPage.getByRole('region', { name: 'Visits', exact: true })).not.toBeVisible();
+		await expect.element(testPage.getByRole('region', { name: 'Visits', exact: true })).not.toBeInTheDocument();
 	});
 
 	it('is answered with a Visit from the same drawer', async () => {
