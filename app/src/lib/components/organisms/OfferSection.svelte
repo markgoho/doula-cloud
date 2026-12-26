@@ -257,7 +257,7 @@
 				errors.push({ message: "Enter the Client's first initial", targetId: initialFieldId });
 			}
 			if (clientArea.trim() === '') {
-				errors.push({ message: 'Enter the general area', targetId: areaFieldId });
+				errors.push({ message: 'Enter the town or neighborhood', targetId: areaFieldId });
 			}
 			if (dueDate === '') {
 				errors.push({ message: 'Enter the due date', targetId: dueDateFieldId });
@@ -708,7 +708,7 @@
 				/>
 			{/snippet}
 		</LabeledField>
-		<LabeledField id={areaFieldId} label="General area" error={offerSubmission.errorFor(areaFieldId)} width={20}>
+		<LabeledField id={areaFieldId} label="Town or neighborhood" error={offerSubmission.errorFor(areaFieldId)} width={20}>
 			{#snippet children({ id, describedBy, invalid, width })}
 				<TextInput
 					{id}

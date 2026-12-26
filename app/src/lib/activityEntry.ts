@@ -661,7 +661,7 @@ function changeValue(action: string, values: Record<string, unknown>, zone: stri
 	if (Object.hasOwn(values, 'scheduledAtBefore') || Object.hasOwn(values, 'scheduledAtAfter')) {
 		const now = plannedValue(values.scheduledAtAfter, values.scheduledEndAtAfter, zone);
 		const was = plannedValue(values.scheduledAtBefore, values.scheduledEndAtBefore, zone);
-		if (was) return { was, now: now ?? 'Not yet scheduled' };
+		if (was) return { was, now: now ?? 'No date yet' };
 		return now === undefined ? undefined : { fact: now };
 	}
 	for (const [key, side] of CHANGES) {

@@ -371,7 +371,7 @@
 		{#if overlapWords}
 			<Notice variant="info" message={overlapWords} />
 		{/if}
-		<LabeledField id={gapFieldIds.reason} label="Reason" hint={reasonHint('this birth', hasOtherStaff(session))} error={gapSubmission.errorFor(gapFieldIds.reason)}>
+		<LabeledField id={gapFieldIds.reason} label="Reason" hint={reasonHint(hasOtherStaff(session))} error={gapSubmission.errorFor(gapFieldIds.reason)}>
 			{#snippet children({ id, describedBy, invalid })}
 				<TextInput {id} {describedBy} {invalid} value={gapReason} onInput={(value) => (gapReason = value)} />
 			{/snippet}

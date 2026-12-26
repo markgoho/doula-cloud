@@ -8,6 +8,7 @@
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import Text from '#lib/components/atoms/Text.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import PlanInstanceView from '#lib/components/molecules/PlanInstanceView.svelte';
@@ -99,6 +100,9 @@
 	{:else}
 		{#if section.error}
 			<Notice variant="error" message={section.error} />
+		{/if}
+		{#if instance ? offersBirthPlan : offersBirthPlanToStart && !isClientErased}
+			<Text text="{clientName} can read this." tone="muted" />
 		{/if}
 		{#if instance}
 			<RecordFacts facts={planFacts(instance)} />

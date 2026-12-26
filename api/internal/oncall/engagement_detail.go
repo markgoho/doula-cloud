@@ -245,7 +245,7 @@ func EngagementHandler() apierr.Endpoint[EngagementOnCall] {
 				return
 			}
 			if g := gaps[e.id]; g != nil {
-				resp.Gaps = g
+				resp.Gaps = reasonsFor(c, g)
 			}
 			now := clock.Now(r.Context())
 			resp.Tonight = tonightFor(e, settings.clock, now, resp.Gaps)

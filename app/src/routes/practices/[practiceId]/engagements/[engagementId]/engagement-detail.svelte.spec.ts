@@ -901,7 +901,7 @@ describe('the status-move controls (#253)', () => {
 		await expect.element(dialog.getByRole('heading', { name: 'Still open after care ends' })).toBeVisible();
 		await expect.element(dialog.getByRole('link', { name: /^Visits booked Fri Mar 26/ })).toHaveAttribute('href', '#visits');
 		await expect.element(dialog.getByRole('link', { name: 'Unused hours 4.5 hours daytime, worth $202.50' })).toHaveAttribute('href', '#hours');
-		await expect.element(dialog.getByRole('link', { name: 'Not billed yet $2,750.00' })).toHaveAttribute('href', '#invoices');
+		await expect.element(dialog.getByRole('link', { name: 'Left to bill $2,750.00' })).toHaveAttribute('href', '#invoices');
 		await expect.element(dialog.getByRole('link', { name: 'Invoices not paid $2,200.00' })).toHaveAttribute('href', '#invoices');
 		const panel = dialog.element();
 		expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
@@ -1299,7 +1299,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		apiFetchWithSession.mockReset();
 	});
 
-	it('shows a formatted date for a scheduled Visit and "Not yet scheduled" for one without', async () => {
+	it('shows a formatted date for a scheduled Visit and "No date yet" for one without', async () => {
 		await renderWithFixtureResponder();
 
 		// The fixture's own two rows (page.fixture.ts): visit-1 carries
@@ -1308,7 +1308,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		// reads the Practice's day and clock, 10:30am, not Tokyo's 11:30pm.
 		// 2027 is never the current year, so the year is always printed.
 		await expect.element(visitsLog().getByText('Mon Mar 15, 2027, 10:30am', { exact: true })).toBeVisible();
-		await expect.element(visitsLog().getByText('Not yet scheduled', { exact: true })).toBeVisible();
+		await expect.element(visitsLog().getByText('No date yet', { exact: true })).toBeVisible();
 	});
 
 	it('says once, above the Visits, which zone the times are in, to a reader in another (#2872)', async () => {
@@ -1379,7 +1379,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 			pageState.url = new URL('https://example.test/#visit-elsewhere');
 			await renderWithFixtureResponder();
 
-			await expect.element(visitsLog().getByText('Not yet scheduled', { exact: true })).toBeVisible();
+			await expect.element(visitsLog().getByText('No date yet', { exact: true })).toBeVisible();
 			expect(document.activeElement).toBe(document.body);
 		} finally {
 			pageState.url = original;
@@ -2967,7 +2967,7 @@ describe('an Offer written before the list fails to load', () => {
 		await testPage.getByLabelText('First Doula to say yes').click();
 		await testPage.getByLabelText('Fee (USD)').fill('500');
 		await testPage.getByLabelText("Client's first initial").fill('S');
-		await testPage.getByLabelText('General area').fill('Brighton');
+		await testPage.getByLabelText('Town or neighborhood').fill('Brighton');
 		await testPage.getByLabelText('Due date', { exact: true }).fill('2027-03-01');
 		await testPage.getByRole('button', { name: 'Send Offer' }).click();
 
