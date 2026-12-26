@@ -1223,7 +1223,7 @@ describe('the Activity ledger section (#486, #3624)', () => {
 		await openSection('Activity');
 
 		const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
-		await expect.element(activity.getByText('Type of care changed', { exact: true })).toBeVisible();
+		await expect.element(activity.getByText('Kind of care changed', { exact: true })).toBeVisible();
 		await expect.element(activity.getByText(/^From\s*Birth\s*to\s*Postpartum$/)).toBeVisible();
 		await expect.element(activity.getByText(/^Maya Torres, today/)).toBeVisible();
 	});

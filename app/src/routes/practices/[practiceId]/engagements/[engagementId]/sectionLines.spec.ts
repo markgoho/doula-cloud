@@ -163,7 +163,7 @@ describe('visitsLine', () => {
 
 describe('messagesLine', () => {
 	it.each([
-		['a Message waiting', { read: 'ready', hasMessages: true, count: 3, unansweredSince: 'Wednesday' }, { words: 'Since Wednesday', label: 'Unanswered since Wednesday', tone: 'warning' }],
+		['a Message waiting', { read: 'ready', hasMessages: true, count: 3, unansweredSince: 'Wednesday' }, { words: 'Unanswered since Wednesday', tone: 'warning' }],
 		['answered', { read: 'ready', hasMessages: true, count: 3 }, { words: 'Answered' }],
 		['none', { read: 'ready', hasMessages: false, count: 0 }, { words: 'None yet' }],
 		['none, known before the read lands', { read: 'loading', hasMessages: false, count: 0 }, { words: 'None yet' }],

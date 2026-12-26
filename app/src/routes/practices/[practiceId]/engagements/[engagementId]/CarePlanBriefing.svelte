@@ -28,7 +28,6 @@
 	interface Properties {
 		fields: Field[];
 		answers: Answers;
-		clientName: string;
 		/**
 		Who last changed the plan, or who started it, and when.
 		*/
@@ -61,7 +60,6 @@
 	let {
 		fields,
 		answers,
-		clientName,
 		changeLine,
 		draft,
 		conflicts,
@@ -156,7 +154,7 @@
 {/snippet}
 
 <stack-l space="var(--space-4)">
-	<Text text="Only Staff see this; {clientName} never does. {changeLine}" tone="muted" />
+	{#if changeLine}<Text text={changeLine} tone="muted" />{/if}
 	{#each parts as part (part.key)}
 		<stack-l space="var(--space-2)">
 			{#if part.name !== undefined}

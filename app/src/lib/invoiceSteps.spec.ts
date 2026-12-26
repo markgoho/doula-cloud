@@ -96,7 +96,7 @@ describe('feeParts', () => {
 			'Late $70',
 			'Owed $60',
 			'Written off $30',
-			'Not sent $240'
+			'Left to bill $240'
 		]);
 		expect(feeParts([], { contractId: 'contract-1', priceCents: 100, billedCents: 100, unbilledCents: 0 })).toEqual([]);
 	});

@@ -121,7 +121,7 @@ const feeLabels: [FeePartKind, string][] = [
 	['late', 'Late'],
 	['owed', 'Owed'],
 	['written_off', 'Written off'],
-	['left', 'Not sent']
+	['left', 'Left to bill']
 ];
 
 function sharesOf({ status, amountCents, refundedCents, daysOverdue, paymentProcessing }: Invoice): [FeePartKind, number][] {
