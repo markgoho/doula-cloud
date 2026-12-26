@@ -63,12 +63,14 @@
 				<strong>Birth care.</strong> It starts when you're hired and goes through your last visit after the birth.
 			</li>
 			<li>
-				<strong>Birth care with extra postpartum care.</strong> Put the extra visits or hours in the same contract, and
-				it's one Credit.
+				<strong>Birth care and postpartum care.</strong> Put both in one contract, or add the postpartum care to it
+				later, even if your visits had ended. Your client signs for the added care online. Add it within a year of the
+				birth, and it's all one Credit.
 			</li>
 			<li>
 				<strong>Postpartum care on its own.</strong> You start after the birth, for as many visits, weeks or hours as you
-				and your client agree on. Adding hours later doesn't use another Credit.
+				and your client agree on. Adding more later doesn't use
+				another Credit, up to a year after the birth.
 			</li>
 		</ul>
 		<p>

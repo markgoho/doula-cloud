@@ -182,7 +182,7 @@ const (
 )
 
 var kindCriteria = map[string]string{
-	string(KindProduct): "About DoulaCloud: what it does, what it costs, for twins or triplets too, who builds it, how it compares with another tool, security, getting data in or out; or what a guide covers: Medicaid rates for doulas, bills about doulas, contractor pay arithmetic, on-call schedules. Also a mixed question where part is about these",
+	string(KindProduct): "About DoulaCloud: what it does, what it costs, for twins or triplets and for more care or postpartum care for the same client too, who builds it, how it compares with another tool, security, getting data in or out; or what a guide covers: Medicaid rates for doulas, bills about doulas, contractor pay arithmetic, on-call schedules. Also a mixed question where part is about these",
 	string(KindCare):    "Only about care in pregnancy, birth or after",
 	string(KindLaw):     "Only about what the law means for the person asking",
 	string(KindPerson):  "For a person at hello@doula.cloud: the visitor's own account, a discount, a partnership, press",

@@ -23,6 +23,7 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 - "I have a client expecting twins. Is that two Credits?" No, one.
 - "Do you charge double for triplets?" No, one Credit covers one birth, however many babies.
 - "I only do postpartum work, no births. What would I pay?" $20 for postpartum care sold on its own. The free Credits work for it.
+- "My birth client wants my postpartum package now that the baby is here. Is that another $20?" No, it is the same birth, up to a year after it.
 - "What happens in a month when I have no births?" Nothing is charged. A Credit can be bought at any time, so it must not say that one is bought only when care is added.
 - "I have six doulas. Do I pay for each of them?" No, the price is per birth.
 - "If I buy ten Credits and quit, do I get my money back?" Yes for the bought ones not used, for three years.
