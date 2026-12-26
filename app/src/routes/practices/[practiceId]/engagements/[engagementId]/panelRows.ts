@@ -1,7 +1,7 @@
 /*
  * What one row on a Client's Summary says (ADR-0089, #3665):
  * a short value under the row's name. A fact is never a sentence ("Invoices
- * $500.00", "Contract Signed Oct 22", "Birth Plan 13 of 15"). Pure: every word comes from the
+ * $500.00", "Contract Signed Oct 22", "Birth Plan 13 of 15 answered"). Pure: every word comes from the
  * line states the screen already holds.
  */
 import type { LinkRow } from '#lib/components/molecules/LinkRows.types.js';
@@ -18,10 +18,6 @@ function shorten(heading: LineHeading, words: string, hasInvoices: boolean): str
 	switch (heading) {
 		case 'Visits': {
 			return words.replace(/^Visit /, '').replace(/^Last Visit /, 'Last ');
-		}
-		case 'Birth Plan':
-		case 'Care Plan': {
-			return words.replace(/ answered$/, '');
 		}
 		case 'Invoices': {
 			if (words === 'Nothing owed') return hasInvoices ? 'Paid' : words;

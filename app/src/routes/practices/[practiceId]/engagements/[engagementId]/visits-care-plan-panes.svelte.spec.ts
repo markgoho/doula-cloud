@@ -75,6 +75,7 @@ async function renderVisits(
 		session: { ...session, roles: ['owner', 'doula'], timezone: 'America/New_York', onCallChangesAt: '08:00' },
 		reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 		doulas: options.doulas,
+		clientName: 'Millie Boyd',
 		onBirth: ['staff-1'],
 		rosterError: '',
 		isClientErased: false,

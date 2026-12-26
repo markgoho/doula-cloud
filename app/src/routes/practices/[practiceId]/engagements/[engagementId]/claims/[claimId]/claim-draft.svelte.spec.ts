@@ -526,13 +526,13 @@ describe('The Claim draft screen (#3473)', () => {
 	it('shows the refusal when the attestation is not hers to give', async () => {
 		await setup((path, init) =>
 			init?.method === 'PUT'
-				? jsonResponse({ code: 'PERMISSION_DENIED', message: 'Only the Doula who rendered this care can attest to it' }, 403)
+				? jsonResponse({ code: 'PERMISSION_DENIED', message: 'Only the Doula who gave this care can attest to it' }, 403)
 				: jsonResponse(draft)
 		);
 
 		await page.getByRole('button', { name: 'Attest attendance' }).click();
 
-		await expect.element(page.getByText('Only the Doula who rendered this care can attest to it')).toBeVisible();
+		await expect.element(page.getByText('Only the Doula who gave this care can attest to it')).toBeVisible();
 	});
 });
 

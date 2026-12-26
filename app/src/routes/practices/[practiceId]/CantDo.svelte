@@ -36,6 +36,10 @@
 		engagementId: string;
 		timeZone: string;
 		/**
+		Whether a Doula is offered the act here. A request already made is shown either way.
+		*/
+		isOffered?: boolean;
+		/**
 		A further act beside an Owner's or an Admin's answers.
 		*/
 		add?: Snippet;
@@ -53,7 +57,7 @@
 		onAnswered?: (message: string, whoIsOn?: Partial<EngagementSummary>) => void | Promise<void>;
 	}
 
-	let { practiceId, engagementId, timeZone, add, first, onAnswered, onTakenBack }: Properties = $props();
+	let { practiceId, engagementId, timeZone, isOffered = true, add, first, onAnswered, onTakenBack }: Properties = $props();
 
 	const reference = $derived({ practiceId, engagementId });
 	const read = new PageRead<CantdoState>();
@@ -67,6 +71,7 @@
 	});
 
 	const current = $derived(read.value);
+	const canAsk = $derived(isOffered && current?.canAsk);
 
 	let isAsking = $state(false);
 	let reason = $state('');
@@ -146,7 +151,7 @@
 
 {#if read.state.status === 'failed' && read.state.message !== CONNECTION_PROBLEM}
 	<Notice variant="error" message="We couldn't load this. Reload the page to try again." />
-{:else if current && (current.canAsk || current.requests.length > 0 || note)}
+{:else if current && (canAsk || current.requests.length > 0 || note)}
 	<stack-l space="var(--space-3)">
 		{#if note}<Notice variant="status" message={note} isFocusedOnAppear />{/if}
 		{#if actError}<Notice variant="error" message={actError} />{/if}
@@ -179,7 +184,7 @@
 				</div>
 			</div>
 		{/each}
-		{#if current.canAsk}
+		{#if canAsk}
 			<div class="acts">
 				<Button label={CANT_DO} variant="secondary" onClick={openAsk} />
 			</div>
@@ -187,7 +192,7 @@
 	</stack-l>
 {/if}
 
-{#if current?.canAsk}
+{#if canAsk}
 	<ConfirmDialog
 		bind:open={isAsking}
 		title={CANT_DO}

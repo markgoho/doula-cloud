@@ -43,9 +43,12 @@ type ListItem struct {
 	// Name is personname.Full (#2111): the list sets every Client side by
 	// side, and two who share a first name must read apart. The order is
 	// not by name (ListHandler's own comment, #446).
-	Name    string `json:"name"`
-	Email   string `json:"email"`
-	HasWork bool   `json:"hasWork"`
+	Name string `json:"name"`
+	// GivenName is the given name a preferred one hides from Name. The
+	// search matches it, so a result found by it can say so (#4903).
+	GivenName string `json:"givenName,omitempty"`
+	Email     string `json:"email"`
+	HasWork   bool   `json:"hasWork"`
 
 	// Standing is live or erased: a tombstone is never listed.
 	Standing clientstanding.Standing `json:"standing"`
@@ -1300,6 +1303,9 @@ func scanListItems(ctx context.Context, rows *sql.Rows) ([]ListItem, error) {
 			return nil, fmt.Errorf("client: scan list item: %w", err)
 		}
 		item.Name = personname.Full(givenName, preferredName.String, familyName.String)
+		if preferredName.String != "" && preferredName.String != givenName {
+			item.GivenName = givenName
+		}
 		item.PortalInviteStatus, item.PortalInviteDelivery = portalinvite.Derive(accessState, expiresAt, delivery, now).Fields()
 		if pendingKinds.Valid {
 			for kind := range strings.SplitSeq(pendingKinds.String, ",") {

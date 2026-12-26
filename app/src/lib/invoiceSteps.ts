@@ -42,7 +42,7 @@ export interface InvoiceStepsFor {
 
 const reminderLabels: Record<InvoicereminderState, string> = {
 	on: 'Reminder',
-	off: 'Reminder',
+	off: 'Email a reminder',
 	stopped: 'Reminder stopped',
 	not_sent: 'Reminder not sent',
 	queued: 'Reminder on its way',
@@ -71,7 +71,7 @@ export function invoiceSteps(invoice: Invoice, { timeZone, canAct, now = new Dat
 	function setReminder({ timing, on, state }: InvoicereminderReminder): InvoiceStep | undefined {
 		if (!TO_COME.has(state)) return step(timing, on, { label: reminderLabels[state], icon: 'envelope-simple', state: state === 'not_sent' || state === 'not_delivered' ? 'off' : 'done' });
 		if (!isOpen || (!isActing && state === 'off')) return undefined;
-		const label = timing === 'after' && state !== 'stopped' ? 'Reminder, if unpaid' : reminderLabels[state];
+		const label = timing === 'after' && state !== 'stopped' ? `${reminderLabels[state]}, if unpaid` : reminderLabels[state];
 		return step(timing, on, { label, icon: 'envelope-simple', state: state === 'on' ? 'next' : 'off', timing: isActing ? timing : undefined });
 	}
 
@@ -118,7 +118,7 @@ export interface FeePart {
 const feeLabels: [FeePartKind, string][] = [
 	['paid', 'Paid'],
 	['refunded', 'Refunded'],
-	['late', 'Late'],
+	['late', 'Overdue'],
 	['owed', 'Owed'],
 	['written_off', 'Written off'],
 	['left', 'Left to bill']

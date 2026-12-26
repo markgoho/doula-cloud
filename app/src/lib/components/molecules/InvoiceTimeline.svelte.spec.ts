@@ -9,7 +9,7 @@ const steps: InvoiceStep[] = [
 	{ key: 'now', day: '2026-11-10', dayWords: 'Today', label: 'Remind now', icon: 'plus', state: 'off', isRemindNow: true },
 	{ key: 'before', day: '2026-11-28', dayWords: 'Nov 28', label: 'Reminder', icon: 'envelope-simple', state: 'next', timing: 'before' },
 	{ key: 'due', day: '2026-12-01', dayWords: 'Dec 1', label: 'Due', icon: 'calendar-blank', state: 'next' },
-	{ key: 'after', day: '2026-12-04', dayWords: 'Dec 4', label: 'Reminder, if unpaid', icon: 'envelope-simple', state: 'off', timing: 'after' }
+	{ key: 'after', day: '2026-12-04', dayWords: 'Dec 4', label: 'Email a reminder, if unpaid', icon: 'envelope-simple', state: 'off', timing: 'after' }
 ];
 
 async function setup(options: { onTurn?: () => Promise<boolean>; isBusy?: boolean } = {}) {
@@ -32,7 +32,7 @@ describe('InvoiceTimeline.svelte', () => {
 			['Today Remind now', false],
 			['Nov 28 Reminder', false],
 			['Dec 1 Due', false],
-			['Dec 4 Reminder, if unpaid', false]
+			['Dec 4 Email a reminder, if unpaid', false]
 		]);
 	});
 

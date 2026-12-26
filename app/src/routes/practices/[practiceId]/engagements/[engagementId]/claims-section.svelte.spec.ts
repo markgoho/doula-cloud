@@ -40,9 +40,10 @@ interface Setup {
 	visits?: ClaimVisitOption[];
 	visitsStatus?: number;
 	create?: () => Response;
+	isPrivatePay?: boolean;
 }
 
-async function setup({ claims = [], visits = [], visitsStatus = 200, create }: Setup = {}) {
+async function setup({ claims = [], visits = [], visitsStatus = 200, create, isPrivatePay }: Setup = {}) {
 	apiFetchWithSession.mockReset();
 	goto.mockReset();
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
@@ -50,12 +51,20 @@ async function setup({ claims = [], visits = [], visitsStatus = 200, create }: S
 		if (path.endsWith('/visits')) return visitsStatus === 200 ? jsonResponse({ items: visits }) : jsonResponse({ message: 'No' }, visitsStatus);
 		return jsonResponse({ items: claims });
 	});
-	await render(ClaimsSection, { practiceId: 'practice-1', engagementId: 'engagement-1' });
+	await render(ClaimsSection, { practiceId: 'practice-1', engagementId: 'engagement-1', isPrivatePay });
 }
 
 const posts = () => apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'POST');
 
 describe('The Claims section of an Engagement (#3473)', () => {
+	it('offers no Claim on care the Client pays for (#4900)', async () => {
+		await setup({ isPrivatePay: true });
+
+		await expect.element(page.getByText('Private pay, so no Claim to send')).toBeVisible();
+		await expect.element(page.getByText(/^A request to a Payer/)).toBeVisible();
+		expect(page.getByRole('button', { name: 'Start a Claim' }).elements()).toHaveLength(0);
+	});
+
 	it('says there is no Claim yet and offers to start one', async () => {
 		await setup();
 

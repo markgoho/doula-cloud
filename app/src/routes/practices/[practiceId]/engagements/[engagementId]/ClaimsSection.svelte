@@ -30,9 +30,13 @@
 		practiceId: string;
 		engagementId: string;
 		read?: PageRead<ClaimSummary[]>;
+		/**
+		Every Payer this care has had is the Client, so no Visit can go on a Claim.
+		*/
+		isPrivatePay?: boolean;
 	}
 
-	let { practiceId, engagementId, read = new PageRead<ClaimSummary[]>() }: Properties = $props();
+	let { practiceId, engagementId, read = new PageRead<ClaimSummary[]>(), isPrivatePay = false }: Properties = $props();
 
 	const claims = $derived(read.value);
 	let visits = $state<ClaimVisitOption[]>();
@@ -113,8 +117,9 @@
 	{:else if read.state.status === 'failed'}
 		<ReadFailure message={read.state.message} variant="secondary" onRetry={async () => void (await read.refresh(readClaims, failure))} />
 	{:else if claims}
+		<Text text="A request to a Payer, such as Medicaid, to pay your Practice for care" tone="muted" />
 		{#if claims.length === 0}
-			<Text text="No Claim yet." />
+			<Text text={isPrivatePay ? 'Private pay, so no Claim to send' : 'No Claim yet.'} />
 		{:else}
 			<ul class="claims">
 				{#each claims as item (item.claimId)}
@@ -180,7 +185,7 @@
 					<Button label="Cancel" variant="link" onClick={cancel} />
 				</cluster-l>
 			</stack-l>
-		{:else}
+		{:else if !isPrivatePay}
 			<div><Button label="Start a Claim" variant="secondary" focusOnAppearing={isOpenerRefocused} onClick={open} loading={isLoadingVisits} /></div>
 		{/if}
 	{/if}

@@ -92,7 +92,7 @@
 			fact('diagnosis', { label: 'Diagnosis', icon: 'clipboard-text', value: line.diagnosisCode }),
 			fact('rendering', {
 				...(line.doulaChange && { tone: 'attention' as const }),
-				label: 'Rendering Doula',
+				label: 'Doula',
 				avatar: { name: line.renderingName },
 				value: line.renderingNpi ? `${line.renderingName}, NPI ${line.renderingNpi}` : line.renderingName,
 				more: line.doulaChange ? doulaChangeWords(line.doulaChange, draft?.status === 'draft') : line.sentUnderName && `As sent: ${line.sentUnderName}`

@@ -54,10 +54,16 @@ export function clientPageHref(practiceId: string, client: Pick<ClientListItem, 
 
 const hasPage = (client: ClientListItem) => (client.openEngagements ?? []).length > 0 || client.careGroup === 'past';
 
-const isNamed = (client: ClientListItem, name: string) => {
+const isNamed = (client: Pick<ClientListItem, 'name'>, name: string) => {
 	const own = client.name.toLocaleLowerCase('en-US');
 	return name.toLocaleLowerCase('en-US').split(' ').every((word) => own.includes(word));
 };
+
+/**
+The given name the search matched where a Client goes by another: "Camille" finds "Millie Boyd" (#4903).
+*/
+const givenNameWords = ({ name, givenName }: ClientListItem, words: string) =>
+	givenName && !isNamed({ name }, words) && isNamed({ name: givenName }, words.trim().split(/\s+/, 1)[0]!) ? `Given name ${givenName}` : undefined;
 
 async function named(fetcher: Fetcher, practiceId: string, name: string): Promise<{ items: ClientListItem[]; hasMore: boolean }> {
 	try {
@@ -77,7 +83,7 @@ export async function findClients(fetcher: Fetcher, practiceId: string, words: s
 	const clientRow = (client: ClientListItem): Found => ({
 		key: client.clientId,
 		name: client.name,
-		line: careLine(client, zone) ?? (client.careGroup === 'past' ? 'Past' : 'No care yet'),
+		line: [givenNameWords(client, words), careLine(client, zone) ?? (client.careGroup === 'past' ? 'Past' : 'No care yet')].filter(Boolean).join(', '),
 		href: clientPageHref(practiceId, client)
 	});
 	const partRows = (client: ClientListItem, parts: readonly TabHeading[]): Found[] =>
