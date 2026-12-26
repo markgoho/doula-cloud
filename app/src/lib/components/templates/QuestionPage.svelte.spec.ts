@@ -127,14 +127,6 @@ describe('QuestionPage.svelte', () => {
 		expect(summary.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 	});
 
-		const column = container.querySelector('.column');
-		const nodes = [...(column?.querySelectorAll('a, p, h1') ?? [])];
-		const summaryIndex = nodes.findIndex((node) => node.textContent === 'There is a problem');
-		const headingIndex = nodes.findIndex((node) => node.tagName === 'H1');
-		expect(summaryIndex).toBeGreaterThanOrEqual(0);
-		expect(summaryIndex).toBeLessThan(headingIndex);
-	});
-
 	it('renders nothing in the error summary region when no snippet is passed', async () => {
 		const { container } = await setup();
 
