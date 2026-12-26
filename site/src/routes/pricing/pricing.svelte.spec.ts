@@ -40,7 +40,7 @@ describe('/pricing (#284)', () => {
 		await expect
 			.element(
 				testPage.getByText(
-					"Adding another doula to your practice doesn't change what you pay, and neither does what you charge.",
+					`It's ${price} however many doulas you have and whatever you charge.`,
 					{ exact: false }
 				)
 			)

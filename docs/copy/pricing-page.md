@@ -48,21 +48,15 @@ Beside it, the bill, the same one the [home page](home-page.md) carries.
 
 ## What $20 covers
 
-A Credit is $20. One Credit covers one birth, with the visits before and after it. Sales tax is added where it applies.
+A Credit is $20. One Credit covers one birth, with the visits before and after it. Twins are one birth.
 
-Each of these is one Credit:
+- **Birth care**, from the day you're hired to your last visit.
+- **Birth and postpartum care**, even if your client adds the postpartum care up to a year after the birth.
+- **Postpartum care on its own**, however many visits or hours.
 
-- **Birth care.** It starts when you're hired and goes through your last visit after the birth.
-- **Birth care and postpartum care.** Put both in one contract, or add the postpartum care to it later, even if your visits had ended. Your client signs for the added care online. Add it within a year of the birth, and it's all one Credit.
-- **Postpartum care on its own.** You start after the birth, for as many visits, weeks or hours as you and your client agree on. Adding more later doesn't use another Credit, up to a year after the birth.
+Adding a client is free. You use the Credit when you add the care.
 
-More visits don't cost extra, and twins count as one birth.
-
-You choose how many weeks your care usually runs after a birth, and you can set a different number for one client. Nothing closes after that, so you can still message and invoice your client.
-
-Adding a client is free, so you can add someone who's still deciding. Once you're hired, you add the birth or the postpartum care, and you use the Credit that day, even if the birth is months away.
-
-Adding another doula to your practice doesn't change what you pay, and neither does what you charge. Every feature is included, from the contract and the birth plan to invoices.
+Every feature is included. It's $20 however many doulas you have and whatever you charge. Sales tax is added where it applies.
 
 ## When it's another $20
 
@@ -135,10 +129,9 @@ Or write to me at [hello@doula.cloud](mailto:hello@doula.cloud).
 | The headline | The price and the offer, first | [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md); ADR-0088 |
 | "A Credit is $20. One Credit covers one birth…" | The agreement's sentence, word for word. It puts plain words beside "Credit" | `message.md`; the Terms |
 | The three kinds of care | The founder's rule of 2026-12-25: one client, one birth, one stretch of care is one Credit, whether it starts before the birth or after. Each case is named because a doula reads for the one that is theirs | `GLOSSARY.md`, **Engagement**; [ADR-0084](../adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md); [ADR-0090](../adr/0090-one-birth-is-one-engagement-and-later-care-for-it-is-added-to-the-contract.md) |
-| "You choose how many weeks…" | The founder's rule: each Practice sets its own stretch of care. It is a guide, and nothing locks when it is over | ADR-0090; `api/internal/carelength` |
-| "Adding a client is free… Once you're hired, you add the birth or the postpartum care, and you use the Credit that day, even if the birth is months away." | A Credit locks when the Engagement is created, and not before | `GLOSSARY.md`, **Credit** |
-| "twins are one birth" | A Credit is for the Engagement, however many babies are born | [#4022](https://github.com/markgoho/doula-cloud/issues/4022) |
-| "Adding another doula… neither does what you charge" | No seat price and no percentage | [#3766](https://github.com/markgoho/doula-cloud/issues/3766); [#3945](https://github.com/markgoho/doula-cloud/issues/3945) |
+| "Adding a client is free. You use the Credit when you add the care." | A Credit locks when the Engagement is created, and not before | `GLOSSARY.md`, **Credit** |
+| "Twins are one birth" | A Credit is for the Engagement, however many babies are born | [#4022](https://github.com/markgoho/doula-cloud/issues/4022) |
+| "however many doulas you have and whatever you charge" | No seat price and no percentage | [#3766](https://github.com/markgoho/doula-cloud/issues/3766); [#3945](https://github.com/markgoho/doula-cloud/issues/3945) |
 | When it's another $20 | Each is its own Engagement. | #4022; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md) |
 | What a year costs | Arithmetic, printed from the price | ADR-0088 |
 | Medicaid billing for New York doulas | What the price includes that a doula would otherwise pay for by the claim | [`medicaid-billing.md`](medicaid-billing.md) |
@@ -147,6 +140,7 @@ Or write to me at [hello@doula.cloud](mailto:hello@doula.cloud).
 
 **Not on the page, and why.**
 
+- **Nothing about how long care runs, or how a client signs for more of it.** The founder found "What $20 covers" too verbose with them in (2026-12-26). The usual length of care is on [Postpartum hours](postpartum-doula-hours.md), and the Q&A answers both.
 - **No table of plans,** because there is one price.
 - **No other tool's price.** The page links the three comparisons, where each price has its source and its date.
 - **No sentence about a discount, a limit or a date** ([ADR-0047](../adr/0047-a-doula-sees-what-moves-her-and-her-own-words-do-the-moving.md)).
