@@ -318,7 +318,7 @@ describe('Client-portal Contract with added hours (#4284)', () => {
 
 		const main = page.getByRole('definition');
 		await expect.element(main.filter({ hasText: '$11,131.25' })).toBeVisible();
-		await expect.element(page.getByText('Price with added hours')).toBeVisible();
+		await expect.element(page.getByText('Price with added care')).toBeVisible();
 		await expect.element(main.filter({ hasText: '$22,262.50' })).toBeVisible();
 		await page.getByRole('button', { name: /^Download \(PDF\)/ }).click();
 

@@ -1,6 +1,6 @@
 import { SvelteDate } from 'svelte/reactivity';
 import type { ActStatus } from '#lib/actStatus.svelte.js';
-import { ContractMoved, addHours, downloadAddedHoursPdf, withdrawHours, type AskedHours } from '#lib/addedHours.js';
+import { ContractMoved, addHours, downloadAddedHoursPdf, withdrawHours, type AskedCare } from '#lib/addedHours.js';
 import { apiFetchWithSession } from '#lib/api.js';
 import { triggerBlobDownload } from '#lib/blobDownload.js';
 import {
@@ -22,7 +22,7 @@ import {
 	type Contract
 } from '#lib/contract.js';
 import type { ContractSoldAs } from '#lib/bff.generated.js';
-import { askedTerms, hasTermsToAsk, soldOf, startingTerms, TERMS_FIELD_IDS, termsOffer, type ContractTerms, type TermsDraft, type TermsOffer } from '#lib/contractTerms.js';
+import { addedCareStart, askedTerms, hasTermsToAsk, soldOf, startingTerms, TERMS_FIELD_IDS, termsOffer, type ContractTerms, type TermsDraft, type TermsOffer } from '#lib/contractTerms.js';
 import { formatCalendarDayNear } from '#lib/dates.js';
 import { errorsFromCause, isFormErrors, RefusalError, type FormError } from '#lib/formErrors.js';
 import { formatAmount } from '#lib/invoice.js';
@@ -243,13 +243,19 @@ export class ContractSection {
 	};
 
 	// The pane shows a refusal of these two beside its own controls, over the Contract as it is now.
-	addHours = async (asked: AskedHours): Promise<void> => {
+	addHours = async (asked: AskedCare): Promise<void> => {
 		const { amountCents = 0 } = this.#contract.value ?? {};
 		await this.#moveHours(() => addHours(apiFetchWithSession, this.#screen.reference(), asked, amountCents));
 	};
 
 	withdrawHours = async (id: string): Promise<void> => {
 		await this.#moveHours(() => withdrawHours(apiFetchWithSession, this.#screen.reference(), id));
+	};
+
+	// Read when asked for, because no other part of a signed Contract needs the rates.
+	startAddedCare = async (): Promise<ReturnType<typeof addedCareStart>> => {
+		if (this.#card === undefined) await this.loadRates();
+		return addedCareStart(this.#card);
 	};
 
 	fetchAddedHoursPdf = (id: string): Promise<Blob> => downloadAddedHoursPdf(apiFetchWithSession, this.#screen.reference(), id);

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"reflect"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
@@ -85,7 +86,7 @@ func ApproveHandler(db *sql.DB, accounts authn.AccountManager, enq tasknudge.Enq
 			resp.Warning = liveEngagementWarning
 		}
 		w.JSON(http.StatusOK, resp)
-	}, staffauth.PathID("request", "requestId"))
+	}, staffauth.PathID("request", "requestId")).Also(reflect.TypeFor[SameBirthResponse]())
 }
 
 // writeApproveErr turns approve's error into the right response, queuing
@@ -97,7 +98,12 @@ func ApproveHandler(db *sql.DB, accounts authn.AccountManager, enq tasknudge.Enq
 func writeApproveErr(w http.ResponseWriter, r *http.Request, db *sql.DB, enq tasknudge.Enqueuer, tx *sql.Tx, practiceID string, err error) {
 	var refusal doulaNotAttachableError
 	var notLive clientstanding.RefusalError
+	var same sameBirthError
 	switch {
+	case errors.As(err, &same):
+		// Nothing is written yet, so the Request stays pending, to be
+		// refused or withdrawn.
+		writeSameBirth(w, same)
 	case errors.Is(err, sql.ErrNoRows):
 		apierr.WriteError(w, "This request can't be found", http.StatusNotFound)
 	case errors.Is(err, errNotPending):
@@ -175,7 +181,8 @@ func writeApproveErr(w http.ResponseWriter, r *http.Request, db *sql.DB, enq tas
 //
 // Returns sql.ErrNoRows when requestID does not exist at this Practice,
 // errNotPending when it exists but is no longer pending,
-// clientstanding.RefusalError when the Client record is no longer live and
+// clientstanding.RefusalError when the Client record is no longer live,
+// sameBirthError when the Client has care for this birth already, and
 // doulaNotAttachableError when the Doula it names can no longer be
 // attached (nothing has been written at either point), and
 // billing.ErrNoCreditsRemaining unchanged when the Practice's balance is
@@ -184,12 +191,13 @@ func writeApproveErr(w http.ResponseWriter, r *http.Request, db *sql.DB, enq tas
 func approve(ctx context.Context, tx *sql.Tx, accounts authn.AccountManager, practiceID, requestID, approverStaffID string) (engagementID string, warning bool, err error) {
 	var clientID, kind string
 	var state State
+	var differentBirth bool
 	var dueDate, doula sql.NullString
 	err = tx.QueryRowContext(ctx,
-		`SELECT client_id, kind::text, due_date, state::text, doula_staff_id
+		`SELECT client_id, kind::text, due_date::text, state::text, doula_staff_id, different_birth
 		   FROM engagement_requests WHERE id = $1 FOR UPDATE`,
 		requestID,
-	).Scan(&clientID, &kind, &dueDate, &state, &doula)
+	).Scan(&clientID, &kind, &dueDate, &state, &doula, &differentBirth)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", false, err //nolint:wrapcheck // sql.ErrNoRows is the sentinel callers errors.Is against, per this func's own doc comment
 	}
@@ -206,6 +214,12 @@ func approve(ctx context.Context, tx *sql.Tx, accounts authn.AccountManager, pra
 	// Client whose details are already gone.
 	if err := clientstanding.ActApproveRequest.RequireErr(ctx, tx, clientID); err != nil {
 		return "", false, err //nolint:wrapcheck // clientstanding.RefusalError is what writeApproveErr errors.As against
+	}
+	// Asked again here: care for this birth can have started since the ask.
+	if !differentBirth {
+		if err := refuseSameBirth(ctx, tx, practiceID, clientID, dueDate); err != nil {
+			return "", false, err
+		}
 	}
 	// Asked again here, and before any write: days can pass between the
 	// ask and the decision, and the named Doula's Membership can end or

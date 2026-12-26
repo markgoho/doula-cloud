@@ -1,6 +1,6 @@
 This is a project called DoulaCloud, one word (ADR-0050). It includes a Svelte application (`app/`), a SvelteKit static marketing site (`site/`, ADR-0051), the Platform operator's SvelteKit app at ops.doula.cloud (`ops/`, ADR-0062), and `gcp-dashboard/`, a local-only GCP spend tool that is never deployed (see its `README.md`).
 
-**The price is per birth, never "per client"** (#4022): a Credit covers one Engagement, however many babies, so a past Client's next baby, and postpartum care sold on its own, are each another Credit.
+**The price is per birth, never "per client"** (#4022): a Credit covers one Engagement, however many babies, so a past Client's next baby is another Credit. Postpartum care added for a birth that already has care is not (ADR-0090).
 
 ## Status: pre-launch
 

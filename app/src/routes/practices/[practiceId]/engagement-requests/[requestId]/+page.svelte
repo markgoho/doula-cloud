@@ -48,6 +48,7 @@
 		forgetApprovalReturn,
 		refuseRequest,
 		rememberApprovalReturn,
+		sameBirthRefusal,
 		type ApprovalDetail
 	} from '#lib/engagementRequest.js';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
@@ -223,6 +224,9 @@
 				// screen and remembers the way back from buying Credits.
 				detail!.balanceAfter = -detail!.creditCost;
 				return [creditRefusal()];
+			}
+			if (result.sameBirth) {
+				return [sameBirthRefusal(result.sameBirth, firstName(detail!.client), engagementHref(result.sameBirth.engagementId))];
 			}
 			await goto(engagementHref(result.outcome.engagementId));
 		}, orThrownMessage);

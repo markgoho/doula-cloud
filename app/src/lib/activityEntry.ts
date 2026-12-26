@@ -7,7 +7,7 @@
  */
 
 import { coveredWords, workedWords, type CoveredVisit } from './invoiceHours.js';
-import { moreHoursWords } from './addedHours.js';
+import { addedCareWords } from './addedHours.js';
 import type { IconName } from './components/atoms/Icon/manifest.js';
 import type { Fetcher } from './fetcher.js';
 import type { CursorPage } from './paginatedList.svelte.js';
@@ -71,9 +71,9 @@ const TITLES = {
 	contract_voided_by_erasure: 'Contract voided on erasure',
 	contract_edited: 'Contract changed',
 	contract_hours_changed: 'Contract hours changed',
-	contract_hours_added: 'Hours sent to agree to',
-	contract_hours_withdrawn: 'Added hours withdrawn',
-	contract_hours_agreed: 'Added hours agreed',
+	contract_hours_added: 'Added care sent',
+	contract_hours_withdrawn: 'Added care withdrawn',
+	contract_hours_agreed: 'Added care agreed',
 	contract_priced: 'Contract price set',
 	contract_amount_overridden: 'Contract price changed',
 	contract_amount_repriced: 'Contract price matched to rates',
@@ -585,9 +585,11 @@ function contractHours(values: Record<string, unknown>): ActivityValue {
 
 const ADDED_HOURS_ACTIONS: ReadonlySet<string> = new Set(['contract_hours_added', 'contract_hours_withdrawn', 'contract_hours_agreed']);
 
-const addedHours = ({ minutes, overnightMinutes }: Record<string, unknown>): ActivityValue => ({
-	fact: moreHoursWords({ minutes: Number(minutes), overnightMinutes: typeof overnightMinutes === 'number' ? overnightMinutes : undefined })
-});
+// Care added at one price has no hours to name.
+const addedHours = ({ minutes, overnightMinutes }: Record<string, unknown>): ActivityValue | undefined =>
+	typeof minutes === 'number'
+		? { fact: addedCareWords({ minutes, overnightMinutes: typeof overnightMinutes === 'number' ? overnightMinutes : undefined }) }
+		: undefined;
 
 function changeValue(action: string, values: Record<string, unknown>, zone: string): ActivityValue | undefined {
 	const fact = careCause(action, values, zone) ?? namedFact(action, values, zone);

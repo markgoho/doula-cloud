@@ -560,10 +560,10 @@ const (
 	ActionContractHoursChanged EngagementAction = "contract_hours_changed"
 
 	// ActionContractHoursAdded, ActionContractHoursWithdrawn and
-	// ActionContractHoursAgreed are hours added to a signed Contract (#4284):
-	// offered to the Client, taken back before the Client agreed, and signed
-	// for. AddedHoursDiff names the hours and no money, because a contractor
-	// reads the entry.
+	// ActionContractHoursAgreed are care added to a signed Contract (#4284,
+	// ADR-0090): offered to the Client, taken back before the Client agreed,
+	// and signed for. AddedHoursDiff names the hours and no money, because a
+	// contractor reads the entry.
 	ActionContractHoursAdded     EngagementAction = "contract_hours_added"
 	ActionContractHoursWithdrawn EngagementAction = "contract_hours_withdrawn"
 	ActionContractHoursAgreed    EngagementAction = "contract_hours_agreed"
@@ -1169,8 +1169,9 @@ func HoursDiffOf(before, after carehours.Hours) HoursDiff {
 }
 
 // AddedHoursDiff is the diff of the three acts on added hours. No
-// OvernightMinutes means the Contract does not tell daytime from overnight.
+// OvernightMinutes means the Contract does not tell daytime from overnight,
+// and no Minutes that the care was added at one price.
 type AddedHoursDiff struct {
-	Minutes          int64  `json:"minutes"`
+	Minutes          *int64 `json:"minutes,omitzero"`
 	OvernightMinutes *int64 `json:"overnightMinutes,omitzero"`
 }

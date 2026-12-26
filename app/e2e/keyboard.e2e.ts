@@ -273,6 +273,13 @@ test('A doula edits a Client and starts new work, with no pointer at any step', 
 		'the submit button on the Engagement Request form'
 	);
 	await page.keyboard.press('Enter');
+
+	// This Client has care already, and with no due date the ask reads as
+	// the same birth (ADR-0090). The summary takes focus with the way to
+	// that care, and the way past it is the next control but one.
+	await expect(page.getByRole('link', { name: /already has care for this birth/ })).toBeVisible();
+	await tabTo(page, page.getByRole('button', { name: "It's a different birth" }), 'the act that says it is a different birth');
+	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/engagements/[^/?]+$`));
 	await expect(page.getByText('Postpartum care for Jane added.')).toBeFocused();
 });

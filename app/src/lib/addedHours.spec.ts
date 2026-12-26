@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ADDED_HOURS_FIELD_IDS, addedPriceCents, askedHours, leftWithThese, moreHoursWords } from './addedHours.js';
+import { ADDED_HOURS_FIELD_IDS, addedPriceCents, askedHours, leftWithThese, addedCareWords } from './addedHours.js';
 import type { Contract } from './contract.js';
 import type { HoursBalance } from './hours.js';
 
@@ -16,15 +16,16 @@ const at = (hourlyCents: number, overnightHourlyCents?: number): Contract => ({
 
 const bought = (kind: HoursBalance['kind'], boughtMinutes: number): HoursBalance => ({ kind, boughtMinutes, usedMinutes: 0, leftMinutes: 0, overMinutes: 0 });
 
-describe('moreHoursWords', () => {
+describe('addedCareWords', () => {
 	it.each([
+		[{ description: '5 more visits' }, '5 more visits'],
 		[{ minutes: 600 }, '10 more hours'],
 		[{ minutes: 60 }, '1 more hour'],
 		[{ minutes: 600, overnightMinutes: 0 }, '10 more hours, daytime'],
 		[{ minutes: 0, overnightMinutes: 480 }, '8 more hours overnight'],
 		[{ minutes: 750, overnightMinutes: 60 }, '12.5 more hours, daytime, and 1 hour overnight']
 	])('%j', (hours, words) => {
-		expect(moreHoursWords(hours)).toBe(words);
+		expect(addedCareWords(hours)).toBe(words);
 	});
 });
 

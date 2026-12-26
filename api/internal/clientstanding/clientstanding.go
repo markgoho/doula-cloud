@@ -109,7 +109,7 @@ var (
 	ActRemindInvoice = Act{Does: "remind this Client about the Invoice"}
 	// ActAddHours is contracts.PostAddedHoursHandler (#4284). Withdrawing
 	// hours is an ending and not an Act.
-	ActAddHours = Act{Does: "add hours to the Contract"}
+	ActAddHours = Act{Does: "add care to the Contract"}
 	// ActAddHandoffNote is handoff.CreateHandler.
 	ActAddHandoffNote = Act{Does: "add a handoff note"}
 	// ActStartPlan is plans.PostInstanceHandler.

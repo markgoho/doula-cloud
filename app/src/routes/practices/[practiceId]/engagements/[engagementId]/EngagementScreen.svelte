@@ -1960,6 +1960,7 @@
 		{reference}
 		clientName={detail.clientName}
 		yourFee={data.yourFee}
+		canAddCare={!isClientErased && detail.status !== 'completed'}
 		invite={{
 			firstName: clientFirstName,
 			signIn,

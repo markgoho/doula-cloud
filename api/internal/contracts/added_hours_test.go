@@ -20,6 +20,7 @@ import (
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
+	"doula-cloud/api/internal/visithours"
 )
 
 const (
@@ -260,7 +261,7 @@ func TestAddedHours_OnlyAnOwnerOrAnAdmin(t *testing.T) {
 			reqtest.ExpectStatus(t, http.MethodPost, e.contractURL("/added-hours/"+added.ID+"/withdraw"), http.StatusForbidden, tc.as)
 			out := reqtest.Expect[contracts.ContractResponse](t, http.MethodGet, e.contractURL(""), http.StatusOK, tc.as)
 			got := out.AddedHours[0]
-			if got.Minutes != 600 || (got.AmountCents != nil) != tc.seesMoney || (got.HourlyCents != nil) != tc.seesMoney ||
+			if *got.Minutes != 600 || (got.AmountCents != nil) != tc.seesMoney || (got.HourlyCents != nil) != tc.seesMoney ||
 				(got.ContractAmountAfterCents != nil) != tc.seesMoney || (len(got.Terms) == 4) != tc.seesMoney {
 				t.Errorf("reads %+v, want the hours, and the money %v", got, tc.seesMoney)
 			}
@@ -301,7 +302,7 @@ func TestPostAddedHours_Refusals(t *testing.T) {
 			undo:  `UPDATE engagements SET status = 'active', ending_reason = NULL WHERE id = $1`,
 		},
 		{
-			name: statusVoided, request: e.adds(e.SignedIn, 60, 0), status: http.StatusConflict, want: "This Contract is voided, so you can't add hours to it.",
+			name: statusVoided, request: e.adds(e.SignedIn, 60, 0), status: http.StatusConflict, want: "This Contract is voided, so you can't add care to it.",
 			setup: `UPDATE contracts SET status = 'voided', voided_at = now() WHERE engagement_id = $1`,
 		},
 	} {
@@ -336,18 +337,161 @@ func TestPostAddedHours_NeedsAWayIntoThePortal(t *testing.T) {
 	}
 }
 
-func TestPostAddedHours_NeverToHoursIncludedWithABirth(t *testing.T) {
-	e := newRaceEnv(t)
+// newBirthEnv is birth care at one price, whose Contract is signed with
+// includedMinutes of postpartum care in it, or none where that is 0.
+func newBirthEnv(t *testing.T, includedMinutes int64) *raceEnv {
+	t.Helper()
+	e := newRaceEnv(t, viaScene(fixture.AlsoMounting(func(g *staffauth.GatedRouter, _ *idempotency.Router, _ *sql.DB) { visithours.Mount(g) })))
 	e.sellsAllWays()
 	testdb.SeedPracticeRate(t, e.DB, e.Practice.ID, fixture.KindBirth, 240000)
-	reqtest.ExpectStatus(t, http.MethodPost, e.contractURL(""), http.StatusCreated, e.SignedIn)
-	e.Exec(`UPDATE contracts SET status = 'signed', sent_at = now(), signed_at = now() WHERE engagement_id = $1`, e.Engagement.ID)
+	e.draftsAt(&contracts.ContractTerms{SoldBy: contracts.SoldByPrice, Minutes: &includedMinutes})
+	e.Exec(`UPDATE contracts SET status = 'sent', sent_at = now() WHERE engagement_id = $1`, e.Engagement.ID)
+	requireWon(t, e.firstSigns()(), http.StatusOK)
+	return e
+}
 
-	if got := e.adds(e.SignedIn, 60, 0)(); got.status != http.StatusConflict || !strings.Contains(string(got.body), "isn't sold by the hour") {
-		t.Errorf("answer = %s, want 409", got)
+func (e *raceEnv) addsCare(req contracts.PostAddedHoursRequest) act {
+	return e.act(http.MethodPost, e.contractURL("/added-hours"), e.SignedIn, reqtest.Header("Idempotency-Key", rand.Text()), reqtest.JSON(req))
+}
+
+const (
+	packagePrice = 90000
+	packageSays  = "Postpartum package, 5 visits"
+)
+
+func aPackage() contracts.PostAddedHoursRequest {
+	return contracts.PostAddedHoursRequest{Description: "  " + packageSays + " ", AmountCents: new(int64(packagePrice)), ContractAmountCents: 240000}
+}
+
+// A package bought after the birth is more care for the one birth: it joins
+// the Contract that is there and takes no Credit (ADR-0090).
+func TestAddedCare_AtOnePrice(t *testing.T) {
+	e := newBirthEnv(t, 0)
+	e.Exec(`UPDATE engagements SET birth_outcome = 'live_birth', pregnancy_ended_on = current_date - 60, due_date = current_date - 60 WHERE id = $1`, e.Engagement.ID)
+	const entries = `SELECT count(*) FROM credit_ledger WHERE practice_id = $1`
+	credits := testdb.Scalar[int](t, e.DB.Admin, entries, e.Practice.ID)
+
+	out := contractIn(t, e.addsCare(aPackage())(), http.StatusCreated)
+
+	added := out.AddedHours[0]
+	want := []carehours.Term{
+		{Label: "What's added", Value: packageSays},
+		{Label: "Price of this care", Value: "$900.00"},
+		{Label: "Your contract price before", Value: "$2,400.00"},
+		{Label: "Your new contract price", Value: "$3,300.00"},
 	}
+	if added.Description != packageSays || added.Minutes != nil || added.HourlyCents != nil || *added.AmountCents != packagePrice || !slices.Equal(added.Terms, want) {
+		t.Errorf("added = %+v, want the package at its price", added)
+	}
+	contractor := reqtest.Expect[contracts.ContractResponse](t, http.MethodGet, e.contractURL(""), http.StatusOK, e.As(e.attachedContractor()))
+	if got := contractor.AddedHours[0]; got.AmountCents != nil || !slices.Equal(got.Terms, want[:1]) {
+		t.Errorf("a contractor reads %+v, want what is added and no price", got)
+	}
+	e.requireDiff(addedAction, map[string]int64{})
+
+	signed := contractIn(t, e.agrees(secondSigner, secondIP, added.ID)(), http.StatusOK)
+
+	if signed.AddedHours[0].State != contracts.AddedHoursAgreed || *signed.AmountCents != 330000 {
+		t.Errorf("after agreeing = %+v, want the new price", signed)
+	}
+	text := pdftext.Text(e.docs.puts[1])
+	for _, line := range []string{
+		"Care added to a contract", "What's added: " + packageSays, "Price of this care: $900.00", "Your new contract price: $3,300.00",
+		"Confirmed: I agree to this care and this price, and I am signing electronically",
+	} {
+		if !strings.Contains(text, line) {
+			t.Errorf("signed record = %q, want %q", text, line)
+		}
+	}
+	if got := testdb.Scalar[int](t, e.DB.Admin, entries, e.Practice.ID); got != credits {
+		t.Errorf("credit entries = %d, want %d: the birth's Credit covers it", got, credits)
+	}
+	again := aPackage()
+	again.ContractAmountCents = 330000
+	requireWon(t, e.addsCare(again)(), http.StatusCreated)
+}
+
+func TestAddedCare_Refusals(t *testing.T) {
+	e := newBirthEnv(t, 0)
+	with := func(change func(*contracts.PostAddedHoursRequest)) act {
+		req := aPackage()
+		change(&req)
+		return e.addsCare(req)
+	}
+	byTheHour := func(minutes int64, rate, overnight *int64) act {
+		return e.addsCare(contracts.PostAddedHoursRequest{Minutes: &minutes, OvernightMinutes: new(int64(0)), HourlyCents: rate, OvernightHourlyCents: overnight, ContractAmountCents: 240000})
+	}
+	for name, tc := range map[string]struct {
+		request act
+		field   string
+		want    string
+	}{
+		"nothing said":      {with(func(r *contracts.PostAddedHoursRequest) { r.Description = " " }), "description", "Say what you're adding"},
+		"too long":          {with(func(r *contracts.PostAddedHoursRequest) { r.Description = strings.Repeat("é", 201) }), "description", "200 characters"},
+		"no price":          {with(func(r *contracts.PostAddedHoursRequest) { r.AmountCents = new(int64(0)) }), "amountCents", ""},
+		"no rate":           {byTheHour(60, nil, nil), "hourlyCents", carehours.MsgRate},
+		"no overnight rate": {byTheHour(60, new(int64(hourlyCents)), new(int64(0))), "overnightHourlyCents", carehours.MsgRate},
+		"no hours":          {byTheHour(0, new(int64(hourlyCents)), nil), "minutes", carehours.MsgHours},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := tc.request(); got.status != http.StatusBadRequest || !strings.Contains(string(got.body), `"details":{"`+tc.field+`"`) || !strings.Contains(string(got.body), tc.want) {
+				t.Errorf("answer = %s, want 400 at %s saying %q", got, tc.field, tc.want)
+			}
+		})
+	}
+	e.Exec(`UPDATE engagements SET birth_outcome = 'live_birth', pregnancy_ended_on = (now() AT TIME ZONE 'UTC')::date - 368 WHERE id = $1`, e.Engagement.ID)
+	if got := e.addsCare(aPackage())(); got.status != http.StatusConflict || !strings.Contains(string(got.body), "more than a year since the birth") {
+		t.Errorf("past the year = %s, want 409", got)
+	}
+	e.requireActivity(addedAction, 0)
+
 	reqtest.ExpectStatus(t, http.MethodPost, e.contractURLOf(noHours, "/added-hours"), http.StatusNotFound, e.SignedIn, reqtest.Header("Idempotency-Key", "key-1"),
 		reqtest.JSON(contracts.PostAddedHoursRequest{}))
+}
+
+// Hours sold by the hour on top of a Contract at one price take the rates the
+// form gave, and are counted with any that came with the birth.
+func TestAddedCare_ByTheHourOnAContractAtOnePrice(t *testing.T) {
+	for _, tc := range []struct {
+		name                          string
+		included                      int64
+		overnight                     *int64
+		overnightRate                 *int64
+		bought, boughtOvernight, cost int64
+	}{
+		{"no hours before", 0, new(int64(120)), new(int64(overnightCents)), 600, 120, 56000},
+		{"hours included with the birth are one count with these", 720, new(int64(120)), new(int64(overnightCents)), 1440, 0, 56000},
+		{"one rate", 720, nil, nil, 1320, 0, 45000},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newBirthEnv(t, tc.included)
+			out := contractIn(t, e.addsCare(contracts.PostAddedHoursRequest{
+				Minutes: new(int64(600)), OvernightMinutes: tc.overnight, HourlyCents: new(int64(hourlyCents)), OvernightHourlyCents: tc.overnightRate, ContractAmountCents: 240000,
+			})(), http.StatusCreated)
+			if got := *out.AddedHours[0].AmountCents; got != tc.cost {
+				t.Errorf("price = %d, want %d", got, tc.cost)
+			}
+			requireWon(t, e.agrees(firstSigner, firstIP, out.AddedHours[0].ID)(), http.StatusOK)
+			e.requireBought(tc.bought, tc.boughtOvernight, 240000+tc.cost)
+		})
+	}
+}
+
+// A Visit before the first hours were bought came with the Contract's price.
+func TestAddedCare_HoursCountFromTheDayTheyWereAdded(t *testing.T) {
+	e := newBirthEnv(t, 0)
+	e.Exec(`UPDATE engagements SET birth_outcome = 'live_birth', pregnancy_ended_on = current_date - 30 WHERE id = $1`, e.Engagement.ID)
+	out := contractIn(t, e.addsCare(contracts.PostAddedHoursRequest{Minutes: new(int64(600)), HourlyCents: new(int64(hourlyCents)), ContractAmountCents: 240000})(), http.StatusCreated)
+	requireWon(t, e.agrees(firstSigner, firstIP, out.AddedHours[0].ID)(), http.StatusOK)
+	for _, start := range []string{"now() - interval '10 days'", "now() - interval '1 minute'"} {
+		e.Exec(`INSERT INTO visits (engagement_id, staff_id, scheduled_at, duration_minutes) VALUES ($1, $2, `+start+`, 60)`, e.Engagement.ID, e.Staff.ID)
+	}
+
+	got := reqtest.Expect[visithours.Response](t, http.MethodGet, e.PracticeURL("/engagements/"+e.Engagement.ID+"/hours"), http.StatusOK, e.SignedIn)
+
+	if len(got.Balances) != 1 || got.Balances[0].UsedMinutes != 60 {
+		t.Errorf("balances = %+v, want only the later Visit's hour used", got.Balances)
+	}
 }
 
 func TestPostAddedHours_ToNoContractAndAnErasedClient(t *testing.T) {
@@ -357,7 +501,7 @@ func TestPostAddedHours_ToNoContractAndAnErasedClient(t *testing.T) {
 		t.Errorf("no Contract: %s, want 404", got)
 	}
 	e.Exec(`UPDATE clients SET erased_at = now(), erased_by_kind = 'system' WHERE id = $1`, e.Engagement.Client.ID)
-	if got := e.addsAt(e.SignedIn, 60, 0, 0)(); got.status != http.StatusConflict || !strings.Contains(string(got.body), "so you can't add hours to the Contract.") {
+	if got := e.addsAt(e.SignedIn, 60, 0, 0)(); got.status != http.StatusConflict || !strings.Contains(string(got.body), "so you can't add care to the Contract.") {
 		t.Errorf("erased Client: %s, want 409", got)
 	}
 }
@@ -372,7 +516,7 @@ func TestAddedHours_TwoPeopleAddAtOnce(t *testing.T) {
 		t.Errorf("second = %s, want 409", got[1])
 	}
 	e.requireActivity(addedAction, 1)
-	if out := e.contract(); len(out.AddedHours) != 1 || out.AddedHours[0].Minutes != 600 {
+	if out := e.contract(); len(out.AddedHours) != 1 || out.AddedHours[0].Minutes == nil || *out.AddedHours[0].Minutes != 600 {
 		t.Errorf("added hours = %+v, want the first person's", out.AddedHours)
 	}
 }

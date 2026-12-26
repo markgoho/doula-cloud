@@ -46,11 +46,18 @@ export interface Properties {
 		| 'declineVoidRequest'
 		| 'downloadSignedPdf'
 		| 'fetchAddedHoursPdf'
+		| 'startAddedCare'
+		| 'addHours'
+		| 'withdrawHours'
 	>;
 	session: PageData['session'];
 	reference: { practiceId: string; engagementId: string };
 	clientName: string;
 	yourFee?: AgreedFee;
+	/**
+	Care goes on and the Client's record stands, so more can be added to the Contract.
+	*/
+	canAddCare: boolean;
 	/**
 	Where the Client's sign-in stands, which the screen says in its header and in Messages too.
 	*/

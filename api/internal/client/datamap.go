@@ -230,7 +230,7 @@ var dataTables = []DataTable{
 	},
 	{
 		Name:       "contract_added_hours",
-		Kept:       map[string][]string{contractual: {"signer_full_name", "signer_ip", "signed_pdf_object_path"}},
+		Kept:       map[string][]string{contractual: {"description", "signer_full_name", "signer_ip", "signed_pdf_object_path"}},
 		Stays:      followsEngagement,
 		ExportFile: "contract_added_hours.csv",
 	},

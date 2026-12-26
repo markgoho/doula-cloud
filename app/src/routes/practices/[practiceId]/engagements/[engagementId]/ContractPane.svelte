@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { agreedHours } from '#lib/addedHours.js';
-	import { mergeFieldLabel } from '#lib/contract.js';
+	import { mergeFieldLabel, type Contract } from '#lib/contract.js';
 	import { resolve } from '$app/paths';
 	import { yourFeeRows, YOUR_FEE_LINE } from '#lib/engagementDetail.js';
 	import { ratesHrefFrom } from '#lib/ratesAddress.js';
@@ -18,6 +18,7 @@
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
+	import AddCare from './AddCare.svelte';
 	import ContractDraftFields from './ContractDraftFields.svelte';
 	import ContractTermsFields from './ContractTermsFields.svelte';
 	import type { Properties } from './ContractPane.types.js';
@@ -28,6 +29,7 @@
 		reference,
 		clientName,
 		yourFee,
+		canAddCare,
 		invite,
 		inviteControl,
 		inviteRefusal,
@@ -57,6 +59,15 @@
 				? { href: ratesHrefFrom(reference.practiceId, reference.engagementId), label: `Set the ${section.kind} rate` }
 				: undefined}
 		/>
+	{/if}
+{/snippet}
+
+{#snippet added(contract: Contract)}
+	{#if agreedHours(contract).length > 0}
+		<stack-l space="var(--space-3)">
+			<Heading level={3} text="Added care" />
+			<AgreedHours hours={agreedHours(contract)} timeZone={session.timezone} fetchPdf={section.canReadMoney ? section.fetchAddedHoursPdf : undefined} />
+		</stack-l>
 	{/if}
 {/snippet}
 
@@ -116,7 +127,7 @@
 			status={contract.status}
 			{clientName}
 			hasSignedPdf={contract.hasSignedPdf && !section.isEarlierPdf}
-			priceLabel={agreedHours(contract).length > 0 ? 'Price with added hours' : 'Price'}
+			priceLabel={agreedHours(contract).length > 0 ? 'Price with added care' : 'Price'}
 			amountChangedAt={contract.amountChangedAt}
 			voidRequests={contract.voidRequests}
 			viewerId={session.staffId}
@@ -195,11 +206,12 @@
 				<ContractView prose={contract.prose} values={contract.values} headingLevel={4} />
 			{/snippet}
 		</ContractStatus>
-		{#if agreedHours(contract).length > 0}
-			<stack-l space="var(--space-3)">
-				<Heading level={3} text="Added hours" />
-				<AgreedHours hours={agreedHours(contract)} timeZone={session.timezone} fetchPdf={section.canReadMoney ? section.fetchAddedHoursPdf : undefined} />
-			</stack-l>
+		{#if contract.status === 'signed' && contract.postpartumHours?.included !== false}
+			<AddCare {section} {clientName} firstName={invite.firstName ?? clientName} timeZone={session.timezone} canAdd={canAddCare}>
+				{@render added(contract)}
+			</AddCare>
+		{:else}
+			{@render added(contract)}
 		{/if}
 		{#if contract.earlier}
 			<EarlierContracts

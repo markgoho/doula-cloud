@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { moreHoursWords, type AddedHours } from '#lib/addedHours.js';
+	import { addedCareWords, type AddedHours } from '#lib/addedHours.js';
 	import { BlobDownload } from '#lib/blobDownload.js';
 	import { formatInstantThisYear } from '#lib/dates.js';
 	import { formatAmount } from '#lib/invoice.js';
@@ -38,7 +38,7 @@
 			<stack-l space="var(--space-3)">
 				<Button
 					label="Download (PDF)"
-					ariaLabel="Download (PDF), {moreHoursWords(added)}"
+					ariaLabel="Download (PDF), {addedCareWords(added)}"
 					icon="file-text"
 					variant="secondary"
 					onClick={() => download(added.id)}
@@ -54,7 +54,7 @@
 			icon="signature"
 			status="Agreed"
 			day={formatInstantThisYear(added.agreed!.at, timeZone)}
-			title={moreHoursWords(added)}
+			title={addedCareWords(added)}
 			figure={added.amountCents === undefined ? undefined : formatAmount(added.amountCents)}
 			foot={fetchPdf ? foot : undefined}
 		>

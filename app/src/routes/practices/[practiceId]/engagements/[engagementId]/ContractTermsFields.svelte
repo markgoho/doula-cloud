@@ -4,7 +4,9 @@
 	import { formatAmount } from '#lib/invoice.js';
 	import { dollarsToCents } from '#lib/money.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import AmountField from '#lib/components/molecules/AmountField.svelte';
+	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 
 	interface Properties {
@@ -51,6 +53,26 @@
 {/snippet}
 
 {#snippet onePrice()}
+	{#if offer.isAdded}
+		<stack-l space="var(--space-4)">
+			<LabeledField
+				id={TERMS_FIELD_IDS.description}
+				label="What are you adding?"
+				hint="Such as 5 more visits"
+				error={errorFor(TERMS_FIELD_IDS.description)}
+			>
+				{#snippet children({ id, describedBy, invalid })}
+					<TextInput {id} {describedBy} {invalid} maxlength={200} value={terms.description ?? ''} onInput={(description) => onChange({ description })} />
+				{/snippet}
+			</LabeledField>
+			{@render price()}
+		</stack-l>
+	{:else}
+		{@render price()}
+	{/if}
+{/snippet}
+
+{#snippet price()}
 	{#if canPrice}
 		<AmountField
 			id={TERMS_FIELD_IDS.amountCents}

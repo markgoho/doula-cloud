@@ -39,6 +39,7 @@ async function setup({ section, properties }: PaneSetup<Properties> = {}) {
 		session,
 		reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 		clientName: 'Anne-Marie Ochieng-Whitfield',
+		canAddCare: true,
 		invite: reachable,
 		inviteControl,
 		inviteRefusal,
@@ -434,8 +435,8 @@ describe('the Contract pane with added hours (#4284)', () => {
 		const fetchAddedHoursPdf = vi.fn().mockResolvedValue(new Blob(['PDF']));
 		await setup({ section: { price: '$1,530.00', contract: { ...signed, addedHours }, fetchAddedHoursPdf } });
 
-		await expect.element(page.getByRole('heading', { name: 'Added hours' })).toBeVisible();
-		await expect.element(page.getByText('Price with added hours')).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Added care' })).toBeVisible();
+		await expect.element(page.getByText('Price with added care')).toBeVisible();
 		expect(page.getByText('5 more hours').elements()).toHaveLength(0);
 		await page.getByRole('button', { name: 'Download (PDF), 10 more hours' }).click();
 		expect(fetchAddedHoursPdf).toHaveBeenCalledWith('added-1');

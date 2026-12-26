@@ -88,3 +88,5 @@ Weighed for: *Software as a Science*'s advice to sell a year of the current pric
 - Where a later grilling session on another theme touches the price, the Credits, or the card, this ADR is the record it tests against, and a change lands as a superseding ADR, not an edit here.
 
 **Amended, 2026-12-23 ([#4251](https://github.com/markgoho/doula-cloud/issues/4251)):** The price for each Engagement does not change with the number of babies: twins are one birth and one Credit. Where this document says "family" for what is paid for, read "Engagement". A family that comes back for another birth, or buys postpartum care on its own, uses another Credit.
+
+**Amended, 2026-12-25 ([ADR-0090](0090-one-birth-is-one-engagement-and-later-care-for-it-is-added-to-the-contract.md)):** Postpartum care bought for a birth the Practice already has care for uses no other Credit, until a year after the birth. It is added to the same Engagement. Postpartum care for a birth the Practice had no care for is still one Credit.

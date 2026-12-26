@@ -10,7 +10,7 @@ import { pageState } from '#testing/routePage.js';
 import { sent } from '#testing/sectionCalls.js';
 import { toPageState } from '../../../../../routeFixture.js';
 import Page from './+page.svelte';
-import { contract, contractAfter, fixture, waiting } from './page.fixture.js';
+import { atOnePrice, contract, contractAfter, fixture, waiting } from './page.fixture.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -57,6 +57,16 @@ describe('More hours, in the portal (#4284)', () => {
 		});
 	});
 
+	it('asks for care at one price in its own words (ADR-0090)', async () => {
+		await setup({ ...contract, addedHours: [atOnePrice] });
+		await expect.element(page.getByText('$12,031.25')).toBeVisible();
+		await button('I agree to sign electronically').click();
+		await expect.element(page.getByRole('checkbox', { name: 'I agree to this care and this price, and I am signing electronically' })).toBeVisible();
+		await button('Agree').click();
+
+		await expect.element(page.getByRole('link', { name: 'Confirm that you agree to this care and this price' })).toBeVisible();
+	});
+
 	it('refuses an empty form', async () => {
 		await setup();
 		await button('I agree to sign electronically').click();
@@ -72,7 +82,7 @@ describe('More hours, in the portal (#4284)', () => {
 		await fillIn();
 		await button('Agree').click();
 
-		await expect.element(page.getByText('These hours changed since you opened this page. Read them again before you agree.')).toBeVisible();
+		await expect.element(page.getByText('This changed since you opened the page. Read it again before you agree.')).toBeVisible();
 		await expect.element(page.getByText('$12,000.00')).toBeVisible();
 		await expect.element(consent()).not.toBeChecked();
 	});
@@ -82,7 +92,7 @@ describe('More hours, in the portal (#4284)', () => {
 		await fillIn();
 		await button('Agree').click();
 
-		await expect.element(page.getByText('No hours to agree to.')).toBeVisible();
+		await expect.element(page.getByText('Nothing to agree to.')).toBeVisible();
 		await expect.element(button('Agree')).not.toBeInTheDocument();
 	});
 
@@ -98,6 +108,6 @@ describe('More hours, in the portal (#4284)', () => {
 	it('has nothing to sign once nothing waits', async () => {
 		await setup(contractAfter);
 
-		await expect.element(page.getByText('No hours to agree to.')).toBeVisible();
+		await expect.element(page.getByText('Nothing to agree to.')).toBeVisible();
 	});
 });

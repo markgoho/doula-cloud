@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { agreedHours, downloadClientAddedHoursPdf, signAddedHours, waitingHours } from '#lib/addedHours.js';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { ADDED_HOURS_CHANGED_NOTICE, ADDED_HOURS_CONSENT_LABEL, NO_ADDED_HOURS_MESSAGE } from '#lib/clientRegister.js';
+	import { ADDED_CARE_CONSENT_LABEL, ADDED_HOURS_CHANGED_NOTICE, ADDED_HOURS_CONSENT_LABEL, NO_ADDED_HOURS_MESSAGE } from '#lib/clientRegister.js';
 	import { loadClientContract, type Contract } from '#lib/contract.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -25,7 +25,7 @@
 	const messages = $derived(resolve('/portal/(authenticated)/engagements/[engagementId]/messages', { engagementId }));
 
 	onMount(() =>
-		contractRead.load(() => loadClientContract(apiFetchWithSession, page.params.engagementId!), "We couldn't load these hours.")
+		contractRead.load(() => loadClientContract(apiFetchWithSession, page.params.engagementId!), "We couldn't load this page.")
 	);
 
 	async function agree(fullLegalName: string, isAttestation: boolean) {
@@ -38,11 +38,11 @@
 </script>
 
 <DocumentPage
-	title="More hours"
+	title="More care"
 	serviceName={page.data.practiceName}
 	backHref={resolve('/portal/(authenticated)/engagements/[engagementId]', { engagementId })}
 	backLabel="Your care"
-	read={contractRead.frame('Loading these hours')}
+	read={contractRead.frame('Loading what was added')}
 	empty={waiting || signed.length > 0 || isChanged ? undefined : NO_ADDED_HOURS_MESSAGE}
 >
 	{#snippet content()}
@@ -55,9 +55,9 @@
 			<SummaryList rows={waiting.terms} isBordered />
 			<SignContract
 				version={waiting.id}
-				thing="these hours"
-				consentLabel={ADDED_HOURS_CONSENT_LABEL}
-				consentError="Confirm that you agree to these hours and this price"
+				thing={waiting.description ? 'this care' : 'these hours'}
+				consentLabel={waiting.description ? ADDED_CARE_CONSENT_LABEL : ADDED_HOURS_CONSENT_LABEL}
+				consentError={`Confirm that you agree to ${waiting.description ? 'this care' : 'these hours'} and this price`}
 				signLabel="Agree"
 				onSign={agree}
 			/>

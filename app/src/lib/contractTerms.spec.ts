@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Contract } from './contract.js';
-import { askedTerms, startingTerms, TERMS_FIELD_IDS, termsOffer, termsPriceCents, termsRows, type TermsDraft } from './contractTerms.js';
+import { addedCareStart, askedTerms, startingTerms, TERMS_FIELD_IDS, termsOffer, termsPriceCents, termsRows, type TermsDraft } from './contractTerms.js';
 import type { RatesResponse } from './rates.js';
 
 const card = (postpartumCents?: number, postpartumHours: RatesResponse['postpartumHours'] = {}): RatesResponse => ({
@@ -195,5 +195,21 @@ describe('termsRows (#4759)', () => {
 		['one price for a contractor', { ...blank, soldBy: 'price', price: '1800' }, false, false, []]
 	])('says %s', (_name, draft, hasOvernight, canReadMoney, rows) => {
 		expect(termsRows(draft, { soldBy: ['hour'], hasOvernight }, canReadMoney)).toEqual(rows);
+	});
+});
+
+describe('addedCareStart (ADR-0090)', () => {
+	it('offers one price always, and the hour where the Practice sells by it', () => {
+		expect(addedCareStart().offer).toEqual({ soldBy: ['price'], hasOvernight: false, isAdded: true });
+		const { offer, draft } = addedCareStart(card(180_000, { hourlyCents: 4500, overnightHourlyCents: 5500 }));
+		expect(offer).toEqual({ soldBy: ['price', 'hour'], hasOvernight: true, isAdded: true });
+		expect(draft).toMatchObject({ soldBy: undefined, price: '1800.00', hourlyRate: '45.00', overnightRate: '55.00', description: '' });
+	});
+
+	it('asks what is added at one price, and sends it', () => {
+		const { offer, draft } = addedCareStart(card(180_000));
+		expect(draft.soldBy).toBe('price');
+		expect(askedTerms(draft, offer, true)).toEqual([{ message: "Enter what you're adding", targetId: TERMS_FIELD_IDS.description }]);
+		expect(askedTerms({ ...draft, description: ' 5 more visits ' }, offer, true)).toEqual({ soldBy: 'price', description: '5 more visits', amountCents: 180_000 });
 	});
 });

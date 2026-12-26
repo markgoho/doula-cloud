@@ -29,6 +29,10 @@ import (
 // holds this to.
 const addedHoursConsentLine = "I agree to these hours and this price, and I am signing electronically"
 
+// addedCareConsentLine is the same checkbox where care was added at one price:
+// ADDED_CARE_CONSENT_LABEL.
+const addedCareConsentLine = "I agree to this care and this price, and I am signing electronically"
+
 // SignAddedHoursRequest is what the Client supplies to agree to added hours:
 // what SignContractRequest carries, naming the hours the page showed. They
 // never change once added, so their id is all a signature has to name.
@@ -40,12 +44,24 @@ type SignAddedHoursRequest struct {
 
 // MsgHoursChanged is what a Client meets when the hours the page showed are
 // no longer waiting: withdrawn, agreed to already, or replaced by others.
-const MsgHoursChanged = "These hours changed since you opened this page. Read them again before you agree."
+const MsgHoursChanged = "This changed since you opened the page. Read it again before you agree."
+
+// whatIsAdded are the lines that say what is added, and not what it costs.
+func whatIsAdded(a AddedHours, withRates bool) []carehours.Term {
+	if a.Description != "" {
+		return []carehours.Term{{Label: "What's added", Value: a.Description}}
+	}
+	return a.hours().AddedTerms(withRates)
+}
 
 // addedHoursTerms are the rows a Client reads and the signed record prints.
 func addedHoursTerms(a AddedHours) []carehours.Term {
-	return append(a.hours().AddedTerms(true),
-		carehours.Term{Label: "Price of these hours", Value: money.Dollars(*a.AmountCents)},
+	price := "Price of these hours"
+	if a.Description != "" {
+		price = "Price of this care"
+	}
+	return append(whatIsAdded(a, true),
+		carehours.Term{Label: price, Value: money.Dollars(*a.AmountCents)},
 		carehours.Term{Label: "Your contract price before", Value: money.Dollars(*a.ContractAmountBeforeCents)},
 		carehours.Term{Label: "Your new contract price", Value: money.Dollars(*a.ContractAmountAfterCents)})
 }
@@ -136,9 +152,13 @@ func signAddedHours(r *http.Request, c clientauth.Call, store objectstore.Object
 		return fmt.Errorf("contracts: read contract's signing time: %w", err)
 	}
 	signedAt := signingInstant(ctx)
-	pdf, err := renderSignedPDF(signer.signature(ct.Version, fullLegalName, signedAt, addedHoursConsentLine),
+	title, consent := "Hours added to a contract", addedHoursConsentLine
+	if asked.Description != "" {
+		title, consent = "Care added to a contract", addedCareConsentLine
+	}
+	pdf, err := renderSignedPDF(signer.signature(ct.Version, fullLegalName, signedAt, consent),
 		printLines([]string{
-			"Hours added to a contract",
+			title,
 			"Practice: " + signer.practiceName,
 			"Contract signed on: " + contractSignedAt.In(signer.zone).Format(signedOnLayout), //nolint:forbidigo // the signed PDF prints the clock time
 		}),

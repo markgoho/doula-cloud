@@ -16,7 +16,7 @@
  */
 
 import { contractStatusLabel, engagementStatusLabel } from './clientRegister.js';
-import { moreHoursWords } from './addedHours.js';
+import { addedCareWords } from './addedHours.js';
 import { usedWords, type PortalHours } from './hours.js';
 import { formatVisitClock, type PlannedVisit, formatInstantThisYear, formatPortalVisit } from './dates.js';
 import { addDays } from './dayRange.js';
@@ -184,7 +184,7 @@ export function whatNeedsYou(
 			kind: 'hours',
 			icon: 'clock',
 			status: 'To agree to',
-			title: moreHoursWords(waiting),
+			title: addedCareWords(waiting),
 			figure: waiting.amountCents === undefined ? undefined : formatMoney(waiting.amountCents, currency),
 			actionLabel: 'Read and agree'
 		});
