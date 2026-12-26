@@ -95,7 +95,7 @@ For Capterra's description field and G2's product description. Plain text, no fo
 >
 > You set every payment when the contract is signed, such as a retainer now and the rest at 36 weeks. Your client pays by card or from a bank account, and the money goes to your Stripe account. If you sell postpartum care by the hour, you and your client both see how many hours are left.
 >
-> DoulaCloud doesn't send texts, remind a client about a late invoice, or sync with your calendar. A client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
+> DoulaCloud doesn't send texts or sync with your calendar. A client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
 >
 > DoulaCloud is for practices in the United States. If HIPAA covers your practice, the Terms of Service include a business associate agreement.
 
@@ -178,6 +178,7 @@ A feature list as the forms ask for it: a label and one line. Each line says wha
 |---|---|
 | Contracts | You write your contract once. Each client signs it online. |
 | Payment schedules | You set every payment for a birth at once. Each is due on a date or in a week of pregnancy. |
+| Payment reminders | DoulaCloud can email your client 3 days before a payment is due, and 3 days after if it isn't paid. |
 | Birth plans | You write the birth plan. Your client downloads it as a PDF. |
 | Visits | You schedule each visit and keep notes on it. |
 | On call | For each birth, you see who's on call and which days nobody is. |

@@ -24,7 +24,7 @@ The price is printed from the Terms in force (#1841), never typed.
 			Thursday, so you'll bring it up then.
 		</p>
 		<p class="lead">
-			It's easier to talk about money once, on the day you both sign. That day, you set every payment in {PRODUCT_NAME}, and when each one is due. Your client gets one email about all of them.
+			It's easier to talk about money once, on the day you both sign. That day, you set every payment in {PRODUCT_NAME}, and when each one is due. Your client gets one email with all of them.
 		</p>
 		<p>{PRODUCT_NAME} is software for running a doula practice, and it opens in January 2027.</p>
 		<a class="start" href="#waitlist">Join the waitlist</a>
@@ -38,30 +38,38 @@ The price is printed from the Terms in force (#1841), never typed.
 			Many doulas ask for a retainer when the contract is signed, and the rest between 34 and 38 weeks.
 		</p>
 		<p>
-			Say your fee is $1,200. You could set $400 due now and $800 due at 36 weeks. {PRODUCT_NAME} uses the due
-			date to work out which day that is.
+			Say your fee is $1,200. You could set $400 due this week and $800 due at 36 weeks. {PRODUCT_NAME} works
+			out that day from the baby's due date.
 		</p>
 		<p>
-			You can set 2 to 12 payments for a birth, each due on a date or in a week of pregnancy, from 20 weeks to
-			42. Each one is its own invoice, next to the contract and the birth plan.
-		</p>
-	</EntrySection>
-
-	<EntrySection heading="When a payment is late">
-		<p>When you sign in, the first screen lists late invoices and how many days late each one is.</p>
-		<p>
-			{PRODUCT_NAME} doesn't send your client a reminder, before the due day or after it. You'd still write that text yourself. Your client will already have the amount and the day it was due.
+			You can also split it into 2 or 3 equal payments, and pick the day each one is due. Each payment is its own
+			invoice.
 		</p>
 	</EntrySection>
 
 	<EntrySection heading="What your client gets">
 		<p>
-			Your client gets one email with a link to the new invoices, and signs in to see each amount and the day
-			it's due. Your client pays there, by card or from a bank account.
+			The first email has a link to the new invoices. Your client signs in to see each amount and the day it's
+			due, and pays there by card or from a bank account.
 		</p>
 		<p>
 			The email doesn't give the amount or your name, in case someone else reads it. Tell your client to expect
 			an email from {PRODUCT_NAME}.
+		</p>
+	</EntrySection>
+
+	<EntrySection heading="You don't have to write the reminder">
+		<p>
+			{PRODUCT_NAME} can email your client 3 days before each payment is due, and 3 days after if it isn't paid. You turn reminders on as you send the invoices, and you can change them later.
+		</p>
+		<p>
+			You can also press a button to send one today. Your client gets at most one email a day about paying.
+		</p>
+		<p>
+			Like the first email, a reminder leaves out the amount and your name.
+		</p>
+		<p>
+			Once you record a birth or a loss, the reminders still to come are turned off. You can still send one yourself.
 		</p>
 	</EntrySection>
 
@@ -76,13 +84,15 @@ The price is printed from the Terms in force (#1841), never typed.
 			If a client pays you another way, by check, cash or a transfer straight to you, you record it and the
 			invoice is marked paid.
 		</p>
+		<p>When you sign in, the first screen lists late invoices and how many days late each one is.</p>
 	</EntrySection>
 
 	<EntrySection heading="What it doesn't do">
 		<p>
-			{PRODUCT_NAME} doesn't charge a saved card on the due date. Your client opens the invoice and pays it.
+			{PRODUCT_NAME} doesn't charge a saved card on the day a payment is due. Your client opens the invoice and pays it.
 		</p>
 		<p>Your client can't pay part of an invoice. For smaller payments, set up more of them.</p>
+		<p>{PRODUCT_NAME} doesn't send texts.</p>
 		<p>You can't set up payments until your client has signed the contract.</p>
 		<AskLine line="ask-needs" />
 	</EntrySection>

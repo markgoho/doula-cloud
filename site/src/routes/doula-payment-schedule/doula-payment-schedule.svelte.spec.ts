@@ -26,7 +26,7 @@ describe('/doula-payment-schedule (ADR-0088)', () => {
 		await render(Page);
 		for (const name of [
 			'Ask once, at the start',
-			'When a payment is late',
+			"You don't have to write the reminder",
 			'What your client gets',
 			'Where the money goes',
 			"What it doesn't do",
@@ -40,10 +40,16 @@ describe('/doula-payment-schedule (ADR-0088)', () => {
 	it('says what it does not do (R7)', async () => {
 		await render(Page);
 		for (const line of [
-			"DoulaCloud doesn't send your client a reminder",
 			"DoulaCloud doesn't charge a saved card",
 			"Your client can't pay part of an invoice."
 		]) {
+			await expect.element(testPage.getByText(line, { exact: false })).toBeVisible();
+		}
+	});
+
+	it('says when a reminder goes, and when it stops', async () => {
+		await render(Page);
+		for (const line of ['3 days before each payment is due', "3 days after if it isn't paid", 'Once you record a birth or a loss']) {
 			await expect.element(testPage.getByText(line, { exact: false })).toBeVisible();
 		}
 	});

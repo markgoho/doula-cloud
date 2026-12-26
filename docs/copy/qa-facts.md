@@ -48,7 +48,8 @@
 - A client pays an invoice by card or from a bank account, and the money goes to the practice's own Stripe account. <!-- source: api/internal/payments/client_pay.go, api/internal/payments/connect.go -->
 - DoulaCloud doesn't take a cut of what a client pays. Stripe charges the practice its fee on each payment. <!-- source: api/internal/payments/client_pay.go, site/src/routes/pricing/+page.svelte -->
 - A practice can record a check, cash or bank transfer against an invoice. <!-- source: api/internal/payments/manual_payment.go -->
-- A practice can split a contract's price into 2 to 12 invoices. <!-- source: api/internal/payments/payment_schedule.go -->
+- A practice can bill a contract's price in one payment, in 2 or 3 equal payments, or as a first payment and the rest. Each is an invoice with its own due day. <!-- source: app/src/lib/invoicePlan.svelte.ts, api/internal/payments/payment_schedule.go -->
+- DoulaCloud can email a client a reminder 3 days before an invoice is due, 3 days after if it isn't paid, or both. The practice chooses, and can also send a reminder by hand. A paid invoice gets none. A client gets at most one email a day about paying. <!-- source: api/internal/invoicereminder/invoicereminder.go, api/internal/payments/remind.go -->
 - A practice can make a superbill, an itemized receipt that a client can send to an insurer. <!-- source: api/internal/superbill/issue.go, api/internal/superbill/portal.go -->
 
 ### A practice's records
@@ -74,7 +75,7 @@
 - DoulaCloud doesn't import clients from another tool. A practice adds each client. <!-- source: api/internal/client/create.go, app/src/routes/practices/[practiceId]/clients/new/name/+page.svelte -->
 - DoulaCloud's screens are in English only. <!-- source: app/src/app.html -->
 - Only part of DoulaCloud works offline. With no signal, you can't add a client, send a contract or an invoice, record a payment, or attach a file to a message. You can still read the records of the clients you're caring for, write visit notes and write messages. <!-- source: app/src/lib/unsentWrites.svelte.ts, docs/adr/0059-going-offline-is-adopted-for-its-principles-and-the-app-is-offline-maybe-by-launch.md -->
-- DoulaCloud doesn't send a reminder about an unpaid invoice. The practice sees which invoices are overdue. <!-- source: api/internal/overdue/overdue.go -->
+- DoulaCloud doesn't add a late fee to an unpaid invoice. The practice sees which invoices are overdue. <!-- source: api/internal/overdue/overdue.go, api/internal/payments/client_pay.go -->
 - DoulaCloud doesn't pay doulas. A practice pays its doulas itself and can record what it paid a contractor. <!-- source: api/internal/feepayment/feepayment.go -->
 - DoulaCloud doesn't make tax forms, such as a 1099. The practice has its record of what it paid each contractor. <!-- source: api/internal/feepayment/feepayment.go -->
 - DoulaCloud's Medicaid billing is built for New York Medicaid. It isn't on for any practice today. Mark turns it on for one practice at a time after DoulaCloud opens, and a practice that wants it can write to hello@doula.cloud. <!-- source: docs/flags.md, api/internal/medicaidbilling/medicaidbilling.go -->

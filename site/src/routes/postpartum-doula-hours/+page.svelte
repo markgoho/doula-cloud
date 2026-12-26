@@ -88,8 +88,8 @@ The price is printed from the Terms in force (#1841), never typed.
 	<EntrySection heading="What it doesn't do">
 		<p>The hours left only change when you record a night. The calendar doesn't count them for you. If the baby comes late, you move the nights yourself, one at a time.</p>
 		<p>
-			{PRODUCT_NAME} doesn't refund hours nobody used. You and your client settle that. It doesn't send texts or
-			remind a client about a late invoice, and it doesn't track who's on call for postpartum care.
+			{PRODUCT_NAME} doesn't refund hours nobody used. You and your client settle that. {PRODUCT_NAME} also doesn't
+			send texts or track who's on call for postpartum care.
 		</p>
 		<AskLine line="ask-needs" />
 	</EntrySection>

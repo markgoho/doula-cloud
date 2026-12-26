@@ -92,7 +92,7 @@ to put a name down.
 
 	<EntrySection heading="What it doesn't do">
 		<p>
-			{PRODUCT_NAME} doesn't send texts, remind a client about a late invoice, or sync with your calendar. A client
+			{PRODUCT_NAME} doesn't send texts or sync with your calendar. A client
 			can't book a visit or fill in an intake form.
 		</p>
 		<p>

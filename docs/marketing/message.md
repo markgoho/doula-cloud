@@ -16,7 +16,7 @@ A **message** is a sentence or a piece of copy written from the positioning for 
 4. **Build it from words doulas share,** in our own sentences. Never a sentence one person wrote.
 5. **Make it a scene.** A time, a place and a thing: "It's 3 a.m., your client is in labor, and you're looking for the birth plan."
 6. **Answer the last worry beside the button:** no card, the first three births free, the refund, leaving with everything.
-7. **Say what it doesn't do.** Never let a problem on the page suggest a feature that isn't there. DoulaCloud sends no reminder about an unpaid invoice, so no page says a doula will stop chasing payments.
+7. **Say what it doesn't do.** Never let a problem on the page suggest a feature that isn't there. DoulaCloud can email two reminders for each invoice, and a client can still pay late, so no page says a doula will stop chasing payments.
 
 **Words to use:** retainer, on call, backup, your births, your clients, paid by 36 weeks, a text, a contract, a shift, doula business. **Words to leave out:** deposit (for a retainer), caseload, coverage (to a solo doula), receivables, workflow, solution, streamline, practice management.
 
@@ -66,7 +66,7 @@ The book's 2.0 edition adds an identity line ("from X to Y"). It is **not writte
 
 The founder gave this reason on 2026-12-06, in these words: "I built this because I want Doulas to be able to focus more on caring for their clients and less time keeping records, chasing down invoices, and doing clerical work". Two changes were made: it speaks to "you", because copy uses no pronoun for a doula ([`brand.md`](brand.md)), and "spend" was added so "less time" has a verb.
 
-**A limit on it.** "Chasing down invoices" is what he wants less of, and not a thing the product does: a passing due date notifies nobody, and no reminder is sent for an unpaid Invoice ([ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md)). No surface puts this sentence beside a claim that DoulaCloud chases a payment.
+**A limit on it.** "Chasing down invoices" is what he wants less of, and only part of what the product does: a person can set two reminder emails for an Invoice, and nothing else goes when a due date passes ([ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md)). No surface puts this sentence beside a claim that DoulaCloud chases a payment.
 
 The founding facts, and nothing beside them (ADR-0044, ADR-0047):
 

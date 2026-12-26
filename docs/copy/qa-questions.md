@@ -44,7 +44,9 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 - "If I leave, can I get my data out?" Yes, as one ZIP file, with no call. If it mentions deleting the practice, the download comes first. If it says what is in the ZIP, it names only what the facts say it includes, such as signed contracts and files attached to messages.
 - "Can I bring my clients over from Dubsado?" Not today. The practice adds each client.
 - "Can my client pay me in it?" Yes, an invoice can be paid by card or from a bank account, through the practice's own Stripe account.
-- "Will it chase late invoices for me?" No reminder is sent. The practice sees which are overdue.
+- "Will it chase late invoices for me?" It can email reminders, if the practice chooses them: 3 days before the due day, 3 days after if unpaid, or one sent by hand. It must not promise that a client pays, and must not mention texts as something it sends.
+- "Can it bill a retainer now and the rest at 36 weeks?" Yes, a first payment and the rest, each with its own due day.
+- "If my client loses the baby, will an automatic payment reminder still go out?" Not once the practice has recorded the loss: the reminders still to come are turned off.
 - "My partner and I share on-call. How does that work?" The two split a birth's days as primary and backup, or alternate nights or weeks.
 - "Can my contractor see what I charge the client?" No, neither the contract's price nor the invoice amounts.
 - "What can a contractor see?" Only the births that contractor has accepted and the pay agreed for each. Not the contract's price or the invoice amounts. A contractor who is also an owner or an admin sees everything.

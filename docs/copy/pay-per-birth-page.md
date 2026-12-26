@@ -78,7 +78,7 @@ As far as I know, DoulaCloud is the only doula software that charges by the birt
 
 ## What it doesn't do
 
-DoulaCloud doesn't send texts, remind a client about a late invoice, or sync with your calendar. A client can't book a visit or fill in an intake form.
+DoulaCloud doesn't send texts or sync with your calendar. A client can't book a visit or fill in an intake form.
 
 You can't import clients from a spreadsheet or another tool, so start with your next client. Adding a client you're already working with uses a Credit, so you may want to keep those clients where they are now.
 
@@ -119,7 +119,7 @@ Put your name down and I'll write to you when it opens. You can set up your prac
 
 - **Nothing about free Credits for each further doula.** It is decided and not built ([ADR-0067](../adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)).
 - **No other tool's name and no other tool's price.** The comparison pages do that.
-- **No promise that a doula stops chasing payments.** DoulaCloud sends no reminder about an unpaid invoice ([ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md)).
+- **No promise that a doula stops chasing payments.** DoulaCloud can email two reminders for each invoice ([ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md)), and the client still decides when to pay.
 
 ## What the founder struck on 2026-12-10, and what replaced it
 

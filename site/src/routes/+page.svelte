@@ -42,7 +42,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 		['Contracts', 'You write your contract once, and each client signs it online.'],
 		[
 			'Getting paid',
-			'You set every payment at once, such as a retainer now and the rest by 36 weeks. Your client pays by card or from a bank account, and the money goes to your Stripe account.'
+			`You set every payment at once, such as a retainer now and the rest by 36 weeks. Your client pays by card or from a bank account, and the money goes to your Stripe account. ${PRODUCT_NAME} can email your client a reminder before a payment is due, and again if it's late.`
 		],
 		['Birth plans', 'You write the birth plan, and your client downloads it as a PDF.'],
 		['Visits', 'You schedule each visit and keep notes on it.'],
@@ -221,7 +221,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 
 	<EntrySection heading="What {PRODUCT_NAME} doesn't have">
 		<p>
-			{PRODUCT_NAME} doesn't send texts, remind a client about a late invoice, or sync with your calendar. A client
+			{PRODUCT_NAME} doesn't send texts or sync with your calendar. A client
 			can't book a visit or fill in an intake form, and you can't import clients from another tool. There's no app in an
 			app store.
 		</p>
