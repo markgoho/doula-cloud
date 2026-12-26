@@ -118,6 +118,8 @@ In DoulaCloud, you open the birth on your phone and it's all there. Put your bac
 
 ## What DoulaCloud does
 
+**A link for your website.** A family looking for a doula uses it to write to you.
+
 **Contracts.** You write your contract once, and each client signs it online.
 
 **Getting paid.** You set every payment at once, such as a retainer now and the rest by 36 weeks. Your client pays by card or from a bank account, and the money goes to your Stripe account. DoulaCloud can email your client a reminder before a payment is due, and again if it's late.
@@ -205,6 +207,7 @@ Or write to me at hello@doula.cloud.
 | The headline and the line under it | The promise, then what is in the one place, then the price in the first screen, said per birth (#4022) | `message.md`; ADR-0088; [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md) |
 | It's 3 a.m. and your client is in labor | The problem, as a scene: everything about a birth is somewhere, and not where it is needed. Nobody is quoted | ADR-0088 |
 | What do you want to fix first? | Sorts readers to the page that starts with what each came to fix. A new page is added when it is live | ADR-0088 |
+| "A link for your website" | The request link. It is no intake form and books no time, so the line under "What DoulaCloud doesn't have" stays true. | [ADR-0070](../adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md) |
 | "Getting paid" | A first payment and the rest, or equal payments, each with its own due day; reminders by email where a person set them | `app/src/lib/invoicePlan.svelte.ts`; `api/internal/invoicereminder/` |
 | "Handing over a birth" | The handoff page | `app/src/routes/practices/[practiceId]/engagements/[engagementId]/handoff/` |
 | "Postpartum care by the hour" | Hours bought, used and left, on both sides | [ADR-0084](../adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md) |

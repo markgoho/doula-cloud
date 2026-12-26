@@ -39,6 +39,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	];
 
 	const does = [
+		['A link for your website', 'A family looking for a doula uses it to write to you.'],
 		['Contracts', 'You write your contract once, and each client signs it online.'],
 		[
 			'Getting paid',
