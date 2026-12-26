@@ -240,7 +240,7 @@ export function formatScheduledVisit(
 	timeZone: string,
 	now: Date = new Date()
 ): string {
-	if (!value) return 'Not yet scheduled';
+	if (!value) return 'No date yet';
 	const { day, clock } = scheduledVisitParts(value, timeZone, now);
 	return `${day} ${clock}`;
 }

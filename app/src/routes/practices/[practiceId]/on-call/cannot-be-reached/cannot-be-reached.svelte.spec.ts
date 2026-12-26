@@ -606,7 +606,7 @@ describe('a Practice of one Doula (#3127)', () => {
 		at('/when', { session: { session: { ...solo(['owner', 'doula']).session, hasOtherStaff: false } } });
 		await render(When);
 
-		await expect.element(testPage.getByText('Optional. Only you can read it; the Client never does.')).toBeVisible();
+		await expect.element(testPage.getByText('Optional. Only you can read it.')).toBeVisible();
 	});
 
 	it('names who reads the reason where another Staff member can (#3152)', async () => {
@@ -614,7 +614,7 @@ describe('a Practice of one Doula (#3127)', () => {
 		await render(When);
 
 		await expect
-			.element(testPage.getByText('Optional. Owners, Admins and the Doulas on each birth can read it; the Client never does.'))
+			.element(testPage.getByText('Optional. Only Owners, Admins and the Doula who is away can read it.'))
 			.toBeVisible();
 	});
 

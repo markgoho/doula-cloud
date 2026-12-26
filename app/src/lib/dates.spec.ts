@@ -164,9 +164,9 @@ const NOW = new Date('2026-11-13T14:00:00Z');
 
 describe('formatScheduledVisit', () => {
 	it.each([
-		[undefined, 'Not yet scheduled'],
-		['', 'Not yet scheduled']
-	])('%s reads as "Not yet scheduled"', (value, want) => {
+		[undefined, 'No date yet'],
+		['', 'No date yet']
+	])('%s reads as "No date yet"', (value, want) => {
 		expect(formatScheduledVisit(value, EASTERN)).toBe(want);
 	});
 
@@ -406,7 +406,7 @@ describe('a Visit with a planned end (#3935)', () => {
 		expect(formatVisitClock({ scheduledAt: '2027-03-11T18:00:00Z', scheduledEndAt: '2027-03-11T20:00:00Z' }, ZONE)).toBe('1:00 to 3:00pm');
 		expect(formatVisitClock(night, ZONE)).toBe('10:00pm to Fri 6:00am');
 		expect(formatPlannedVisit(night, ZONE, MARCH)).toBe('Thu Mar 11, 10:00pm to Fri 6:00am');
-		expect(formatPlannedVisit({}, ZONE, MARCH)).toBe('Not yet scheduled');
+		expect(formatPlannedVisit({}, ZONE, MARCH)).toBe('No date yet');
 	});
 
 	it('says both to a Client before the Visit, and its day alone after', () => {

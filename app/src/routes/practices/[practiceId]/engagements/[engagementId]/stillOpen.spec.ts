@@ -32,7 +32,7 @@ describe('stillOpenRows', () => {
 		).toEqual([
 			{ label: 'Visits booked', href: '#visits', value: 'day 26' },
 			{ label: 'Unused hours', href: '#hours', value: '64 hours, worth $3,520.00' },
-			{ label: 'Not billed yet', href: '#invoices', value: '$500.00' },
+			{ label: 'Left to bill', href: '#invoices', value: '$500.00' },
 			{ label: 'Invoices not paid', href: '#invoices', value: '$2,200.00' }
 		]);
 	});

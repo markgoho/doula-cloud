@@ -307,7 +307,7 @@
 			});
 		});
 		if (wasSaved && hasWritten) {
-			const when = visit.scheduledAt ? `Visit saved: ${formatPlannedVisit(visit, timeZone)}.` : 'Visit saved. Not yet scheduled.';
+			const when = visit.scheduledAt ? `Visit saved: ${formatPlannedVisit(visit, timeZone)}.` : 'Visit saved. No date yet.';
 			const saved = isLengthMissing && duration.minutes === undefined ? `${when} No length recorded.` : when;
 			visitsActed.say(isKept ? KEPT_NOT_SENT : saved);
 			if (!isKept) return;
@@ -453,7 +453,7 @@
 		else visitsActed.say(
 			(scheduledAt
 				? `Visit saved: ${formatPlannedVisit({ scheduledAt, scheduledEndAt }, timeZone)}.`
-				: 'Visit saved. Not yet scheduled.') + toldWords([], isClientEmailed)
+				: 'Visit saved. No date yet.') + toldWords([], isClientEmailed)
 		);
 		if (!moved) return;
 		await focusAfterRedraw(() =>
@@ -707,13 +707,6 @@
 				/>
 				{@render addSeveral()}
 			{/if}
-			{#if section.lastVisit?.scheduledAt}
-				<Link
-					href="#visit-{section.lastVisit.visitId}"
-					label="Last Visit: {formatCalendarWeekdayDay(dayIn(new Date(section.lastVisit.scheduledAt), timeZone), timeZone)}"
-					onClick={showLastVisit}
-				/>
-			{/if}
 		</cluster-l>
 	{/if}
 	{#if visitsActed.message}
@@ -744,7 +737,16 @@
 			{@render visitList(section.waitingListItems, false, 'next-visit-list', 'Kept for the next Visit')}
 		{/if}
 		{#if earlierVisits.length > 0 || section.earlier.hasMore}
-			<Heading level={3} text="Earlier" />
+			<cluster-l space="var(--space-4)" align="center">
+				<Heading level={3} text="Earlier" />
+				{#if section.lastVisit?.scheduledAt}
+					<Link
+						href="#visit-{section.lastVisit.visitId}"
+						label="Last Visit: {formatCalendarWeekdayDay(dayIn(new Date(section.lastVisit.scheduledAt), timeZone), timeZone)}"
+						onClick={showLastVisit}
+					/>
+				{/if}
+			</cluster-l>
 			{#if earlierVisits.length > 0}
 				<ul class="visit-log">
 					{#each earlierVisits as visit (visit.visitId)}

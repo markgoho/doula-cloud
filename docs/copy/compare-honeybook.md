@@ -16,15 +16,15 @@ The page's strings are in `site/src/routes/compare/honeybook/comparison.ts` and 
 
 ## What each outside fact rests on
 
-The page links to none of these. Every fact is from HoneyBook's own public page. **Rechecked each quarter, next by 2027-03-25.** A fact that has changed is corrected, and one that can no longer be found is taken off the page and this table.
+The page links to none of these. Every fact is from HoneyBook's own public page. **Rechecked each quarter, next by 2027-03-26.** A fact that has changed is corrected, and one that can no longer be found is taken off the page and this table.
 
 | Fact on the page | Page | Checked |
 |---|---|---|
-| Lowest listed price $29 a month billed yearly, which is $348 | https://www.honeybook.com/pricing | 2026-12-25 |
-| For small businesses: its pricing page groups wedding and portrait photographers, florists, consultants, and doulas | https://www.honeybook.com/pricing | 2026-12-25 |
-| Team members start on Essentials, the plan above Starter | https://www.honeybook.com/pricing | 2026-12-25 |
-| Its page for doulas covers contracts, invoices and booking, and the words "on call" and "backup" are not on it | https://www.honeybook.com/doula-business-software | 2026-12-25 |
-| The words "Medicaid" and "insurance" are on neither page | https://www.honeybook.com/pricing ; https://www.honeybook.com/doula-business-software | 2026-12-25 |
+| Lowest listed price $30 a month billed yearly, which is $360 | https://www.honeybook.com/pricing | 2026-12-26 |
+| For small businesses: its pricing page groups wedding and portrait photographers, florists, consultants, and doulas | https://www.honeybook.com/pricing | 2026-12-26 |
+| Team members start on Essentials, the plan above Starter | https://www.honeybook.com/pricing | 2026-12-26 |
+| Its page for doulas covers contracts, invoices and booking, and the words "on call" and "backup" are not on it | https://www.honeybook.com/doula-business-software | 2026-12-26 |
+| The words "Medicaid" and "insurance" are on neither page | https://www.honeybook.com/pricing ; https://www.honeybook.com/doula-business-software | 2026-12-26 |
 
 ## What the page says about DoulaCloud
 
@@ -70,7 +70,7 @@ HoneyBook's page for doulas doesn't mention being on call or having a backup. Do
 
 New York Medicaid pays a doula up to $1,500 for one pregnancy in New York City, and up to $1,350 in the rest of the state. You have to send claims to get it, and DoulaCloud is built to send them.
 
-It isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time. If you want it early, write to me at [hello@doula.cloud](mailto:hello@doula.cloud). If you bill Medicaid in another state, tell me which one, because that's how I'll pick the next.
+Medicaid billing isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time. If you want it early, write to me at [hello@doula.cloud](mailto:hello@doula.cloud). If you bill Medicaid in another state, tell me which one, because that's how I'll pick the next.
 
 Once it's on, you can:
 
@@ -92,7 +92,7 @@ That covers the contract, the birth plan, on-call days, messages and invoices, f
 
 Six births is $120 a year. In your first year it's $60, because your first three are free. Postpartum care you sell on its own counts as a birth.
 
-HoneyBook's lowest price is $29 a month, billed yearly. That's $348 a year, whether you take on ten births or none.
+HoneyBook's lowest price is $30 a month, billed yearly. That's $360 a year, whether you take on ten births or none.
 
 If there are two of you, HoneyBook's team members start on its Essentials plan, which costs more. On DoulaCloud, another doula in your practice doesn't change the price.
 
@@ -104,7 +104,7 @@ I'm Mark, and I built DoulaCloud. You buy a Credit for each birth, and it's spen
 
 You can download everything and delete your practice yourself, without a call. If you want a refund, ask before you delete. [What DoulaCloud does and doesn't do](pay-per-birth-page.md)
 
-What this page says about HoneyBook is from its own website, checked on December 25, 2026. Prices are before tax. I check this page again every three months.
+What this page says about HoneyBook is from its own website, checked on December 26, 2026. Prices are before tax. I check this page again every three months.
 
 Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens, you can set up your practice without a credit card.
 

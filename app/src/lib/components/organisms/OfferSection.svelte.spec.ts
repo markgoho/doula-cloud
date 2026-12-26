@@ -127,7 +127,7 @@ async function chooseSomeoneHere() {
 async function fillFacts() {
 	await page.getByLabelText('First Doula to say yes').click();
 	await page.getByLabelText("Client's first initial").fill('R');
-	await page.getByLabelText('General area').fill('North side');
+	await page.getByLabelText('Town or neighborhood').fill('North side');
 	await page.getByLabelText('Due date').fill('2027-01-04');
 }
 
@@ -427,7 +427,7 @@ describe('OfferSection.svelte', () => {
 		await chooseSomeoneHere();
 		await page.getByLabelText('Dana Okafor').click();
 		await page.getByLabelText('First Doula to say yes').click();
-		await page.getByLabelText('General area').fill('North side');
+		await page.getByLabelText('Town or neighborhood').fill('North side');
 		await page.getByRole('button', { name: 'Send Offer' }).click();
 
 		expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ dueDate: '2027-01-29' }));
@@ -529,7 +529,7 @@ describe('OfferSection.svelte', () => {
 		await openForm();
 
 		await expect.element(page.getByLabelText('Email address')).toHaveValue('');
-		await expect.element(page.getByLabelText('General area')).toHaveValue('');
+		await expect.element(page.getByLabelText('Town or neighborhood')).toHaveValue('');
 	});
 
 	it('shows the error when onCreate throws', async () => {
@@ -569,7 +569,7 @@ describe('OfferSection.svelte', () => {
 		await expect.poll(() => document.activeElement?.textContent).toContain('There is a problem');
 		await expect.element(page.getByLabelText('Email address')).toHaveValue('new.doula@example.test');
 		await expect.element(page.getByLabelText('Fee (USD)')).toHaveValue('450');
-		await expect.element(page.getByLabelText('General area')).toHaveValue('North side');
+		await expect.element(page.getByLabelText('Town or neighborhood')).toHaveValue('North side');
 	});
 
 	it('puts a refusal naming the address under the Doula question when the address came off her Membership', async () => {
@@ -662,7 +662,7 @@ describe('OfferSection.svelte', () => {
 		await expect.element(page.getByRole('alert')).toHaveTextContent('Only an Owner or Admin can send an Offer.');
 		await expect.element(page.getByRole('alert')).toHaveFocus();
 		await expect.element(page.getByLabelText('Fee (USD)')).toHaveValue('450');
-		await expect.element(page.getByLabelText('General area')).toHaveValue('North side');
+		await expect.element(page.getByLabelText('Town or neighborhood')).toHaveValue('North side');
 	});
 
 	// #1228: novalidate takes StackedForm's browser refusal away, so this
@@ -677,7 +677,7 @@ describe('OfferSection.svelte', () => {
 		expect(onCreate).not.toHaveBeenCalled();
 		await expect.element(page.getByText('There is a problem')).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Select who gets the Offer' })).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Enter the general area' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Enter the town or neighborhood' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Enter the due date' })).toBeVisible();
 	});
 
@@ -685,7 +685,7 @@ describe('OfferSection.svelte', () => {
 		const { onCreate } = await setup();
 
 		await page.getByLabelText("Client's first initial").fill('');
-		await page.getByLabelText('General area').fill('North side');
+		await page.getByLabelText('Town or neighborhood').fill('North side');
 		await page.getByLabelText('Due date').fill('2027-01-04');
 		await chooseContractor();
 		await page.getByLabelText('Fee (USD)').fill('450');
@@ -777,7 +777,7 @@ describe('OfferSection.svelte', () => {
 					.getByRole('link')
 					.elements()
 					.map((link) => link.textContent.trim())
-			).toEqual(['Enter an email address', 'Select how the Doula is chosen', 'Enter a fee', 'Enter the general area', 'Enter the due date']);
+			).toEqual(['Enter an email address', 'Select how the Doula is chosen', 'Enter a fee', 'Enter the town or neighborhood', 'Enter the due date']);
 		});
 
 		it('still sends an Offer to an email address, with the fee a contractor carries', async () => {
@@ -905,7 +905,7 @@ describe('OfferSection.svelte', () => {
 			await fillFactsAndSend();
 			await openForm();
 
-			await expect.element(page.getByLabelText('General area')).toHaveValue('');
+			await expect.element(page.getByLabelText('Town or neighborhood')).toHaveValue('');
 			await expect.element(page.getByRole('radio', { name: 'Someone already at this Practice' })).not.toBeChecked();
 			expect(page.getByRole('group', { name: 'Doula', exact: true }).elements()).toHaveLength(0);
 		});
@@ -994,7 +994,7 @@ describe('who gets this work (#4289)', () => {
 
 		await chooseSomeoneHere();
 		await page.getByLabelText('Dana Okafor').click();
-		await page.getByLabelText('General area').fill('North side');
+		await page.getByLabelText('Town or neighborhood').fill('North side');
 		await page.getByLabelText('Due date').fill('2027-01-04');
 		await page.getByRole('button', { name: 'Send Offer' }).click();
 
@@ -1007,7 +1007,7 @@ describe('who gets this work (#4289)', () => {
 		const { container } = await setup({ ...pane, offers: [lena], isFormOpened: true, onCreate: vi.fn().mockRejectedValue(refusal) });
 		await chooseSomeoneHere();
 		await page.getByLabelText('Dana Okafor').click();
-		await page.getByLabelText('General area').fill('North side');
+		await page.getByLabelText('Town or neighborhood').fill('North side');
 		await page.getByLabelText('Due date').fill('2027-01-04');
 		await page.getByRole('button', { name: 'Send Offer' }).click();
 

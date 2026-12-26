@@ -430,7 +430,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		it('says only you can read the reason where nobody else is on Staff (#3152)', async () => {
 			await setupGapForm(undefined, { ...fixtureDetail, session: { ...session, hasOtherStaff: false } });
 
-			await expect.element(testPage.getByText('Optional. Only you can read it; the Client never does.')).toBeVisible();
+			await expect.element(testPage.getByText('Optional. Only you can read it.')).toBeVisible();
 		});
 
 		it('gives the reason and cover questions their hints', async () => {
@@ -438,7 +438,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			await gapStaffField().choose('Bo Ng');
 
 			await expect
-				.element(testPage.getByText('Optional. Owners, Admins and the Doulas on this birth can read it; the Client never does.'))
+				.element(testPage.getByText('Optional. Only Owners, Admins and the Doula who is away can read it.'))
 				.toBeVisible();
 			await expect
 				.element(

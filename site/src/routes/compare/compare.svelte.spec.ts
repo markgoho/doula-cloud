@@ -64,7 +64,7 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 		await render(Page);
 		const text = document.body.textContent.replaceAll(/\s+/g, ' ');
 		expect(text).toContain(comparison.claims);
-		expect(text).toContain("It isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time.");
+		expect(text).toContain("Medicaid billing isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time.");
 	});
 
 	it('links to no site but this one (ADR-0069)', async () => {
@@ -78,7 +78,7 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 	it('says where its facts are from and the day they were checked', async () => {
 		await render(Page);
 		expect(document.body.textContent.replaceAll(/\s+/g, ' ')).toContain(
-			`What this page says about ${comparison.tool} is from its own website, checked on December 25, 2026.`
+			`What this page says about ${comparison.tool} is from its own website, checked on December 26, 2026.`
 		);
 	});
 

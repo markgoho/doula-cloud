@@ -27,7 +27,7 @@ test('a Client picks a Doula, who drops out, and Staff book the other in one pre
 	await page.getByLabel('The Doula the family picks').check();
 	await page.getByLabel('Family decides by').fill(decidesBy);
 	await page.getByLabel('Fee (USD)').fill('1200');
-	await page.getByLabel('General area').fill('Brighton');
+	await page.getByLabel('Town or neighborhood').fill('Brighton');
 	await page.getByLabel('Due date', { exact: true }).fill('2027-03-14');
 	await page.getByRole('button', { name: 'Send Offer' }).click();
 	await expect(page.getByText('Offer sent to Lena Vasquez.')).toBeVisible();
@@ -40,7 +40,7 @@ test('a Client picks a Doula, who drops out, and Staff book the other in one pre
 	await expect(form.getByText('The Doula the family picks')).toBeVisible();
 	await expect(form.getByRole('group', { name: 'How is the Doula chosen?' })).toHaveCount(0);
 	await page.getByLabel('Fee (USD)').fill('1150');
-	await page.getByLabel('General area').fill('Brighton');
+	await page.getByLabel('Town or neighborhood').fill('Brighton');
 	await page.getByLabel('Due date', { exact: true }).fill('2027-03-14');
 	await page.getByRole('button', { name: 'Send Offer' }).click();
 	await expect(page.getByText('Offer sent to Imani Brooks.')).toBeVisible();

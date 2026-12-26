@@ -310,6 +310,22 @@ export function hasHelpChange(changes: readonly Change[]): boolean {
   );
 }
 
+// What decides which Practice pages the bundle holds. A trunk run whose range
+// has one starts practice-pages.yml once `migrate` is done (#4875).
+const PAGES_INPUTS = [
+  'api/db/migrations/',
+  'scripts/sync-practice-pages.ts',
+  '.github/workflows/practice-pages.yml',
+];
+
+export function hasPagesChange(changes: readonly Change[]): boolean {
+  return changes.some(({ file, previous }) =>
+    [file, previous].some(
+      (changed) => changed !== undefined && startsWithAny(changed, PAGES_INPUTS)
+    )
+  );
+}
+
 export type Classification = { affected: Affected; reasons: string[] };
 
 export function classify(
@@ -368,6 +384,7 @@ if (import.meta.main) {
   const changes = everything ? [] : parseChanges(readFileSync(0, 'utf8'));
   const expected = Number(process.env.CHANGED_FILES);
   let result: Classification;
+  let isPagesOn = true;
   if (everything) {
     result = {
       affected: Object.fromEntries(JOBS.map((job) => [job, true])) as Affected,
@@ -392,11 +409,13 @@ if (import.meta.main) {
       )
     );
     result = classify(changes, edges);
+    isPagesOn = hasPagesChange(changes);
   }
   for (const reason of result.reasons) console.log(reason);
   const lines = [
     ...JOBS.map((job) => `${job}=${result.affected[job]}`),
     `help=${hasHelpChange(changes)}`,
+    `pages=${isPagesOn}`,
   ];
   console.log(lines.join(' '));
   if (process.env.GITHUB_OUTPUT)

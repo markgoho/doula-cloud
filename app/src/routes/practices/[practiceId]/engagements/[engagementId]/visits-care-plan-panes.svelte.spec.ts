@@ -194,7 +194,7 @@ describe('Visits: the acts in the entry', () => {
 		await renderVisits({ upcoming: [coming, unscheduled], items: [], doulas: twoDoulas });
 
 		const unnoted = testPage.getByRole('button', { name: 'Change the Visit not yet scheduled' });
-		await expect.element(unnoted).toHaveAccessibleDescription('Not yet scheduled');
+		await expect.element(unnoted).toHaveAccessibleDescription('No date yet');
 		const change = testPage.getByRole('button', { name: 'Change the Visit on' });
 		await expect.element(change).toHaveAccessibleDescription(/Tue Dec 22, 1:00pm/);
 		await expect
@@ -272,7 +272,7 @@ describe('Visits: what a save says (20a)', () => {
 		await expect.element(saved).toHaveFocus();
 	});
 
-	it('says "Not yet scheduled" when a Visit with no day has its notes saved', async () => {
+	it('says "No date yet" when a Visit with no day has its notes saved', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({}));
 		await renderVisits({ upcoming: [unscheduled], items: [] });
 
@@ -280,7 +280,7 @@ describe('Visits: what a save says (20a)', () => {
 		await testPage.getByLabelText('Notes', { exact: true }).fill('Met at the clinic.');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
-		await expect.element(testPage.getByText('Visit saved. Not yet scheduled.')).toHaveFocus();
+		await expect.element(testPage.getByText('Visit saved. No date yet.')).toHaveFocus();
 	});
 });
 
@@ -368,7 +368,7 @@ describe('Visits: Move and Schedule (#3655)', () => {
 		await testPage.getByRole('button', { name: /^Move the Visit on/ }).click();
 		await testPage.getByRole('button', { name: 'Clear the day' }).click();
 
-		await expect.element(testPage.getByText('Visit saved. Not yet scheduled.')).toBeVisible();
+		await expect.element(testPage.getByText('Visit saved. No date yet.')).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
 		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
 		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/schedule');

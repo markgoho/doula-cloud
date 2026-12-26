@@ -16,16 +16,16 @@ The page's strings are in `site/src/routes/compare/dubsado/comparison.ts` and `c
 
 ## What each outside fact rests on
 
-The page links to none of these. Every fact is from Dubsado's own public page. **Rechecked each quarter, next by 2027-03-25.** A fact that has changed is corrected, and one that can no longer be found is taken off the page and this table.
+The page links to none of these. Every fact is from Dubsado's own public page. **Rechecked each quarter, next by 2027-03-26.** A fact that has changed is corrected, and one that can no longer be found is taken off the page and this table.
 
 | Fact on the page | Page | Checked |
 |---|---|---|
-| Lowest listed price $335 a year | https://www.dubsado.com/pricing | 2026-12-25 |
-| Made for creative businesses, and names web designers, florists and wedding planners | https://www.dubsado.com/ | 2026-12-25 |
-| Workflows; proposals, contracts and invoices | https://www.dubsado.com/ | 2026-12-25 |
-| The words "on call" and "backup" are on neither page | https://www.dubsado.com/ ; https://www.dubsado.com/pricing | 2026-12-25 |
-| A client portal; 3 additional users free, then paid | https://www.dubsado.com/pricing | 2026-12-25 |
-| The words "Medicaid" and "insurance" are on neither page | https://www.dubsado.com/ ; https://www.dubsado.com/pricing | 2026-12-25 |
+| Lowest listed price $335 a year | https://www.dubsado.com/pricing | 2026-12-26 |
+| Made for creative businesses, and names web designers, florists and wedding planners | https://www.dubsado.com/ | 2026-12-26 |
+| Workflows; proposals, contracts and invoices | https://www.dubsado.com/ | 2026-12-26 |
+| The words "on call" and "backup" are on neither page | https://www.dubsado.com/ ; https://www.dubsado.com/pricing | 2026-12-26 |
+| A client portal; 3 additional users free, then paid | https://www.dubsado.com/pricing | 2026-12-26 |
+| The words "Medicaid" and "insurance" are on neither page | https://www.dubsado.com/ ; https://www.dubsado.com/pricing | 2026-12-26 |
 
 ## What the page says about DoulaCloud
 
@@ -71,7 +71,7 @@ Dubsado has contracts, invoices and a client portal. Its home page and pricing p
 
 New York Medicaid pays a doula up to $1,500 for one pregnancy in New York City, and up to $1,350 in the rest of the state. You have to send claims to get it, and DoulaCloud is built to send them.
 
-It isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time. If you want it early, write to me at [hello@doula.cloud](mailto:hello@doula.cloud). If you bill Medicaid in another state, tell me which one, because that's how I'll pick the next.
+Medicaid billing isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time. If you want it early, write to me at [hello@doula.cloud](mailto:hello@doula.cloud). If you bill Medicaid in another state, tell me which one, because that's how I'll pick the next.
 
 Once it's on, you can:
 
@@ -105,7 +105,7 @@ I'm Mark, and I built DoulaCloud. You buy a Credit for each birth, and it's spen
 
 You can download everything and delete your practice yourself, without a call. If you want a refund, ask before you delete. [What DoulaCloud does and doesn't do](pay-per-birth-page.md)
 
-What this page says about Dubsado is from its own website, checked on December 25, 2026. Prices are before tax. I check this page again every three months.
+What this page says about Dubsado is from its own website, checked on December 26, 2026. Prices are before tax. I check this page again every three months.
 
 Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens, you can set up your practice without a credit card.
 

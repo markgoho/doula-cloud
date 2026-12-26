@@ -27,7 +27,7 @@ The price is printed from the Terms in force (#1841), never typed.
 		</p>
 		<p class="lead">
 			With {PRODUCT_NAME}, you'll start a claim from the visits you've already written down. If it isn't paid,
-			you'll see why, and what to do next. It's for New York first, and it isn't on yet.
+			you'll see why, and what to do next. Medicaid billing is for New York first, and it isn't on yet.
 		</p>
 		<p>
 			{PRODUCT_NAME} is software for running a doula practice. It opens in January 2027, and after that I'll

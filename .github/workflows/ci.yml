@@ -335,6 +335,7 @@ jobs:
       seed: ${{ steps.classify.outputs.seed }}
       site: ${{ steps.classify.outputs.site }}
       help: ${{ steps.classify.outputs.help }}
+      pages: ${{ steps.classify.outputs.pages }}
     steps:
       - uses: actions/checkout@v7
 
@@ -1256,6 +1257,25 @@ jobs:
           export DB_NAME="${db_name%%\?*}"
           export INSTANCE_CONNECTION_NAME=doula-cloud:us-central1:doula-cloud-pg
           ./scripts/migrate.sh
+
+  # Starts practice-pages.yml when this push's range changes what it reads.
+  # The bundle reads tables that a migration in the range may have just granted
+  # `site_builder` (00190, #3204), so it starts from here, after `migrate`, and
+  # not from the push itself, where a machine had to wait for it (#4875). A
+  # range with no migration can leave `migrate` off. The commit goes with it,
+  # so a newer one whose migration has not run is not what gets bundled.
+  practice-pages:
+    needs: [changes, migrate]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.changes.outputs.pages == 'true' && (needs.migrate.result == 'success' || (needs.migrate.result == 'skipped' && needs.changes.outputs.api == 'false')) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the Practice page bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run practice-pages.yml --repo "$GITHUB_REPOSITORY" --ref trunk -f commit="$GITHUB_SHA"
 
   # Fails when the schema `migrate` left in doula-cloud-pg is not the one
   # the migrations build from empty in version order, which is the one every

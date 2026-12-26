@@ -1,8 +1,8 @@
 // The day the other tools' own public pages were last read for these pages
-// (#3085, ADR-0069). Facts are rechecked each quarter, next by 2027-03-25.
+// (#3085, ADR-0069). Facts are rechecked each quarter, next by 2027-03-26.
 // Each fact and the page it was read on: docs/copy/compare-<tool>.md. No
 // address is written here, because a comparison page links to no other tool.
-export const CHECKED = '2026-12-25';
+export const CHECKED = '2026-12-26';
 
 // One thing DoulaCloud does for a birth, and optionally the page that says more.
 export interface Point {

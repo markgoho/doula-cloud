@@ -5,7 +5,7 @@
 	 * `<time datetime>`. The Schedule and the Engagement page's Visits both
 	 * draw their When cell with it, so the two say it the same way, comma
 	 * included, and a planned end follows the start: "Fri Nov 13, 10:00pm to
-	 * Sat 6:00am". A Visit with no instant yet says "Not yet scheduled" in plain
+	 * Sat 6:00am". A Visit with no instant yet says "No date yet" in plain
 	 * text, as `formatScheduledVisit` does.
 	 */
 	import { formatPlannedVisit } from '#lib/dates.js';

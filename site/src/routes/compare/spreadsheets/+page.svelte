@@ -26,8 +26,7 @@ The price is printed from the Terms in force (#1841), never typed.
 			the plan for Saturday is somewhere in a group text.
 		</p>
 		<p class="lead">
-			Your backup doesn't know that. {PRODUCT_NAME} keeps one record for each birth, and a backup you add to
-			your practice can open it.
+			Your backup doesn't know that. {PRODUCT_NAME} keeps one record for each birth, and a backup you put on the birth can open it.
 		</p>
 		<p>{PRODUCT_NAME} is software for running a doula practice, and it opens in January 2027.</p>
 		<a class="start" href="#waitlist">Join the waitlist</a>
