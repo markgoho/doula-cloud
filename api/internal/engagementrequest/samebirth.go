@@ -33,7 +33,10 @@ const msgSameBirth = "This Client already has care for this birth. Adding to it 
 // sameBirthError carries the Engagement a Request repeats.
 type sameBirthError struct{ care SameBirthResponse }
 
-func (sameBirthError) Error() string { return msgSameBirth }
+func (sameBirthError) Error() string {
+	// coverage:ignore reason: every caller answers with writeSameBirth, never with these words
+	return msgSameBirth
+}
 
 // refuseSameBirth returns a sameBirthError where clientID has care for the
 // birth that this ask is for. With a due date, that is care whose birth is
@@ -51,9 +54,11 @@ func refuseSameBirth(ctx context.Context, tx *sql.Tx, practiceID, clientID strin
 	care := SameBirthResponse{Code: apierr.CodeSameBirth, Message: msgSameBirth}
 	err = tx.QueryRowContext(ctx,
 		`SELECT id, kind::text, status::text
-		   FROM (SELECT id, kind, status, created_at, COALESCE(pregnancy_ended_on, due_date, created_at::date) AS birth
-		           FROM engagements
-		          WHERE client_id = $1 AND ending_reason IS DISTINCT FROM 'entered_in_error') care
+		   FROM (SELECT e.id, e.kind, e.status, e.created_at,
+		                COALESCE(e.pregnancy_ended_on, e.due_date, (e.created_at AT TIME ZONE p.timezone)::date) AS birth
+		           FROM engagements e
+		           JOIN practices p ON p.id = e.practice_id
+		          WHERE e.client_id = $1 AND e.ending_reason IS DISTINCT FROM 'entered_in_error') care
 		  WHERE CASE WHEN $2::date IS NULL THEN birth >= $3::date - $4::int
 		             ELSE abs(birth - $2::date) <= $5 END
 		  ORDER BY status = 'completed', birth DESC, created_at DESC
