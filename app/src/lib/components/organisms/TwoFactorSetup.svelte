@@ -85,8 +85,8 @@
 	const codeId = 'mfa-enroll-code';
 
 	let session = $state<SessionInfo | undefined>();
-	const email = $derived(session?.email ?? '');
-	const isOwner = $derived(session?.memberships.some(({ roles }) => roles.includes('owner')) ?? false);
+	const email = $derived(session?.email);
+	const isOwner = $derived(session?.memberships.some(({ roles }) => roles.includes('owner')));
 	let password = $state('');
 	let code = $state('');
 	let qrCodeDataUrl = $state('');

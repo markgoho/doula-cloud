@@ -572,8 +572,8 @@ describe('TOTP enrollment -- leaving the JS SDK signed out (#167)', () => {
  * focus (#2018 moved it onto the `Heading` atom).
  */
 describe('TOTP enrollment -- finishing over a live portal session (#816)', () => {
-	it('moves focus to the warning, since the button she pressed unmounted with the form', async () => {
-		globalFetch.mockResolvedValue(
+	async function goToWarning() {
+		globalFetch.mockResolvedValueOnce(
 			jsonResponse(
 				{
 					code: 'SESSION_EVICTION_UNCONFIRMED',
@@ -583,11 +583,51 @@ describe('TOTP enrollment -- finishing over a live portal session (#816)', () =>
 			)
 		);
 		await goToSetupStep();
-
 		await confirmCode();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Before you continue' })).toBeVisible();
+	}
+
+	it('moves focus to the warning, since the button she pressed unmounted with the form', async () => {
+		await goToWarning();
 
 		await expect
 			.element(testPage.getByRole('heading', { level: 2, name: 'Before you continue' }))
 			.toHaveFocus();
+	});
+
+	it('sends the same finish again, confirmed, and lands', async () => {
+		await goToWarning();
+		globalFetch.mockResolvedValueOnce(jsonResponse({ ok: true }));
+
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/'));
+		expect(globalFetch).toHaveBeenLastCalledWith(
+			'/api/staff/mfa',
+			expect.objectContaining({ headers: { Authorization: 'Bearer id-token', 'X-Confirmed': 'true' } })
+		);
+		expect(signOut).toHaveBeenCalled();
+	});
+
+	it('goes back to the code with the reason when the confirmed finish is refused', async () => {
+		await goToWarning();
+		globalFetch.mockResolvedValueOnce(jsonResponse('', 500));
+
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+
+		await expect
+			.element(testPage.getByText('There is a problem with the service. Try again in a few minutes.'))
+			.toBeVisible();
+		await expect.element(testPage.getByLabelText('Authenticator app code')).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('goes back to the code, with nothing sent, when she backs out', async () => {
+		await goToWarning();
+
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(testPage.getByLabelText('Authenticator app code')).toBeVisible();
+		expect(globalFetch).toHaveBeenCalledOnce();
 	});
 });
