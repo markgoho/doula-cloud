@@ -5,6 +5,7 @@ const SOLO = { practice: 'solo-practice' } as const;
 const INVOICES = 'engagements/{engagement}#invoices';
 const RECORD = { role: 'button', name: 'Record payment' } as const;
 // On a phone a number is as wide as a word, so each one sits beside what it points at.
+const SEND = { role: 'button', name: 'Send another Invoice' } as const;
 const OWED_BESIDE = { x: 190, y: -20 };
 const RECORD_BESIDE = { x: -48 };
 const RECORD_CROP = { to: [{ role: 'heading', name: 'Record payment' }, { role: 'button', name: 'Continue' }], padding: 10 } as const;
@@ -37,20 +38,12 @@ export default {
 		{ name: 'payment-work-alone', reader: 'work-alone', signIn: SOLO, path: 'invoices', width: 1280, steps: [{ press: RECORD }], crop: RECORD_CROP },
 		{ name: 'payment-run-a-team', reader: 'run-a-team', path: 'invoices', width: 1280, height: 900, steps: [{ press: RECORD }], crop: RECORD_CROP },
 		{
-			name: 'create',
-			reader: 'on-a-team',
+			name: 'how-to-pay',
+			eachReader: ['run-a-team', 'on-a-team'],
 			client: 'Imani Brooks',
 			path: INVOICES,
-			steps: [{ press: { role: 'button', name: 'Change when this Invoice is due and how much it bills' } }],
-			crop: { to: [{ role: 'heading', name: 'Invoices' }, { role: 'button', name: 'Cancel' }], padding: 12 }
-		},
-		{
-			name: 'schedule',
-			reader: 'run-a-team',
-			client: 'Imani Brooks',
-			path: 'engagements/{engagement}/payment-schedule',
-			steps: [{ fill: { label: 'Number of equal Invoices (optional)' }, with: '2' }, { press: { role: 'button', name: 'Fill in equal amounts' } }],
-			crop: { to: [{ role: 'heading', name: 'Set up a payment schedule' }, { css: 'section.part', nth: 0 }], padding: 8 }
+			steps: [{ press: SEND }],
+			crop: { to: [{ role: 'heading', name: 'pay the $350?', isPartial: true }, { role: 'button', name: 'Cancel' }], padding: 12 }
 		},
 		{
 			name: 'one-invoice',
@@ -60,7 +53,8 @@ export default {
 			path: INVOICES,
 			steps: [{ press: { role: 'button', name: 'More acts, INV-0004' } }],
 			width: 640,
-			crop: { to: { css: 'article.invoice', nth: 0 }, padding: 6 }
-		}
+			crop: { to: [{ css: 'details.invoice[open]' }, { css: ':popover-open' }], padding: 6 }
+		},
+		{ name: 'days', reader: 'work-alone', signIn: SOLO, client: 'Elena Marchetti', path: INVOICES, crop: { to: { css: 'details.invoice[open]' }, padding: 6 } }
 	]
 } satisfies ShotList;
