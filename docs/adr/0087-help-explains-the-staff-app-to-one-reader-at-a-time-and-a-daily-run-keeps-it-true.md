@@ -105,7 +105,7 @@ Decided on [#4307](https://github.com/markgoho/doula-cloud/issues/4307), tested 
 
 ## The daily run
 
-Decided on [#4308](https://github.com/markgoho/doula-cloud/issues/4308). None of it has been run as a whole yet.
+Decided on [#4308](https://github.com/markgoho/doula-cloud/issues/4308). It first ran as a whole on December 26, 2026, and that run published its changes with nobody helping it ([PR 4851](https://github.com/markgoho/doula-cloud/pull/4851)).
 
 - **It is a scheduled task in the founder's DoulaCloud project** (founder). Writing and reviewing run on the founder's Claude plan. The first read is a script through OpenRouter that stops at $1 a day, for about $5 to $15 a month. Its instructions live in the repo, and the task only points at them.
 - **It covers every commit since the last one covered**, which a standing marker issue holds. The marker moves only past commits that are published or have a `help-fix` issue, so a failed run is made up by the next.
