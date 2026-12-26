@@ -19,14 +19,6 @@ export default {
 					answer: 'No. When the day passes, Messages, Visits and Invoices carry on. Care is over when someone presses [End care](a-clients-care#end-care).'
 				}
 			]
-		},
-		{
-			key: 'change',
-			heading: 'When you change it',
-			words: [
-				'It changes for every Client whose care is still going, except one you gave a length of its own.',
-				{ text: "To give one Client a different length, open the Client's page and look under **Care**. Press the pencil next to **Care until**.", builtLabels: { 'Care until': 'the words Care until, then a number of weeks after the birth or a day' } }
-			]
 		}
 	],
 	related: [{ to: 'a-clients-care' }],
