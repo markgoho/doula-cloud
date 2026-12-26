@@ -17,6 +17,7 @@ function build(changes: Partial<SiteBuild> = {}): SiteBuild {
 			['/ask', html('Ask', '<h1>Ask</h1>')],
 			['/404', html('Not here', '<h1>Not here</h1>')],
 			['/help', html('Help', '<h1>Help</h1>')],
+			['/guides', html('Guides', '<h1>Guides</h1>')],
 			['/help/invoices', html('Send an invoice', '<h1>Send an invoice</h1>')],
 			['/p/rochester-doulas', html('Rochester Doulas', '<h1>Rochester</h1>')],
 			['/doula-legislation/ohio', html('Bills in Ohio', `<ul>${bill('One')}${bill('Two')}</ul>`)],
@@ -25,7 +26,7 @@ function build(changes: Partial<SiteBuild> = {}): SiteBuild {
 			['/doula-reimbursement/ohio', html('Who pays in Ohio', '<p>Medicaid</p>')],
 			['/tools/medicaid-doula-fees/ohio', html('What Ohio pays', '<p>$600</p>')]
 		]),
-		listed: new Set(['/', '/pricing', '/ask', '/help', '/help/invoices', '/p/rochester-doulas', '/doula-legislation/ohio', '/doula-legislation/ohio/hb1']),
+		listed: new Set(['/', '/pricing', '/ask', '/guides', '/help', '/help/invoices', '/p/rochester-doulas', '/doula-legislation/ohio', '/doula-legislation/ohio/hb1']),
 		facts: '# Facts\n\n<!-- a note\nover two lines -->\n\n- One Credit is $20. <!-- source: api/x.go -->\n',
 		copy: { page: { title: 'Ask' }, lines: { care: 'Ask a midwife.' }, questions: [{ name: 'twins', page: '/pricing', question: 'Do twins cost more?' }], saved: [SAVED] },
 		warn: () => {},

@@ -120,7 +120,7 @@ In DoulaCloud, you open the birth on your phone and it's all there. Put your bac
 
 **Contracts.** You write your contract once, and each client signs it online.
 
-**Getting paid.** You set every payment at once, such as a retainer now and the rest by 36 weeks. Your client pays by card or from a bank account, and the money goes to your Stripe account.
+**Getting paid.** You set every payment at once, such as a retainer now and the rest by 36 weeks. Your client pays by card or from a bank account, and the money goes to your Stripe account. DoulaCloud can email your client a reminder before a payment is due, and again if it's late.
 
 **Birth plans.** You write the birth plan, and your client downloads it as a PDF.
 
@@ -158,7 +158,7 @@ Credits don't expire.
 
 ## What DoulaCloud doesn't have
 
-DoulaCloud doesn't send texts, remind a client about a late invoice, or sync with your calendar. A client can't book a visit or fill in an intake form, and you can't import clients from another tool. There's no app in an app store.
+DoulaCloud doesn't send texts or sync with your calendar. A client can't book a visit or fill in an intake form, and you can't import clients from another tool. There's no app in an app store.
 
 Medicaid billing is for New York first, and it isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time. [How to bill New York Medicaid from DoulaCloud](doula-medicaid-billing.md)
 
@@ -205,7 +205,7 @@ Or write to me at hello@doula.cloud.
 | The headline and the line under it | The promise, then what is in the one place, then the price in the first screen, said per birth (#4022) | `message.md`; ADR-0088; [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md) |
 | It's 3 a.m. and your client is in labor | The problem, as a scene: everything about a birth is somewhere, and not where it is needed. Nobody is quoted | ADR-0088 |
 | What do you want to fix first? | Sorts readers to the page that starts with what each came to fix. A new page is added when it is live | ADR-0088 |
-| "Getting paid" | A payment schedule of 2 to 12 invoices, each due on a date or in a week of pregnancy | `api/internal/payments/payment_schedule.go` |
+| "Getting paid" | A first payment and the rest, or equal payments, each with its own due day; reminders by email where a person set them | `app/src/lib/invoicePlan.svelte.ts`; `api/internal/invoicereminder/` |
 | "Handing over a birth" | The handoff page | `app/src/routes/practices/[practiceId]/engagements/[engagementId]/handoff/` |
 | "Postpartum care by the hour" | Hours bought, used and left, on both sides | [ADR-0084](../adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md) |
 | "A month when you don't take on anyone" | "No new birth" would be untrue of a month that starts postpartum care on its own, which is another Credit. "Anyone" covers both | [#4022](https://github.com/markgoho/doula-cloud/issues/4022) |

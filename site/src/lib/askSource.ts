@@ -31,6 +31,8 @@ export interface AskSource {
 export const MAX_SHARED = 150_000;
 // Help says how to use the app, and the Q&A is for deciding whether to (#4652).
 const HELP = /^\/help(\/|$)/;
+// Every word of it is on /resources too.
+const REPEATED = '/guides';
 // Bills are added with nobody watching, so a place past this is cut.
 export const MAX_PLACE = 60_000;
 
@@ -137,7 +139,7 @@ export function buildAskSource({ pages, listed, facts, copy, warn, digest }: Sit
 	const paths = pages.keys().toArray().toSorted((a, b) => a.localeCompare(b));
 	for (const path of paths) {
 		const isLocal = PLACE_PAGE.test(path);
-		const isShared = listed.has(path) && path !== '/ask' && !path.startsWith('/p/') && !HELP.test(path) && !path.startsWith(LEGISLATION);
+		const isShared = listed.has(path) && path !== '/ask' && path !== REPEATED && !path.startsWith('/p/') && !HELP.test(path) && !path.startsWith(LEGISLATION);
 		if (!isLocal && !isShared) continue;
 		const page = readPage(path, String(pages.get(path)));
 		if (page.title === '' || page.text === '') throw new Error(`${path} has no title or no words for the Q&A to read.`);

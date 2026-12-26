@@ -65,7 +65,7 @@ describe('/pay-per-birth (#3088)', () => {
 
 	it('says what is missing', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText('remind a client about a late invoice', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText("doesn't send texts or sync with your calendar", { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText("You can't import clients", { exact: false })).toBeVisible();
 	});
 

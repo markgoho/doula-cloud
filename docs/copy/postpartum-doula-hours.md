@@ -87,7 +87,7 @@ DoulaCloud calls these the care plan. It starts with getting in, the family's su
 
 The hours left only change when you record a night. The calendar doesn't count them for you. If the baby comes late, you move the nights yourself, one at a time.
 
-DoulaCloud doesn't refund hours nobody used. You and your client settle that. It doesn't send texts or remind a client about a late invoice, and it doesn't track who's on call for postpartum care.
+DoulaCloud doesn't refund hours nobody used. You and your client settle that. DoulaCloud also doesn't send texts or track who's on call for postpartum care.
 
 ## What it costs
 
