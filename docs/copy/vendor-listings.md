@@ -4,6 +4,8 @@
 
 **Draft of 2026-12-09, written on [#3084](https://github.com/markgoho/doula-cloud/issues/3084) from [`docs/marketing/message.md`](../marketing/message.md), [`home-page.md`](home-page.md) and [`pricing-page.md`](pricing-page.md). Rewritten on 2026-12-11 in the founder's voice, from the home page and pricing page as #3153 rewrote them, with the fields he had left open decided under his instruction of that day to use judgment and review after. Corrected on 2026-12-11 after the founder walked the real form.** It has been through pass one. The founder's read-aloud ([`docs/agents/copy-review.md`](../agents/copy-review.md), pass two) came before the form was filled, and the form was filled on 2026-12-11. The founder creates the vendor account, because an account is made in his name. This file is the text he pastes in.
 
+**G2 approved the listing on 2026-12-11, and the founder is its admin.** The profile is public. On 2026-12-26 no sign was found that Capterra, GetApp or Software Advice had listed it.
+
 It is one signup, not two. Capterra's "Get Your Product Listed" button now goes to G2's form at <https://www.g2.com/add_product_requests/new>, and that one submission offers four free listings: G2, Capterra, GetApp and Software Advice. The seller account needs a business email or LinkedIn.
 
 ## Constraints the copy is written under
@@ -55,14 +57,14 @@ The founder walked the real form at <https://www.g2.com/add_product_requests/new
 | Customer emails for review requests | Up to three | Left empty, per "Not in this listing" |
 | Consent | G2's Privacy Policy and Terms of Use | Not recorded |
 
-The other fields this file lists (pricing, deployment, target users, features) were not on this form. They presumably come after approval, in the seller portal. That is not yet seen.
+The other fields this file lists (pricing, deployment, target users, features) were not on this form. They are in the seller portal, at [Product Information](https://my.g2.com/~/product_information), which opens only to the founder's G2 login.
 
 ## What could not be confirmed
 
-- **Where the other fields are asked.** Pricing, deployment, target users, features, category and the tagline were not on the first form. They presumably come after approval in the seller portal. That is not yet seen, and the founder checks each limit when it is.
+- **Where the other fields are asked.** Pricing, deployment, target users, features, category and the tagline were not on the first form. They are in the seller portal, and the founder checks each limit there.
 - **Capterra's character limits** for the short and long description. The three Capterra pages refused an automated fetch (403), and the one form walked on 2026-12-11 set no limit on the description. The drafts below are cut to fit a short field of about 100 characters and a long field of a few hundred words, and the founder checks them in the seller portal.
 - **A tagline field.** G2's documentation names none. The tagline below is for the field that holds one line wherever a form asks, and the one-line description is the longer of the two.
-- **Whether the sites list a product that has not opened.** No public page says. Whether the listings are approved is not yet known.
+- **Whether Capterra, GetApp and Software Advice list a product that has not opened.** G2 does.
 - **Which category the product belongs in.** G2 files a product by its features, not by its buyer ([categorization methodology](https://research.g2.com/categorization-methodology)), and searches on 2026-12-09 found no category named for doulas on either site. The founder picks from the list the form shows.
 
 ## Product name
@@ -99,7 +101,11 @@ For Capterra's description field and G2's product description. Plain text, no fo
 >
 > DoulaCloud is for practices in the United States. If HIPAA covers your practice, the Terms of Service include a business associate agreement.
 
-About 230 words. Each part has a source:
+About 230 words. **From January 1, once signup is open,** the first paragraph is:
+
+> DoulaCloud is software for running a doula practice. DoulaCloud opened in January 2027 as a beta.
+
+Each part has a source:
 
 | Part | Source |
 |---|---|
@@ -115,6 +121,8 @@ About 230 words. Each part has a source:
 |---|---|---|
 | Capterra | The nearest of client management or practice management software, as the form's list names them, and a second category for scheduling or invoicing if the form allows two | The product keeps each client's contract, visits, messages and invoices. No category on either site was found for doulas |
 | G2 | The same as the nearest the form offers for the main category, because G2 files by features and "must already be associated with your product" | G2's rule that the main category is set by its research team |
+
+G2 filed DoulaCloud under Online Appointment Scheduling. A client can't book a visit in DoulaCloud, so that category promises something it doesn't do. The founder asks G2 to move it to the nearest category for client management.
 
 The founder chooses from the form's own list. Naming the category on this page by guessing the form's labels would claim something this file cannot see.
 
@@ -168,6 +176,8 @@ Nothing says who the product suits less well, because no doula has been heard ([
 | Year founded | 2026, the year Elephantine LLC was filed with the New York Department of State |
 | Seller description (G2's About block) | I'm Mark. I built DoulaCloud in Rochester, New York. DoulaCloud opens in January 2027. If you email hello@doula.cloud, you're emailing me. |
 
+**From January 1, once signup is open,** the third sentence is "DoulaCloud opened in January 2027."
+
 The seller description is the founding facts of `message.md`, with the third sentence changed from "It opened in January 2027" to what is true until then. That change is pass two's to make or refuse. The email address is allowed here, because the bar on contact details is on Capterra's product description.
 
 ## Key features
@@ -194,7 +204,7 @@ A feature list as the forms ask for it: a label and one line. Each line says wha
 
 Each feature was checked on 2026-12-09, and the three new ones on 2026-12-25 (the request link on 2026-12-11, against `site/src/routes/p/[slug]/request` and `app/src/routes/practices/[practiceId]/engagement-requests`) against its route on trunk: `contracts`, `engagements/[engagementId]/birth-plan`, `schedule`, `on-call`, `offers`, `invoices`, `activity` and `settings` under `app/src/routes/practices/[practiceId]/`, and `app/src/routes/portal/`. "Activity" and "Export and deletion" are the two lines not on the home page: the first is the cross-cutting audit trail in `CLAUDE.md`, and the second is `message.md`'s agreement sentence word for word. The founder's read-aloud can drop either.
 
-If a form offers a fixed list of features to tick and no free text, tick only a feature in the table above. Do not tick one the product does not have. A box for a contact form or a lead form may be ticked, because the request link is a form on a Practice's website that sends the Practice a name, an email address and, if the person adds them, a phone number and a message. A box for an intake form or online booking stays unticked: the request link creates no Client, asks nothing the Practice chose, and books no time ([ADR-0070](../adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)). Offline use stays unticked too, because only part of the app works with no signal. These are not on trunk either, so they stay unticked: a mobile app, insurance claim billing, reminders for an unpaid invoice ([ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md)), a document library.
+If a form offers a fixed list of features to tick and no free text, tick only a feature in the table above. Do not tick one the product does not have. A box for a contact form or a lead form may be ticked, because the request link is a form on a Practice's website that sends the Practice a name, an email address and, if the person adds them, a phone number and a message. A box for an intake form or online booking stays unticked: the request link creates no Client, asks nothing the Practice chose, and books no time ([ADR-0070](../adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)). Offline use stays unticked too, because only part of the app works with no signal. These are not on trunk either, so they stay unticked: a mobile app, insurance claim billing, a document library.
 
 ## What is missing, where a field asks
 
@@ -208,7 +218,7 @@ Working with no signal is on trunk only in part, and no field mentions it ([`mes
 
 ## Screenshots
 
-None exists in the repository on 2026-12-09, and a screenshot is the product on trunk with made-up names (`home-page.md`, "Not on the page"). The founder takes these when the app is ready for the listing, on a desktop window and no wider than the form's limit. A real Practice's name or Client's name is never in a frame.
+A screenshot is the product on trunk with made-up names (`home-page.md`, "Not on the page"). Help's pictures are that, and the daily Help run keeps them true, so 1, 2, 4 and 6 come from `site/src/lib/help/content/pictures/` (`a-clients-care`, `contracts`, `on-call` and `invoices`, each `screen-work-alone.webp`), saved as PNG. On call goes first. A real Practice's name or Client's name is never in a frame.
 
 | # | Screen | Caption |
 |---|---|---|
