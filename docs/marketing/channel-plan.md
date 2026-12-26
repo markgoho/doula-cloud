@@ -20,7 +20,7 @@ The founder manages every account from `mark@doula.cloud`. An agent prepares eac
 
 ### Groups and other places
 
-Member counts and rules were read on 2026-09-15 ([#1373](https://github.com/markgoho/doula-cloud/issues/1373)). Read each group's pinned post again before posting.
+Member counts and rules were read on 2026-09-15 ([#1373](https://github.com/markgoho/doula-cloud/issues/1373)). On 2026-12-26 none could be read again: Facebook shows a group's rules only to someone signed in, and Reddit and bebo mia's site refused the reader. Read each group's rules again on the day of its post.
 
 | Place | Members | Pass | What is allowed |
 |---|---|---|---|
@@ -66,6 +66,8 @@ The $140 is released on February 1, and only if a Practice created from the firs
 | Sat, Jan 2 | The Western New York group, the promo threads at Doula Office Hours and r/doulas, and the email to bebo mia | one per group |
 | By Sun, Jan 3 | First Rochester visit | `rochester` |
 | Mon, Jan 4 | The broadcast goes out. Association emails. Google ads start at $7 a day | `waitlist`; one per organization; `google` |
+| Tue, Jan 5 | The post in The Doula Group | `the-doula-group` |
+| Thu, Jan 7 | The post in The Business of Being a Doula | `business-of-being-a-doula` |
 | Fri, Jan 8 | The Facebook and Instagram test starts, $10 a day for 6 days | `meta` |
 | By Sun, Jan 10 | Second Rochester visit | `rochester` |
 | Fri, Jan 15 | Google has spent about $75. Stop if most searches are not for doula business software | |
@@ -74,6 +76,8 @@ The $140 is released on February 1, and only if a Practice created from the firs
 ## What is counted
 
 Two counts by source: Practices created, and Practices that started work with a Client. Both are a floor, because a person who types the address carries no tag. Any figure under fifty is a count and never a rate (ADR-0046). Views and followers are not a result.
+
+Both counts for January come from [Credits in ops](https://ops.doula.cloud/credits), which shows a month once it has ended. Each Practice is listed with its source and the Credits it spent. A Practice that spent one has started work with a Client. January is the first month with Practices that are not for testing, so every one of those listed was created in it. Leave out the ones marked for testing.
 
 ## Tags
 
@@ -87,7 +91,7 @@ Two counts by source: Practices created, and Practices that started work with a 
 | A profile link | `instagram`, `tiktok`, `facebook`, `youtube` | `profile` |
 | A post on the Facebook Page, or on the founder's own profile | `facebook`, `mark-facebook` | `post` |
 | A group | `wny-doulas`, `doula-office-hours`, `reddit-doulas`, `bebo-mia`, `the-doula-group`, `business-of-being-a-doula` | `group` |
-| An association | the state, as in `missouri` | `association` |
+| An association | the state, as in `missouri`; `southern-california` for the one that covers only that | `association` |
 | Rochester, in person | `rochester` | `in-person` |
 
 ## Launch week, word for word
@@ -116,11 +120,59 @@ It is the only email the waitlist gets. The form promises "one when we open. Not
 
 Nobody gets an invitation by name. The founding grant it carried is withdrawn ([ADR-0067](../adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)). The people the founder already knows in Rochester are asked in person.
 
-### A group post, and the ad
+### The ad
 
 > I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.
 
 The ad adds: "Adding another doula doesn't change what you pay."
+
+### The group posts
+
+Once each. In Doula Office Hours and r/doulas it is a comment in the month's promotion thread.
+
+**BBC's Doula Community, Western New York. Saturday, January 2**
+
+> I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.
+>
+> If you're near Rochester, I'd like to help you set up your practice in it, and your next client if you have one. I don't need to see anyone's details. Coffee's on me. Comment here if you'd like to.
+>
+> `https://doula.cloud/?utm_source=wny-doulas&utm_medium=group&utm_campaign=launch`
+
+**Doula Office Hours, as a comment in January's promo thread. Saturday, January 2**
+
+> I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.
+>
+> The contract, birth plan, visit notes, messages and invoices for a birth are on one record. You can set up your practice without a credit card.
+>
+> Ask me anything about it here.
+>
+> `https://doula.cloud/?utm_source=doula-office-hours&utm_medium=group&utm_campaign=launch`
+
+**r/doulas, as a comment in the promotion thread. Saturday, January 2**
+
+> I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.
+>
+> It's for doulas in the United States. Postpartum care on its own is $20 too. The contract, birth plan, visit notes, messages and invoices for a birth are on one record. It runs in your browser, on your phone or your computer.
+>
+> `https://doula.cloud/?utm_source=reddit-doulas&utm_medium=group&utm_campaign=launch`
+
+**The Doula Group. Tuesday, January 5**
+
+> I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.
+>
+> If you've ever gone looking for software like this, what happened that made you look? I'd like to hear it even if you never try mine. Please leave out your clients' names.
+>
+> `https://doula.cloud/?utm_source=the-doula-group&utm_medium=group&utm_campaign=launch`
+
+**The Business of Being a Doula. Thursday, January 7**
+
+> I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged. Adding another doula doesn't change what you pay.
+>
+> You set every payment for a birth at once, such as a retainer now and the rest at 36 weeks. Your client pays by card or from a bank account.
+>
+> How do you keep track today of who's paid you?
+>
+> `https://doula.cloud/?utm_source=business-of-being-a-doula&utm_medium=group&utm_campaign=launch`
 
 ### The founder's Facebook profile, Friday, January 1
 
@@ -152,21 +204,93 @@ Each is posted on Instagram, TikTok, the Facebook Page and YouTube on the same d
 
 > The due date moved again. In DoulaCloud you change the date once, and your on-call days for that birth move with it.
 
-### To a state association
+### To a state association, Monday, January 4
 
+Subject: **Would you share DoulaCloud with your members?**
+
+> Hello,
+>
 > I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.
 >
-> Would you tell your members about it? I'm happy to show it to them on a call and answer questions.
+> The contract, birth plan, visit notes, messages and invoices for a birth are on one record.
 >
-> The site also has a free page on what Missouri Medicaid pays doulas. Anyone can use it, whether or not they use DoulaCloud.
+> Would you share it with your members? I'm happy to show it on a call and answer questions. If it isn't for you, just say so and I won't email again.
+>
+> `https://doula.cloud/?utm_source=missouri&utm_medium=association&utm_campaign=launch`
+>
+> There's also a free page on what Missouri Medicaid pays doulas. You don't need DoulaCloud to use it: https://doula.cloud/tools/medicaid-doula-fees/missouri?utm_source=missouri&utm_medium=association&utm_campaign=launch
+>
+> Mark
+>
+> DoulaCloud, PO Box 12632, Rochester, NY 14612
 
-### To bebo mia
+The paragraph on Medicaid is there only for a state whose fees have a page. The last line is there because [CAN-SPAM](https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business) covers one email to one organization, and asks for a postal address and a way to say stop. Where the association's site names who runs it, the greeting uses that person's first name.
 
-> I'm Mark. I built DoulaCloud, software for running a doula practice. Could I post about it once in your Strategy & Support group? If you'd rather I didn't, no problem.
+Each address was read on the association's own site on 2026-12-26.
+
+| State | Association | Send to | `utm_source` | Medicaid page |
+|---|---|---|---|---|
+| Missouri | [Missouri Doula Association](https://modoulaassociation.com/join) | `info@MDAdoulas.com` | `missouri` | Yes |
+| Oregon | [Oregon Doula Association](https://ordoulas.org) | `hello@ordoulas.org` | `oregon` | Yes |
+| Utah | [Utah Doula Association](https://www.utahdoulas.org) | `utahdoulas@gmail.com` | `utah` | Yes |
+| New Mexico | [New Mexico Doula Association](https://www.nmdoula.org) | `info@nmdoula.org` | `new-mexico` | Yes |
+| Virginia | [Doula Association of Virginia](https://doulava.org) | `info@doulava.org` | `virginia` | Yes |
+| Maryland | [Doula Alliance of Maryland](https://doulaallianceofmd.org) | `hello@doulaallianceofmd.org` | `maryland` | Yes |
+| Rhode Island | [Doulas of Rhode Island](https://doulasri.org) | `admin@doulasri.org` | `rhode-island` | Yes |
+| Kansas | [Kansas Doula Alliance](https://ksdoulaalliance.org) | `info@ksbirthjustice.org` | `kansas` | Yes |
+| Pennsylvania | [Pennsylvania Doula Commission](https://padoulacommission.org) | The form at padoulacommission.org | `pennsylvania` | Yes |
+| Washington | [NAPS Doulas, Puget Sound](https://napsdoulas.com) | `info@napsdoulas.com` | `washington` | Yes |
+| Massachusetts | Massachusetts Doula Coalition | `madoulacoalition@gmail.com` | `massachusetts` | No |
+| Tennessee | [Tennessee Doulas Association](https://tndoula.org) | `info@tndoula.org` | `tennessee` | No |
+| Texas | [Texas Doula Association](https://txdoulaassociation.org/contact-us) | The form at txdoulaassociation.org/contact-us, topic "Partnerships" | `texas` | No |
+| Wisconsin | [Wisconsin Doulas Association](https://widoulas.org) | `info@widoulas.org` | `wisconsin` | No |
+| Vermont | Doula Association of Vermont | `doulavt@gmail.com` | `vermont` | No |
+| Arkansas | [Doula Alliance of Arkansas](https://www.doulaallianceofar.org/contact) | `hello@doulaallianceofar.org` | `arkansas` | No |
+| Southern California | [Doulas Association of Southern California](https://dascdoulas.org/contact-dasc/) | The form at dascdoulas.org/contact-dasc | `southern-california` | No |
+
+Not written to in January:
+
+- **No address on its site:** the coalitions in Maine and Illinois, and IN4Doulas in Indiana.
+- **Two different addresses on its site:** DOULA CO-OP in Nevada.
+- **A coalition for access to care, not an association of doulas:** New York Coalition for Doula Access, Missouri Community Doula Council, and Doulas for All in Washington.
+- **Its site could not be read:** South Dakota Doulas and the North Carolina Doula Organization.
+- **No statewide association found:** the other states. The starting list was the [National Health Law Program's](https://healthlaw.org/bestpractices/).
+
+### To bebo mia, Saturday, January 2
+
+To `info@bebomia.com`. Subject: **Could I post once in Strategy & Support?**
+
+> Hi,
+>
+> Could I post once in your Strategy & Support group about DoulaCloud, the software I built for running a doula practice? Your rules ask why: a doula with contracts, notes and invoices in a few different places might find it useful. This is the whole post:
+>
+> > I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.
+> >
+> > The contract, birth plan, visit notes, messages and invoices for a birth are on one record. You can set up your practice without a credit card.
+> >
+> > Ask me anything about it here.
+> >
+> > https://doula.cloud/?utm_source=bebo-mia&utm_medium=group&utm_campaign=launch
+>
+> If you'd rather I didn't, just say so and I won't email again.
+>
+> Mark
+>
+> DoulaCloud, PO Box 12632, Rochester, NY 14612
+
+The post goes up only after a yes.
+
+### Rochester, by phone first
+
+Beautiful Birth Choices (681 Winton Rd N, 585-484-1972) and the Doula Cooperative of Rochester print no opening hours, so a visit starts with a call.
+
+> Hi, I'm Mark. I built DoulaCloud, software for running a doula practice, here in Rochester. Could I come by for half an hour, on a day that suits you, and show it to whoever runs the office? You'd see who's on call and which invoices aren't paid. If you have a new client starting, you could set that client up while I'm there. I don't need to see anyone's details.
+
+Afterward, text the link: `https://doula.cloud/?utm_source=rochester&utm_medium=in-person&utm_campaign=launch`. Write down where the doula stopped or hesitated, in the doula's words, and keep it out of GitHub.
 
 ## What this waits on
 
 - [#1393](https://github.com/markgoho/doula-cloud/issues/1393): signup records its source. A Practice created before it has none, forever.
 - [#3119](https://github.com/markgoho/doula-cloud/issues/3119) and [#3140](https://github.com/markgoho/doula-cloud/pull/3140): the site's switch, held until launch day.
 - The signup gate in ops, which only the founder can open and which cannot be closed again.
-- The G2 and Capterra listings, whose "opens in January 2027" is changed by hand on launch day if they are up.
+- The G2 listing, which is up. Its "opens in January 2027" is changed by hand on launch day, with the words in [`vendor-listings.md`](../copy/vendor-listings.md).
