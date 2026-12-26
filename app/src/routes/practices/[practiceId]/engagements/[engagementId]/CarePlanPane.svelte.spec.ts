@@ -53,7 +53,7 @@ describe('the Care Plan pane', () => {
 	it('reads every question, answered or not, with no editor open', async () => {
 		await setup({ stored: carePlan });
 
-		await expect.element(page.getByText('Only Staff see this; Millie Boyd never does.')).toBeVisible();
+		await expect.element(page.getByText("Millie Boyd can't read this.")).toBeVisible();
 		await expect.element(page.getByRole('heading', { level: 3, name: 'Labor' })).toBeVisible();
 		await expect.element(page.getByText('Music', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Quiet', { exact: true })).toBeVisible();

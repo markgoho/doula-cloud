@@ -147,6 +147,12 @@ func TestListHandler_NameMatchesAnyOfHerNamesIgnoringCaseAndWildcards(t *testing
 	}
 	wantExactly(t, "given name, any case", list(q("CAMILLE")), camille)
 	wantExactly(t, "preferred name", list(q("cami")), camille)
+	if got := list(q("camille"))[0].GivenName; got != "Camille" {
+		t.Errorf("given name behind a preferred one = %q, want Camille", got)
+	}
+	if got := list(q("hannah"))[0].GivenName; got != "" {
+		t.Errorf("given name of a Client with no preferred one = %q, want none", got)
+	}
 	wantExactly(t, "family name", list(q("sorensen")), hannah)
 	wantExactly(t, "full name as listed", list(q("Cami Boyd")), camille)
 	wantExactly(t, "full name as recorded", list(q("Camille Boyd")), camille)

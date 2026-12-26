@@ -480,7 +480,7 @@ export function dueParts(
 		if (line.birthOutcome === 'live_birth') {
 			return { lead: '', day, postpartum: formatPostpartum(line.pregnancyEndedOn, timeZone), bornOn: line.pregnancyEndedOn };
 		}
-		return { lead: 'Ended', day, postpartum: '', bornOn: '' };
+		return { lead: 'Pregnancy ended', day, postpartum: '', bornOn: '' };
 	}
 	return line.dueDate
 		? { lead: 'Due', day: formatDay(line.dueDate), postpartum: '', bornOn: '' }

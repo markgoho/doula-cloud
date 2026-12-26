@@ -53,7 +53,7 @@ const TITLES = {
 	care_phase_changed: 'Care started',
 	engagement_completed: 'Care ended',
 	engagement_reopened: 'Care reopened',
-	kind_changed: 'Type of care changed',
+	kind_changed: 'Kind of care changed',
 	due_date_changed: 'Due date changed',
 	care_length_changed: 'Length of care changed',
 	birth_outcome_recorded: 'Birth recorded',

@@ -1223,7 +1223,7 @@ describe('the Activity ledger section (#486, #3624)', () => {
 		await openSection('Activity');
 
 		const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
-		await expect.element(activity.getByText('Type of care changed', { exact: true })).toBeVisible();
+		await expect.element(activity.getByText('Kind of care changed', { exact: true })).toBeVisible();
 		await expect.element(activity.getByText(/^From\s*Birth\s*to\s*Postpartum$/)).toBeVisible();
 		await expect.element(activity.getByText(/^Maya Torres, today/)).toBeVisible();
 	});
@@ -1958,6 +1958,7 @@ describe('Make a Contract with no rate for the Engagement kind (#1885)', () => {
 
 		await openSection('Kind of care');
 		await testPage.getByRole('group', { name: 'Kind of care' }).getByRole('radio', { name: 'Postpartum' }).click();
+		await testPage.getByRole('button', { name: 'Change to Postpartum' }).click();
 
 		await openSection('Contract');
 		await expect
@@ -3673,7 +3674,23 @@ describe('the Kind section (#874)', () => {
 		await expect.element(careHalf('Birth')).not.toHaveAttribute('aria-disabled');
 	});
 
-	it('puts the other kind to the kind endpoint on one press, reads it back and says so', async () => {
+	it('says what the other kind changes, and changes nothing until it is saved (#4899)', async () => {
+		await setupKind();
+		await openSection('Kind of care');
+		apiFetchWithSession.mockClear();
+
+		await careHalf('Postpartum').click();
+		await expect.element(summaryCard().getByText(/^Postpartum care has no on-call days and no Birth Plan/)).toBeVisible();
+		await summaryCard().getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(careHalf('Birth')).toBeChecked();
+		await careHalf('Postpartum').click();
+		await careHalf('Birth').click();
+		expect(summaryCard().getByRole('button', { name: /^Change to/ }).elements()).toHaveLength(0);
+		expect(callsTo('/kind')).toHaveLength(0);
+	});
+
+	it('puts the other kind to the kind endpoint once it is saved, reads it back and says so', async () => {
 		await setupKind();
 		await openSection('Kind of care');
 		apiFetchWithSession.mockClear();
@@ -3689,6 +3706,7 @@ describe('the Kind section (#874)', () => {
 		);
 
 		await careHalf('Postpartum').click();
+		await summaryCard().getByRole('button', { name: 'Change to Postpartum' }).click();
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith(
 			'/api/practices/practice-1/engagements/engagement-1/kind',
@@ -3715,11 +3733,13 @@ describe('the Kind section (#874)', () => {
 		);
 
 		await careHalf('Postpartum').click();
+		await summaryCard().getByRole('button', { name: 'Change to Postpartum' }).click();
 
 		await expect
 			.element(testPage.getByText('Only an Owner, Admin or Doula can do that').first())
 			.toBeVisible();
-		await expect.element(careHalf('Birth')).toBeChecked();
+		// The pick stays, so the change can be tried again or canceled.
+		await expect.element(careHalf('Postpartum')).toBeChecked();
 	});
 });
 

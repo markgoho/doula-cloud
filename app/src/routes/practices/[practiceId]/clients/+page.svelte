@@ -6,7 +6,8 @@
 	import { CLIENTS_A_PAGE, clientsCareOf, loadClients, UNKNOWN_DOULA, type CareCounts, type ClientListItem, type ClientRecords, type ClientsCare } from '#lib/client.js';
 	import { showAllLabel } from '#lib/emptyFilter.js';
 	import { clientPageHref } from '#lib/findClient.js';
-	import { careLine, careRuns, cardDoulas, type CareRun, feeFact, nextVisitLine, owedLine, statusOf } from '#lib/clientCard.js';
+	import { careLine,
+		careLineIcon, careRuns, cardDoulas, type CareRun, feeFact, nextVisitLine, owedLine, statusOf } from '#lib/clientCard.js';
 	import {
 		ANY_DUE,
 		CHOOSE_DAYS,
@@ -744,6 +745,7 @@
 											href={clientPageHref(page.params.practiceId!, client)}
 											name={client.name}
 											line={careLine(client, timeZone)}
+											lineIcon={careLineIcon(client)}
 											visit={nextVisitLine(client, timeZone)}
 											owed={owedLine(client)}
 											facts={fee ? [fee] : []}

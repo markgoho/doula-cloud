@@ -9,7 +9,7 @@ describe('rowWords', () => {
 	it.each([
 		['Visits', 'Visit Dec 20', 'Dec 20'],
 		['Visits', 'Last Visit Dec 12', 'Last Dec 12'],
-		['Birth Plan', '13 of 15 answered', '13 of 15'],
+		['Birth Plan', '13 of 15 answered', '13 of 15 answered'],
 		['Care Plan', 'No questions', 'No questions'],
 		['Contract', 'Signed Oct 22', 'Signed Oct 22'],
 		['Contract', 'Sent Dec 3, not signed', 'Sent Dec 3, not signed'],

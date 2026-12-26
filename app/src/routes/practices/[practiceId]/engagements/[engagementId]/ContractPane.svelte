@@ -207,7 +207,7 @@
 			{/snippet}
 		</ContractStatus>
 		{#if contract.status === 'signed' && contract.postpartumHours?.included !== false}
-			<AddCare {section} {clientName} firstName={invite.firstName ?? clientName} timeZone={session.timezone} canAdd={canAddCare}>
+			<AddCare {section} isPostpartum={section.kind === 'postpartum'} {clientName} firstName={invite.firstName ?? clientName} timeZone={session.timezone} canAdd={canAddCare}>
 				{@render added(contract)}
 			</AddCare>
 		{:else}

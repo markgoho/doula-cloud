@@ -120,6 +120,7 @@
 	{:else if read.state.status === 'failed'}
 		<ReadFailure message={read.state.message} variant="secondary" onRetry={readAgain} />
 	{:else if list}
+		<Text text="A receipt the Client can send to an insurer to ask for money back" tone="muted" />
 		<OutOfDateNotice
 			what="Superbills"
 			isOutOfDate={read.refreshError !== ''}

@@ -6,6 +6,7 @@ import type {
 	OncallEngagementOnCall,
 	Visit
 } from '#lib/bff.generated.js';
+import { resolvedFieldValueText, type ResolvedField } from '#lib/clientDetail.js';
 import { formatGapTimes } from '#lib/coverageGap.js';
 import { formatCalendarDayNear, formatPlannedVisit, formatPostpartum } from '#lib/dates.js';
 import { onCallDayOf, type OnCallClock } from '#lib/onCallClock.js';
@@ -52,6 +53,16 @@ What a plan says: each answered question, under its section's heading. A questio
 export function answeredFields({ fields, answers }: Pick<Instance, 'fields' | 'answers'>): Field[] {
 	const said = fields.filter((field) => field.type === 'section_header' || answerWords(field, answers) !== undefined);
 	return said.filter((field, index) => field.type !== 'section_header' || (said[index + 1]?.type ?? 'section_header') !== 'section_header');
+}
+
+/**
+The Practice's own questions that have an answer, in the order it asks them. Its headings are left out, since a question reads on its own.
+*/
+export function answeredQuestions(fields: ResolvedField[]): OnRow[] {
+	return fields
+		.filter((field) => field.type !== 'section_header')
+		.map((field) => ({ label: field.label, value: resolvedFieldValueText(field) }))
+		.filter(({ value }) => value !== '');
 }
 
 interface OnRow {

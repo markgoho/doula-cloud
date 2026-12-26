@@ -20,7 +20,7 @@ describe('invoiceSteps', () => {
 	});
 
 	it('puts each reminder on its day, with a switch for whoever may turn it', () => {
-		expect(said({ reminders: [before, after] })).toEqual(['Nov 1 Sent (done)', 'Nov 28 Reminder (next)', 'Dec 1 Due (next)', 'Dec 4 Reminder, if unpaid (off)']);
+		expect(said({ reminders: [before, after] })).toEqual(['Nov 1 Sent (done)', 'Nov 28 Reminder (next)', 'Dec 1 Due (next)', 'Dec 4 Email a reminder, if unpaid (off)']);
 		expect(steps({ reminders: [before, after] }).map(({ timing }) => timing)).toEqual([undefined, 'before', undefined, 'after']);
 	});
 
@@ -93,10 +93,10 @@ describe('feeParts', () => {
 		expect(feeParts(invoices, { contractId: 'contract-1', priceCents: 100_000, billedCents: 76_000, unbilledCents: 24_000 }).map(({ words }) => words)).toEqual([
 			'Paid $500',
 			'Refunded $100',
-			'Late $70',
+			'Overdue $70',
 			'Owed $60',
 			'Written off $30',
-			'Not sent $240'
+			'Left to bill $240'
 		]);
 		expect(feeParts([], { contractId: 'contract-1', priceCents: 100, billedCents: 100, unbilledCents: 0 })).toEqual([]);
 	});

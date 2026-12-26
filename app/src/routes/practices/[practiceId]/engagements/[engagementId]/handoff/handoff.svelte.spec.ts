@@ -59,8 +59,17 @@ describe('the handoff view', () => {
 		await expect.element(page.getByText('Her partner, for the whole labor').first()).toBeVisible();
 		expect(page.getByText(/answered/).elements()).toHaveLength(0);
 		expect(page.getByRole('heading', { level: 2 }).elements().map((each) => each.textContent.trim())).toEqual(
-			['Handoff notes', 'On call', '2 new messages', 'Last Visit', 'Birth Plan', 'Care Plan']
+			['Handoff notes', 'On call', 'Practice questions', '2 new messages', 'Last Visit', 'Birth Plan', 'Care Plan']
 		);
+	});
+
+	it("shows the Practice's own questions that have an answer, such as allergies (#4902)", async () => {
+		await setup();
+
+		await expect.element(heading('Practice questions')).toBeVisible();
+		await expect.element(page.getByText('Penicillin and latex. Two cats.')).toBeVisible();
+		expect(page.getByText('Stairs').elements()).toHaveLength(0);
+		expect(page.getByText('At home', { exact: true }).elements()).toHaveLength(0);
 	});
 
 	it('names the Doula on postpartum care, which has no on-call days', async () => {

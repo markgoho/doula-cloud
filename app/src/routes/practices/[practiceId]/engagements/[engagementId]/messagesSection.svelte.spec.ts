@@ -80,7 +80,7 @@ describe('MessagesSection reads', () => {
 		expect(section.isEmpty).toBe(false);
 		expect(bodies(section)).toEqual(['Thread message 2', 'Thread message 3']);
 		expect(section.hasEarlier).toBe(true);
-		expect(section.line).toMatchObject({ tone: 'warning', words: expect.stringMatching(/^Since /) as string });
+		expect(section.line).toMatchObject({ tone: 'warning', words: expect.stringMatching(/^Unanswered since /) as string });
 	});
 
 	it('says a thread Staff wrote in last is answered', async () => {

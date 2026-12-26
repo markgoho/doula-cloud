@@ -34,7 +34,7 @@ describe('dueParts', () => {
 
 	it.each(['loss', 'unknown', undefined])('says a pregnancy that ended in %s as ended, never postpartum', (birthOutcome) => {
 		expect(dueParts({ pregnancyEndedOn: '2026-10-30', birthOutcome }, eastern)).toEqual({
-			lead: 'Ended',
+			lead: 'Pregnancy ended',
 			day: 'Oct 30, 2026',
 			postpartum: '',
 			bornOn: ''

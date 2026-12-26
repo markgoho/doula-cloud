@@ -55,7 +55,7 @@ const (
 // The refusals a write gives.
 const (
 	MsgNotAllowed       = "Only a Practice Owner, Admin or Doula can work with a Claim"
-	MsgOwnVisitsOnly    = "You can claim only the Visits you rendered"
+	MsgOwnVisitsOnly    = "You can claim only your own Visits"
 	MsgVisitNotHere     = "Choose Visits on this Engagement"
 	MsgPickVisits       = "Choose at least one Visit to claim"
 	MsgTooManyVisits    = "Choose 50 Visits or fewer for one Claim"
@@ -70,7 +70,7 @@ const (
 	MsgNoAttestation    = "This Payer does not ask for an attestation that a licensed practitioner attended the birth"
 	MsgNoLines          = "This Claim has no Visits on it, so nothing can be sent"
 	MsgVisitStillPaid   = "The payer has not accepted the withdrawal of an earlier Claim for this Visit"
-	MsgOnlyRenderer     = "Only the Doula who rendered this care can attest to it"
+	MsgOnlyRenderer     = "Only the Doula who gave this care can attest to it"
 )
 
 // Problem is one thing standing between a Claim and being sent, in words a

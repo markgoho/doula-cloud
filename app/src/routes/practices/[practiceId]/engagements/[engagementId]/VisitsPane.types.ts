@@ -23,6 +23,7 @@ export interface Properties {
 	>;
 	session: PageData['session'];
 	reference: { practiceId: string; engagementId: string };
+	clientName: string;
 	/**
 	Who may be named on a Visit here; none for a reader who may not name a colleague.
 	*/

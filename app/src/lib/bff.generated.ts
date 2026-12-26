@@ -1417,6 +1417,7 @@ export interface ClientLinkedConsultationRequest {
 export interface ClientListItem {
 	clientId: string;
 	name: string;
+	givenName?: string;
 	email: string;
 	hasWork: boolean;
 	standing: ClientstandingStanding;

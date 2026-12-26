@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientListItem } from './client.js';
-import { cardDoulas, careLine, careRuns, feeFact, nextVisitLine, owedLine, statusOf } from './clientCard.js';
+import { cardDoulas, careLine, careLineIcon, careRuns, feeFact, nextVisitLine, owedLine, statusOf } from './clientCard.js';
 
 const NOW = new Date('2026-12-15T15:00:00Z');
 const ZONE = 'America/New_York';
@@ -104,7 +104,9 @@ describe('careLine', () => {
 		const loss = { ...live, birthOutcome: 'loss' };
 
 		expect(careLine(client({ openEngagements: [live] }), ZONE, NOW)).toMatch(/postpartum/);
-		expect(careLine(client({ openEngagements: [loss] }), ZONE, NOW)).toBe('Ended Nov 30');
+		expect(careLine(client({ openEngagements: [loss] }), ZONE, NOW)).toBe('Pregnancy ended Nov 30');
+		expect(careLineIcon(client({ openEngagements: [loss] }))).toBe('hand-heart');
+		expect(careLineIcon(client({}))).toBe('baby');
 	});
 
 	it('says what a Client with no Engagement waits on', () => {

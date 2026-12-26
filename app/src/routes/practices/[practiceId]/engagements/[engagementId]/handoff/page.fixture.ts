@@ -100,7 +100,11 @@ export const answers: Record<string, unknown> = {
 	'/messages': messages,
 	'/plans/birth_plan': instance,
 	'/plans/care_plan': carePlan,
-	'/clients/client-1': { clientId: 'client-1', phone: '+15855550142' }
+	'/clients/client-1': { clientId: 'client-1', phone: '+15855550142', resolvedFields: [
+		{ fieldId: 'home', type: 'section_header', label: 'At home', order: 1 },
+		{ fieldId: 'allergies', type: 'short_text', label: 'Allergies and pets at home', order: 2, value: 'Penicillin and latex. Two cats.' },
+		{ fieldId: 'stairs', type: 'checkbox', label: 'Stairs', order: 3 }
+	] }
 };
 
 export const fixture: RouteFixture<RouteParameters> = {

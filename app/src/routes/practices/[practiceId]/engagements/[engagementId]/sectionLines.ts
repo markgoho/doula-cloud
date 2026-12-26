@@ -165,7 +165,7 @@ export function messagesLine(input: MessagesInput): LineState {
 	if (waiting) return waiting;
 	if (input.count === 0) return { words: 'None yet' };
 	if (input.unansweredSince) {
-		return { words: `Since ${input.unansweredSince}`, label: `Unanswered since ${input.unansweredSince}`, tone: 'warning' };
+		return { words: `Unanswered since ${input.unansweredSince}`, tone: 'warning' };
 	}
 	return { words: 'Answered' };
 }

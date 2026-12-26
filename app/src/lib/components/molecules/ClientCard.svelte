@@ -22,6 +22,10 @@
 		href: string;
 		name: string;
 		line?: string;
+		/**
+		 * The line's icon: a baby, unless the line says a pregnancy ended with no living baby (ADR-0015).
+		 */
+		lineIcon?: IconName;
 		visit?: string;
 		owed?: Owed;
 		/**
@@ -37,7 +41,7 @@
 		linkId?: string;
 	}
 
-	let { href, name, line, visit, owed, facts = [], doulas = [], status, clientId, linkId }: Properties = $props();
+	let { href, name, line, lineIcon = 'baby', visit, owed, facts = [], doulas = [], status, clientId, linkId }: Properties = $props();
 
 	const uid = $props.id();
 	const hasFacts = $derived(Boolean(line || visit || owed || status || facts.length > 0) || doulas.length > 0);
@@ -51,7 +55,7 @@
 	</div>
 	{#if hasFacts}
 		<ul id="{uid}-facts" class="facts">
-			{#if line}<li><Icon name="baby" size={20} /><span>{line}</span></li>{/if}
+			{#if line}<li><Icon name={lineIcon} size={20} /><span>{line}</span></li>{/if}
 			{#each facts as fact (fact.label)}
 				<li class="fact">
 					{#if fact.icon}<Icon name={fact.icon} size={20} />{/if}

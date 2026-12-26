@@ -25,7 +25,7 @@
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import HandoffNotes from './HandoffNotes.svelte';
 	import WrittenNote from './WrittenNote.svelte';
-	import { answeredFields, newMessages, pregnancyLine, whoIsOn } from './handoff.js';
+	import { answeredFields, answeredQuestions, newMessages, pregnancyLine, whoIsOn } from './handoff.js';
 	import type { Properties } from './HandoffScreen.types.js';
 
 	let { data }: Properties = $props();
@@ -78,6 +78,8 @@
 	const on = $derived(onCallRead.value && whoIsOn(onCallRead.value, data.doulas, visitsRead.value?.next, readerId, onCallClockOf(data.session), now));
 	const waiting = $derived(messagesRead.value && newMessages(messagesRead.value));
 	const hasAnswers = (instance: Instance | undefined) => instance !== undefined && answeredFields(instance).length > 0;
+	// Allergies are one of the Practice's own questions, and this page is where the Doula walking in looks for them (#4902).
+	const questions = $derived(answeredQuestions(clientRead.value?.resolvedFields ?? []));
 	const lastVisit = $derived(visitsRead.value?.last);
 </script>
 
@@ -100,6 +102,10 @@
 {#snippet onCallBody()}
 	{#if on?.line}<Text text={on.line} />{/if}
 	{#if on && on.rows.length > 0}<SummaryList rows={on.rows} />{/if}
+{/snippet}
+
+{#snippet questionsBody()}
+	<SummaryList rows={questions} />
 {/snippet}
 
 {#snippet messagesBody()}
@@ -148,6 +154,9 @@
 		</div>{/if}
 		<HandoffNotes {reference} {timeZone} staffId={readerId} canAdd={data.clientStanding === 'live'} />
 		{@render section('handoff-on-call', on?.title ?? 'On call', onCallRead, readOnCall, Boolean(on), onCallBody)}
+		{#if !isGone}
+			{@render section('handoff-questions', 'Practice questions', clientRead, readClient, questions.length > 0, questionsBody)}
+		{/if}
 		{#if data.hasMessages}
 			{@render section('handoff-messages', waiting?.words ?? 'New messages', messagesRead, readMessages, Boolean(waiting), messagesBody)}
 		{/if}

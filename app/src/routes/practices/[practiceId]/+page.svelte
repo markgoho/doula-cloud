@@ -282,7 +282,7 @@
 	}
 
 	function requestState({ state, decidedAt }: MyRequest): string {
-		if (state === 'pending') return 'Waiting';
+		if (state === 'pending') return 'Waiting for an Owner or Admin';
 		const day = formatCalendarDayThisYear(dayIn(new Date(decidedAt!), timeZone), timeZone, now);
 		return `${state === 'approved' ? 'Approved' : 'Declined'} ${day}`;
 	}

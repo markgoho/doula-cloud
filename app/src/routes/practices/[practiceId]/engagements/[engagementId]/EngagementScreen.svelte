@@ -371,6 +371,16 @@
 	const kindChange = new SectionState<void>(undefined);
 	const kindChanged = actStatus();
 	const displayKind = $derived(detail.kind);
+	// #4899: a press only picks, and says what the other kind changes. Save makes the change.
+	let pickedKind = $state<string>();
+	const KIND_CONSEQUENCES: Record<string, string> = {
+		birth: 'Birth care has on-call days and a Birth Plan. A new Contract uses the birth rate.',
+		postpartum: 'Postpartum care has no on-call days and no Birth Plan. A new Contract uses the postpartum rate.'
+	};
+	function pickKind(kind: string) {
+		kindChanged.clear();
+		pickedKind = kind === displayKind ? undefined : kind;
+	}
 	// ADR-0015's other kind rule, beside the role gate every mutable fact
 	// shares: "the product stops offering a postpartum -> birth change
 	// once the birth outcome is recorded, because attending a birth that
@@ -391,6 +401,7 @@
 			changed = await changeEngagementKind(apiFetchWithSession, reference, target);
 		}, "We couldn't change what the Practice sold. Try again.");
 		if (!isChanged) return;
+		pickedKind = undefined;
 		const reread = facts.changed('kindChanged', changed);
 		kindChanged.say(`Now set to ${kindLabel(changed.kind)}.`);
 		await reread;
@@ -1040,6 +1051,7 @@
 	const formatDay = (day: string) => formatCalendarDayNear(day, timeZone);
 	const formatInstantDay = (instant: string) => formatDay(dayIn(new Date(instant), timeZone));
 
+	const isPrivatePay = $derived(payerRead.value?.every((item) => item.kind === 'private_pay') ?? false);
 	const payerInForce = $derived(payerRead.value?.find((item) => isInForce(item, todayInZone)));
 
 	const readStates = $derived.by((): Record<LineHeading, LineState> => {
@@ -1414,13 +1426,20 @@
 						isDisabled: kind === 'birth' && isBirthRefused,
 						description: kind === 'birth' && isBirthRefused ? "Birth isn't offered once a birth outcome is recorded." : undefined
 					}))}
-					value={displayKind}
-					onChange={(kind) => void handleChangeKind(kind)}
+					value={pickedKind ?? displayKind}
+					onChange={pickKind}
 				/>
+				<p class="care-note" role="status">{pickedKind ? KIND_CONSEQUENCES[pickedKind] : kindChanged.message}</p>
+				{#if pickedKind}
+					{@const kind = pickedKind}
+					<cluster-l space="var(--space-related)">
+						<Button label="Change to {kindLabel(kind)}" loading={kindChange.isBusy} onClick={() => void handleChangeKind(kind)} />
+						<Button label="Cancel" variant="text" onClick={() => (pickedKind = undefined)} />
+					</cluster-l>
+				{/if}
 			{:else}
 				<p class="care-kind">{kindLabel(displayKind)}</p>
 			{/if}
-			<p class="care-note" role="status">{kindChanged.message}</p>
 			{#if kindChange.error}
 				<Notice variant="error" message={kindChange.error} />
 			{/if}
@@ -1828,6 +1847,7 @@
 			practiceId={reference.practiceId}
 			engagementId={reference.engagementId}
 			{timeZone}
+			isOffered={openTab === undefined}
 			onAnswered={async (message, whoIsOn) => {
 				if (whoIsOn) await facts.changed('doulaTakenOff', whoIsOn);
 				recordActed.say(message);
@@ -1848,6 +1868,7 @@
 		section={visits}
 		session={data.session}
 		{reference}
+		clientName={detail.clientName}
 		{doulas}
 		onBirth={attachedDoulas.map((doula) => doula.staffId)}
 		rosterError={rosterState.error}
@@ -1987,7 +2008,7 @@
 {/snippet}
 
 {#snippet claimsSection()}
-	<ClaimsSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={claimsRead} />
+	<ClaimsSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={claimsRead} {isPrivatePay} />
 {/snippet}
 
 {#snippet offersSection()}

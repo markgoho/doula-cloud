@@ -33,7 +33,7 @@ const (
 
 var reasonWords = map[ReasonCode]string{
 	ReasonNotYet:           "This Visit is not over yet",
-	ReasonNotYours:         "Another Doula rendered this Visit",
+	ReasonNotYours:         "This is another Doula's Visit",
 	ReasonOnClaim:          "Already on a Claim",
 	ReasonOnSuperbill:      "Already on a Superbill",
 	ReasonNoPayer:          "No Payer covers this date",

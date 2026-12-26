@@ -497,7 +497,7 @@
 			await tick();
 			invoicesActed.say(
 				current.kind === 'void'
-					? `${settled.reference} is void. The ${amount} is back in Not sent.`
+					? `${settled.reference} is void. The ${amount} is left to bill again.`
 					: `${settled.reference} is written off. The ${amount} stays billed.`
 			);
 		} catch (error_) {
@@ -594,7 +594,7 @@
 					{#if settling.kind === 'void'}
 						<InPlaceConfirm
 							heading="Void {invoice.reference}?"
-							consequence="{whoFirst} no longer owes this. The {amount} goes back to Not sent, so you can bill it again. Use this for a bill sent by mistake or for the wrong amount."
+							consequence="{whoFirst} no longer owes this. The {amount} is left to bill again. Use this for a bill sent by mistake or for the wrong amount."
 							confirmLabel="Void this Invoice"
 							onConfirm={() => confirmSettling(settling!)}
 							onCancel={cancelSettling}

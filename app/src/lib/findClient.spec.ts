@@ -69,6 +69,18 @@ describe('findClients', () => {
 		]);
 	});
 
+	it('says the given name where that is what matched, and not where the shown name did (#4903)', async () => {
+		const camille = client({ givenName: 'Camille', careGroup: 'past' });
+		const fetcher = answering({ camille: [camille], 'Camille Boyd': [camille], millie: [camille] });
+
+		for (const words of ['camille', 'Camille Boyd']) {
+			const found = await find(fetcher, words);
+			expect(found.items[0]).toMatchObject({ name: 'Millie Boyd', line: 'Given name Camille, Past' });
+		}
+		const shown = await find(fetcher, 'millie');
+		expect(shown.items[0]?.line).toBe('Past');
+	});
+
 	it('gives no part of a page to a Client with no care', async () => {
 		const { items } = await find(answering({ milly: [newcomer] }), 'milly');
 

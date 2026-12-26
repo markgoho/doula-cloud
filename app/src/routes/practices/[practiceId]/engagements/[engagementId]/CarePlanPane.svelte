@@ -34,7 +34,6 @@
 			<CarePlanBriefing
 				fields={instance.fields}
 				answers={instance.answers}
-				{clientName}
 				changeLine={carePlanChangeLine(instance)}
 				draft={section.draft}
 				conflicts={section.conflicts}

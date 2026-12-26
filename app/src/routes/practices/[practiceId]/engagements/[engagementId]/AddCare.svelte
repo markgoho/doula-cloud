@@ -16,6 +16,10 @@
 	 */
 	interface Properties extends AddingProperties {
 		section: AddingProperties['section'] & Pick<ContractSection, 'startAddedCare'>;
+		/**
+		The care the Contract already sells is postpartum, so what is added is more of it.
+		*/
+		isPostpartum: boolean;
 	}
 
 	let properties: Properties = $props();
@@ -24,6 +28,7 @@
 	let terms = $state(addedCareStart().draft);
 
 	const contract = $derived(properties.section.contract);
+	const isMore = $derived(properties.isPostpartum || agreedHours(contract).length > 0);
 	const priceNow = $derived(contract?.amountCents ?? 0);
 	const asked = $derived.by(() => {
 		const answer = askedTerms(terms, start.offer, true);
@@ -41,8 +46,8 @@
 <AddToContract
 	{...properties}
 	isHere
-	label={agreedHours(contract).length > 0 ? 'Add more care' : 'Add postpartum care'}
-	heading="Add postpartum care"
+	label={isMore ? 'Add more care' : 'Add postpartum care'}
+	heading={isMore ? 'Add more care' : 'Add postpartum care'}
 	keeps="add-care"
 	withdrawnWords="Added care withdrawn"
 	{asked}

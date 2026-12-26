@@ -54,6 +54,7 @@ async function visits(...writes: UnsentWrite[]) {
 			{ staffId: 'staff-2', name: 'Jordan Reyes', employmentType: 'employee', nameable: true },
 			{ staffId: 'staff-3', name: 'Sasha Bell', employmentType: 'employee', nameable: true }
 		],
+		clientName: 'Millie Boyd',
 		onBirth: ['staff-1'],
 		rosterError: '',
 		isClientErased: false,

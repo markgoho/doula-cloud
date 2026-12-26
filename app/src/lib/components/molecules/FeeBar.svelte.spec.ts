@@ -9,12 +9,12 @@ describe('FeeBar.svelte', () => {
 			priceCents: 180_000,
 			parts: [
 				{ kind: 'paid', label: 'Paid', cents: 60_000, words: 'Paid $600' },
-				{ kind: 'left', label: 'Not sent', cents: 120_000, words: 'Not sent $1,200' }
+				{ kind: 'left', label: 'Left to bill', cents: 120_000, words: 'Left to bill $1,200' }
 			]
 		});
 
 		await expect.element(page.getByText('$600 paid of $1,800')).toBeVisible();
-		expect(page.getByRole('listitem').elements().map((item) => item.textContent)).toEqual(['Paid $600', 'Not sent $1,200']);
+		expect(page.getByRole('listitem').elements().map((item) => item.textContent)).toEqual(['Paid $600', 'Left to bill $1,200']);
 		const [paid, left] = [...document.querySelectorAll('.bar span')].map((part) => part.getBoundingClientRect().width);
 		expect(left! / paid!).toBeCloseTo(2, 1);
 	});

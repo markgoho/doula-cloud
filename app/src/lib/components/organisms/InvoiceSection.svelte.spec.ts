@@ -877,7 +877,7 @@ describe('InvoiceSection.svelte', () => {
 
 			expect(onVoidInvoice).not.toHaveBeenCalled();
 			await expect.element(page.getByRole('heading', { name: 'Void INV-0003?' })).toHaveFocus();
-			await expect.element(page.getByText(/Camille Boyd no longer owes this\. The \$[\d,.]+ goes back to Not sent/)).toBeVisible();
+			await expect.element(page.getByText(/Camille Boyd no longer owes this\. The \$[\d,.]+ is left to bill again/)).toBeVisible();
 		});
 
 		it('calls onVoidInvoice once Void this Invoice is pressed', async () => {
@@ -1721,7 +1721,7 @@ describe('InvoiceSection.svelte where the price stands (#3299)', () => {
 		});
 
 		await expect.element(page.getByText('$200 paid of $500')).toBeVisible();
-		for (const part of ['Paid $200', 'Owed $150', 'Not sent $150']) await expect.element(page.getByRole('listitem').getByText(part, { exact: true })).toBeVisible();
+		for (const part of ['Paid $200', 'Owed $150', 'Left to bill $150']) await expect.element(page.getByRole('listitem').getByText(part, { exact: true })).toBeVisible();
 	});
 
 	it('is not drawn for a contractor, who reads no money', async () => {

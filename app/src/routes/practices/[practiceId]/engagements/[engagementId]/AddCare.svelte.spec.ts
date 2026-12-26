@@ -41,10 +41,11 @@ interface SetupOptions {
 	rates?: () => Response;
 	roles?: typeof session.roles;
 	canAdd?: boolean;
+	isPostpartum?: boolean;
 	write?: () => Response;
 }
 
-async function setup({ stored = birth, rates = () => jsonResponse(sellsBothWays), roles = ['admin'], canAdd = true, write = () => jsonResponse({ ...birth, addedHours: [waiting] }, 201) }: SetupOptions = {}) {
+async function setup({ stored = birth, rates = () => jsonResponse(sellsBothWays), roles = ['admin'], canAdd = true, isPostpartum = false, write = () => jsonResponse({ ...birth, addedHours: [waiting] }, 201) }: SetupOptions = {}) {
 	apiFetchWithSession.mockImplementation((called: string, init?: RequestInit) => {
 		if (init?.method === 'POST') return Promise.resolve(write());
 		return Promise.resolve(called.endsWith('/rates') ? rates() : jsonResponse(stored));
@@ -58,6 +59,7 @@ async function setup({ stored = birth, rates = () => jsonResponse(sellsBothWays)
 		firstName: 'Camille',
 		timeZone: 'America/New_York',
 		canAdd,
+		isPostpartum,
 		children: createRawSnippet(() => ({ render: () => '<p>Agreed care</p>' }))
 	});
 	await section.load();
@@ -72,6 +74,13 @@ beforeEach(() => {
 });
 
 describe('postpartum care added to a signed birth Contract (ADR-0090)', () => {
+	it('offers more care where the Contract already sells postpartum care (#4903)', async () => {
+		await setup({ isPostpartum: true });
+
+		await expect.element(button('Add more care')).toBeVisible();
+		expect(add().elements()).toHaveLength(0);
+	});
+
 	it('sends a package at one price, over the new Contract price', async () => {
 		await setup();
 		await add().click();

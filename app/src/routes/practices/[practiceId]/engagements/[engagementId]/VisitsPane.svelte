@@ -54,6 +54,7 @@
 		section,
 		session,
 		reference,
+		clientName,
 		doulas,
 		onBirth,
 		rosterError,
@@ -521,7 +522,7 @@
 				label="Started at"
 				hint={visit.scheduledAt
 					? `Leave it empty if it started at ${formatVisitClock({ scheduledAt: visit.scheduledAt }, timeZone)}, as planned.`
-					: "Leave it empty if you haven't recorded it."}
+					: "Leave it empty if the Visit hasn't happened yet."}
 				error={changeSubmission.errorFor(fieldIds.startedAt)}
 			>
 				{#snippet children({ id, describedBy, invalid })}
@@ -646,7 +647,7 @@
 				<p class="visit-note">{visit.notes}</p>
 			{/if}
 			{#if (visit.takesListItems && !section.isOutOfDate) || visit.listItems?.length}
-				{@render visitList(visit.listItems ?? [], Boolean(visit.takesListItems) && !isClientErased, `visit-list:${visit.visitId}`)}
+				{@render visitList(visit.listItems ?? [], Boolean(visit.takesListItems) && !isClientErased, `visit-list:${visit.visitId}`, isClientErased ? undefined : `${clientName} can read this.`)}
 			{/if}
 		{/snippet}
 		{#snippet form()}
