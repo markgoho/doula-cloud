@@ -38,6 +38,7 @@
 		isBordered = false,
 		isStacked = false,
 		isCompact = false,
+		isWide = false,
 		describedBy
 	}: Properties<Row> = $props();
 
@@ -48,6 +49,7 @@
 	class:bordered={isBordered}
 	class:stacked={isStacked}
 	class:compact={isCompact}
+	class:wide={isWide}
 	aria-describedby={describedBy}
 >
 	<!--
@@ -200,6 +202,32 @@
 			display: grid;
 			grid-template-columns: subgrid;
 			padding-block: calc(var(--space-1) / 2);
+		}
+
+		/* Nothing given yet: the act stands where the value will. */
+		.row:has(> .action) > .value:empty {
+			display: none;
+		}
+
+		dl.wide {
+			container: summary-list / inline-size;
+		}
+
+		/* The base size again, in the new container (ADR-0024 rule 4). */
+		.wide > .row {
+			font-size: var(--text-body-size);
+		}
+
+		@container summary-list (min-width: 34rem) {
+			.wide > .row {
+				display: grid;
+				/* tokens:ignore -- the key column: "Two-factor authentication" on one line. */
+				grid-template-columns: 14rem auto minmax(min-content, 1fr);
+			}
+
+			.wide > .row > :is(.note, .detail) {
+				grid-column: 1 / -1;
+			}
 		}
 
 		/* The in-place form takes the row's whole width, on a line of its own. */

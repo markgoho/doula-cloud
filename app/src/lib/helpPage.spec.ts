@@ -73,7 +73,7 @@ describe('helpHref', () => {
 	});
 
 	it('needs no version for Your account and Signing in', () => {
-		expect(helpHref(on('/(person)/account/name'))).toBe(`${HELP}/your-account`);
+		expect(helpHref(on('/(person)/account'))).toBe(`${HELP}/your-account`);
 		expect(helpHref(on('/(signed-out)/login'))).toBe(`${HELP}/signing-in`);
 	});
 

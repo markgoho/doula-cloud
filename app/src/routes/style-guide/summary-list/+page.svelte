@@ -87,6 +87,15 @@
 	</section>
 
 	<section>
+		<h2>Wide, every key beside its value where there is room</h2>
+		<SummaryList {rows} isBordered isWide>
+			{#snippet action(row, describedBy)}
+				<Button label="Change" variant="link" {describedBy} />
+			{/snippet}
+		</SummaryList>
+	</section>
+
+	<section>
 		<h2>Plain, with a Change link</h2>
 		<SummaryList {rows}>
 			{#snippet action(row, describedBy)}

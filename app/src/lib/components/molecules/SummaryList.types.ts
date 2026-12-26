@@ -70,6 +70,12 @@ export interface Properties<Row extends SummaryListRow = SummaryListRow> {
 	 */
 	isCompact?: boolean;
 	/**
+	 * Every key beside its value where the list has the width for it, the
+	 * keys in one column so the values start at one edge, and the action
+	 * still right after its value. Narrower, a key stands over its value.
+	 */
+	isWide?: boolean;
+	/**
 	 * The id of a line that says whose figures these are, such as the
 	 * Invoices list's "Totals for Invoices sent in October 2026."
 	 */

@@ -94,11 +94,6 @@ export const HELP_PAGES: Readonly<Record<string, HelpAnswer>> = {
 	'/(signed-out)/connect-assistant': { none: 'AI assistants are behind a Flag, and Help leaves those out.' },
 
 	'/(person)/account': ACCOUNT,
-	'/(person)/account/email': ACCOUNT,
-	'/(person)/account/name': ACCOUNT,
-	'/(person)/account/phone': ACCOUNT,
-	'/(person)/account/work-state': ACCOUNT,
-	'/(person)/account/credentials': ACCOUNT,
 
 	'/practices/[practiceId]': { section: 'overview' },
 	'/practices/[practiceId]/agreement': 'list',

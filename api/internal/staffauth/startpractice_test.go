@@ -78,8 +78,18 @@ func TestIdentityHandler_AnswersAnIdentityWithNoStaffRow(t *testing.T) {
 	e := newStartPracticeEnv(t)
 	token := authntest.SeedSession(t, e.DB.App, strandedAccountUID)
 
-	if out := e.identity(t, token); out != (staffauth.IdentityResponse{Email: jamieEmail}) {
-		t.Fatalf("identity = %+v, want the normalized address and no name", out)
+	if out := e.identity(t, token); out != (staffauth.IdentityResponse{Email: jamieEmail, EmailVerified: true}) {
+		t.Fatalf("identity = %+v, want the normalized address, verified, and no name", out)
+	}
+}
+
+func TestIdentityHandler_SaysWhenTheAddressIsNotVerified(t *testing.T) {
+	e := newStartPracticeEnv(t)
+	e.Accounts.Seed(strandedAccountUID, strandedAccountEmail, false)
+	token := authntest.SeedSession(t, e.DB.App, strandedAccountUID)
+
+	if out := e.identity(t, token); out.EmailVerified {
+		t.Fatalf("identity = %+v, want an address that is not verified", out)
 	}
 }
 

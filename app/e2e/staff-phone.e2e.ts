@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { API_URL } from './ports';
 import { enterPractice, signIn } from './auth';
 import { bffUrl } from './bffUrl';
-import { typeInto, scanSettled } from './keyboardWalk';
+import { scanSettled } from './keyboardWalk';
 import { seedClient, seedContractorDoula } from './portalClient';
 import { seedEngagement } from './stack';
 import { seedFoundingOwner } from './staffSignup';
@@ -35,11 +35,14 @@ test('An Owner can call the Doula who is on call tonight', async ({ browser, pag
 	try {
 		const account = await doulaContext.newPage();
 		await enterPractice(doulaContext, account, doula.headers, practiceId);
-		await account.goto('/account/phone');
-		await typeInto(account, account.getByLabel('Phone number'), '585 555 0142', 'the phone number');
+		await account.goto('/account');
+		const row = account.locator('dl > div').filter({ hasText: 'Phone number' });
+		await row.getByRole('button', { name: 'Add' }).click();
+		await expect(account.getByRole('textbox', { name: 'Phone number' })).toBeFocused();
+		await account.keyboard.type('585 555 0142');
 		await account.keyboard.press('Enter');
-		await expect(account.getByText('Phone number saved.')).toBeVisible();
-		await expect(account.getByText('(585) 555-0142')).toBeVisible();
+		await expect(row.getByRole('status')).toHaveText('Saved');
+		await expect(row.getByText('(585) 555-0142')).toBeVisible();
 	} finally {
 		await doulaContext.close();
 	}

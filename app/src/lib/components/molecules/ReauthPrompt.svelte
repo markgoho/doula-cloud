@@ -24,7 +24,7 @@
 	 * factor that does not exist yet, so it never meets the TOTP challenge
 	 * this component's second step exists for.
 	 */
-	import { onMount } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import {
 		getMultiFactorResolver,
 		signInWithEmailAndPassword,
@@ -55,17 +55,18 @@
 		*/
 		email: string;
 		/**
-		Why she is being asked, in the caller's own words.
+		Why the password is asked for, where the caller's heading does not say it.
 		*/
-		prompt: string;
+		prompt?: string;
 		/**
 		 * The word on the button that *performs the act* -- shown on the
 		 * step that actually reaches `onAuthenticated`. The password step
 		 * says "Continue" instead, because for anyone who holds a second
-		 * factor (which is everyone this prompt is shown to) pressing it
-		 * raises the code challenge rather than doing the thing.
+		 * factor pressing it raises the code challenge rather than doing the
+		 * thing. A caller that knows there is none passes `continueLabel`.
 		 */
 		confirmLabel: string;
+		continueLabel?: string;
 		confirmVariant?: 'primary' | 'destructive';
 		/**
 		 * The page's own submission state. Passed in rather than owned here
@@ -83,6 +84,12 @@
 		Backing out. Omitted where there is nothing to back out to.
 		*/
 		onCancel?: () => void;
+		/**
+		 * What the act asks for beside the password, drawn over it in the same
+		 * form, and `check`, which refuses it before anyone signs in again.
+		 */
+		fields?: Snippet;
+		check?: () => FormError[];
 	}
 
 	let {
@@ -93,7 +100,10 @@
 		confirmVariant = 'primary',
 		submission,
 		onAuthenticated,
-		onCancel
+		onCancel,
+		continueLabel = 'Continue',
+		fields: actFields,
+		check = () => []
 	}: Properties = $props();
 
 	const passwordId = $derived(`${idPrefix}-password`);
@@ -106,7 +116,7 @@
 	let password = $state('');
 	let code = $state('');
 
-	const buttonLabel = $derived(flow.step === 'password' ? 'Continue' : confirmLabel);
+	const buttonLabel = $derived(flow.step === 'password' ? continueLabel : confirmLabel);
 
 	/*
 	 * #167's shared-device rule: a live client-side Identity Platform
@@ -154,9 +164,9 @@
 	async function handlePasswordSubmit(event?: SubmitEvent): Promise<void> {
 		event?.preventDefault();
 		await submission.run(async () => {
-			if (password === '') {
-				return [{ message: 'Enter your password', targetId: passwordId }];
-			}
+			const refusals = check();
+			if (password === '') refusals.push({ message: 'Enter your password', targetId: passwordId });
+			if (refusals.length > 0) return refusals;
 
 			try {
 				const credential = await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
@@ -164,8 +174,7 @@
 			} catch (error_) {
 				if (isMultiFactorAuthRequired(error_)) {
 					// Expected, and not a refusal: Identity Platform challenges
-					// the second factor on every sign-in once one is enrolled,
-					// and everyone this prompt is shown to has one.
+					// the second factor on every sign-in once one is enrolled.
 					const challenge = challengeOf(getMultiFactorResolver(getFirebaseAuth(), error_ as MultiFactorError));
 					code = '';
 					flow = { step: 'code', challenge };
@@ -204,7 +213,10 @@
 
 {#snippet fields()}
 	{#if flow.step === 'password'}
-		<Text text={prompt} />
+		{#if prompt}
+			<Text text={prompt} />
+		{/if}
+		{@render actFields?.()}
 		<PasswordField id={passwordId} value={password} onInput={(value) => (password = value)} error={submission.errorFor(passwordId)} />
 	{:else}
 		<!--
@@ -218,7 +230,7 @@
 
 <!-- typed-work:ignore: a password or a code, which are never kept. -->
 <!-- `novalidate` lives on StackedForm: the page refuses the submit, not the browser (#467). -->
-<StackedForm onSubmit={handleSubmit}>
+<StackedForm onSubmit={handleSubmit} onCancel={onCancel && handleCancel}>
 	{@render fields()}
 	<FormActions>
 		<Button type="submit" variant={confirmVariant} label={buttonLabel} loading={submission.isSubmitting} />

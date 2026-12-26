@@ -1261,36 +1261,26 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		url: () => '/account',
 		h1: 'Your account'
 	},
-	// #2044: the summary's two Changes, each a question page of its own.
+	// Every change opens over the page: one row for a dialog, one for a drawer.
 	{
-		key: 'account/name',
-		archetype: 'E',
-		url: () => '/account/name',
-		h1: 'What is your name?'
+		key: 'account (a dialog open)',
+		archetype: 'D',
+		url: () => '/account',
+		h1: 'Your account',
+		reach: async (page) => {
+			await page.locator('dl > div').filter({ hasText: 'Email address' }).getByRole('button', { name: 'Change' }).click();
+			await expect(page.getByLabel('New email address')).toBeVisible();
+		}
 	},
 	{
-		key: 'account/work-state',
-		archetype: 'E',
-		url: () => '/account/work-state',
-		h1: 'Which state do you work from?'
-	},
-	{
-		key: 'account/phone',
-		archetype: 'E',
-		url: () => '/account/phone',
-		h1: 'What is your phone number?'
-	},
-	{
-		key: 'account/credentials',
-		archetype: 'E',
-		url: () => '/account/credentials',
-		h1: 'What are your NPI and certification?'
-	},
-	{
-		key: 'account/email',
-		archetype: 'E',
-		url: () => '/account/email',
-		h1: 'What is your new email address?'
+		key: 'account (a drawer open)',
+		archetype: 'D',
+		url: () => '/account',
+		h1: 'Your account',
+		reach: async (page) => {
+			await page.locator('dl > div').filter({ hasText: 'NPI' }).getByRole('button', { name: 'Add' }).click();
+			await expect(page.getByLabel('NPI', { exact: true })).toBeVisible();
+		}
 	},
 	// #1810: the screens that were in neither this inventory nor the
 	// not-scanned list. Archetype by shape: a ListPage is C, a
