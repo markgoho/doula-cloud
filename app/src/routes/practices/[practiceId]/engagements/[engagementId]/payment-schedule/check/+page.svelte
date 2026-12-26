@@ -85,7 +85,7 @@
 	<CheckAnswers
 		journey="payment schedule"
 		steps={[]}
-		backHref={partsHref}
+		cancelHref={partsHref}
 		title="Check the payment schedule"
 		caption={data.clientDisplayName}
 		{sections}

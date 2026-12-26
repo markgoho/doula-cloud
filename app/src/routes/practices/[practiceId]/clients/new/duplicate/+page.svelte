@@ -43,13 +43,14 @@
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import QuestionPage from '#lib/components/templates/QuestionPage.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import { intakeDraft } from '#lib/intakeDraft.svelte.js';
 	import { detailsSavedMessage } from '#lib/intakeJourney.js';
 	import { mergedEditFields } from '#lib/intakeMerge.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { proposedChanges } from '#lib/proposedChanges.js';
-	import { JOURNEY, basePath, detailHref, intakeSteps, linkIntakeRequest, saveIntake } from '../intake.js';
+	import { JOURNEY, basePath, detailHref, intakeSteps, leaveHref, linkIntakeRequest, saveIntake } from '../intake.js';
 
 	const DIFFERENT_PERSON = 'different';
 	// Named rather than generated, so the error summary can point an
@@ -196,7 +197,7 @@
 	<QuestionPage
 		journey={JOURNEY}
 		{steps}
-		backHref="{base}/duplicate"
+		cancelHref="{base}/duplicate"
 		question={{ as: 'legend', text: `Save these changes to ${fullName(reviewing)}?` }}
 		hint="No new record is created. The record already on file is kept and updated."
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
@@ -225,20 +226,23 @@
 		<QuestionPage
 			journey={JOURNEY}
 			{steps}
-			backHref="{base}/name"
+			cancelHref={leaveHref(practiceId)}
 			question={{ as: 'legend', text: 'Is this the same person?' }}
 			hint="Nothing has been saved yet. What was typed matches a Client this Practice already has."
 			errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 			isInFrame
 		>
 			{#snippet content()}
-				<RadioGroup
-					name={ANSWER_NAME}
-					{options}
-					value={answer}
-					onChange={(chosen) => (answer = chosen)}
-					error={answerError}
-				/>
+				<stack-l space="var(--space-5)">
+					<RadioGroup
+						name={ANSWER_NAME}
+						{options}
+						value={answer}
+						onChange={(chosen) => (answer = chosen)}
+						error={answerError}
+					/>
+					<Link href="{base}/name" label="Change what you typed" variant="secondary" />
+				</stack-l>
 			{/snippet}
 
 			{#snippet actions()}

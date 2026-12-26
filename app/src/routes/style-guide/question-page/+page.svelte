@@ -123,7 +123,7 @@
 	<QuestionPage
 		journey="Adding a Client to Highland Midwifery"
 		{steps}
-		backHref="/style-guide/question-page"
+		cancelHref="/style-guide/question-page"
 		isPaneled
 		errorSummary={hasError ? errorSummary : undefined}
 		outcome={hasOutcome ? 'Signed out' : undefined}
@@ -142,7 +142,7 @@
 	<QuestionPage
 		journey="Adding a Client to Highland Midwifery"
 		{steps}
-		backHref="/style-guide/question-page"
+		cancelHref="/style-guide/question-page"
 		errorSummary={hasError ? errorSummary : undefined}
 		caption="Who Anne-Marie Ochieng-Whitfield is"
 		question={{

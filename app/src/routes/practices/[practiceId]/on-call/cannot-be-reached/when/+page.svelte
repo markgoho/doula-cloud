@@ -63,7 +63,7 @@
 	<QuestionPage
 		journey={JOURNEY_NAME}
 		steps={journey.steps('when')}
-		backHref={journey.backFrom('when')}
+		cancelHref={journey.rosterHref}
 		question={{ as: 'legend', text: whenQuestion(!journey.isAboutReader, draft.answers.staffName) }}
 		errorSummary={errors.length > 0 ? errorSummary : undefined}
 	>

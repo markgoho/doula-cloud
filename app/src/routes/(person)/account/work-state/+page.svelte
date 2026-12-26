@@ -103,7 +103,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	<QuestionPage
 		journey="Changing where you work"
 		steps={[]}
-		backHref={accountHref}
+		cancelHref={accountHref}
 		question={{ as: 'label', text: 'Which state do you work from?', for: workStateId }}
 		hint="For sales tax on your Practice's Credits, from today. Earlier purchases keep their price."
 		error={submission.errorFor(workStateId)}

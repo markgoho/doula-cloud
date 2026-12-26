@@ -70,7 +70,7 @@
 	<QuestionPage
 		journey="Changing your phone number"
 		steps={[]}
-		backHref={accountHref}
+		cancelHref={accountHref}
 		question={{ as: 'legend', text: 'What is your phone number?' }}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	>

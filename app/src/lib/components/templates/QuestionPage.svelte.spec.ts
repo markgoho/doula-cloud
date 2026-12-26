@@ -1,4 +1,3 @@
-import { defined } from '#testing/defined.js';
 import type { ComponentProps } from 'svelte';
 import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
@@ -36,7 +35,7 @@ async function setup(overrides: SetupOptions = {}) {
 		props: {
 			journey: 'Adding a client',
 			steps,
-			backHref: '/clients/new/name',
+			cancelHref: '/clients/new/name',
 			question: { as: 'label', text: "What is Sarah's email address?", for: 'client-email' },
 			content: inputSnippet('client-email'),
 			actions: textSnippet('Continue'),
@@ -105,31 +104,34 @@ describe('QuestionPage.svelte', () => {
 		await expect.element(page.getByText(/Step 1 of 1/)).not.toBeInTheDocument();
 	});
 
-	it('renders a back link above everything else in the column', async () => {
-		const { container } = await setup();
+	it('puts Cancel after the button, and no link above the question', async () => {
+		await setup();
 
-		const links = [...container.querySelectorAll(':scope .column a')];
-		expect(defined(links[0]).textContent.trim()).toBe('Back');
-		expect(links[0]).toHaveAttribute('href', '/clients/new/name');
+		const cancel = page.getByRole('link', { name: 'Cancel' });
+		await expect.element(cancel).toHaveAttribute('href', '/clients/new/name');
+		const button = page.getByText('Continue').element();
+		expect(button.compareDocumentPosition(cancel.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		await expect.element(page.getByRole('link', { name: 'Back' })).not.toBeInTheDocument();
 	});
 
 	/*
-	 * GOV.UK's position: below the back link, above the h1. This Template
-	 * owns *where*; the component is #467's, and rendering any error markup
-	 * of its own here is exactly the duplication that ticket exists to
-	 * remove.
+	 * GOV.UK's position: above the h1. This Template owns *where*; the
+	 * component is #467's, and rendering any error markup of its own here
+	 * is exactly the duplication that ticket exists to remove.
 	 */
-	it('renders the error summary below the back link and above the h1', async () => {
-		const { container } = await setup({
-			errorSummary: textSnippet('There is a problem')
-		});
+	it('renders the error summary above the h1', async () => {
+		await setup({ errorSummary: textSnippet('There is a problem') });
+
+		const summary = page.getByText('There is a problem').element();
+		const heading = page.getByRole('heading', { level: 1 }).element();
+		expect(summary.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+	});
 
 		const column = container.querySelector('.column');
 		const nodes = [...(column?.querySelectorAll('a, p, h1') ?? [])];
-		const backIndex = nodes.findIndex((node) => node.textContent.trim() === 'Back');
 		const summaryIndex = nodes.findIndex((node) => node.textContent === 'There is a problem');
 		const headingIndex = nodes.findIndex((node) => node.tagName === 'H1');
-		expect(backIndex).toBeLessThan(summaryIndex);
+		expect(summaryIndex).toBeGreaterThanOrEqual(0);
 		expect(summaryIndex).toBeLessThan(headingIndex);
 	});
 
@@ -142,14 +144,9 @@ describe('QuestionPage.svelte', () => {
 		// "how many things does the column hold" has no element for an
 		// accessible query to ask about.
 		//
-		// The back link outside the panel, then the panel; inside it the
-		// journey, the question-and-control stack and the actions -- the
-		// journey joined the column on #585, where it used to sit beside it,
-		// and the question and its control moved into a nested stack of
-		// their own on #1105, which is what pairs them at --space-7 while
-		// the column keeps --space-6 (ADR-0039).
-		expect(container.querySelectorAll(':scope .column > stack-l > *')).toHaveLength(2);
-		expect(container.querySelectorAll(':scope .column > stack-l > div > stack-l > *')).toHaveLength(3);
+		// The journey, the question-and-control stack and the actions: the
+		// question and its control are a nested stack of their own (#1105).
+		expect(container.querySelectorAll(':scope .column > div > stack-l > *')).toHaveLength(3);
 	});
 
 	// The hint is announced from the <fieldset> for a group, because a group
@@ -235,18 +232,6 @@ describe('QuestionPage.svelte', () => {
 	});
 	// jscpd:ignore-end
 
-	it('in the Staff frame puts nothing above the heading and the Back link after the button', async () => {
-		const { container } = await setup({ isInFrame: true });
-
-		const back = page.getByRole('link', { name: 'Back' });
-		await expect.element(back).toBeVisible();
-		const heading = container.querySelector('h1')!;
-		const button = page.getByText('Continue').element();
-		expect(heading.compareDocumentPosition(back.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		expect(button.compareDocumentPosition(back.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		expect(heading.getBoundingClientRect().top).toBeLessThan(button.getBoundingClientRect().top);
-	});
-
 	it('requires the question, its content and its actions at the type level', () => {
 		// @ts-expect-error -- question, content and actions are required
 		// regions, and this unused directive is what fails `bun run check`
@@ -254,7 +239,7 @@ describe('QuestionPage.svelte', () => {
 		const withoutQuestion: ComponentProps<typeof QuestionPage> = {
 			journey: 'Adding a client',
 			steps,
-			backHref: '/clients/new/name'
+			cancelHref: '/clients/new/name'
 		};
 
 		expect(withoutQuestion.journey).toBe('Adding a client');

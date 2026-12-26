@@ -72,6 +72,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 
 	const passwordId = 'mfa-enroll-password';
 	const codeId = 'mfa-enroll-code';
+	const cancelHref = $derived(readReturnTo(page.url) ?? resolve('/(signed-out)'));
 
 	// #816: this two-step form has no single Continue button to hang
 	// #610's cross-population warning on, so it hangs on step two's own
@@ -343,7 +344,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 				<Text text="We ask for your password again so that only you can change how you sign in." />
 			</stack-l>
 			<PasswordField id={passwordId} value={password} onInput={(value) => (password = value)} error={submission.errorFor(passwordId)} />
-			<FormActions>
+			<FormActions {cancelHref}>
 				<Button type="submit" label="Continue" loading={submission.isSubmitting} />
 			</FormActions>
 		</StackedForm>
@@ -357,18 +358,20 @@ import { routeRequest } from '#lib/bffRoute.js';
 		{#if resendNotice}
 			<Notice variant="status" message={resendNotice} />
 		{/if}
-		<Button
-			type="button"
-			label="I have verified my email address"
-			loading={submission.isSubmitting}
-			onClick={handleCheckVerified}
-		/>
-		<Button
-			type="button"
-			label="Send a new verification link"
-			variant="secondary"
-			onClick={handleResendVerification}
-		/>
+		<FormActions {cancelHref}>
+			<Button
+				type="button"
+				label="I have verified my email address"
+				loading={submission.isSubmitting}
+				onClick={handleCheckVerified}
+			/>
+			<Button
+				type="button"
+				label="Send a new verification link"
+				variant="secondary"
+				onClick={handleResendVerification}
+			/>
+		</FormActions>
 	{:else if step === 'confirm-sign-out'}
 		<!--
 			#816: the warning goes on the button that acts, not on a screen
@@ -418,7 +421,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 			{:else if session && session.memberships.length > 0}
 				<Text text="If you lose your phone, {isOwner ? 'another Owner' : 'an Owner or Admin'} at your Practice can let you back in." />
 			{/if}
-			<FormActions>
+			<FormActions {cancelHref}>
 				<Button type="submit" label="Confirm and turn on" loading={submission.isSubmitting} />
 			</FormActions>
 		</StackedForm>
@@ -428,7 +431,6 @@ import { routeRequest } from '#lib/bffRoute.js';
 <EntryPage
 	title="Set up two-factor authentication"
 	lede={step === 'password' ? 'Each time you sign in, you enter your password and then a code from your phone.' : undefined}
-	backHref={readReturnTo(page.url) ?? resolve('/(signed-out)')}
 	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	{content}
 />

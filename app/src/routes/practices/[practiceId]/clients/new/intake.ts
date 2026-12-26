@@ -126,6 +126,14 @@ export function requestHref(practiceId: string, requestId: string): string {
 }
 
 /**
+Where Cancel goes: the screen or the request that opened intake. The draft is
+kept, on the Clients list.
+*/
+export function leaveHref(practiceId: string): string {
+	return intakeDraft.requestId ? requestHref(practiceId, intakeDraft.requestId) : exitHref(practiceId, intakeDraft.origin);
+}
+
+/**
  * Marks the Consultation Request intake came from as added to a Client
  * already on file (#3177). Nothing when intake did not come from one.
  */

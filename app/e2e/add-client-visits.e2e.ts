@@ -41,7 +41,7 @@ test('The first Client in three presses, then the Visits section', async ({ page
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/clients/[^/]+/engagement-requests/new$`));
 	// #1710: the form says the save happened, and the message has focus.
 	await expect(page.getByText('Pat saved as a Client.')).toBeFocused();
-	await expect(page.getByRole('link', { name: 'Back to the record' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Cancel' })).toBeVisible();
 	await expect(
 		page.getByText(
 			'Adding care for Pat uses 1 Credit. You have 3 Welcome credits. After this, you have 2.',

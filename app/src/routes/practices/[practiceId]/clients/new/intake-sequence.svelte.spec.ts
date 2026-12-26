@@ -283,7 +283,7 @@ describe('the name question', () => {
 
 	// #1609: Back goes to the screen that opened the name question -- the
 	// overview or the Clients list of an empty Practice open it directly,
-	// and the Clients list is where Back goes otherwise.
+	// and the Clients list is where Cancel goes otherwise.
 	it.each([
 		['the Clients list, when the screen is not known', undefined, `/practices/${practiceId}/clients`],
 		['the overview', 'overview', `/practices/${practiceId}`],
@@ -292,11 +292,11 @@ describe('the name question', () => {
 		// saves link on to her first one.
 		['the Contract Template', 'contract-template', `/practices/${practiceId}/settings/contract-template`],
 		['the Client Fields', 'client-fields', `/practices/${practiceId}/settings/client-fields`]
-	] as const)('sends Back to %s that opened it', async (_screen, origin, href) => {
+	] as const)('sends Cancel to %s that opened it', async (_screen, origin, href) => {
 		await setup({ origin });
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Back', exact: true }))
+			.element(testPage.getByRole('link', { name: 'Cancel', exact: true }))
 			.toHaveAttribute('href', href);
 	});
 
@@ -390,12 +390,15 @@ describe('the duplicate check', () => {
 			.toBeVisible();
 	});
 
-	it('sends Back to the name question', async () => {
+	it('leads back to what was typed, and Cancel leaves for the Clients list', async () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Back', exact: true }))
+			.element(testPage.getByRole('link', { name: 'Change what you typed' }))
 			.toHaveAttribute('href', `${base}/name`);
+		await expect
+			.element(testPage.getByRole('link', { name: 'Cancel' }))
+			.toHaveAttribute('href', `/practices/${practiceId}/clients`);
 	});
 
 	// ADR-0017's one deliberate override: it skips the match query
@@ -480,13 +483,13 @@ describe('intake opened from a Consultation Request', () => {
 		intakeDraft.searched = { name: 'Anne-Marie Ochieng-Whitfield', dateOfBirth: '', email: '', phone: '' };
 	});
 
-	it('says the details come from the request, and sends Back to it', async () => {
+	it('says the details come from the request, and sends Cancel to it', async () => {
 		await nameSetup();
 
 		await expect.element(testPage.getByText('The request is from "Anne-Marie Ochieng-Whitfield".', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('From the request, also saved with the name:')).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: 'Back', exact: true }))
+			.element(testPage.getByRole('link', { name: 'Cancel', exact: true }))
 			.toHaveAttribute('href', `/practices/${practiceId}/consultation-requests/${requestId}`);
 	});
 
