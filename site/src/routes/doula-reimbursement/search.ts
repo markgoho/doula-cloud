@@ -1,4 +1,4 @@
-import { defineSearchPage } from '#lib/searchPage.js';
+import { defineSearchPage, sinceLaunch } from '#lib/searchPage.js';
 
 const UTM = 'utm_source=doula.cloud&utm_medium=referral';
 const checked = '2026-12-25';
@@ -11,7 +11,7 @@ export default defineSearchPage({
 	title: 'Doula reimbursement by state: who pays for a doula',
 	description:
 		'See if Medicaid pays for a doula in your state, since when and how much, and which states make private insurance pay. Covers all 50 states and Washington, DC, plus TRICARE.',
-	updated: checked,
+	updated: sinceLaunch(checked),
 	sources: [
 		{
 			url: `https://webserver.rilegislature.gov/Statutes/TITLE27/27-18/27-18-87.htm?${UTM}`,

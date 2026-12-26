@@ -2,6 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
+import { SIGNUP_URL } from '#lib/product.js';
 import PageInLayout from '../PageInLayout.svelte';
 import { expectTheSiteFooter } from '../siteFooter.expect.js';
 import Page from './+page.svelte';
@@ -63,11 +64,11 @@ describe('/pricing (#284)', () => {
 			'If the price goes up',
 			'If you change your mind',
 			'Questions about DoulaCloud',
-			'Join the waitlist'
+			'Try it on your next three births'
 		]);
 	});
 
-	it('links Stripe\'s fee, the support page for the refund rule, and the waitlist form', async () => {
+	it('links Stripe\'s fee, the support page for the refund rule, and signup', async () => {
 		await setup();
 		await expect.element(testPage.getByRole('link', { name: 'its fee' })).toHaveAttribute(
 			'href',
@@ -75,8 +76,8 @@ describe('/pricing (#284)', () => {
 		);
 		await expect.element(testPage.getByRole('link', { name: 'the support page' })).toHaveAttribute('href', '/support');
 		await expect
-			.element(testPage.getByRole('link', { name: 'Join the waitlist', exact: true }))
-			.toHaveAttribute('href', '#waitlist');
+			.element(testPage.getByRole('link', { name: 'Take my first three births free' }).first())
+			.toHaveAttribute('href', SIGNUP_URL);
 		await expect.element(testPage.getByRole('link', { name: 'hello@doula.cloud' }).last()).toHaveAttribute(
 			'href',
 			'mailto:hello@doula.cloud'

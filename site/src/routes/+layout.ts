@@ -4,9 +4,9 @@
 // eslint-disable-next-line unicorn-js/consistent-boolean-name -- `prerender` is SvelteKit's mandated export name for this config
 export const prerender = true;
 
-// And none of them ships JavaScript. Each page is prose and a mailto
-// link; there is nothing for a script to do, so the Rule of Least Power
-// leaves it out rather than hydrating a page that never changes.
+// And none of them ships a JavaScript bundle. There is nothing to hydrate
+// on a page that never changes, so the Rule of Least Power leaves it out;
+// the one inline script in +layout.svelte carries campaign tags (ADR-0082).
 // eslint-disable-next-line unicorn-js/consistent-boolean-name -- `csr` is SvelteKit's mandated export name for this config
 export const csr = false;
 

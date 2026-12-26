@@ -59,12 +59,19 @@ describe('/support', () => {
 		await expect.element(testPage.getByText('hello@doula.cloud')).toBeVisible();
 	});
 
-	it('says it opens in January 2027 as a beta, with a mailto link to the founder (#3136)', async () => {
+	it('says it opened in January 2027 and is a beta, with a mailto link to the founder (#3136)', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText('opens in January 2027 as a beta.', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('opened in January 2027 and is a beta.', { exact: false })).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'email me' }))
 			.toHaveAttribute('href', 'mailto:hello@doula.cloud');
+	});
+
+	it('has the phone number to call beside the email address (#2292)', async () => {
+		await render(Page);
+		await expect
+			.element(testPage.getByRole('link', { name: '(585) 601-1330' }))
+			.toHaveAttribute('href', 'tel:+15856011330');
 	});
 
 	it('carries the site footer, and one contentinfo landmark', async () => {

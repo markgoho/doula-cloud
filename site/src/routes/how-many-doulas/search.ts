@@ -1,4 +1,4 @@
-import { defineSearchPage } from '#lib/searchPage.js';
+import { defineSearchPage, sinceLaunch } from '#lib/searchPage.js';
 import { counts } from './registers.js';
 
 export default defineSearchPage({
@@ -7,7 +7,7 @@ export default defineSearchPage({
 	title: 'How many doulas and doula organizations are in the public registers',
 	description:
 		'A count of the doulas and doula organizations that the national provider register (NPPES) lists, by state, with the exact query, the date it was run and what the count leaves out.',
-	updated: counts.ranOn,
+	updated: sinceLaunch(counts.ranOn),
 	sources: [
 		{
 			url: 'https://npiregistry.cms.hhs.gov/api-page?utm_source=doula.cloud&utm_medium=referral',

@@ -6,7 +6,7 @@ export default defineSearchPage({
 	title: 'Doula reimbursement in Louisiana: who pays, and since when',
 	description:
 		'Louisiana Medicaid has paid doulas since January 2026, and private insurance has had to since 2024. How it happened, and a graph of the doulas on the state registry.',
-	updated: '2026-12-25',
+	updated: '2027-01-01',
 	sources: [
 		{
 			url: 'https://legis.la.gov/Legis/ViewDocument.aspx?d=1332432&utm_source=doula.cloud&utm_medium=referral',

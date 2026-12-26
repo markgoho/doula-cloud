@@ -2,6 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
+import { SIGNUP_URL } from '#lib/product.js';
 import { searchPages } from '#lib/searchPages.js';
 import PageInLayout from '../PageInLayout.svelte';
 import { expectTheSiteFooter } from '../siteFooter.expect.js';
@@ -39,7 +40,7 @@ describe('/contractor-doulas (#3090)', () => {
 			'If you have births under way now',
 			"What it doesn't do",
 			'Who built DoulaCloud',
-			'Join the waitlist'
+			'Try it on your next three births'
 		]) {
 			await expect.element(testPage.getByRole('heading', { level: 2, name })).toBeVisible();
 		}
@@ -78,11 +79,11 @@ describe('/contractor-doulas (#3090)', () => {
 		expect(text).not.toMatch(/\b(IRS|W-?9|1099|misclassif\w*|payroll)\b/i);
 	});
 
-	it('asks for one thing, a name on the waitlist', async () => {
+	it('asks for one thing, signup', async () => {
 		await render(Page);
 		await expect
-			.element(testPage.getByRole('link', { name: 'Join the waitlist', exact: true }))
-			.toHaveAttribute('href', '#waitlist');
-		await expect.element(testPage.getByText("Put your name down and I'll write to you when it opens.", { exact: false })).toBeVisible();
+			.element(testPage.getByRole('link', { name: 'Take my first three births free' }).first())
+			.toHaveAttribute('href', SIGNUP_URL);
+		expect(document.querySelector('form')).toBeNull();
 	});
 });

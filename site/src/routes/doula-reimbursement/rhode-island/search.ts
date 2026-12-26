@@ -6,7 +6,7 @@ export default defineSearchPage({
 	title: 'Doula reimbursement in Rhode Island: who pays, and since when',
 	description:
 		'Rhode Island Medicaid pays doulas up to $1,500 a pregnancy, and private insurance has to pay too. What changed each year since the first bill in 2019.',
-	updated: '2026-12-25',
+	updated: '2027-01-01',
 	sources: [
 		{
 			url: 'https://webserver.rilegislature.gov/Statutes/TITLE27/27-18/27-18-87.htm?utm_source=doula.cloud&utm_medium=referral',

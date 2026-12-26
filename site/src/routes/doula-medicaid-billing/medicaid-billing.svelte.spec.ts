@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 import payerRates from '#lib/payerRates.json';
-import { formatPageTitle } from '#lib/product.js';
+import { formatPageTitle, SIGNUP_URL } from '#lib/product.js';
 import { searchPages } from '#lib/searchPages.js';
 import PageInLayout from '../PageInLayout.svelte';
 import { expectTheSiteFooter } from '../siteFooter.expect.js';
@@ -71,8 +71,7 @@ describe('/doula-medicaid-billing (ADR-0088)', () => {
 		const price = creditPriceForCopy(versionInForce(TERMS, new Date()));
 		await expect.element(testPage.getByText(`A Credit is ${price}.`, { exact: false })).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: 'Join the waitlist', exact: true }))
-			.toHaveAttribute('href', '#waitlist');
-		await expect.element(testPage.getByRole('button', { name: 'Add me to the list' })).toBeVisible();
+			.element(testPage.getByRole('link', { name: 'Take my first three births free' }).first())
+			.toHaveAttribute('href', SIGNUP_URL);
 	});
 });

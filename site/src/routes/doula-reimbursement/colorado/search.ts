@@ -6,7 +6,7 @@ export default defineSearchPage({
 	title: 'Doula reimbursement in Colorado: who pays, and since when',
 	description:
 		"Colorado Medicaid has paid doulas since July 2024, up to $1,470 a pregnancy. Large employers' insurance plans have to pay too. What changed each year.",
-	updated: '2026-12-25',
+	updated: '2027-01-01',
 	sources: [
 		{
 			url: 'https://content.leg.colorado.gov/sites/default/files/2024a_175_signed.pdf?utm_source=doula.cloud&utm_medium=referral',

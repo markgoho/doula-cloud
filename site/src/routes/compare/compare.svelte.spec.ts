@@ -2,6 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
+import { SIGNUP_URL } from '#lib/product.js';
 import { searchPages } from '#lib/searchPages.js';
 import PageInLayout from '../PageInLayout.svelte';
 import { expectTheSiteFooter } from '../siteFooter.expect.js';
@@ -32,20 +33,19 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 	it('is indexable, with its own canonical', async () => {
 		await render(Page);
 		expect(document.title).toBe(`${definition.title} — DoulaCloud`);
-		expect(document.body.textContent).toContain(`${comparison.alternative}, and it opens in January 2027.`);
+		expect(document.body.textContent).toContain(`${comparison.alternative}.`);
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			`https://doula.cloud${path}`
 		);
 	});
 
-	it('opens on the headline and says when DoulaCloud opens', async () => {
+	it('opens on the headline and asks for one thing, signup', async () => {
 		await render(Page);
 		await expect.element(testPage.getByRole('heading', { level: 1, name: definition.headline })).toBeVisible();
-		await expect.element(testPage.getByText('it opens in January 2027.', { exact: false }).first()).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: 'Join the waitlist', exact: true }))
-			.toHaveAttribute('href', '#waitlist');
+			.element(testPage.getByRole('link', { name: 'Take my first three births free' }).first())
+			.toHaveAttribute('href', SIGNUP_URL);
 	});
 
 	it('gives the reader no reason to pick the other tool (ADR-0069)', async () => {
@@ -64,13 +64,13 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 		await render(Page);
 		const text = document.body.textContent.replaceAll(/\s+/g, ' ');
 		expect(text).toContain(comparison.claims);
-		expect(text).toContain("Medicaid billing isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time.");
+		expect(text).toContain("Medicaid billing isn't on yet. I'm turning it on for one practice at a time.");
 	});
 
 	it('links to no site but this one (ADR-0069)', async () => {
 		await render(Page);
 		const outside = [...document.querySelectorAll('a')].filter(
-			({ href, hostname }) => href.startsWith('http') && hostname !== location.hostname && hostname !== 'doula.cloud'
+			({ href, hostname }) => href.startsWith('http') && hostname !== location.hostname && hostname !== 'doula.cloud' && href !== SIGNUP_URL
 		);
 		expect(outside.map((link) => link.outerHTML)).toEqual([]);
 	});

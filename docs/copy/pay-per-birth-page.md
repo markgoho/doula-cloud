@@ -4,7 +4,7 @@
 
 **The reader:** a solo birth doula, alone or with a backup, who has looked at a monthly plan or pieced free tools together. The search ad sends this reader here.
 
-**Where the page starts:** looking at tools. **Where it ends:** ready to try it, at the waitlist until DoulaCloud opens and at signup from then.
+**Where the page starts:** looking at tools. **Where it ends:** ready to try it, at signup.
 
 The price is printed from `creditPrice` in `site/src/lib/legal.ts` ([#1841](https://github.com/markgoho/doula-cloud/issues/1841)), never typed, and shown as a whole-dollar price. "$20", "$120" and "$240" below stand for it, six of it and twelve of it. `site/src/lib/creditPriceCopies.spec.ts` holds this document to the price of the newest version of the Terms.
 
@@ -21,18 +21,10 @@ Drawn as `/pricing` is, with the same receipt (`PriceBill`) beside the opening l
 | Where | Words |
 |---|---|
 | `<title>` | Doula software you pay for by the birth — DoulaCloud |
-| Meta description | DoulaCloud is software for running a doula practice, and it opens in January 2027. $20 for each birth you take on. Your first three are free. |
+| Meta description | DoulaCloud is software for running a doula practice. $20 for each birth you take on. Your first three are free. |
 | Last line | Last updated, then the date the page changed (the search page frame's own) |
 
 The title stays plain, because it is what a search shows and what the ad's reader expects to find. The headline is the page's `headline` in `search.ts`.
-
-## On the day DoulaCloud opens
-
-| Here | From that day |
-|---|---|
-| "DoulaCloud opens in January 2027." in the first screen | Cut. The button above the fold becomes **Take my first three births free**, to signup |
-| The waitlist panel | Heading "Try it on your next three births". "You can set up your practice without a credit card. Add your next client and start there." The same button |
-| ", and it opens in January 2027" in the meta description | Cut |
 
 ---
 
@@ -42,9 +34,7 @@ A subscription charges you for August whether you worked in August or not.
 
 DoulaCloud is $20 for each birth you take on. If you don't take on anyone that month, you won't be charged. Your first three births are free.
 
-DoulaCloud opens in January 2027.
-
-**[Join the waitlist]**, to the form at the foot of the page.
+**[Take my first three births free]**, to signup
 
 ## Free tools work until you need one thing fast
 
@@ -96,9 +86,11 @@ You can download everything and delete your practice yourself, without a call. I
 
 I built DoulaCloud in Rochester, New York. If you email [hello@doula.cloud](mailto:hello@doula.cloud), you're emailing me.
 
-Put your name down and I'll write to you when it opens. You can set up your practice without a credit card, and your first three births are free.
+## Try it on your next three births
 
-[The waitlist card, headed "Join the waitlist": the home page's own, with its fields and its fine print. Its heading is the last section's heading.]
+You can set up your practice without a credit card. Then add your next client.
+
+**[Take my first three births free]**, to signup
 
 ---
 

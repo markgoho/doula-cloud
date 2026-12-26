@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { hasCalculator, statePage, statePath, type StateFees } from '#lib/medicaidFees.js';
 import { STATE_FEES } from '#lib/medicaidFeeStates.js';
-import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
+import { SIGNUP_URL } from '#lib/product.js';
 import PlainPage from './[state]/+page.svelte';
 import CalculatorPage from './[state=calculator]/+page.svelte';
 import type { StateData } from './stateData.js';
@@ -101,15 +101,14 @@ describe('/tools/medicaid-doula-fees/new-york (#3086, #3326)', () => {
 		expect(text).not.toContain('Ask eMedNY');
 	});
 
-	it('asks for nothing before the result: the one form, the waitlist, comes after the calculator', async () => {
+	it('asks for nothing before the result: the one ask, signup, comes after the calculator', async () => {
 		await renderState(newYork);
 		await expect.element(testPage.getByLabelText('Perinatal visits')).toBeVisible();
-		const forms = [...document.querySelectorAll('form')];
-		expect(forms).toHaveLength(1);
-		expect(forms[0]?.getAttribute('action')).toBe(WAITLIST_FORM_ACTION);
+		expect(document.querySelector('form')).toBeNull();
+		const start = testPage.getByRole('link', { name: 'Take my first three births free' }).element();
+		expect(start.getAttribute('href')).toBe(SIGNUP_URL);
 		const calculator = document.querySelector('#fee-perinatal');
-		expect(calculator?.closest('form')).toBeNull();
-		expect(calculator?.compareDocumentPosition(forms[0] as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+		expect(calculator?.compareDocumentPosition(start)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 	});
 
 	it('shows no bills or legislator note for a state that pays', async () => {

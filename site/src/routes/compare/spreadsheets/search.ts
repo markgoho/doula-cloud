@@ -8,6 +8,6 @@ export default defineSearchPage({
 	title: 'DoulaCloud or a spreadsheet for doulas',
 	headline: 'Your spreadsheet works until someone else needs it',
 	description:
-		'Where a spreadsheet and a group text come apart for a doula, and what moving one birth to DoulaCloud takes. DoulaCloud opens in January 2027.',
-	updated: '2026-12-25'
+		'Where a spreadsheet and a group text come apart for a doula, and what moving one birth to DoulaCloud takes.',
+	updated: '2027-01-01'
 });

@@ -209,15 +209,13 @@ scripts/doula-registers.ts writes. The page never calls the API.
 
 	<PageSection heading="Running it again">
 		<p>
-			I run the count once a year, and again right before {PRODUCT_NAME} opens in January 2027. Each
-			run adds a new dated file and the old ones stay, so you can compare years. If you'd like the script, <a href="mailto:hello@doula.cloud">email me</a> and I'll send it.
+			I run the count once a year. Each run adds a new dated file and the old ones stay, so you can compare years. If you'd like the script, <a href="mailto:hello@doula.cloud">email me</a> and I'll send it.
 		</p>
 	</PageSection>
 
 	<PageSection heading="Who keeps this page">
 		<p>
-			I'm Mark. I'm also building {PRODUCT_NAME}, software for running a doula practice.
-			It opens in January 2027. <a href="/">What it does</a>
+			I'm Mark. I also built {PRODUCT_NAME}, software for running a doula practice. <a href="/">What it does</a>
 		</p>
 	</PageSection>
 </SearchPageFrame>

@@ -2,7 +2,7 @@
 
 **Written 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md).** Rewritten in part later that day: the founder wants nothing on a comparison page that leads a reader away, so "When to keep the spreadsheet" and "What it doesn't do" are gone, and [the Medicaid billing section](medicaid-billing.md) is in. What it doesn't do is on [`pay-per-birth-page.md`](pay-per-birth-page.md). The founder has not read this version aloud yet.
 
-**The reader:** a doula who runs the business on a spreadsheet, free apps and a group text. **Where the page starts:** what this reader tried, and why it gives out. **Where it ends:** at `/pay-per-birth`, or the waitlist.
+**The reader:** a doula who runs the business on a spreadsheet, free apps and a group text. **Where the page starts:** what this reader tried, and why it gives out. **Where it ends:** at `/pay-per-birth`, or at signup.
 
 The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed, and so is the cost of the first year's six births.
 
@@ -21,15 +21,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed,
 | Where | Words |
 |---|---|
 | `<title>` | DoulaCloud or a spreadsheet for doulas — DoulaCloud |
-| Meta description | Where a spreadsheet and a group text come apart for a doula, and what moving one birth to DoulaCloud takes. DoulaCloud opens in January 2027. |
-
-## On the day DoulaCloud opens
-
-| Here | From that day |
-|---|---|
-| ", and it opens in January 2027" | Cut, in the first screen and in the meta description |
-| **Join the waitlist** | **Take my first three births free**, to signup |
-| The waitlist panel | Heading "Try it on your next three births". "You can set up your practice without a credit card. Add your next client and start there." The same button |
+| Meta description | Where a spreadsheet and a group text come apart for a doula, and what moving one birth to DoulaCloud takes. |
 
 ---
 
@@ -39,9 +31,9 @@ You set it up, so you know the due dates are on the second tab, the signed contr
 
 Your backup doesn't know that. DoulaCloud keeps one record for each birth, and a backup you put on the birth can open it.
 
-DoulaCloud is software for running a doula practice, and it opens in January 2027.
+DoulaCloud is software for running a doula practice.
 
-**[Join the waitlist]**, to the form at the foot of the page
+**[Take my first three births free]**, to signup
 
 ## Where it comes apart
 
@@ -61,7 +53,7 @@ DoulaCloud is software for running a doula practice, and it opens in January 202
 
 New York Medicaid pays a doula up to $1,500 for one pregnancy in New York City, and up to $1,350 in the rest of the state. You have to send claims to get it, and DoulaCloud is built to send them.
 
-Medicaid billing isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time. If you want it early, write to me at [hello@doula.cloud](mailto:hello@doula.cloud). If you bill Medicaid in another state, tell me which one, because that's how I'll pick the next.
+Medicaid billing isn't on yet. I'm turning it on for one practice at a time. If you want it early, write to me at [hello@doula.cloud](mailto:hello@doula.cloud). If you bill Medicaid in another state, tell me which one, because that's how I'll pick the next.
 
 Once it's on, you can:
 
@@ -87,9 +79,11 @@ A Credit is $20, and one Credit covers one birth. Your first three births are fr
 
 Six births in your first year is $60, because three of them are free. [How paying by the birth works](pay-per-birth-page.md)
 
-Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens, you can set up your practice without a credit card.
+## Try it on your next three births
 
-[The waitlist card, headed "Join the waitlist"]
+You can set up your practice without a credit card. Then add your next client.
+
+**[Take my first three births free]**, to signup
 
 ---
 

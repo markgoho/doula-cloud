@@ -69,25 +69,6 @@ the measure inside the wide column (ADR-0072).
 		color: var(--color-primary-hover);
 	}
 
-	.page :global(a.start) {
-		display: inline-flex;
-		align-items: center;
-		align-self: flex-start;
-		min-block-size: var(--control-height-lg);
-		padding-inline: var(--space-7);
-		border-radius: var(--radius-pill);
-		background: var(--color-primary);
-		color: var(--color-on-primary);
-		font-size: var(--text-subheading-size);
-		font-weight: var(--font-weight-semibold);
-		text-decoration: none;
-	}
-
-	.page :global(a.start:hover) {
-		background: var(--color-primary-hover);
-		color: var(--color-on-primary);
-	}
-
 	.page :global(a:focus-visible) {
 		outline: var(--focus-ring-width) solid var(--color-primary);
 		outline-offset: var(--focus-ring-offset);

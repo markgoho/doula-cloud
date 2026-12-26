@@ -2,7 +2,7 @@
 
 **Draft of 2026-12-11, written on [#3093](https://github.com/markgoho/doula-cloud/issues/3093), under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md).** It is a data page, one of the search pages: someone who searches for how many doulas there are, or how many doula organizations, lands here and can cite the number, the date and the method. The founder's read-aloud (pass two) is deferred by his standing instruction of 2026-12-11 to after the deploy, and has not happened.
 
-The page is data, not a sales page. It carries one short line about DoulaCloud and no waitlist card, and no count of DoulaCloud users anywhere ([ADR-0044](../adr/0044-the-founder-goes-where-doulas-already-gather-and-the-site-is-arrived-at.md)).
+The page is data, not a sales page. It carries one short line about DoulaCloud and no signup button, and no count of DoulaCloud users anywhere ([ADR-0044](../adr/0044-the-founder-goes-where-doulas-already-gather-and-the-site-is-arrived-at.md)).
 
 ## Why this address
 
@@ -25,7 +25,7 @@ The run of 2026-12-11 counted 22,183 people and 2,488 organizations with doula a
 
 ## Rerun cadence
 
-Once a year, and again right before DoulaCloud opens in January 2027. Each run adds a new dated file and the older files stay.
+Once a year. Each run adds a new dated file and the older files stay.
 
 ## Sources
 

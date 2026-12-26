@@ -6,7 +6,7 @@ export default defineSearchPage({
 	title: 'Doula reimbursement in New York: who pays, and since when',
 	description:
 		"New York Medicaid pays doulas up to $1,500 a pregnancy. Private insurance doesn't have to pay. What changed each year since 2018, and a graph of the doulas enrolled.",
-	updated: '2026-12-25',
+	updated: '2027-01-01',
 	sources: [
 		{
 			url: 'https://www.health.ny.gov/health_care/medicaid/program/doula/docs/2026/pilot_summary.pdf?utm_source=doula.cloud&utm_medium=referral',

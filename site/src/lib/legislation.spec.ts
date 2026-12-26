@@ -356,8 +356,8 @@ describe('quietJurisdictions', () => {
 
 describe('the pages', () => {
 	it('dates the hub by the snapshot, or by the day it was written', () => {
-		expect(hubPage(fixtureSnapshot)).toMatchObject({ updated: '2026-12-14', sources: [{ checked: '2026-12-14' }] });
-		expect(hubPage(undefined)).toMatchObject({ updated: '2026-12-12', sources: [] });
+		expect(hubPage(fixtureSnapshot)).toMatchObject({ updated: '2027-01-01', sources: [{ checked: '2026-12-14' }] });
+		expect(hubPage(undefined)).toMatchObject({ updated: '2027-01-01', sources: [] });
 	});
 
 	it("titles a place's page by its name", () => {
@@ -379,7 +379,7 @@ describe('the pages', () => {
 		expect(billPage(ny, bill, fixtureSnapshot)).toMatchObject({
 			path: '/doula-legislation/new-york/s8622-2025',
 			title: 'New York S8622: Establishes a study regarding doula friendly work spaces; requires a report',
-			updated: '2026-12-14'
+			updated: '2027-01-01'
 		});
 		expect(billPage(ny, bill, fixtureSnapshot).description).toContain('Passed both chambers, not yet law, June 2, 2026.');
 		expect(billPage(ny, undated, fixtureSnapshot).description).toMatch(/^Passed one chamber\. /);

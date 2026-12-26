@@ -1,6 +1,6 @@
 # `/tools/ny-medicaid-doula-fees` — what New York Medicaid pays a doula
 
-**Draft of 2026-12-10, written on [#3086](https://github.com/markgoho/doula-cloud/issues/3086), revised the same day after copy review pass one and again after the founder's read-aloud (pass two), which rewrote it in his voice.** It is a free tool under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md): nothing stands between a doula and the result. The one form on the page is the waitlist card, at the end, after the calculator. It is written in our words until a doula's replace them.
+**Draft of 2026-12-10, written on [#3086](https://github.com/markgoho/doula-cloud/issues/3086), revised the same day after copy review pass one and again after the founder's read-aloud (pass two), which rewrote it in his voice.** It is a free tool under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md): nothing stands between a doula and the result. The page has no form. Its one ask, signup, is at the end, after the calculator. It is written in our words until a doula's replace them.
 
 The page sits in the search-page frame (#3082). The frame writes the one `h1`, the "Sources" section with each source's check date, and the "Last updated" line.
 
@@ -90,15 +90,19 @@ The founder chose the first paragraph and the first sentence of the second on 20
 
 > For a client who pays you, you set what's due and when, once the contract is signed. [Getting paid by your clients](doula-payment-schedule.md)
 >
-> I'm Mark, and I'm building DoulaCloud. It's software for running a doula practice, and it opens in January 2027. Put your name down and I'll write to you when it opens.
+> I'm Mark, and I built DoulaCloud. It's software for running a doula practice.
 
 **Section above it: Bill New York Medicaid from DoulaCloud** (added 2026-12-25, in place of "DoulaCloud doesn't bill Medicaid"; not read aloud yet)
 
-> With DoulaCloud, you'll start a claim from the visits you've already written down. It isn't on yet, and after DoulaCloud opens I'll turn it on for one practice at a time. [Medicaid billing for New York doulas](doula-medicaid-billing.md)
+> With DoulaCloud, you'll start a claim from the visits you've already written down. I'm turning it on for one practice at a time. [Medicaid billing for New York doulas](doula-medicaid-billing.md)
 
 "It isn't on yet, and" goes once Medicaid billing is on for everyone, as in [`medicaid-billing.md`](medicaid-billing.md).
 
-**The waitlist card** (`WaitlistCard`, unchanged, with `WAITLIST_FORM_ACTION`; its own copy is the home page's)
+**Section: Try DoulaCloud on your next three births**
+
+> You can set up your practice without a credit card. After your first three births, it's $20 a birth.
+
+**[Take my first three births free]**, to signup
 
 **Sources** (the frame writes this section; each link carries `utm_source=doula.cloud&utm_medium=referral`)
 

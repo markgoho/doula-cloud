@@ -2,7 +2,7 @@
 
 **Written 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md).** The part on reminders is from 2026-12-26 ([#3299](https://github.com/markgoho/doula-cloud/issues/3299)). The founder has not read it aloud yet.
 
-**The reader:** a solo birth doula, alone or with a backup. **Where the page starts:** feels the problem. **Where it ends:** ready to try it, at the waitlist until DoulaCloud opens and at signup from then.
+**The reader:** a solo birth doula, alone or with a backup. **Where the page starts:** feels the problem. **Where it ends:** ready to try it, at signup.
 
 The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 
@@ -33,15 +33,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 | Where | Words |
 |---|---|
 | `<title>` | Doula payment schedules and invoices — DoulaCloud |
-| Meta description | Set every payment for a birth at once, such as a retainer now and the rest at 36 weeks. DoulaCloud is software for running a doula practice, and it opens in January 2027. |
-
-## On the day DoulaCloud opens
-
-| Here | From that day |
-|---|---|
-| ", and it opens in January 2027" in the first screen | Cut. The button becomes **Take my first three births free**, to signup |
-| The waitlist panel | Heading "Try it on your next three births". "You can set up your practice without a credit card. Add your next client and start there." The same button |
-| ", and it opens in January 2027" in the meta description | Cut |
+| Meta description | Set every payment for a birth at once, such as a retainer now and the rest at 36 weeks. DoulaCloud is software for running a doula practice. |
 
 ---
 
@@ -51,9 +43,9 @@ You typed the text about the balance at 11 p.m., and then you deleted it. You'll
 
 It's easier to talk about money once, on the day you both sign. That day, you set every payment in DoulaCloud, and when each one is due. Your client gets one email with all of them.
 
-DoulaCloud is software for running a doula practice, and it opens in January 2027.
+DoulaCloud is software for running a doula practice.
 
-**[Join the waitlist]**, to the form at the foot of the page.
+**[Take my first three births free]**, to signup
 
 ## Ask once, at the start
 
@@ -107,9 +99,11 @@ If you leave, you can download everything and delete your practice yourself.
 
 [How paying by the birth works](/pay-per-birth)
 
-Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens, you can set up your practice without a credit card.
+## Try it on your next three births
 
-[The waitlist card, headed "Join the waitlist", as on `/pay-per-birth`.]
+You can set up your practice without a credit card. Then add your next client.
+
+**[Take my first three births free]**, to signup
 
 ---
 

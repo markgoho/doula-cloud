@@ -1,6 +1,6 @@
 # `/tools/due-date-capacity`: which months are full
 
-**Draft of 2026-12-11, pass one applied the same day, written on [#3092](https://github.com/markgoho/doula-cloud/issues/3092).** A free tool under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md): nothing stands between a doula and the result. The one form on the page is the waitlist card, at the end, after the planner. It is written in our words until a doula's replace them. The founder's read-aloud (pass two) is deferred to after deploy and is not done.
+**Draft of 2026-12-11, pass one applied the same day, written on [#3092](https://github.com/markgoho/doula-cloud/issues/3092).** A free tool under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md): nothing stands between a doula and the result. The page has no form. Its one ask, signup, is at the end, after the planner. It is written in our words until a doula's replace them. The founder's read-aloud (pass two) is deferred to after deploy and is not done.
 
 The page sits in the search-page frame (#3082). The frame writes the one `h1`, the "Sources" section with each source's check date, and the "Last updated" line. The code is `site/src/routes/tools/due-date-capacity/`: `capacity.ts` is the arithmetic, `MonthTable.svelte` the table the example and the planner share, `Planner.svelte` the script-only part.
 
@@ -83,11 +83,15 @@ A table of Month, Could give birth, and With 3 a month: February 2027 1 Room lef
 
 > A full month is easier with a backup. In DoulaCloud, each birth shows who's on call and which days nobody is, so you know where you need one. [On call and backups](doula-on-call-schedule.md)
 >
-> I'm Mark, and I'm building DoulaCloud. It's software for running a doula practice, and it opens in January 2027. Put your name down and I'll write to you when it opens.
+> I'm Mark, and I built DoulaCloud. It's software for running a doula practice.
 
 The on-call claim is the one on [`doula-on-call-schedule.md`](doula-on-call-schedule.md).
 
-**The waitlist card** (`WaitlistCard`, unchanged)
+**Section: Try DoulaCloud on your next three births**
+
+> You can set up your practice without a credit card. After your first three births, it's $20 a birth.
+
+**[Take my first three births free]**, to signup
 
 **Sources** (the frame writes this section, each with the date checked, December 11, 2026)
 

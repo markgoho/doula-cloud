@@ -37,6 +37,14 @@ export interface SearchPage {
 	related?: string[];
 }
 
+// The day every search page's words changed for launch (#3119).
+const LAUNCH_DATE = '2027-01-01';
+
+// A data page changed at launch, or when its data was last read if later.
+export function sinceLaunch(date: string): string {
+	return date > LAUNCH_DATE ? date : LAUNCH_DATE;
+}
+
 // The index's own address.
 export const SEARCH_PAGE_INDEX_PATH = '/resources';
 

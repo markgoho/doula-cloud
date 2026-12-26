@@ -1,4 +1,4 @@
-import { defineSearchPage, type SearchPage, type SearchPageSource } from '#lib/searchPage.js';
+import { defineSearchPage, sinceLaunch, type SearchPage, type SearchPageSource } from '#lib/searchPage.js';
 import { formatUpdated } from '#lib/practicePage.js';
 import { STATE_NAMES } from '#lib/states.js';
 
@@ -468,7 +468,7 @@ export function hubPage(snapshot: SnapshotMeta | undefined): SearchPage {
 		title: 'Bills about doulas in Congress and the states',
 		description:
 			"The bills in Congress and every state legislature that mention doulas, where each one stands, and a link to the legislature's own page. Checked every week.",
-		updated: snapshot?.checkedOn ?? WRITTEN_ON,
+		updated: sinceLaunch(snapshot?.checkedOn ?? WRITTEN_ON),
 		sources: legiscanSource(snapshot)
 	});
 }
@@ -478,7 +478,7 @@ export function jurisdictionPage(jurisdiction: Jurisdiction, snapshot: Snapshot)
 		path: jurisdiction.path,
 		title: `Bills about doulas in ${jurisdiction.name}`,
 		description: `The bills in ${legislatureOf(jurisdiction.code)} that mention doulas, where each one stands, and a link to the legislature's own page. Checked every week.`,
-		updated: snapshot.checkedOn,
+		updated: sinceLaunch(snapshot.checkedOn),
 		sources: legiscanSource(snapshot)
 	});
 }
@@ -490,7 +490,7 @@ export function billPage(jurisdiction: Jurisdiction, bill: ListedBill, snapshot:
 		title: `${jurisdiction.name} ${bill.number}: ${plainTitle(bill.title)}`,
 		titleLead: `${jurisdiction.name} ${bill.number}`,
 		description: `${STAGE_LABELS[bill.stage]}${when}. History, sponsors, and a link to ${bill.number} on the legislature's site.`,
-		updated: snapshot.checkedOn,
+		updated: sinceLaunch(snapshot.checkedOn),
 		sources: legiscanSource(snapshot)
 	});
 }

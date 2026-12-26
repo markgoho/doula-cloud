@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { defineSearchPage, pagesIn, searchPageUrl, sectionOf } from './searchPage.js';
+import { defineSearchPage, pagesIn, searchPageUrl, sectionOf, sinceLaunch } from './searchPage.js';
 import { checkRelated, collectSearchPages, searchPages } from './searchPages.js';
 
 const base = { title: 'A title', description: 'A description.', updated: '2026-12-09' };
+
+describe('sinceLaunch (#3119)', () => {
+	it('dates a data page by launch day, or by its data when that is later', () => {
+		expect(sinceLaunch('2026-12-14')).toBe('2027-01-01');
+		expect(sinceLaunch('2027-03-11')).toBe('2027-03-11');
+	});
+});
 
 describe('sections (#3255)', () => {
 	it.each([

@@ -3,7 +3,7 @@
 The head of every page on the site: the mark and the name, linking home,
 and the site's sections beside them. The sections are the ones the footer
 names, each once it has a page, so the two never disagree. The Q&A at
-/ask is last.
+/ask comes after them, then Sign in and Start, which go to the app.
 
 A Practice's own page (/p/<slug>) is that Practice's, so it carries the
 name and no sections: a Client reading it is not here to browse guides.
@@ -14,7 +14,7 @@ needs a media query (ADR-0024).
 <script lang="ts">
 	import { askCopy, pick } from '#lib/askWords.js';
 	import SiteMark from '#lib/components/SiteMark.svelte';
-	import { PRODUCT_NAME } from '#lib/product.js';
+	import { APP_ORIGIN, PRODUCT_NAME, SIGNUP_URL } from '#lib/product.js';
 	import { sectionsWithPages, type SearchPage } from '#lib/searchPage.js';
 	import { searchPages } from '#lib/searchPages.js';
 
@@ -26,6 +26,7 @@ needs a media query (ADR-0024).
 
 	let { pages = searchPages, hasSections = true }: Properties = $props();
 
+	const signIn = `${APP_ORIGIN}/login`;
 	const links = $derived(hasSections ? [{ name: 'Pricing', path: '/pricing' }, ...sectionsWithPages(pages), { name: pick(askCopy.page, ['menu-link'])['menu-link'], path: '/ask' }] : []);
 </script>
 
@@ -39,6 +40,8 @@ needs a media query (ADR-0024).
 			{#each links as link (link.path)}
 				<a href={link.path}>{link.name}</a>
 			{/each}
+			<a href={signIn}>Sign in</a>
+			<a class="start" href={SIGNUP_URL}>Start</a>
 		</nav>
 	{/if}
 </header>
@@ -86,6 +89,17 @@ needs a media query (ADR-0024).
 	nav a:hover {
 		background-color: var(--color-primary-container);
 		color: var(--color-on-primary-container);
+	}
+
+	nav a.start {
+		margin-inline-start: var(--space-2);
+		background-color: var(--color-primary);
+		color: var(--color-on-primary);
+	}
+
+	nav a.start:hover {
+		background-color: var(--color-primary-hover);
+		color: var(--color-on-primary);
 	}
 
 	a:focus-visible {

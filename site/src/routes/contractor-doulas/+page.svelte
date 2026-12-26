@@ -9,7 +9,8 @@ The price is printed from the Terms in force (#1841), never typed.
 	import AskLine from '#lib/components/AskLine.svelte';
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
+	import StartLink from '#lib/components/StartLink.svelte';
+	import StartPanel from '#lib/components/StartPanel.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import page from './search.js';
@@ -29,8 +30,8 @@ The price is printed from the Terms in force (#1841), never typed.
 			In {PRODUCT_NAME}, one screen shows each birth and who's on call for it tonight. If a birth has nobody, it
 			says so.
 		</p>
-		<p>{PRODUCT_NAME} is software for running a doula agency, and it opens in January 2027.</p>
-		<a class="start" href="#waitlist">Join the waitlist</a>
+		<p>{PRODUCT_NAME} is software for running a doula agency.</p>
+		<StartLink />
 	{/snippet}
 
 	<EntrySection heading="When a birth has nobody on call">
@@ -156,12 +157,5 @@ The price is printed from the Terms in force (#1841), never typed.
 		</p>
 	</EntrySection>
 
-	<div id="waitlist">
-		<WaitlistPanel>
-			<p class="lead">
-				Put your name down and I'll write to you when it opens. Joining the waitlist doesn't sign your agency up for
-				anything, and you can set up later without a credit card.
-			</p>
-		</WaitlistPanel>
-	</div>
+	<StartPanel business="agency" />
 </SearchPageFrame>

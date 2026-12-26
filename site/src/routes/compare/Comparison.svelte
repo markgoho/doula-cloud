@@ -14,7 +14,8 @@ The price of a Credit is printed from the Terms in force (#1841).
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import MedicaidBilling from '#lib/components/MedicaidBilling.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
+	import StartLink from '#lib/components/StartLink.svelte';
+	import StartPanel from '#lib/components/StartPanel.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { formatUpdated } from '#lib/practicePage.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
@@ -38,8 +39,8 @@ The price of a Credit is printed from the Terms in force (#1841).
 		{#each comparison.opening as line (line)}
 			<p class="lead">{line}</p>
 		{/each}
-		<p>{comparison.alternative}, and it opens in January 2027.</p>
-		<a class="start" href="#waitlist">Join the waitlist</a>
+		<p>{comparison.alternative}.</p>
+		<StartLink />
 	{/snippet}
 
 	<EntrySection heading={comparison.needs.heading}>
@@ -94,14 +95,7 @@ The price of a Credit is printed from the Terms in force (#1841).
 		months.
 	</p>
 
-	<div id="waitlist">
-		<WaitlistPanel>
-			<p class="lead">
-				Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens,
-				you can set up your practice without a credit card.
-			</p>
-		</WaitlistPanel>
-	</div>
+	<StartPanel />
 </SearchPageFrame>
 
 <style>

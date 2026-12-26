@@ -5,7 +5,8 @@
 	import MedicaidBilling from '#lib/components/MedicaidBilling.svelte';
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
-	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
+	import StartLink from '#lib/components/StartLink.svelte';
+	import StartPanel from '#lib/components/StartPanel.svelte';
 	import WaysIn from '#lib/components/WaysIn.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { formatPageTitle, PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
@@ -42,10 +43,10 @@
 				don't take on anyone.
 			</p>
 			<p>
-				{PRODUCT_NAME} is software for running a doula practice in the United States, and it opens in January 2027.
+				{PRODUCT_NAME} is software for running a doula practice in the United States.
 				<a href="/">What it does</a>
 			</p>
-			<a class="start" href="#waitlist">Join the waitlist</a>
+			<StartLink />
 		</stack-l>
 		<div class="bill">
 			<PriceBill {price} {nothing} />
@@ -136,13 +137,7 @@
 
 	<WaysIn page="/pricing" />
 
-	<div id="waitlist">
-		<WaitlistPanel>
-			<p class="lead">
-				Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens,
-				you can set up your practice without a credit card.
-			</p>
-			<p>Or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
-		</WaitlistPanel>
-	</div>
+	<StartPanel>
+		<p>Or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
+	</StartPanel>
 </MarketingPage>

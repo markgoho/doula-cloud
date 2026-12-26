@@ -2,7 +2,7 @@
 
 **Draft of 2026-12-12, written on [#3242](https://github.com/markgoho/doula-cloud/issues/3242), under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md)'s 2026-12-12 amendment.** A data page, one of the search pages: a doula who searches for a bill, or for the doula bills in her state, lands here and sees what each bill is, where it stands, and the legislature's own page for it. Pass one ran on 2026-12-12; its findings and what was done are in the pull request. The place groups and the bill pages ([#3256](https://github.com/markgoho/doula-cloud/issues/3256)) had their pass one on 2026-12-12 too, recorded in that pull request. The founder's read-aloud (pass two) has not happened.
 
-The page is a record, not a sales page. It takes no stance on any bill, carries one short line about DoulaCloud, and has no waitlist card.
+The page is a record, not a sales page. It takes no stance on any bill, carries one short line about DoulaCloud, and has no signup button.
 
 ## Why these addresses
 
@@ -66,7 +66,7 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 | | The last action comes from the legislature's own record. If something here disagrees with the legislature's page, the legislature's page is right. Please email me when you see that. |
 | Credit | Bill data comes from LegiScan, under the Creative Commons Attribution 4.0 license. The stage labels are mine. Software writes the line under each bill from the bill's text, unless I've written one. |
 | `h2` | Who keeps this page |
-| | I'm Mark. I'm also building DoulaCloud, software for running a doula practice. It opens in January 2027. [What it does](home-page.md) |
+| | I'm Mark. I also built DoulaCloud, software for running a doula practice. [What it does](home-page.md) |
 | Before the first check | The first weekly check hasn't run yet, so there are no bills to show. (noindexed) |
 
 ### A place's page, `/doula-legislation/<place>`

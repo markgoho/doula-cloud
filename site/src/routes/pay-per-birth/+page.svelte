@@ -5,16 +5,16 @@ doula who has looked at a subscription or pieced free tools together
 docs/copy/pay-per-birth-page.md.
 
 The price is printed from the Terms in force (#1841), never typed, so a
-rise changes this page with no edit to it. The waitlist card is the home
-page's own: DoulaCloud opens in January 2027, and the one ask until then is
-to put a name down.
+rise changes this page with no edit to it. The one ask
+is signup.
 -->
 <script lang="ts">
 	import AskLine from '#lib/components/AskLine.svelte';
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
+	import StartLink from '#lib/components/StartLink.svelte';
+	import StartPanel from '#lib/components/StartPanel.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import page from './search.js';
@@ -33,8 +33,7 @@ to put a name down.
 			{PRODUCT_NAME} is {price} for each birth you take on. If you don't take on anyone that month, you won't be
 			charged. Your first three births are free.
 		</p>
-		<p>{PRODUCT_NAME} opens in January 2027.</p>
-		<a class="start" href="#waitlist">Join the waitlist</a>
+		<StartLink />
 	{/snippet}
 	{#snippet aside()}<PriceBill {price} {nothing} />{/snippet}
 
@@ -126,12 +125,5 @@ to put a name down.
 		</p>
 	</EntrySection>
 
-	<div id="waitlist">
-		<WaitlistPanel>
-			<p class="lead">
-				Put your name down and I'll write to you when it opens. You can set up your practice without a credit card, and
-				your first three births are free.
-			</p>
-		</WaitlistPanel>
-	</div>
+	<StartPanel />
 </SearchPageFrame>

@@ -38,14 +38,6 @@ Each line is on [`doula-on-call-schedule.md`](doula-on-call-schedule.md), [`doul
 | `<title>` | Dubsado alternative for doulas — DoulaCloud |
 | Meta description | What a birth needs from your software, what it costs by the birth, and Medicaid billing for New York. DoulaCloud and Dubsado, for doulas. |
 
-## On the day DoulaCloud opens
-
-| Here | From that day |
-|---|---|
-| ", and it opens in January 2027" | Cut |
-| **Join the waitlist** | **Take my first three births free**, to signup |
-| The waitlist panel | Heading "Try it on your next three births". "You can set up your practice without a credit card. Add your next client and start there." The same button |
-
 ---
 
 # Your client is in labor, and you're at another birth
@@ -54,9 +46,9 @@ Your backup needs a phone number, the birth plan, and what you talked about at t
 
 Dubsado is made for creative businesses, such as web designers, florists and wedding planners. Its workflows move a client from one step to the next. DoulaCloud is made for a birth.
 
-DoulaCloud is a Dubsado alternative made for doulas, and it opens in January 2027.
+DoulaCloud is a Dubsado alternative made for doulas.
 
-**[Join the waitlist]**, to the form at the foot of the page
+**[Take my first three births free]**, to signup
 
 ## What a birth needs
 
@@ -71,7 +63,7 @@ Dubsado has contracts, invoices and a client portal. Its home page and pricing p
 
 New York Medicaid pays a doula up to $1,500 for one pregnancy in New York City, and up to $1,350 in the rest of the state. You have to send claims to get it, and DoulaCloud is built to send them.
 
-Medicaid billing isn't on yet. After DoulaCloud opens, I'll turn it on for one practice at a time. If you want it early, write to me at [hello@doula.cloud](mailto:hello@doula.cloud). If you bill Medicaid in another state, tell me which one, because that's how I'll pick the next.
+Medicaid billing isn't on yet. I'm turning it on for one practice at a time. If you want it early, write to me at [hello@doula.cloud](mailto:hello@doula.cloud). If you bill Medicaid in another state, tell me which one, because that's how I'll pick the next.
 
 Once it's on, you can:
 
@@ -107,9 +99,11 @@ You can download everything and delete your practice yourself, without a call. I
 
 What this page says about Dubsado is from its own website, checked on December 26, 2026. Prices are before tax. I check this page again every three months.
 
-Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens, you can set up your practice without a credit card.
+## Try it on your next three births
 
-[The waitlist card, headed "Join the waitlist"]
+You can set up your practice without a credit card. Then add your next client.
+
+**[Take my first three births free]**, to signup
 
 ## Questions about DoulaCloud
 

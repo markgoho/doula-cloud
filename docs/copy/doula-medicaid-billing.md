@@ -2,7 +2,7 @@
 
 **Written 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md),** after the founder asked for a full page on Medicaid billing. The founder has not read it aloud yet.
 
-**The reader:** a doula in New York who sends Medicaid claims without a biller. **Where the page starts:** feels the problem. **Where it ends:** ready to try it, at the waitlist until DoulaCloud opens and at signup from then. An owner who bills as a group and a doula in another state each get one section.
+**The reader:** a doula in New York who sends Medicaid claims without a biller. **Where the page starts:** feels the problem. **Where it ends:** ready to try it, at signup. An owner who bills as a group and a doula in another state each get one section.
 
 The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 
@@ -41,13 +41,12 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 | Where | Words |
 |---|---|
 | `<title>` | Medicaid billing software for doulas in New York — DoulaCloud |
-| Meta description | You'll start a New York Medicaid claim from the visits you've written down, and see if it was paid. DoulaCloud opens in January 2027, and Medicaid billing comes after. |
+| Meta description | You'll start a New York Medicaid claim from the visits you've written down, and see if it was paid. I'm turning it on for one practice at a time. |
 
 ## When it changes
 
 | The day | What changes |
 |---|---|
-| DoulaCloud opens | "It opens in January 2027, and after that I'll turn on Medicaid billing" becomes "I'm turning on Medicaid billing". The button becomes **Take my first three births free**, to signup, and the last panel is the same offer. "DoulaCloud opens in January 2027, and" goes from the meta description, and "will work in any state" becomes "work in any state" |
 | Medicaid billing is on for everyone | "and it isn't on yet", the line about one practice at a time and "Once it's on for your practice" go |
 | A second state is added | The title, the first screen and the section on other states |
 
@@ -59,9 +58,9 @@ It's 10 p.m. and you're on the state's billing site, looking up your claims. The
 
 With DoulaCloud, you'll start a claim from the visits you've already written down. If it isn't paid, you'll see why, and what to do next. Medicaid billing is for New York first, and it isn't on yet.
 
-DoulaCloud is software for running a doula practice. It opens in January 2027, and after that I'll turn on Medicaid billing for one practice at a time.
+DoulaCloud is software for running a doula practice. I'm turning on Medicaid billing for one practice at a time.
 
-**[Join the waitlist]**, to the form at the foot of the page
+**[Take my first three births free]**, to signup
 
 ## What New York Medicaid pays, and how long you have to bill it
 
@@ -142,15 +141,17 @@ Your first three births are free, and you can save them until Medicaid billing i
 
 ## If you bill Medicaid in another state
 
-Tell me which state at [hello@doula.cloud](mailto:hello@doula.cloud). That's how I'll pick the next one. The contracts, the birth plans, the visit notes and the invoices will work in any state.
+Tell me which state at [hello@doula.cloud](mailto:hello@doula.cloud). That's how I'll pick the next one. The contracts, the birth plans, the visit notes and the invoices work in any state.
 
 [See what Medicaid pays a doula in your state](/tools/medicaid-doula-fees)
 
-Put your name down and I'll write to you when DoulaCloud opens. You won't need a credit card to set up your practice.
+## Try it on your next three births
 
-Medicaid billing comes after that, for one practice at a time. If you want it early, tell me at [hello@doula.cloud](mailto:hello@doula.cloud).
+You can set up your practice without a credit card. Then add your next client.
 
-[The waitlist card, headed "Join the waitlist"]
+I'm turning on Medicaid billing for one practice at a time, and you can save your free births until it's on for you. If you want it early, tell me at [hello@doula.cloud](mailto:hello@doula.cloud).
+
+**[Take my first three births free]**, to signup
 
 ---
 

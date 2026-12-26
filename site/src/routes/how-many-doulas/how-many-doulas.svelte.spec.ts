@@ -1,6 +1,7 @@
 import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { sinceLaunch } from '#lib/searchPage.js';
 import { searchPages } from '#lib/searchPages.js';
 import PageInLayout from '../PageInLayout.svelte';
 import { expectTheSiteFooter } from '../siteFooter.expect.js';
@@ -12,7 +13,7 @@ describe('/how-many-doulas (#3093)', () => {
 	it('is registered as a search page, so the sitemap and the index list it', () => {
 		expect(searchPages).toContainEqual(definition);
 		expect(definition.path).toBe('/how-many-doulas');
-		expect(definition.updated).toBe(counts.ranOn);
+		expect(definition.updated).toBe(sinceLaunch(counts.ranOn));
 	});
 
 	it('is indexable, with its own canonical', async () => {
@@ -50,7 +51,7 @@ describe('/how-many-doulas (#3093)', () => {
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'What this count leaves out' })).toBeVisible();
 		await expect.element(testPage.getByText('active NPIs only', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('practicing today', { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText('once a year, and again right before DoulaCloud opens', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('I run the count once a year.', { exact: false })).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'email me' }))
 			.toHaveAttribute('href', 'mailto:hello@doula.cloud');

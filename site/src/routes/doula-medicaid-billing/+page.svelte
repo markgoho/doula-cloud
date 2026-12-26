@@ -11,7 +11,8 @@ The price is printed from the Terms in force (#1841), never typed.
 	import AskLine from '#lib/components/AskLine.svelte';
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
+	import StartLink from '#lib/components/StartLink.svelte';
+	import StartPanel from '#lib/components/StartPanel.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import page from './search.js';
@@ -30,10 +31,10 @@ The price is printed from the Terms in force (#1841), never typed.
 			you'll see why, and what to do next. Medicaid billing is for New York first, and it isn't on yet.
 		</p>
 		<p>
-			{PRODUCT_NAME} is software for running a doula practice. It opens in January 2027, and after that I'll
-			turn on Medicaid billing for one practice at a time.
+			{PRODUCT_NAME} is software for running a doula practice. I'm turning on
+			Medicaid billing for one practice at a time.
 		</p>
-		<a class="start" href="#waitlist">Join the waitlist</a>
+		<StartLink />
 	{/snippet}
 
 	<EntrySection heading="What New York Medicaid pays, and how long you have to bill it">
@@ -157,21 +158,15 @@ The price is printed from the Terms in force (#1841), never typed.
 	<EntrySection heading="If you bill Medicaid in another state">
 		<p>
 			Tell me which state at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>. That's how I'll pick the
-			next one. The contracts, the birth plans, the visit notes and the invoices will work in any state.
+			next one. The contracts, the birth plans, the visit notes and the invoices work in any state.
 		</p>
 		<p><a href="/tools/medicaid-doula-fees">See what Medicaid pays a doula in your state</a></p>
 	</EntrySection>
 
-	<div id="waitlist">
-		<WaitlistPanel>
-			<p class="lead">
-				Put your name down and I'll write to you when {PRODUCT_NAME} opens. You won't need a credit card to set up
-				your practice.
-			</p>
-			<p>
-				Medicaid billing comes after that, for one practice at a time. If you want it early, tell me at
-				<a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.
-			</p>
-		</WaitlistPanel>
-	</div>
+	<StartPanel>
+		<p>
+			I'm turning on Medicaid billing for one practice at a time, and you can save your free births until it's on for you. If you want it early, tell me at
+			<a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.
+		</p>
+	</StartPanel>
 </SearchPageFrame>
