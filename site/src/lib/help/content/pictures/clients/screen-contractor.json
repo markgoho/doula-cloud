@@ -1,16 +1,21 @@
 {
 	"width": 1280,
-	"height": 1005,
+	"height": 1019,
 	"markers": [
 		{
 			"key": "find-a-client",
-			"x": 14.84,
-			"y": 13.59
+			"x": 15.28,
+			"y": 15.44
+		},
+		{
+			"key": "choose-who-you-see",
+			"x": 44.53,
+			"y": 14.54
 		},
 		{
 			"key": "the-cards",
-			"x": 15.63,
-			"y": 24.3
+			"x": 32.81,
+			"y": 25.31
 		}
 	]
 }
