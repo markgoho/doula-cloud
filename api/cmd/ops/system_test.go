@@ -22,7 +22,6 @@ type systemStack struct {
 func newSystemStack(t *testing.T) *systemStack {
 	t.Helper()
 	stripe := billing.NewFakeStripeClient()
-	stripe.PlatformAccount = testPlatformAccount
 	return &systemStack{opsStack: stackWith(t, Deps{Stripe: stripemode.Same[billing.StripeClient](stripe), StripeMode: stripemode.Test}), stripe: stripe}
 }
 
@@ -52,13 +51,13 @@ func TestSystem_RefusedWithoutASession(t *testing.T) {
 	}
 }
 
-func TestSystem_NamesTheStripeModeAndThePlatformAccount(t *testing.T) {
+func TestSystem_NamesTheStripeMode(t *testing.T) {
 	s := newSystemStack(t)
 
 	v := s.view()
 
-	if v.Stripe.Mode != "test" || v.Stripe.PlatformAccountID == nil || *v.Stripe.PlatformAccountID != "acct_platform_1" {
-		t.Errorf("stripe = %+v, want test mode on acct_platform_1", v.Stripe)
+	if v.Stripe.Mode != "test" {
+		t.Errorf("stripe = %+v, want test mode", v.Stripe)
 	}
 }
 
@@ -87,14 +86,13 @@ func TestSystem_SaysAtLeastWhenStripeHasMoreUndeliveredEventsThanItCounts(t *tes
 	}
 }
 
-func TestSystem_LeavesStripeFieldsEmptyWhenStripeCannotBeReadAndStillAnswers(t *testing.T) {
+func TestSystem_LeavesTheStripeCountEmptyWhenStripeCannotBeReadAndStillAnswers(t *testing.T) {
 	s := newSystemStack(t)
-	s.stripe.PlatformAccountErr = errors.New("stripe down")
 	s.stripe.UndeliveredEventsErr = errors.New("stripe down")
 
 	v := s.view()
 
-	if v.Stripe.PlatformAccountID != nil || v.Stripe.Undelivered != nil || v.Stripe.Mode != "test" {
+	if v.Stripe.Undelivered != nil || v.Stripe.Mode != "test" {
 		t.Errorf("stripe = %+v, want the mode only", v.Stripe)
 	}
 	if len(v.Webhooks) != 5 {

@@ -58,11 +58,6 @@ func systemRead(d Deps) apierr.Endpoint[opsapi.SystemView] {
 
 func readStripe(ctx context.Context, client billing.StripeClient, mode stripemode.Mode, since, now time.Time) opsapi.StripeView {
 	view := opsapi.StripeView{Mode: mode}
-	if id, err := client.PlatformAccountID(ctx); err != nil {
-		log.Printf("doula-ops: system: platform account: %v", err)
-	} else {
-		view.PlatformAccountID = &id
-	}
 	if n, err := client.UndeliveredEventCount(ctx, since, now, undeliveredCountLimit); err != nil {
 		log.Printf("doula-ops: system: undelivered events: %v", err)
 	} else {

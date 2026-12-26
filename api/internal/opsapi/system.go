@@ -11,11 +11,10 @@ type UndeliveredEvents struct {
 	AtLeast bool `json:"atLeast"`
 }
 
-// PlatformAccountID and Undelivered are null when Stripe could not be read.
+// Undelivered is null when Stripe could not be read.
 type StripeView struct {
-	Mode              stripemode.Mode    `json:"mode"`
-	PlatformAccountID *string            `json:"platformAccountId,omitzero"`
-	Undelivered       *UndeliveredEvents `json:"undelivered,omitzero"`
+	Mode        stripemode.Mode    `json:"mode"`
+	Undelivered *UndeliveredEvents `json:"undelivered,omitzero"`
 }
 
 type WebhookRefusals struct {

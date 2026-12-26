@@ -31,11 +31,9 @@ type FakeStripeClient struct {
 	// it has already seen.
 	ReplayedRefundID string
 
-	// PlatformAccount and Undelivered are what PlatformAccountID and
-	// UndeliveredEventCount answer, unless the matching Err is set.
-	PlatformAccount      string
+	// Undelivered is what UndeliveredEventCount answers, unless
+	// UndeliveredEventsErr is set.
 	Undelivered          int
-	PlatformAccountErr   error
 	UndeliveredEventsErr error
 	// UndeliveredSince and UndeliveredUntil record the window of each count
 	// asked for.
@@ -59,7 +57,7 @@ type RefundCall struct {
 
 // NewFakeStripeClient returns a FakeStripeClient with no recorded calls.
 func NewFakeStripeClient() *FakeStripeClient {
-	return &FakeStripeClient{PlatformAccount: "acct_fake_platform"}
+	return &FakeStripeClient{}
 }
 
 // CheckCreditPrice answers CheckCreditPriceErr: nil, a Price at every
@@ -139,13 +137,6 @@ func (f *FakeStripeClient) RefundCalls() []RefundCall {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]RefundCall(nil), f.Refunds...)
-}
-
-// PlatformAccountID answers PlatformAccount, or PlatformAccountErr.
-func (f *FakeStripeClient) PlatformAccountID(_ context.Context) (string, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.PlatformAccount, f.PlatformAccountErr
 }
 
 // UndeliveredEventCount records the window and answers Undelivered, capped at

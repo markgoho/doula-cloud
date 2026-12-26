@@ -1136,7 +1136,6 @@ export type StripeMode = '' | 'test' | 'live';
 
 export interface StripeView {
 	mode: StripeMode;
-	platformAccountId?: string;
 	undelivered?: UndeliveredEvents;
 }
 

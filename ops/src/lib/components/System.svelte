@@ -44,7 +44,6 @@
 				<SummaryList
 					rows={[
 						{ label: 'Mode', value: modeLabel(read.stripe.mode) },
-						{ label: 'Platform account', value: read.stripe.platformAccountId ?? NOT_READ },
 						{
 							label: 'Events Stripe could not deliver in the last 7 days',
 							value: read.stripe.undelivered ? undeliveredLabel(read.stripe.undelivered) : NOT_READ

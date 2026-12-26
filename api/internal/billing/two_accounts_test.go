@@ -43,12 +43,15 @@ func TestPurchaseWebhook_AnEventCreditsOnlyAPracticeOnItsAccount(t *testing.T) {
 	for _, tc := range []struct {
 		name             string
 		live, forTesting bool
+		unknown          bool
 		want, credited   int
 	}{
-		{"live, regular", true, false, http.StatusOK, 3},
-		{"Sandbox, for testing", false, true, http.StatusOK, 3},
-		{"live, for testing", true, true, http.StatusBadRequest, 0},
-		{"Sandbox, regular", false, false, http.StatusBadRequest, 0},
+		{"live, regular", true, false, false, http.StatusOK, 3},
+		{"Sandbox, for testing", false, true, false, http.StatusOK, 3},
+		{"live, for testing", true, true, false, http.StatusBadRequest, 0},
+		{"Sandbox, regular", false, false, false, http.StatusBadRequest, 0},
+		{"live, no such Practice", true, false, true, http.StatusBadRequest, 0},
+		{"Sandbox, no such Practice", false, false, true, http.StatusOK, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newWebhookEnv(t)
@@ -62,7 +65,11 @@ func TestPurchaseWebhook_AnEventCreditsOnlyAPracticeOnItsAccount(t *testing.T) {
 			t.Cleanup(e.Srv.Close)
 			testdb.Exec(t, e.DB, `UPDATE practices SET for_testing = $2 WHERE id = $1`, e.Practice, tc.forTesting)
 
-			payload, secret := checkoutCompletedPayload(t, "evt_two_accounts", e.Practice, 3, paidStatus), sandboxSigner
+			practice := e.Practice
+			if tc.unknown {
+				practice = noSuchPractice
+			}
+			payload, secret := checkoutCompletedPayload(t, "evt_two_accounts", practice, 3, paidStatus), sandboxSigner
 			if tc.live {
 				payload, secret = bytes.Replace(payload, []byte("{"), []byte(`{"livemode":true,`), 1), liveSigner
 			}

@@ -14,6 +14,7 @@ import (
 const (
 	failingPaymentIntent = "payment_intent"
 	failingSubtotal      = "amount_subtotal"
+	noSuchPractice       = "00000000-0000-4000-8000-000000000000"
 )
 
 func TestPostPurchaseWebhookHandler_AnOtherwiseFailedLedgerInsertStaysA500(t *testing.T) {
@@ -40,7 +41,6 @@ func TestPostPurchaseWebhookHandler_MarksAndLogsEachPayloadItCannotActOn(t *test
 		{"evt_no_practice", "metadata.practice_id", checkoutCompletedPayload(t, "evt_no_practice", "", 3, paidStatus)},
 		{"evt_bad_quantity", "metadata.quantity", checkoutCompletedPayload(t, "evt_bad_quantity", e.Practice, 0, paidStatus)},
 		{"evt_uneven", failingSubtotal, pricedCheckoutPayload(t, "evt_uneven", e.Practice, 3, 10000, 0, "pi_uneven")},
-		{"evt_ghost", "metadata.practice_id: no such Practice", checkoutCompletedPayload(t, "evt_ghost", "00000000-0000-4000-8000-000000000000", 3, paidStatus)},
 		{"evt_nopi", failingPaymentIntent, pricedCheckoutPayload(t, "evt_nopi", e.Practice, 5, 10000, 0, nil)},
 	}
 	want := []arrival{}
@@ -54,5 +54,15 @@ func TestPostPurchaseWebhookHandler_MarksAndLogsEachPayloadItCannotActOn(t *test
 	}
 	if got := arrivals(t, e.DB); !slices.Equal(got, want) {
 		t.Fatalf("arrivals =\n%v\nwant\n%v", got, want)
+	}
+}
+
+func TestPostPurchaseWebhookHandler_ASandboxPurchaseForAPracticeOfAnotherStackIsDropped(t *testing.T) {
+	e := newWebhookEnv(t)
+
+	e.deliver(checkoutCompletedPayload(t, "evt_ghost", noSuchPractice, 3, paidStatus), webhookTestSecret, http.StatusOK)
+
+	if got := arrivals(t, e.DB); !slices.Equal(got, []arrival{{webhookarrival.Dropped, "evt_ghost", stripeEventTypeCheckoutCompleted}}) {
+		t.Fatalf("arrivals = %v, want one dropped", got)
 	}
 }

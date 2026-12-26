@@ -233,6 +233,15 @@ func PostPurchaseWebhookHandler(db *sql.DB, hook stripemode.Webhook, clients str
 			practiceID, quantity, unitPriceCents, taxCents, session.PaymentIntent.ID, feeCents, billingState(session.CustomerDetails),
 		).Scan(&lotID); err != nil {
 			if pgerr.IsForeignKeyViolation(err) {
+				// A local stack buys on the same Sandbox, and Stripe sends
+				// production those purchases too. Its Practices are not
+				// production's, so there is nothing here to credit or fix.
+				if !event.Livemode {
+					log.Printf("billing: purchase webhook: dropping Sandbox event %s (%s): no such Practice here", event.ID, event.Type)
+					webhookarrival.Mark(r.Context(), webhookarrival.Dropped)
+					w.WriteHeader(http.StatusOK)
+					return
+				}
 				refusePayload(w, r, event, "metadata.practice_id: no such Practice", "no such practice")
 				return
 			}

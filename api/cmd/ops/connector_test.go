@@ -42,7 +42,6 @@ const (
 	exampleKey           = "example"
 	nonsense             = "nonsense"
 	testFeedbackRepo     = "acme/feedback"
-	testPlatformAccount  = "acct_platform_1"
 )
 
 func (s *opsStack) makeKey(cookie, requestKey string) *httptest.ResponseRecorder {
@@ -418,7 +417,6 @@ func TestConnector_AddsASignupAddressAndTheLogKeepsItFromClaude(t *testing.T) {
 // called, and none may come back.
 func TestConnector_NoLookupAnswersWithAPersonsNameAddressOrWords(t *testing.T) {
 	stripe := billing.NewFakeStripeClient()
-	stripe.PlatformAccount = testPlatformAccount
 	s := stackWith(t, Deps{
 		Stripe: stripemode.Same[billing.StripeClient](stripe), StripeMode: stripemode.Test, GCPSpend: &fakeSpend{}, StripeFees: &fakeFees{},
 		Legal: legalFixture, FeedbackRepo: testFeedbackRepo,
