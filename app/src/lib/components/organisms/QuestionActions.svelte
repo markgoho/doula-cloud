@@ -15,7 +15,7 @@
 	let { question }: Properties = $props();
 </script>
 
-<Button type="submit" label="Save {question.noun}" loading={question.submission.isSubmitting} />
+<Button type="submit" label={question.noun === 'heading' ? 'Save heading' : 'Save question'} loading={question.submission.isSubmitting} />
 {#if !question.isNew}
 	<Button
 		label={`${question.retireVerb} ${question.noun}`}

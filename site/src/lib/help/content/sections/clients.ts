@@ -50,7 +50,7 @@ export default {
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
 					text: 'You can also check **Owes money** or **No Contract**, or choose a month from **Due any time**. On a phone, look behind **Filters** for these.'
 				},
-				'With more than 10 Clients on the list, you get a search box too. Type any part of a name.'
+				'For one person, type a name in **Find a Client**, at the top of any screen.'
 			],
 			notes: [
 				{
@@ -62,7 +62,7 @@ export default {
 				{
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
 					question: "Can't find someone?",
-					answer: 'Look under **No care yet** and **Past** too. If you have a search box, type the name. When it is only on another list, press **Search every Client**.'
+					answer: 'Type the name in **Find a Client**, at the top of any screen. It looks through everyone, **No care yet** and **Past** too.'
 				}
 			]
 		},
