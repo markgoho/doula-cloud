@@ -220,3 +220,12 @@ Measured by script on the local stack, on a Client of Rooted Birth Collective wi
 | --- | --- | --- | --- |
 | 5.B-time | 400 ms, 100 ms | **Handoff** from the Engagement: the screen changes, with the Client's name on it, at **20 to 37 ms** over three presses | yes, GA-G11 ([#4762](https://github.com/markgoho/doula-cloud/issues/4762)) |
 | 6.B-time | 400 ms, 100 ms | **Save changes** with new notes **217 ms**, twice, and a length saved in Hours **217 ms**. Each reads "Not sent yet" until the service answers, then saved | yes, GA-G12 ([#4763](https://github.com/markgoho/doula-cloud/issues/4763)) |
+
+### 2026-12-26 — the record's first phone screen measured again
+
+Counted on the local stack at 390x844 in headless Chromium, by [the README's rules](../journeys/README.md#the-budget-line), on two Clients of Rooted Birth Collective, each opened as an employed Doula and as the Owner. Both are birth work: the record opens on the same layout for postpartum care, which has no **Birth Plan** row. Only the record's first screen was counted, so each stage's own screens keep the numbers above. No other step was measured.
+
+| Step | Budget | Measured | Met |
+| --- | --- | --- | --- |
+| 5.B-decisions | 7 | **2** on the record's first phone screen: the due date, and the list of sections (**Visits**, **Care Plan**, **Birth Plan**, **Messages**, **Contract**, **Invoices**). **7** with every row counted as its own. A Message is one press away | yes, GA-G9 ([#4760](https://github.com/markgoho/doula-cloud/issues/4760)) |
+| 3.B, 4.B, 6.B and 8.B-decisions, where each crosses the record's first screen | 7, 6, 7, 5 | the same **2** | yes, GA-G9 ([#4760](https://github.com/markgoho/doula-cloud/issues/4760)) |

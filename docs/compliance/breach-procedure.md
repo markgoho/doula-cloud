@@ -54,6 +54,7 @@ Whatever stops it first, and no sooner than preserves the evidence:
 - **Credential exposed:** rotate the secret in Secret Manager, redeploy, revoke sessions (`DELETE FROM` sessions for the person or all; ADR-0004), disable the login in Identity Platform.
 - **Staff or operator account taken:** end the sessions, clear the second factor, force a reset (ADR-0026); preserve the Activity and `operator_acts` rows.
 - **Wrong disclosure to a Client or third party:** recall what is recallable; ask the recipient in writing to delete.
+- **Card page changed or a card details leak suspected** (PCI DSS 12.10.1; *drafted 2026-12-26, for the founder to confirm*): stop the page that shows Stripe's card form from taking payments, keep a copy of the page and its scripts as they were, and tell Stripe the same day (step 5). DoulaCloud never holds a card number, so what is at risk is what a person typed while the page was changed.
 - **Vendor incident:** ask the vendor for scope in writing; stop sending it data if the scope is unknown.
 - **Cloud SQL or bucket exposure:** close the path (authorized networks, bucket IAM); snapshot the state first.
 
@@ -75,6 +76,7 @@ Whatever stops it first, and no sooner than preserves the evidence:
 ### 5. Report onward
 
 - Stedi: if DoulaCloud caused the incident, or the incident touches Stedi-held data, the founder notifies Stedi as a courtesy through security@stedi.com. Stedi BAA v2.1 (read 2026-12-17) sets no customer deadline for reporting an incident or breach to Stedi; it requires prompt notice of third-party claims and governmental proceedings (defense of claims), and treats unsuccessful security incidents as already noticed.
+- Stripe (*drafted 2026-12-26, for the founder to confirm*): for anything that touches the page with Stripe's card form, a Stripe key or the Stripe account, the founder contacts Stripe support from the Dashboard the same day and follows what Stripe asks for. Each Practice whose Clients could have paid on that page is told, as in step 4.
 - State law: New York General Business Law 899-aa(3) (read 2026-12-17) obliges a business that maintains computerized records containing private information it does not own to notify the owner or licensee immediately, and in no case more than 30 days after discovery, when unauthorized access or acquisition is known or reasonably suspected. The Practice then carries its own state notices (Attorney General, Department of State, State Police, and for a covered entity the 899-aa HIPAA path). A Practice in another state carries its own state's law. DoulaCloud does not give legal advice to a Practice; it hands over facts.
 - Insurer: the founder tells the cyber or professional-liability carrier if one exists (not read; `docs/research/small-saas-insurance-facts.md` holds the founder's research).
 
@@ -95,6 +97,7 @@ Restore from backup if data was altered or destroyed (security policies, P10). F
 | Incident lead | Mark Goho, founder | |
 | Stedi security | security@stedi.com | Stedi BAA v2.1 notice address |
 | Google Cloud | Cloud Console support | |
+| Stripe | Support, from the signed-in Dashboard | |
 | Mailgun | | |
 | Counsel, if engaged for one hour (#383) | | |
 | Practice Owner notice addresses | Practice account | The database |
