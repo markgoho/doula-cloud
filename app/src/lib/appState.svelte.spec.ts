@@ -21,7 +21,7 @@ const realPage = vi.hoisted(() => ({
 	params: { practiceId: 'the-real-practice' } as Record<string, string>,
 	url: new URL('https://example.test/practices/the-real-practice'),
 	data: { practiceName: 'The real Practice' } as Record<string, unknown>,
-	state: { clientsName: 'Camille' } as Record<string, unknown>,
+	state: { invoicesSearch: 'Camille' } as Record<string, unknown>,
 	route: { id: '/practices/[practiceId]' } as { id: string | null }
 }));
 vi.mock('$app/state', () => ({ page: realPage }));
@@ -60,8 +60,8 @@ describe('the page a route reads', () => {
 	});
 
 	it('reads the history entry state off the override, empty when it holds none', () => {
-		overridePage({ ...fixtureEnvironment, state: { clientsName: 'Hannah' } });
-		expect(page.state).toEqual({ clientsName: 'Hannah' });
+		overridePage({ ...fixtureEnvironment, state: { invoicesSearch: 'Hannah' } });
+		expect(page.state).toEqual({ invoicesSearch: 'Hannah' });
 
 		overridePage(fixtureEnvironment);
 		expect(page.state).toEqual({});

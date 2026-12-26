@@ -335,5 +335,5 @@ export const fixture: RouteFixture<RouteParameters> = {
 	pageData: owner,
 	url: 'https://example.test/practices/practice-1/contracts',
 	component: bindPage(Page, properties),
-	readyText: 'Contracts'
+	readyText: 'All Contracts'
 };

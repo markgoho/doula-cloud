@@ -86,7 +86,7 @@
 			{:else if applied}
 				<EmptyState message="No Contracts match" />
 			{:else}
-				<EmptyState message="Nothing left to bill" action={{ label: 'Contracts', href: resolve('/practices/[practiceId]/contracts', { practiceId }) }} />
+				<EmptyState message="Nothing left to bill" action={{ label: 'All Contracts', href: resolve('/practices/[practiceId]/contracts', { practiceId }) }} />
 			{/if}
 		</stack-l>
 	{/if}

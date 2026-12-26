@@ -834,7 +834,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/invoices',
 		archetype: 'C',
 		url: (s) => `/practices/${s.practiceId}/invoices`,
-		h1: 'Invoices'
+		h1: 'All Invoices'
 	},
 	{
 		key: 'practices/[practiceId]/settings/credits',
@@ -1321,7 +1321,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/contracts',
 		archetype: 'C',
 		url: (s) => `/practices/${s.practiceId}/contracts`,
-		h1: 'Contracts'
+		h1: 'All Contracts'
 	},
 	{
 		key: 'practices/[practiceId]/on-call',

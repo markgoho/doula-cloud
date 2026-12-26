@@ -142,7 +142,7 @@ In DoulaCloud, you open the birth on your phone and it's all there. Put your bac
 
 A Credit is $20. One Credit covers one birth, with the visits before and after it.
 
-Postpartum care you sell on its own is one Credit too, however many weeks or hours it runs. Your three free Credits work for that as well.
+If you only do the postpartum care, that's one Credit too, however many weeks or hours it runs. Your three free Credits work for that as well.
 
 You use a Credit the day you add a birth for a client who's hired you, even if the birth is months away. If you don't take on anyone in a month, you won't be charged. Adding another doula to your practice doesn't change what you pay.
 

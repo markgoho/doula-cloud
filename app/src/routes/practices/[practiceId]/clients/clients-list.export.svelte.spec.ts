@@ -99,9 +99,8 @@ describe('the Download CSV button (#2891)', () => {
 		await expect.element(testPage.getByText('Downloaded clients', { exact: false })).not.toBeInTheDocument();
 	});
 
-	it('posts the applied narrowing, the Name from history state included, never in the address', async () => {
+	it('posts the applied narrowing', async () => {
 		pageState.url = new URL(`${fixture.url}?owes=true&mine=true&doula=staff-2&dueFrom=2027-03-01&dueTo=2027-03-15&all=true&needs=true`);
-		pageState.state = { clientsName: 'Anne' };
 		await setup({ list: { clientCount: 16 } });
 
 		await download(csv('16'));
@@ -115,7 +114,7 @@ describe('the Download CSV button (#2891)', () => {
 			owes: true,
 			noContract: false,
 			doula: 'staff-2',
-			name: 'Anne',
+			name: '',
 			due: '',
 			dueFrom: '2027-03-01',
 			dueTo: '2027-03-15',
@@ -123,7 +122,6 @@ describe('the Download CSV button (#2891)', () => {
 			needs: true,
 			care: ''
 		});
-		expect(String(path)).not.toContain('Anne');
 	});
 
 	it('describes what it downloads, using the list’s total while more are to come', async () => {

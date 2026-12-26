@@ -56,6 +56,15 @@ export async function staffLandingSettled(tab: Page, practiceId: string): Promis
 }
 
 /**
+Resolves once a Practice screen's sync of the device's copy has answered. Every one starts it on mount, beside the screen's own reads.
+*/
+export function deviceCopySettled(tab: Page, practiceId: string): Promise<Response> {
+	return tab.waitForResponse(
+		(response) => new URL(response.url()).pathname === bffPath('GET /api/practices/{practiceId}/device-copy', { practiceId })
+	);
+}
+
+/**
  * The Client portal's own version, for the Engagement hub: the detail read
  * first, then the activity ledger and the Visits table together. The two
  * concurrent ones settle in no fixed order, so both are named rather than

@@ -38,14 +38,12 @@ declare global {
 		// interface PageData {}
 		/**
 		 * What a history entry keeps beside its address (`goto(url, { state })`,
-		 * `page.state`). `clientsName` is the Name typed into the Clients list's
-		 * filter: a Client's name is never in a URL (#1829), so it rides here.
-		 * `invoicesSearch` is the Invoices list's "Reference or Client" field,
-		 * which can hold a Client's name, for the same reason (#2746).
+		 * `page.state`). `invoicesSearch` is the Invoices list's "Reference or
+		 * Client" field: a Client's name is never in a URL (#1829), so it
+		 * rides here (#2746).
 		 * `scheduleSearch` is the Schedule's "Client" field (#2870).
 		 */
 		interface PageState {
-			clientsName?: string;
 			invoicesSearch?: string;
 			scheduleSearch?: string;
 			contractsSearch?: string;

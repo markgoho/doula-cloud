@@ -176,7 +176,8 @@ describe('QuestionBrowser', () => {
 		await expect.element(page.getByText('Try again later.')).toBeVisible();
 
 		isDown = false;
-		await page.getByRole('button', { name: 'Search' }).click();
+		await page.getByRole('searchbox', { name: 'Search questions and answers' }).click();
+		await userEvent.keyboard('{Enter}');
 		await expect.element(row('q-1')).toBeVisible();
 	});
 

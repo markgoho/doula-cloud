@@ -51,6 +51,11 @@
 		void questions.show(filters, words.trim());
 	}
 
+	function type(next: string) {
+		typed = next;
+		if (next === '') search('');
+	}
+
 	function isOn(filter: string): boolean {
 		return (filters ?? '').split(',').includes(filter);
 	}
@@ -82,11 +87,9 @@
 		<div class="narrowing">
 			<SearchField
 				label="Search questions and answers"
-				size="page"
 				value={typed}
-				onInput={(next) => (typed = next)}
+				onInput={type}
 				onSubmit={submit}
-				onClear={() => search('')}
 			/>
 			<FilterRow action={listHref()} label="Which questions">
 				{#each FILTERS as { value, label } (value)}

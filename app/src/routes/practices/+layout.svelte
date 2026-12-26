@@ -22,8 +22,10 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import ArrivalNotice from '#lib/components/molecules/ArrivalNotice.svelte';
 	import type { PracticeOption } from '#lib/components/molecules/PracticeSwitcher.svelte';
+	import FindClient from '#lib/components/organisms/FindClient.svelte';
 	import StaffFeedback from '#lib/components/organisms/StaffFeedback.svelte';
 	import StaffShell, { type StaffNavItem } from '#lib/components/organisms/StaffShell.svelte';
+	import { startHref } from './[practiceId]/clients/new/intake.js';
 	import type { PracticeSession } from './[practiceId]/+layout.js';
 	import type { Membership } from '#lib/landing.js';
 
@@ -135,7 +137,7 @@
 	 */
 	// The sections that can only be empty while the Practice has no
 	// Client (#2183), keyed on the label every one of them already has.
-	const WAITS_FOR_A_CLIENT = new Set(['Clients', 'Schedule', 'On call', 'Invoices', 'Contracts', 'Offers']);
+	const WAITS_FOR_A_CLIENT = new Set(['Clients', 'Schedule', 'On call', 'All Invoices', 'All Contracts', 'Offers']);
 
 	// A URL that matches no route never runs [practiceId]/+layout.ts, so a
 	// Page not found has no Practice session; the Membership's roles keep
@@ -193,11 +195,11 @@
 						// Every Staff member but a plain contractor Doula: `GET
 						// .../invoices` is `NotAmbientContractor`, and ADR-0008
 						// lets an employed Doula read Invoice history (#2846).
-						daily('Invoices', resolve('/practices/[practiceId]/invoices', { practiceId }), 'receipt')
+						daily('All Invoices', resolve('/practices/[practiceId]/invoices', { practiceId }), 'receipt')
 					]
 				: []),
 			// `GET .../contracts` is `anyStaff`; only the void-requests queue is `ownerAndAdmin`.
-			practiceOwn('Contracts', listEntry(resolve('/practices/[practiceId]/contracts', { practiceId })), 'signature'),
+			practiceOwn('All Contracts', listEntry(resolve('/practices/[practiceId]/contracts', { practiceId })), 'signature'),
 			...(hasOtherStaff(practiceSession ?? {})
 				? [practiceOwn('Offers', resolve('/practices/[practiceId]/offers', { practiceId }), 'handshake')]
 				: []),
@@ -242,6 +244,9 @@
 		}))
 	);
 
+	// Offered where the sections that wait for a Client are.
+	const searched = $derived(navItems.length > 0 && practiceSession?.hasClients !== false ? practiceSession : undefined);
+
 	let feedback = $state<StaffFeedback>();
 	const openFeedback = () => feedback?.open();
 	provideFeedback(openFeedback);
@@ -255,8 +260,16 @@
 	name, the Practice's name, and the admin-only nav items -- arrive into a
 	nav that is already there.
 -->
+{#snippet find()}
+	{#if searched}
+		{#key searched.practiceId}
+			<FindClient practiceId={searched.practiceId} timeZone={searched.timezone} addHref={isContractor ? undefined : startHref(searched.practiceId, 'clients')} />
+		{/key}
+	{/if}
+{/snippet}
 <StaffShell
 	{navItems}
+	find={searched && find}
 	{practices}
 	currentPracticeId={practiceId ?? ''}
 	firstName={session?.firstName ?? ''}

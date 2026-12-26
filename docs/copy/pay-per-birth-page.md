@@ -62,7 +62,7 @@ A backup who takes over has one screen to read: who's on call, new messages from
 
 A Credit is $20. One Credit covers one birth, with the visits before and after it. Twins are one birth.
 
-You use the Credit the day you add a birth for a client who's hired you, even if the birth is months away. If a client comes back for another baby, that's a new Credit. Postpartum care you sell on its own uses its own Credit.
+You use the Credit the day you add a birth for a client who's hired you, even if the birth is months away. If a client comes back for another baby, that's a new Credit. If you only do the postpartum care, that's one Credit too.
 
 It's $20 a birth whatever you charge. Adding another doula to your practice doesn't change what you pay, and every feature is included.
 

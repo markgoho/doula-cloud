@@ -155,7 +155,7 @@ describe('the Doula filter on Clients (#4120)', () => {
 		await doulaFilter.choose(chosen);
 
 		await vi.waitFor(() =>
-			expect(goto).toHaveBeenCalledExactlyOnceWith(`${clientsPath}${written}`, { state: { clientsName: '' }, replaceState: false, reset: false })
+			expect(goto).toHaveBeenCalledExactlyOnceWith(`${clientsPath}${written}`, { replaceState: false, reset: false })
 		);
 	});
 

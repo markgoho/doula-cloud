@@ -331,8 +331,8 @@ describe('a page drawn from what was held', () => {
 		heldReadState.isOutOfDate = true;
 		await setup();
 
-		await expect.element(page.getByRole('status')).toHaveTextContent("This page may be out of date. It couldn't be refreshed.");
-		afterNavigateCallbacks.at(-1)!({ to: { url: new URL('http://localhost/practices/practice-1/clients') } });
+		await expect.element(page.getByRole('status').filter({ hasText: "This page may be out of date. It couldn't be refreshed." })).toBeVisible();
+		for (const callback of afterNavigateCallbacks) callback({ to: { url: new URL('http://localhost/practices/practice-1/clients') } });
 		await expect.element(page.getByText('This page may be out of date.')).not.toBeInTheDocument();
 	});
 
@@ -364,8 +364,8 @@ describe('the nav', () => {
 		'Clients',
 		'Schedule',
 		'On call',
-		'Invoices',
-		'Contracts',
+		'All Invoices',
+		'All Contracts',
 		'Staff',
 		'Offers',
 		'Settings'
@@ -390,7 +390,7 @@ describe('the nav', () => {
 		await expect.element(page.getByRole('link', { name: label, exact: true })).not.toBeInTheDocument();
 	});
 
-	it.each(['Invoices', 'Staff'])('hides %s from a contractor Doula', async (label) => {
+	it.each(['All Invoices', 'Staff'])('hides %s from a contractor Doula', async (label) => {
 		await setup({ roles: ['doula'], isContractor: true });
 
 		await expect.element(page.getByRole('link', { name: label, exact: true })).not.toBeInTheDocument();
@@ -402,14 +402,14 @@ describe('the nav', () => {
 	])('offers Contracts to %s', async (_who, isContractor) => {
 		await setup({ roles: ['doula'], isContractor });
 
-		await expect.element(page.getByRole('link', { name: 'Contracts', exact: true })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'All Contracts', exact: true })).toBeVisible();
 	});
 
 	// ADR-0008: an employed Doula reads Invoice history; the Credit balance stays Owner and Admin (#2846).
 	it('offers Invoices to an employed Doula', async () => {
 		await setup({ roles: ['doula'], isContractor: false });
 
-		await expect.element(page.getByRole('link', { name: 'Invoices', exact: true })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'All Invoices', exact: true })).toBeVisible();
 	});
 
 	it.each([
@@ -418,7 +418,7 @@ describe('the nav', () => {
 	])('offers Invoices to %s', async (_who, roles, isContractor) => {
 		await setup({ roles, isContractor });
 
-		await expect.element(page.getByRole('link', { name: 'Invoices', exact: true })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'All Invoices', exact: true })).toBeVisible();
 	});
 
 	it.each([
@@ -431,7 +431,7 @@ describe('the nav', () => {
 		});
 
 		await expect.element(page.getByRole('link', { name: 'Offers', exact: true })).toBeVisible();
-		expect(page.getByRole('link', { name: 'Invoices', exact: true }).elements()).toHaveLength(offered ? 1 : 0);
+		expect(page.getByRole('link', { name: 'All Invoices', exact: true }).elements()).toHaveLength(offered ? 1 : 0);
 	});
 
 	it.each(['Overview', 'Clients', 'Schedule', 'On call', 'Offers', 'Settings'])(
@@ -492,7 +492,7 @@ describe('the nav', () => {
 			.element(page.getByRole('link', { name: 'On call', exact: true }).first())
 			.toHaveAttribute('href', `/practices/practice-1/on-call${suffix}`);
 		await expect
-			.element(page.getByRole('link', { name: 'Contracts', exact: true }).first())
+			.element(page.getByRole('link', { name: 'All Contracts', exact: true }).first())
 			.toHaveAttribute('href', `/practices/practice-1/contracts${suffix}`);
 	});
 
@@ -535,7 +535,7 @@ describe('the nav on a Practice with no Client', () => {
 		await expect.element(page.getByRole('link', { name: label, exact: true })).toBeVisible();
 	});
 
-	it.each(['Clients', 'Schedule', 'On call', 'Invoices', 'Contracts', 'Offers'])(
+	it.each(['Clients', 'Schedule', 'On call', 'All Invoices', 'All Contracts', 'Offers'])(
 		'leaves %s out until the first Client',
 		async (label) => {
 			await setup({ roles: ['owner'], hasClients: false });

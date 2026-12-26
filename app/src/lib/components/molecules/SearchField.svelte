@@ -6,13 +6,11 @@
 		label: string;
 		value: string;
 		onInput: (value: string) => void;
-		size?: 'page' | 'list';
 		onSubmit?: (event: SubmitEvent) => void;
-		onClear?: () => void;
 		result?: string;
 	}
 
-	let { label, value, onInput, size = 'list', onSubmit, onClear, result = '' }: Properties = $props();
+	let { label, value, onInput, onSubmit, result = '' }: Properties = $props();
 
 	const id = $props.id();
 	let form = $state<HTMLFormElement>();
@@ -26,7 +24,6 @@
 	function clear() {
 		form!.querySelector('input')!.focus();
 		type('');
-		onClear?.();
 	}
 
 	function submit(event: SubmitEvent) {
@@ -39,9 +36,6 @@
 	{#if value !== ''}
 		<Button label="Clear search" icon="x" iconOnly variant="bare" onClick={clear} />
 	{/if}
-	{#if size === 'page'}
-		<Button label="Search" icon="magnifying-glass" iconOnly variant="text" type="submit" />
-	{/if}
 {/snippet}
 
 <!-- typed-work:ignore: a search, with nothing to send. -->
@@ -52,7 +46,6 @@
 		<TextInput
 			{id}
 			pill
-			isGlassless={size === 'page'}
 			type="search"
 			enterkeyhint="search"
 			maxlength={100}
@@ -60,7 +53,6 @@
 			{value}
 			onInput={type}
 			end={controls}
-			endTargets={size === 'page' ? 2 : 1}
 		/>
 	</div>
 	<p class="visually-hidden" role="status">{isTouched ? result : ''}</p>

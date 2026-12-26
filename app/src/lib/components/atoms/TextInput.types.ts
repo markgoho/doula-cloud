@@ -136,7 +136,5 @@ export interface Properties {
 	 * magnifying glass at its start.
 	 */
 	pill?: boolean;
-	isGlassless?: boolean;
 	end?: Snippet;
-	endTargets?: number;
 }

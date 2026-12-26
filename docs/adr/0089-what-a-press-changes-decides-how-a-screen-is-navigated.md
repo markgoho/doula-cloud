@@ -52,6 +52,8 @@ A dropdown hides every choice but one, so it is the last resort. The founder dec
 - **[ADR-0077](0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md), "Layout"**: "Two layers where a person works through a list" now has the three-part test above. "There is no back link" stands for a place in the side nav; a page opened from an overview page or a list links up to it by name.
 - **[ADR-0018](0018-templates-are-a-design-system-layer-with-two-named-exits.md), the 2026-12-25 amendment on `Tabs`**: a list's filters and a view switch leave `Tabs`. `Tabs` keeps the parts of one thing.
 - **A Client has one page** ([#4791](https://github.com/markgoho/doula-cloud/issues/4791)), not a record and a care page. It is at the address of the care it is open on: the birth to come first, then the newest under way, then the newest that ended. A Client with no care yet has a short page of their own. Its tabs are the same seven for every kind of care, so a part is always in the same place, and a part with nothing in it says so.
+- **Find a Client is in the side nav**, on every Staff screen, and it is the only search for a Client by name. It goes to one Client, or to one part of that Client's page, so Clients keeps its filters and loses its search.
+- **The places are All Invoices and All Contracts**, because Invoices and Contract are tabs on a Client's page and a place's name is one that no other place has.
 
 ## The Client portal follows the same tests
 

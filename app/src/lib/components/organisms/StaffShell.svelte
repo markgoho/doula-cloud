@@ -6,7 +6,7 @@
 </script>
 
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import NavLink from '#lib/components/atoms/NavLink.svelte';
 	import AvatarMenu from '#lib/components/molecules/AvatarMenu.svelte';
 	import BrandLockup from '#lib/components/molecules/BrandLockup.svelte';
@@ -50,6 +50,7 @@
 		helpHref,
 		onOpenFeedback,
 		signOut,
+		find,
 		children
 	}: Properties = $props();
 
@@ -72,6 +73,13 @@
 		rememberNavFolded(isFolded);
 	}
 
+	let findPlace = $state<HTMLElement>();
+	async function unfoldToFind() {
+		toggleFolded();
+		await tick();
+		findPlace?.querySelector('input')?.focus();
+	}
+
 	function openFeedbackFromMore() {
 		isMoreOpen = false;
 		onOpenFeedback?.();
@@ -88,6 +96,15 @@
 			<div class="brand">
 				<BrandLockup isMarkOnly={isFolded} />
 			</div>
+			{#if find}
+				<div class="find-side" bind:this={findPlace}>
+					{#if isFolded}
+						<NavLink label="Find a Client" icon="magnifying-glass" folded onClick={unfoldToFind} />
+					{:else}
+						{@render find()}
+					{/if}
+				</div>
+			{/if}
 			<div class="places">
 				{#if hasSections || hasPractice}
 					<nav aria-label="Practice">
@@ -172,6 +189,10 @@
 			<header class="which">
 				<PracticeSwitcher {practices} {currentPracticeId} variant="heading" />
 			</header>
+		{/if}
+
+		{#if find}
+			<div class="find-top">{@render find()}</div>
 		{/if}
 
 		<main id="main" tabindex="-1">
@@ -286,6 +307,7 @@
 			.side,
 			.topbar,
 			.which,
+			.find-top,
 			.tabs {
 				display: none;
 			}
@@ -359,13 +381,22 @@
 			background-color: var(--color-surface-bright);
 		}
 
-		/* Over a page of two layers, the ground those layers sit on. */
-		.which:has(+ main > :global([data-two-layer])) {
-			background-color: transparent;
+		.find-top {
+			position: relative;
+			z-index: 1;
+			padding-block-start: var(--space-3);
+			padding-inline: var(--panel-inset);
+			background-color: var(--color-surface-bright);
 		}
 
-		.which + main {
+		/* No heavier than `main` alone, so the wide shell, which draws neither
+		   of these, sets its own. */
+		:where(.which) + main {
 			--page-top: var(--space-2);
+		}
+
+		:where(.find-top) + main {
+			--page-top: var(--space-3);
 		}
 
 		/* The phone's bar. Sticky at the foot of the shell rather than fixed:
@@ -421,6 +452,8 @@
 
 			.side {
 				position: sticky;
+				/* What the search finds is drawn over the page. */
+				z-index: 1;
 				inset-block-start: 0;
 				display: flex;
 				flex-direction: column;
@@ -509,8 +542,14 @@
 				inline-size: calc(var(--shell-nav-width-folded) - 2 * var(--space-3));
 			}
 
+			.find-side {
+				--find-results-size: calc(32 * var(--digit-width));
+				padding-block-end: var(--space-3);
+			}
+
 			.topbar,
 			.which,
+			.find-top,
 			.tabs {
 				display: none;
 			}

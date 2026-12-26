@@ -7,7 +7,7 @@
 	import Link from '#lib/components/atoms/Link.svelte';
 	import { knownName } from '#lib/recordNames.svelte.js';
 	import { PANE_IDS, sectionId, sectionOfHash } from './sectionAddress.js';
-	import { TAB_HEADINGS } from './sectionOrder.js';
+	import { TAB_HEADINGS } from '#lib/clientPageTabs.js';
 	import FailedRead from '../../FailedRead.svelte';
 	import EngagementScreen from './EngagementScreen.svelte';
 	import WorkEnded from './WorkEnded.svelte';
