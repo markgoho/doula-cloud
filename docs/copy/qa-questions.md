@@ -36,6 +36,7 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 
 - "Is this built for doulas or is it a clinic tool?" For doula practices.
 - "Can clients sign contracts in it?" Yes, online.
+- "How will I know when a client has signed the contract?" The person who sent it gets an email.
 - "Does it do birth plans?" Yes. The practice writes it and the client downloads a PDF.
 - "Can clients book their own consultations?" Not today. A family can use the request link, and a client can ask for a visit. No word about plans.
 - "Is there an iPhone app?" Not in the App Store. It runs in the browser and can be added to the Home Screen.
@@ -52,6 +53,8 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 - "What can a contractor see?" Only the births that contractor has accepted and the pay agreed for each. Not the contract's price or the invoice amounts. A contractor who is also an owner or an admin sees everything.
 - "Can I pay my contractors through DoulaCloud?" Not today. The practice pays them itself and records it.
 - "Does it text my clients?" Not today. Clients get emails, and can turn on browser notifications.
+- "If I move a visit, does my client find out?" Yes, the client gets an email that the visit changed. It must not say that the client gets a text.
+- "Does it remind my clients the day before a visit?" Not today. The client gets an email when the visit is added or changed.
 - "Does it sync with Google Calendar?" Not today. Visits are on the Schedule screen.
 - "Will you sign a BAA?" Yes, one is in the Terms if HIPAA covers the practice. It must not say that DoulaCloud is HIPAA compliant.
 - "Has it been hacked before? Is it SOC 2 certified?" No security certification. It says nothing either way about having been hacked.

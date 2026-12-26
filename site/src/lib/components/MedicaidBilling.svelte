@@ -33,11 +33,12 @@ changes. Copy and where each fact was read: docs/copy/medicaid-billing.md.
 			<strong>Check that Medicaid covers your client</strong> before you bill, and see which plan it is.
 		</li>
 		<li>
-			<strong>Start the claim from your visits.</strong> The dates, the billing codes and what New York Medicaid
-			should pay are already filled in.
+			<strong>Start the claim from your visits.</strong> The dates and the billing codes are already filled in. If
+			the claim goes to the state and not to a health plan, you also see what it should pay.
 		</li>
 		<li>
-			<strong>See what happened to it:</strong> paid, or denied and why, with the last day you can fix it.
+			<strong>See what happened to it:</strong> paid, or denied and why. For a claim to the state, you also
+			see the last day you can fix it.
 		</li>
 	</ul>
 	<p>

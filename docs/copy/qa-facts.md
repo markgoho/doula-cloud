@@ -20,7 +20,7 @@
 
 ### Clients and care
 
-- A practice writes its contract once, and each client signs it online. <!-- source: api/internal/contracts/template.go, api/internal/contracts/sign.go -->
+- A practice writes its contract once, and each client signs it online. The person who sent it gets an email when the client signs. <!-- source: api/internal/contracts/template.go, api/internal/contracts/sign.go, api/internal/staffnotice/staffnotice.go -->
 - A practice can email a client a reminder about an unsigned contract, once a day at most. <!-- source: api/internal/contracts/remind.go -->
 - A practice writes the birth plan. The client can read it and download it as a PDF, but can't change it. A client can send the practice a message asking for a change. <!-- source: api/internal/plans/instance.go, api/internal/plans/pdf.go, api/internal/plans/mount.go, api/internal/message/create.go -->
 - A practice can choose the questions on its birth plans. <!-- source: api/internal/plans/template.go -->
@@ -30,7 +30,7 @@
 - A client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices. <!-- source: api/internal/portalinvite/invite.go, app/src/routes/portal/(authenticated)/engagements/[engagementId]/+page.svelte -->
 - A client can share the birth plan and visits with one support person. <!-- source: api/internal/supportperson/supportperson.go -->
 - A practice and its client write to each other in one thread for each birth, and can attach a picture or a PDF. <!-- source: api/internal/message/create.go -->
-- A client gets an email about a new contract or invoice, and can turn on browser notifications for new messages. <!-- source: api/internal/contractnotice/contractnotice.go, api/internal/invoicenotice/invoicenotice.go, api/internal/push/recipient.go -->
+- A client gets an email about a new contract. Once a client accepts the practice's invitation, the client also gets an email about a new invoice, and when an upcoming visit is added or its day or time changes. A client can also turn on browser notifications for new messages. <!-- source: api/internal/visitrequest/notice.go, api/internal/visit/create.go, api/internal/visit/schedule.go, api/internal/contractnotice/contractnotice.go, api/internal/invoicenotice/invoicenotice.go, api/internal/push/recipient.go -->
 - A practice can put a request link on its website. A family opens it and sends a name and an email address. <!-- source: api/internal/requestlink/requestlink.go, api/internal/consultationrequest/handler.go -->
 
 ### Working with other doulas
@@ -68,6 +68,7 @@
 - A client can't book a visit or a consultation. A client asks for a visit, and the practice adds it to the schedule. <!-- source: api/internal/visitrequest/visitrequest.go -->
 - A client can't fill in an intake form. The practice fills in the client's record. <!-- source: api/internal/client/create.go, api/internal/consultationrequest/handler.go -->
 - DoulaCloud doesn't send text messages. A client gets emails, and can turn on browser notifications. <!-- source: api/internal/push/push.go, app/src/lib/contactDetails.ts -->
+- DoulaCloud doesn't send a client a reminder before a visit. A client who has accepted the practice's invitation gets an email when an upcoming visit is added or its day or time changes. <!-- source: api/internal/visitrequest/notice.go, api/internal/visit/schedule.go -->
 - DoulaCloud doesn't sync with Google Calendar or any other calendar. Visits are on DoulaCloud's own Schedule screen. <!-- source: api/internal/visit/practice_list.go, app/src/routes/practices/[practiceId]/schedule/ScheduleScreen.svelte -->
 - DoulaCloud doesn't track contractions. A doula can write them in a visit's notes. <!-- source: api/internal/visit/notes.go -->
 - DoulaCloud has no video calls. A doula makes the call in another app and keeps the visit in DoulaCloud. <!-- source: api/internal/visit/create.go, api/internal/visit/type.go -->
