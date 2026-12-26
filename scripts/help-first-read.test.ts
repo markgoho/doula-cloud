@@ -455,6 +455,19 @@ describe('the call to OpenRouter', () => {
     expect(result).toEqual({ usd: 0, error: 'OpenRouter HTTP 200: cut off' });
   });
 
+  test('says when the answer was cut off, and leaves room to think first', async () => {
+    const cutOff = {
+      choices: [{ finish_reason: 'length', message: { content: null } }],
+      usage: { cost: 0.001 },
+    };
+    const { result, bodies } = await call([200, cutOff], [200, cutOff]);
+    expect(result).toEqual({
+      usd: 0.002,
+      error: 'the answer was cut off at 16000 tokens',
+    });
+    expect(JSON.parse(bodies[0]!)).toMatchObject({ max_tokens: 16_000 });
+  });
+
   test('counts the most a call can cost when no cost comes back', async () => {
     const most = ceiling(HELP, 'change');
     const { result } = await call(new Error('timeout'), [

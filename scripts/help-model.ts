@@ -8,11 +8,13 @@ import { OPENROUTER_URL } from './legislationSummaries.ts';
 import { parseJson } from './parseJson.ts';
 
 export const MODEL = 'anthropic/claude-haiku-5.5';
-// A longer diff goes in parts. With all of Help beside it (63,000 tokens on
-// 2026-12-25), a part stays under the 100,000 tokens at which the model's price
+// A longer diff goes in parts. With all of Help beside it (72,000 tokens on
+// 2026-12-26), a part stays under the 100,000 tokens at which the model's price
 // is five times as high. Code runs at about 2.2 characters to a token.
-export const PART_CHARS = 60_000;
-const MAX_OUTPUT_TOKENS = 6000;
+export const PART_CHARS = 40_000;
+// The model thinks before it answers, and the thinking counts. At 6,000 it
+// could use them all and answer nothing.
+const MAX_OUTPUT_TOKENS = 16_000;
 // The most a call may cost, in dollars for a token: the price of writing the
 // prompt to the cache, and at least 2 characters to a token.
 const PROMPT_USD = 0.125 / 1_000_000 / 2;
@@ -147,6 +149,7 @@ export const ceiling = (help: string, change: string): number =>
 
 type ChatCompletion = {
   choices?: {
+    finish_reason?: string;
     message?: { content?: string | null };
     error?: { message?: string };
   }[];
@@ -206,9 +209,14 @@ export function openRouter(
       }
       const usd = body.usage?.cost ?? unknownCost;
       const flagged = parseAnswer(choice?.message?.content ?? '', help);
-      return flagged === null
-        ? { usd, error: 'the answer is not the JSON it was asked for' }
-        : { usd, flagged };
+      if (flagged !== null) return { usd, flagged };
+      return {
+        usd,
+        error:
+          choice?.finish_reason === 'length'
+            ? `the answer was cut off at ${MAX_OUTPUT_TOKENS} tokens`
+            : 'the answer is not the JSON it was asked for',
+      };
     } catch (error) {
       return { usd: unknownCost, error: String(error) };
     }
