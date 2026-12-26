@@ -345,6 +345,8 @@ export const REMIND_WITHHELD_WORDS: Record<Exclude<RemindWithheld, keyof typeof 
 		toEngagement: true,
 		sentence: 'The Client’s invitation to sign in is no longer open, so a reminder has nowhere to go. Invite the Client to sign in again first.'
 	},
+	// An Invoice's reason alone: a Contract's reminder carries the invitation.
+	not_joined: { label: 'Invited', toEngagement: true, sentence: "The Client hasn't accepted the invitation to sign in yet, so a reminder has nowhere to go." },
 	no_access: {
 		label: 'No access',
 		toEngagement: true,

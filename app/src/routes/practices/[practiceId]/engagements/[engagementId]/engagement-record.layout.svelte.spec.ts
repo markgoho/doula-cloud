@@ -62,7 +62,7 @@ const states: { name: string; detail: Record<string, unknown>; respond: Respond 
 				? jsonResponse({
 						items: [],
 						hasMore: false,
-						contractBilling: { priceCents: 450_000, billedCents: 0, unbilledCents: 450_000 },
+						contractBilling: { contractId: 'contract-1', priceCents: 450_000, billedCents: 0, unbilledCents: 450_000 },
 						owed: { owedCents: 0, overdueCents: 0 }
 					})
 				: undefined

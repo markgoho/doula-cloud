@@ -3,6 +3,7 @@ import { formatCalendarDayNear } from '#lib/dates.js';
 import {
 	billingAfterRaising,
 	createInvoice,
+	createPaymentSchedule,
 	loadBillingMode,
 	loadContractorInvoices,
 	loadInvoices,
@@ -12,6 +13,7 @@ import {
 	refundPayment,
 	remindInvoice,
 	reversePayment,
+	setInvoiceReminders,
 	voidInvoice,
 	writeOffInvoice,
 	type BillingMode,
@@ -19,13 +21,14 @@ import {
 	type ContractorInvoice,
 	type ContractorOpenSummary,
 	type Invoice,
-	type InvoiceDueChoice,
 	type MedicaidBlock,
 	type OwedSummary,
 	type PaymentMethod,
+	type RaisedInvoice,
 	type RefundPaymentInput
 } from '#lib/invoice.js';
-import { loadInvoiceHours, type HoursDays, type InvoiceHours, type InvoiceHoursChoice } from '#lib/invoiceHours.js';
+import { loadInvoiceHours, type HoursDays, type InvoiceHours } from '#lib/invoiceHours.js';
+import type { InvoicePlan, ReminderTiming } from '#lib/invoicePlan.svelte.js';
 import { isAmbientContractor } from '#lib/roles.js';
 import { SectionState } from '#lib/sectionState.svelte.js';
 import type { PageData } from './$types';
@@ -57,6 +60,7 @@ export class InvoicesSection {
 	#isOwedUnread = $state(false);
 	#hasUnbilled = $state(true);
 	#isSoldByTheHour = $state(false);
+	#lastReminders = $state.raw<ReminderTiming[]>([]);
 	#contractorOpen = $state<ContractorOpenSummary>({ openCount: 0, overdueCount: 0 });
 	#medicaidBlock = $state<MedicaidBlock>();
 
@@ -93,33 +97,26 @@ export class InvoicesSection {
 		return { text: `${openCount} ${noun} open${late}${next}.`, isOverdue: overdueCount > 0 };
 	});
 
-	create = async (
-		chosenBillingMode?: BillingMode,
-		due?: InvoiceDueChoice,
-		amountCents?: number,
-		notCoveredService?: string,
-		hours?: InvoiceHoursChoice
-	): Promise<void> => {
+	/**
+	Raises what the Staff member set out: one Invoice, or several of one Contract together.
+	*/
+	create = async ({ invoices: planned, billingMode, hours, reminders }: InvoicePlan): Promise<void> => {
 		const { practiceId, engagementId } = this.#screen.reference();
-		const invoice = await createInvoice(
-			apiFetchWithSession,
-			practiceId,
-			engagementId,
-			chosenBillingMode,
-			due,
-			amountCents,
-			notCoveredService,
-			hours
-		);
-		this.#billingMode.value = invoice.billingMode;
-		// A contractor's 201 names no amount, so the new row is read back rather than spliced.
-		if (this.canReadMoney && 'amountCents' in invoice) {
-			this.#invoices.value = [invoice, ...this.#invoices.value];
-			if (this.#billing) this.#billing = billingAfterRaising(this.#billing, invoice.amountCents);
-			void this.#screen.facts.changed('invoiceRaised');
-		} else {
-			await this.#screen.facts.changed('invoiceRaised');
-		}
+		const [one, ...rest] = planned;
+		const raised =
+			rest.length > 0
+				? await createPaymentSchedule(apiFetchWithSession, practiceId, engagementId, { billingMode, parts: planned, reminders })
+				: [await createInvoice(apiFetchWithSession, practiceId, engagementId, { billingMode, ...one, hours, reminders })];
+		if (reminders) this.#lastReminders = reminders;
+		await this.#raised(raised);
+	};
+
+	/**
+	Raises the Invoice for a service Medicaid does not cover (#3478), on the Practice's payment terms.
+	*/
+	createNotCovered = async (notCoveredService: string): Promise<void> => {
+		const { practiceId, engagementId } = this.#screen.reference();
+		await this.#raised([await createInvoice(apiFetchWithSession, practiceId, engagementId, { notCoveredService })]);
 	};
 
 	loadHours = (days: HoursDays): Promise<InvoiceHours> => loadInvoiceHours(apiFetchWithSession, this.#screen.reference(), days);
@@ -131,6 +128,11 @@ export class InvoicesSection {
 
 	remind = async (invoiceId: string): Promise<void> => {
 		await remindInvoice(apiFetchWithSession, this.#screen.reference().practiceId, invoiceId);
+		await this.#screen.facts.changed('invoiceReminded');
+	};
+
+	setReminders = async (invoiceId: string, reminders: ReminderTiming[]): Promise<void> => {
+		await setInvoiceReminders(apiFetchWithSession, this.#screen.reference().practiceId, invoiceId, reminders);
 		await this.#screen.facts.changed('invoiceReminded');
 	};
 
@@ -169,6 +171,21 @@ export class InvoicesSection {
 		return list.hasSettled && this.#billingMode.hasSettled;
 	}
 
+	async #raised(raised: readonly (Invoice | RaisedInvoice)[]): Promise<void> {
+		this.#billingMode.value = raised[0]!.billingMode;
+		// A contractor's 201 names no amount, so the new row is read back rather than spliced.
+		const priced = raised.filter((invoice) => 'amountCents' in invoice);
+		if (!this.canReadMoney || priced.length === 0) {
+			await this.#screen.facts.changed('invoiceRaised');
+			return;
+		}
+		this.#invoices.value = [...priced, ...this.#invoices.value];
+		for (const { amountCents } of priced) {
+			if (this.#billing) this.#billing = billingAfterRaising(this.#billing, amountCents);
+		}
+		void this.#screen.facts.changed('invoiceRaised');
+	}
+
 	async #loadPaymentTerms(): Promise<void> {
 		const { practiceId } = this.#screen.reference();
 		await this.#paymentTerms.load(() => loadPaymentTerms(apiFetchWithSession, practiceId), "We couldn't load the payment terms.", {
@@ -191,6 +208,8 @@ export class InvoicesSection {
 		const { practiceId, engagementId } = this.#screen.reference();
 		try {
 			const read = await loadInvoices(apiFetchWithSession, practiceId, engagementId);
+			// The rows too: a new one comes back with the days its reminders go.
+			this.#invoices.value = read.invoices;
 			this.#owed = read.owed;
 			this.#isOwedUnread = false;
 		} catch {
@@ -217,6 +236,7 @@ export class InvoicesSection {
 					this.#owed = read.owed;
 					this.#isOwedUnread = false;
 					this.#isSoldByTheHour = read.soldByTheHour;
+					this.#lastReminders = read.lastReminders;
 				}
 			});
 		} else {
@@ -227,6 +247,7 @@ export class InvoicesSection {
 					this.#hasUnbilled = read.hasUnbilled;
 					this.#contractorOpen = read.open;
 					this.#isSoldByTheHour = read.soldByTheHour;
+					this.#lastReminders = read.lastReminders;
 				}
 			});
 		}
@@ -279,7 +300,7 @@ export class InvoicesSection {
 		return this.#paymentTerms.error;
 	}
 
-	// An unread list is not "No Invoices yet.", and an unread billing mode is not "Create Invoice".
+	// An unread list is not "No Invoices yet.", and an unread billing mode is not a way to send one.
 	get isReady(): boolean {
 		return this.#paymentTerms.value > 0 && this.#isSettled && !this.error;
 	}
@@ -310,6 +331,10 @@ export class InvoicesSection {
 
 	get isSoldByTheHour(): boolean {
 		return this.#isSoldByTheHour;
+	}
+
+	get lastReminders(): ReminderTiming[] {
+		return this.#lastReminders;
 	}
 
 	get paymentTermsDays(): number {

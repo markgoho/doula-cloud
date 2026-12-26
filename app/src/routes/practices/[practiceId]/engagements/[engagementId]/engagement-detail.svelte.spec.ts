@@ -872,7 +872,7 @@ describe('the status-move controls (#253)', () => {
 		'/contract/invoices': {
 			items: [],
 			hasMore: false,
-			contractBilling: { priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 },
+			contractBilling: { contractId: 'contract-1', priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 },
 			owed: { owedCents: 220_000, overdueCents: 0, openCount: 1, overdueCount: 0 }
 		},
 		'/visits': {
@@ -3857,7 +3857,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await setupMoney(sessionFor(['owner']), fixtureDetail, (path, init) => {
 			if (path.endsWith('/payments') && init?.method === 'POST') return jsonResponse({}, 201);
 			if (!path.endsWith('/contract/invoices')) return;
-			return jsonResponse({ items: [openInvoice], hasMore: false, owed: { owedCents: 50_000, overdueCents: 0 }, contractBilling: { priceCents: 50_000, billedCents: 50_000, unbilledCents: 0 } });
+			return jsonResponse({ items: [openInvoice], hasMore: false, owed: { owedCents: 50_000, overdueCents: 0 }, contractBilling: { contractId: 'contract-1', priceCents: 50_000, billedCents: 50_000, unbilledCents: 0 } });
 		});
 		await openSection('Invoices');
 
@@ -3879,7 +3879,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 			}
 			if (path.endsWith('/superbills')) return isRecorded ? jsonResponse('down', 500) : undefined;
 			if (!path.endsWith('/contract/invoices')) return;
-			return jsonResponse({ items: [openInvoice], hasMore: false, owed: { owedCents: 50_000, overdueCents: 0 }, contractBilling: { priceCents: 50_000, billedCents: 50_000, unbilledCents: 0 } });
+			return jsonResponse({ items: [openInvoice], hasMore: false, owed: { owedCents: 50_000, overdueCents: 0 }, contractBilling: { contractId: 'contract-1', priceCents: 50_000, billedCents: 50_000, unbilledCents: 0 } });
 		});
 		await openSection('Invoices');
 
@@ -4605,14 +4605,14 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await expect.element(line(/^Contract Void requested/)).toBeVisible();
 	});
 
-	it('says what is overdue and since when', async () => {
+	it('says on the Invoices line what is overdue', async () => {
 		await renderWithFixtureResponder((path) =>
 			path.endsWith('/contract/invoices')
 				? Promise.resolve(
 						jsonResponse({
 							items: [],
 							hasMore: false,
-							contractBilling: { priceCents: 450_000, billedCents: 40_000, unbilledCents: 410_000 },
+							contractBilling: { contractId: 'contract-1', priceCents: 450_000, billedCents: 40_000, unbilledCents: 410_000 },
 							owed: { owedCents: 40_000, overdueCents: 40_000, oldestOverdueOn: '2020-11-01' }
 						})
 					)
@@ -4620,8 +4620,6 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		);
 
 		await expect.element(line(/^Invoices \$400.00 overdue/)).toBeVisible();
-		await openSection('Invoices');
-		await expect.element(testPage.getByRole('region', { name: 'Invoices', exact: true }).getByText('$400.00 overdue since Nov 1, 2020')).toBeVisible();
 	});
 
 	it('draws no Owed fact for a contractor, whose Invoices carry no money', async () => {
@@ -4884,7 +4882,7 @@ describe('an erased Client is offered no act the BFF refuses (#3000)', () => {
 		await openSection('Invoices');
 
 		await expect.element(testPage.getByText('This Client was erased, so no Invoice can be created.')).toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Create Invoice' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: /^(Create|Send) an(other)? Invoice$/ }).elements()).toHaveLength(0);
 		expect(testPage.getByText(/Add one before creating an Invoice/).elements()).toHaveLength(0);
 	});
 

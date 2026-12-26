@@ -41,6 +41,7 @@ const fieldOwners = [
 	'src/lib/components/molecules/ChoiceGroup.svelte',
 	'src/lib/components/molecules/RadioGroup.svelte',
 	'src/lib/components/molecules/FindField.svelte',
+	'src/lib/components/molecules/InvoiceTimeline.svelte',
 	'src/lib/components/templates/QuestionPage.svelte',
 	'src/lib/components/templates/FormPage.svelte'
 ];
@@ -200,6 +201,7 @@ export default defineConfig(
 			'src/lib/components/atoms/Textarea.svelte',
 			'src/lib/components/atoms/harness/**',
 			'src/lib/components/molecules/ContractTermsField.svelte',
+			'src/lib/components/molecules/FeeBar.svelte',
 			'src/lib/components/molecules/HourCards.svelte',
 			'src/lib/components/molecules/MenuButton.svelte',
 			'src/lib/components/molecules/RecordFacts.svelte',

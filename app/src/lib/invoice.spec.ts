@@ -5,7 +5,9 @@ import {
 	cardPaymentsRefusal,
 	cardPaymentsWait,
 	billingAfterRaising,
+	billingModeOptions,
 	createInvoice,
+	createPaymentSchedule,
 	formatAmount,
 	invoiceRefundedLine,
 	invoiceRowStatusLabel,
@@ -23,7 +25,8 @@ import {
 	refundPayment,
 	reversePayment,
 	setBillingMode,
-	termsDueDay,
+	setInvoiceReminders,
+	shortAmount,
 	unbillableContractMessage,
 	weekOfPregnancyDay,
 	voidInvoice,
@@ -288,7 +291,7 @@ describe('createInvoice', () => {
 		};
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse(invoice));
 
-		await createInvoice(fetcher, 'practice-1', 'eng-1', 'by_hand');
+		await createInvoice(fetcher, 'practice-1', 'eng-1', { billingMode: 'by_hand' });
 
 		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/engagements/eng-1/contract/invoices', {
 			method: 'POST',
@@ -300,7 +303,7 @@ describe('createInvoice', () => {
 	it('sends the amount a person chose, in cents (#2829)', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({}));
 
-		await createInvoice(fetcher, 'practice-1', 'eng-1', undefined, undefined, 50_000);
+		await createInvoice(fetcher, 'practice-1', 'eng-1', { amountCents: 50_000 });
 
 		expect(defined(sentRequests(fetcher)[0]?.[1]).body).toBe(JSON.stringify({ amountCents: 50_000 }));
 	});
@@ -308,17 +311,81 @@ describe('createInvoice', () => {
 	it('sends the due day a person chose beside the rest (#2828)', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({}));
 
-		await createInvoice(fetcher, 'practice-1', 'eng-1', undefined, { gestationalWeek: 37 });
+		await createInvoice(fetcher, 'practice-1', 'eng-1', { due: { gestationalWeek: 37 }, reminders: ['after'] });
 
-		expect(defined(sentRequests(fetcher)[0]?.[1]).body).toBe(JSON.stringify({ gestationalWeek: 37 }));
+		expect(defined(sentRequests(fetcher)[0]?.[1]).body).toBe(JSON.stringify({ reminders: ['after'], gestationalWeek: 37 }));
+	});
+});
+
+describe('createPaymentSchedule (#3939)', () => {
+	const parts = [
+		{ amountCents: 40_000, due: { dueOn: '2026-12-01' } },
+		{ amountCents: 60_000, due: { gestationalWeek: 37 } }
+	];
+
+	it('POSTs every payment with its own day, and returns the Invoices', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ invoices: [{ id: 'inv-1' }, { id: 'inv-2' }] }, 201));
+
+		await expect(createPaymentSchedule(fetcher, 'practice-1', 'eng-1', { billingMode: 'by_hand', parts, reminders: ['before'] })).resolves.toEqual([{ id: 'inv-1' }, { id: 'inv-2' }]);
+
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/engagements/eng-1/contract/payment-schedule', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				billingMode: 'by_hand',
+				reminders: ['before'],
+				parts: [
+					{ amountCents: 40_000, dueOn: '2026-12-01' },
+					{ amountCents: 60_000, gestationalWeek: 37 }
+				]
+			})
+		});
+	});
+
+	it('throws a refusal with what it names', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ message: 'No.', details: { 'parts[1].dueOn': 'Later' } }, 422));
+
+		await expect(createPaymentSchedule(fetcher, 'practice-1', 'eng-1', { parts })).rejects.toMatchObject({ details: { 'parts[1].dueOn': 'Later' } });
+	});
+});
+
+describe('setInvoiceReminders (#3299)', () => {
+	it('PUTs the ones that should be on and returns what the Invoice now says', async () => {
+		const answer = { reminders: [{ timing: 'before', on: '2026-11-28', state: 'on' }] };
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse(answer));
+
+		await expect(setInvoiceReminders(fetcher, 'practice-1', 'inv-1', ['before'])).resolves.toEqual(answer);
+
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/invoices/inv-1/reminders', {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ reminders: ['before'] })
+		});
+	});
+
+	it('throws the refusal', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ message: 'That day has passed.' }, 422));
+
+		await expect(setInvoiceReminders(fetcher, 'practice-1', 'inv-1', [])).rejects.toThrow('That day has passed.');
+	});
+});
+
+describe('shortAmount', () => {
+	it.each([
+		[90_000, '$900'],
+		[90_050, '$900.50'],
+		[125_000, '$1,250']
+	])('says %i cents as %s', (cents, words) => {
+		expect(shortAmount(cents)).toBe(words);
 	});
 });
 
 describe('billingAfterRaising (#2829)', () => {
 	it('moves the amount from what is left to what is billed', () => {
-		const billing = { priceCents: 150_000, billedCents: 0, unbilledCents: 150_000 };
+		const billing = { contractId: 'c-1', priceCents: 150_000, billedCents: 0, unbilledCents: 150_000 };
 
 		expect(billingAfterRaising(billing, 50_000)).toEqual({
+			contractId: 'c-1',
 			priceCents: 150_000,
 			billedCents: 50_000,
 			unbilledCents: 100_000
@@ -326,20 +393,13 @@ describe('billingAfterRaising (#2829)', () => {
 	});
 
 	it('never reads less than nothing left', () => {
-		const billing = { priceCents: 100, billedCents: 90, unbilledCents: 10 };
+		const billing = { contractId: 'c-1', priceCents: 100, billedCents: 90, unbilledCents: 10 };
 
 		expect(billingAfterRaising(billing, 20).unbilledCents).toBe(0);
 	});
 });
 
 describe('the days an Invoice can fall due on (#2828)', () => {
-	it('counts payment terms as 24-hour days read in the Practice zone', () => {
-		const now = new Date('2026-11-10T03:00:00Z');
-
-		expect(termsDueDay('America/New_York', now, 30)).toBe('2026-12-09');
-		expect(termsDueDay('UTC', now, 30)).toBe('2026-12-10');
-	});
-
 	it('counts a week of pregnancy back from the due date, week 40 being the due date', () => {
 		expect(weekOfPregnancyDay('2026-12-20', 40)).toBe('2026-12-20');
 		expect(weekOfPregnancyDay('2026-12-20', 37)).toBe('2026-11-29');
@@ -350,6 +410,16 @@ describe('the days an Invoice can fall due on (#2828)', () => {
 // #2200: who reads "Clients cannot pay by card" decides what it asks of
 // her. The Owner connects Stripe; an Admin can reach Getting paid, where
 // she can ask the Owners; anyone else is told who can.
+describe('billingModeOptions', () => {
+	it.each([
+		[{ clientsCanPay: true, isOwner: true }, ''],
+		[{ clientsCanPay: false, isOwner: true }, ' Connect Stripe first, in Settings.'],
+		[{ clientsCanPay: false, isOwner: false }, ' A Practice Owner must connect Stripe first.']
+	])('says who has to connect Stripe before a card is taken: %o', (reader, ending) => {
+		expect(billingModeOptions(reader)[0]?.description).toBe(`DoulaCloud sends the bill and the Client pays by card or bank account.${ending}`);
+	});
+});
+
 describe('cardPaymentsWait and cardPaymentsRefusal', () => {
 	const owner = { isOwner: true, isOwnerOrAdmin: true };
 	const admin = { isOwner: false, isOwnerOrAdmin: true };

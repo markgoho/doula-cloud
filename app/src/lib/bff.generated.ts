@@ -3109,6 +3109,7 @@ export interface PaymentsConnectStatusResponse {
 }
 
 export interface PaymentsContractBilling {
+	contractId: string;
 	priceCents: number;
 	billedCents: number;
 	unbilledCents: number;
@@ -3587,6 +3588,7 @@ export type ReminderWithheld =
 	| 'on_its_way'
 	| 'not_invited'
 	| 'invite_lost'
+	| 'not_joined'
 	| 'no_access'
 	| 'merged';
 

@@ -95,3 +95,26 @@ func TestClientsReach(t *testing.T) {
 		said[reach.Refusal] = tc.name
 	}
 }
+
+// An invited Client can be reminded by a mail that carries the invitation, and
+// by no other.
+func TestReach_OnceJoined(t *testing.T) {
+	db := testdb.New(t)
+	practice := fixture.Practice(t, db)
+	joined, invited, never := fixture.Client(t, db, practice).ID, fixture.Client(t, db, practice).ID, fixture.Client(t, db, practice).ID
+	testdb.SeedPortalUser(t, db, "uid-joined", joined)
+	testdb.SeedPendingPortalInvite(t, db, invited)
+
+	got, err := reminder.ClientsReach(t.Context(), db.BeginAdmin(t), []string{joined, invited, never}, time.Now(), clientstanding.ActRemindInvoice.Check)
+	if err != nil {
+		t.Fatalf("ClientsReach: %v", err)
+	}
+	for id, want := range map[string]reminder.Withheld{joined: "", invited: reminder.NotJoined, never: reminder.NotInvited} {
+		if reach := got[id].OnceJoined(); reach.Withheld != want || (reach.Refusal == "") != (want == "") {
+			t.Errorf("OnceJoined = %+v, want %q", reach, want)
+		}
+	}
+	if got[invited].Withheld != "" {
+		t.Errorf("invited = %+v, want it reachable by a mail with the invitation", got[invited])
+	}
+}

@@ -134,6 +134,10 @@ func TestPostRemindInvoiceHandler_RefusesForTheReasonTheReadsGive(t *testing.T) 
 		{"never invited", func(e *env, _ string) {
 			e.Exec(`DELETE FROM client_portal_users WHERE client_id = $1`, e.Engagement.Client.ID)
 		}, reminder.NotInvited, "", "This Client hasn't been invited to the portal yet, so a reminder has nowhere to go."},
+		{"invited and not joined", func(e *env, _ string) {
+			e.Exec(`DELETE FROM client_portal_users WHERE client_id = $1`, e.Engagement.Client.ID)
+			testdb.SeedPendingPortalInvite(e.T, e.DB, e.Engagement.Client.ID)
+		}, reminder.NotJoined, "", "This Client hasn't accepted the portal invite yet, so a reminder has nowhere to go."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e, invoiceID := remindable(t)

@@ -38,6 +38,7 @@ describe('invoiceReminderFacts', () => {
 		['on_its_way', []],
 		['not_invited', ['No reminders: not invited to the portal']],
 		['invite_lost', ['No reminders: portal invite not open']],
+		['not_joined', ['No reminders: portal invite not accepted yet']],
 		['no_access', ['No reminders: no portal access']],
 		['merged', ['No reminders: Client record joined with another']]
 	] as const)('says what is in the way of the next one, to the reader who may send it: %s', (remindWithheld, words) => {

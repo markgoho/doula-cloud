@@ -31,6 +31,9 @@
 		/* Optional for the reason `RadioGroup`'s is: a question page's
 		   Template may own the fieldset and its legend already. */
 		legend?: string;
+		/* The legend names the group for a screen reader only, where a
+		   heading beside it already asks the question. */
+		isLegendHidden?: boolean;
 		/* GOV.UK's hint for the question itself, under the legend. Only
 		   drawn with a legend, as `RadioGroup`'s is. */
 		hint?: string;
@@ -63,7 +66,7 @@
 
 	const generatedName = $props.id();
 
-	let { legend, hint, name = generatedName, options, value, onChange, error, errorLinks, autocomplete, isGrid = false }: Properties<T> = $props();
+	let { legend, isLegendHidden = false, hint, name = generatedName, options, value, onChange, error, errorLinks, autocomplete, isGrid = false }: Properties<T> = $props();
 
 	const isRow = $derived(!isGrid && options.every((option) => !option.description && option.label.length <= longestShortAnswer));
 
@@ -101,7 +104,7 @@
 	</div>
 {/snippet}
 
-<ChoiceGroup {legend} {hint} {error} {errorLinks} {name}>
+<ChoiceGroup {legend} {isLegendHidden} {hint} {error} {errorLinks} {name}>
 	{@render boxes()}
 </ChoiceGroup>
 

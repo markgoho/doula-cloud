@@ -10,13 +10,13 @@ import {
 	type ContractBilling,
 	type ContractorInvoice,
 	type Invoice,
-	type InvoiceDueChoice,
 	type OwedSummary,
 	type PaymentMethod,
 	type RefundPaymentInput
 } from '#lib/invoice.js';
 import { CONNECTION_PROBLEM, RefusalError } from '#lib/formErrors.js';
-import type { HoursDays, InvoiceHours, InvoiceHoursChoice } from '#lib/invoiceHours.js';
+import type { InvoicePlan, ReminderTiming } from '#lib/invoicePlan.svelte.js';
+import type { HoursDays, InvoiceHours } from '#lib/invoiceHours.js';
 import { question } from '#testing/question.js';
 
 interface SetupOptions {
@@ -45,8 +45,9 @@ interface SetupOptions {
 	engagementDueDate?: string;
 	clientName?: string;
 	notEmailed?: string;
-	paymentScheduleHref?: string;
-	onCreate?: (billingMode?: BillingMode, due?: InvoiceDueChoice, amountCents?: number, hours?: InvoiceHoursChoice) => Promise<void>;
+	lastReminders?: ReminderTiming[];
+	onCreate?: (plan: InvoicePlan) => Promise<void>;
+	onSetReminders?: (invoiceId: string, reminders: ReminderTiming[]) => Promise<void>;
 	isSoldByTheHour?: boolean;
 	onLoadHours?: (days: HoursDays) => Promise<InvoiceHours>;
 	onRecordPayment?: (
@@ -63,11 +64,16 @@ interface SetupOptions {
 }
 
 /*
- * Every Invoice's "More acts" menu opened at once. A popover that light-dismisses
+ * Every Invoice's card and "More acts" menu opened at once. A popover that light-dismisses
  * closes its sibling, so each is made manual first; the menu's own opening and
  * closing are specified below with the real control.
  */
+function openCards() {
+	for (const card of document.querySelectorAll('details')) card.open = true;
+}
+
 async function openMenus() {
+	openCards();
 	for (const menu of document.querySelectorAll<HTMLElement>('[popover]')) {
 		menu.setAttribute('popover', 'manual');
 		if (!menu.matches(':popover-open')) menu.showPopover();
@@ -159,9 +165,9 @@ async function setup({
 	isOwner = false,
 	isOwnerOrAdmin = false,
 	canReadInvoiceMoney = true,
-	contractorInvoices = [],
+	contractorInvoices,
 	// The seeded Contract's whole price, none of it billed yet.
-	billing = { priceCents: 15_000, billedCents: 0, unbilledCents: 15_000 },
+	billing = { contractId: 'contract-1', priceCents: 15_000, billedCents: 0, unbilledCents: 15_000 },
 	hasUnbilled = true,
 	// America/New_York, the same fixture zone the repo's other timezone
 	// tests use (ADR-0036) -- a zone behind UTC, which is the case the
@@ -172,7 +178,7 @@ async function setup({
 	engagementDueDate = '2027-03-14',
 	clientName,
 	notEmailed,
-	paymentScheduleHref,
+	lastReminders,
 	landOnInvoiceId,
 	isRaising,
 	owed,
@@ -183,6 +189,7 @@ async function setup({
 	onLoadHours,
 	onRecordPayment = vi.fn().mockResolvedValue(undefined),
 	onRemind = vi.fn().mockResolvedValue(undefined),
+	onSetReminders = vi.fn().mockResolvedValue(undefined),
 	onVoidInvoice = vi.fn().mockResolvedValue(undefined),
 	onWriteOffInvoice = vi.fn().mockResolvedValue(undefined),
 	onReversePayment = vi.fn().mockResolvedValue(undefined),
@@ -209,7 +216,7 @@ async function setup({
 		clientName,
 		notEmailed,
 		paymentsSettingsHref,
-		paymentScheduleHref,
+		lastReminders,
 		landOnInvoiceId,
 		isRaising,
 		owed,
@@ -220,51 +227,14 @@ async function setup({
 		onLoadHours,
 		onRecordPayment,
 		onRemind,
+		onSetReminders,
 		onVoidInvoice,
 		onWriteOffInvoice,
 		onReversePayment,
 		onRefundPayment
 	});
 	if (isMenusOpened) await openMenus();
-	return { rerender, onCreate, onRecordPayment, onRemind, onVoidInvoice, onWriteOffInvoice, onReversePayment, onRefundPayment };
-}
-
-describe('a reader who came to raise an Invoice (#4728)', () => {
-	it('reads the amount and the due day already open, and closed for good once canceled', async () => {
-		const { rerender } = await setup({ isRaising: true, isOwnerOrAdmin: true });
-
-		await expect.element(page.getByRole('heading', { name: 'Change the amount and the due day' })).toHaveFocus();
-		await expect.element(page.getByLabelText('Amount to bill (USD)')).toHaveValue('150.00');
-
-		await page.getByRole('button', { name: 'Cancel' }).click();
-		await rerender({ billing: { priceCents: 15_000, billedCents: 5000, unbilledCents: 10_000 } });
-
-		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
-	});
-
-	it('is asked how the Practice bills first, where it never has', async () => {
-		await setup({ isRaising: true, billingMode: 'unset' });
-
-		await expect.element(page.getByRole('heading', { name: 'Create an Invoice' })).toHaveFocus();
-	});
-
-	it('reads why none can be raised in its place', async () => {
-		await setup({ isRaising: true, billing: { priceCents: 15_000, billedCents: 15_000, unbilledCents: 0 } });
-
-		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
-	});
-});
-
-/* #2106: the billing-mode question is on the page only once Create Invoice
- * asks for it, so a test of the question opens it first. */
-async function setupAsked(options: SetupOptions) {
-	const callbacks = await setup(options);
-	await page.getByRole('button', { name: 'Create Invoice' }).click();
-	return callbacks;
-}
-
-async function openChange() {
-	await page.getByRole('button', { name: 'Change' }).click();
+	return { rerender, onCreate, onRecordPayment, onRemind, onSetReminders, onVoidInvoice, onWriteOffInvoice, onReversePayment, onRefundPayment };
 }
 
 afterEach(() => {
@@ -272,10 +242,7 @@ afterEach(() => {
 });
 
 /*
- * One fact of the Invoice on screen (#2059). DataTable draws a table and a
- * card per row and shows one by its own width; at this spec's width it is
- * the card, a two-line row (#3104) whose facts are spans, so this looks in
- * the card tree, the copy a person sees.
+ * One fact of an Invoice, in its card.
  */
 function invoiceFact(text: string | RegExp) {
 	return page.getByText(text).last();
@@ -290,30 +257,6 @@ function invoiceTitle(text: string | RegExp) {
 const voidIt = () => page.getByRole('button', { name: 'Void this Invoice' });
 const writeOffIt = () => page.getByRole('button', { name: 'Write off $', exact: false });
 
-const link = () => page.getByRole('link', { name: 'Set up a payment schedule' });
-
-describe('the way to a payment schedule (#3939)', () => {
-	const paymentScheduleHref = 'https://example.test/payment-schedule';
-
-	it('is beside Create Invoice for an Owner or Admin, billing mode chosen or not', async () => {
-		await setup({ isOwnerOrAdmin: true, paymentScheduleHref });
-		await expect.element(link()).toHaveAttribute('href', paymentScheduleHref);
-	});
-
-	it('is there before the billing mode is chosen', async () => {
-		await setup({ isOwnerOrAdmin: true, paymentScheduleHref, billingMode: 'unset' });
-		await expect.element(link()).toBeVisible();
-	});
-
-	it('is not offered to a Doula, nor where no Invoice can be created', async () => {
-		const { rerender } = await setup({ paymentScheduleHref });
-		await expect.element(page.getByRole('button', { name: 'Send Invoice' })).toBeVisible();
-		await expect.element(link()).not.toBeInTheDocument();
-
-		await rerender({ isOwnerOrAdmin: true, contractStatus: 'sent' });
-		await expect.element(link()).not.toBeInTheDocument();
-	});
-});
 
 describe('InvoiceSection.svelte', () => {
 	it('shows "No Invoices yet." when the list is empty', async () => {
@@ -322,27 +265,27 @@ describe('InvoiceSection.svelte', () => {
 		await expect.element(page.getByText('No Invoices yet.')).toBeInTheDocument();
 	});
 
-	// #2059: a row per Invoice, its status a Badge of its own.
-	// #2146: titled by its number, then the day it was raised, as drawn.
-	it('lists an Invoice by its number, with the day it is due, its formatted amount and its status', async () => {
+	// #2059, #3299: a card per Invoice: its amount, where it stands and its number, then its days.
+	it('lists an Invoice by its amount, where it stands and its number, with the days it goes through', async () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
-		vi.setSystemTime(new Date('2026-06-15T15:00:00Z'));
-		await setup({ invoices: [invoiceOpen], billing: 'unset' });
+		vi.setSystemTime(new Date('2026-01-15T15:00:00Z'));
+		await setup({ invoices: [invoiceOpen] });
 
-		await expect.element(invoiceTitle('STRIPE-in_1')).toBeVisible();
-		await expect.element(invoiceFact(/Due Jan 31$/)).toBeVisible();
-		await expect.element(invoiceFact('Sent Jan 1')).toBeVisible();
-		await expect.element(invoiceFact('$150.00')).toBeVisible();
-		await expect.element(invoiceFact('Owed')).toBeVisible();
+		const card = page.getByRole('article', { name: 'Invoice STRIPE-in_1, $150.00' });
+		await expect.element(card.getByText('$150', { exact: true })).toBeVisible();
+		await expect.element(card.getByText('Due Jan 31', { exact: true }).first()).toBeVisible();
+		await expect.element(card.getByRole('list', { name: 'STRIPE-in_1, day by day' })).toHaveTextContent(/Jan 1 Sent.*Jan 31 Due/);
 	});
 
-	// The card's title is the Invoice column; its facts follow in order.
-	it('reads the number and the status on the first line, then the due day and the amount, as a two-line row', async () => {
-		await setup({ invoices: [invoiceOpen], billing: 'unset' });
-		await expect.element(invoiceTitle('STRIPE-in_1')).toBeVisible();
+	it('runs the cards in the order they are due, opening the ones still owed', async () => {
+		await setup({ invoices: [{ ...invoiceOpen, dueOn: '2026-03-01' }, invoicePaid], isMenusOpened: false });
 
-		const card = document.querySelector('.invoice')!;
-		expect(card.textContent).toMatch(/STRIPE-in_1.*Owed.*\$150\.00.*Sent Jan 1.*Due Jan 31/s);
+		await expect.element(page.getByText('STRIPE-in_2', { exact: true })).toBeVisible();
+		const cards = [...document.querySelectorAll('details.invoice')] as HTMLDetailsElement[];
+		expect(cards.map((card) => [card.querySelector('.reference')!.textContent, card.open])).toEqual([
+			['STRIPE-in_2', false],
+			['STRIPE-in_1', true]
+		]);
 	});
 
 	// #2122: the Owner's row reads Overdue from the BFF's count, the same
@@ -367,14 +310,6 @@ describe('InvoiceSection.svelte', () => {
 		await page.getByRole('button', { name: 'Cancel' }).click();
 
 		await expect.element(opener).toHaveFocus();
-	});
-
-	// #2017's rule: no list item holds a control.
-	it('puts no Invoice in a list item', async () => {
-		await setup({ invoices: [invoiceOpen, invoicePaid], isOwnerOrAdmin: true });
-
-		await expect.element(page.getByRole('button', { name: 'Record payment' })).toBeVisible();
-		await expect.element(page.getByRole('listitem')).not.toBeInTheDocument();
 	});
 
 	// The same words on every row, so each action names its Invoice.
@@ -407,52 +342,7 @@ describe('InvoiceSection.svelte', () => {
 	it('shows the Create Invoice button when the Contract is billable, Clients can pay, and the Client has an email', async () => {
 		await setup();
 
-		await expect.element(page.getByRole('button', { name: 'Send Invoice' })).toBeInTheDocument();
-	});
-
-	it('raises on the server defaults, naming no amount and no due day, while the line is closed', async () => {
-		const { onCreate } = await setup();
-
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, undefined);
-	});
-
-	// #1775: a refusal is an error summary, as the Record payment form's
-	// is, never a bare alert line under the button.
-	it('shows a refusal from onCreate in an error summary', async () => {
-		const onCreate = vi.fn().mockRejectedValue(new Error("This Engagement can't be found"));
-		await setup({ onCreate });
-
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		await expect.element(page.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
-		await expect.element(page.getByRole('alert')).toHaveTextContent("This Engagement can't be found");
-	});
-
-	it('falls back to a generic message when onCreate rejects with a non-Error', async () => {
-		const onCreate = vi.fn().mockRejectedValue('boom');
-		await setup({ onCreate });
-
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't create the Invoice. Try again.");
-	});
-
-	// The question is not on screen once a billing mode is set, so there
-	// is no control to link to: the refusal stays an untargeted entry.
-	it('shows a billingMode refusal as an untargeted entry when the question is not on screen', async () => {
-		const onCreate = vi
-			.fn()
-			.mockRejectedValue(
-				new RefusalError('refused', { billingMode: 'Select how this Practice bills Clients' })
-			);
-		await setup({ onCreate });
-
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		await expect.element(page.getByRole('alert')).toHaveTextContent('refused');
-		await expect.element(page.getByRole('link', { name: 'Select how this Practice bills Clients' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: 'Send an Invoice' })).toBeInTheDocument();
 	});
 
 	// #270: clientsCanPay is a standing fact read before the form ever
@@ -467,7 +357,7 @@ describe('InvoiceSection.svelte', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Connect Stripe in Settings' }))
 			.toHaveAttribute('href', paymentsSettingsHref);
-		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) an(other)? Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	it('tells an Admin who connects Stripe, with a link to Settings, when Clients cannot pay by card', async () => {
@@ -477,7 +367,7 @@ describe('InvoiceSection.svelte', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Go to Settings' }))
 			.toHaveAttribute('href', paymentsSettingsHref);
-		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) an(other)? Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	it('tells a Doula who connects Stripe, with no link, when Clients cannot pay by card', async () => {
@@ -485,7 +375,7 @@ describe('InvoiceSection.svelte', () => {
 
 		await expect.element(page.getByText(cannotPayByCard)).toBeVisible();
 		expect(page.getByRole('link').elements()).toHaveLength(0);
-		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) an(other)? Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	// #275: a Contract that cannot be billed hides Create Invoice and says
@@ -498,7 +388,7 @@ describe('InvoiceSection.svelte', () => {
 		await expect
 			.element(page.getByText('Invoicing is unavailable until the Client signs this Contract.'))
 			.toBeVisible();
-		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) an(other)? Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	it('shows why billing is unavailable instead of the form on a sent (unsigned) Contract', async () => {
@@ -507,7 +397,7 @@ describe('InvoiceSection.svelte', () => {
 		await expect
 			.element(page.getByText('Invoicing is unavailable until the Client signs this Contract.'))
 			.toBeVisible();
-		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) an(other)? Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	it('shows a voided-specific message instead of the form on a voided Contract', async () => {
@@ -516,7 +406,7 @@ describe('InvoiceSection.svelte', () => {
 		await expect
 			.element(page.getByText('This Contract is voided. To invoice again, send a new Contract.'))
 			.toBeVisible();
-		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) an(other)? Invoice$/ })).not.toBeInTheDocument();
 	});
 
 	it('draws the reason Create Invoice is unavailable under the figures, never inside the Left to bill cell', async () => {
@@ -530,28 +420,13 @@ describe('InvoiceSection.svelte', () => {
 		await expect.element(page.getByRole('definition').filter({ hasText: /This Contract is voided/ })).not.toBeInTheDocument();
 	});
 
-	it('says before the press that the Invoice is emailed now, and to whom (#4758)', async () => {
-		await setup({ clientName: 'Millie Boyd' });
-
-		await expect.element(page.getByText('Email to Millie Boyd now')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Send Invoice' })).toHaveAccessibleDescription('Email to Millie Boyd now');
-	});
-
-	it('promises no email to a Client none reaches, before the press and after (#4758)', async () => {
-		await setup({ clientName: 'Millie Boyd', notEmailed: 'No email address on file' });
-
-		await expect.element(page.getByText('No email. No email address on file')).toBeVisible();
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
-
-		await expect.element(page.getByText('Invoice created, not emailed. No email address on file.')).toHaveFocus();
-	});
 
 	it("puts the Medicaid refusal in Create Invoice's place (#3478)", async () => {
 		const onCreateNotCovered = vi.fn().mockResolvedValue(undefined);
 		await setup({ isOwner: true, medicaidBlock: { blocked: true, canOverride: true, notCovered: ['Childcare'] }, onCreateNotCovered });
 
 		await expect.element(page.getByText(MEDICAID_REFUSAL)).toBeVisible();
-		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /^(Create|Send) an(other)? Invoice$/ })).not.toBeInTheDocument();
 
 		await question('Service').choose('Childcare');
 		await page.getByRole('button', { name: 'Send Invoice for this service' }).click();
@@ -567,222 +442,11 @@ describe('InvoiceSection.svelte', () => {
 		await expect.element(page.getByText(/This Contract is voided/)).toBeVisible();
 	});
 
-	// #271: the first Invoice a Practice ever raises asks which rail it
-	// bills on, inline -- never a routed gate and never assumed from an
-	// absent Stripe Connect account.
-	describe('billing mode not yet chosen (#271)', () => {
-		it('offers one Create Invoice and does not put the question on the page until it is pressed (#2106)', async () => {
-			await setup({ billingMode: 'unset' });
-
-			await expect.element(page.getByRole('button', { name: 'Create Invoice' })).toBeVisible();
-			await expect.element(page.getByText('How does this Practice bill Clients?')).not.toBeInTheDocument();
-		});
-
-		it('opens the question under its own heading, which takes focus (#2106)', async () => {
-			await setupAsked({ billingMode: 'unset' });
-
-			const heading = page.getByRole('heading', { name: 'Create an Invoice' });
-			await expect.element(heading).toBeVisible();
-			await expect.element(heading).toHaveFocus();
-			await expect.element(page.getByRole('group', { name: 'How does this Practice bill Clients?' })).toBeVisible();
-		});
-
-		it('closes the question on Cancel, sends nothing, and forgets the choice (#2106)', async () => {
-			const { onCreate } = await setupAsked({ billingMode: 'unset' });
-
-			await page.getByLabelText('By hand.').click();
-			await page.getByRole('button', { name: 'Cancel' }).click();
-
-			expect(onCreate).not.toHaveBeenCalled();
-			await expect.element(page.getByText('How does this Practice bill Clients?')).not.toBeInTheDocument();
-			await page.getByRole('button', { name: 'Create Invoice' }).click();
-			await expect.element(page.getByLabelText('By hand.')).not.toBeChecked();
-		});
-
-		it('says the Invoice was created once the first raise works (#2106)', async () => {
-			await setupAsked({ billingMode: 'unset' });
-
-			await page.getByLabelText('By hand.').click();
-			await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-			const created = page.getByText('Invoice sent to the Client by email.');
-			await expect.element(created).toBeVisible();
-			await expect.element(created).toHaveFocus();
-		});
-
-		it('shows the billing-mode ask with neither cannot-pay Notice', async () => {
-			await setupAsked({ billingMode: 'unset', clientsCanPay: false });
-
-			await expect.element(page.getByText('How does this Practice bill Clients?')).toBeVisible();
-			await expect.element(page.getByLabelText('Card or bank, through Stripe.')).toBeVisible();
-			await expect.element(page.getByLabelText('By hand.')).toBeVisible();
-			await expect.element(page.getByRole('button', { name: 'Send Invoice' })).toBeVisible();
-			await expect.element(page.getByText(/Clients can't pay/)).not.toBeInTheDocument();
-		});
-
-		it('says the words of the question, the hint and both options (#1590)', async () => {
-			await setupAsked({ billingMode: 'unset', clientsCanPay: true });
-
-			await expect.element(page.getByText('You answer this one time. A Practice Owner can change it later in Settings.')).toBeVisible();
-			await expect.element(page.getByText('DoulaCloud sends the bill and the Client pays by card or bank account.', { exact: true })).toBeVisible();
-			await expect
-				.element(page.getByText('DoulaCloud sends the bill and this Practice collects the payment itself. You record each payment here.'))
-				.toBeVisible();
-		});
-
-		it('selects no option when the question opens (#1590)', async () => {
-			await setupAsked({ billingMode: 'unset' });
-
-			await expect.element(page.getByLabelText('Card or bank, through Stripe.')).not.toBeChecked();
-			await expect.element(page.getByLabelText('By hand.')).not.toBeChecked();
-		});
-
-		it('warns on the Stripe option, before the choice, when Clients cannot pay yet (#1590)', async () => {
-			await setupAsked({ billingMode: 'unset', clientsCanPay: false });
-
-			await expect.element(page.getByText('A Practice Owner must connect Stripe first.', { exact: false })).toBeVisible();
-		});
-
-		it('tells an Owner on the Stripe option to connect Stripe in Settings (#2200)', async () => {
-			await setupAsked({ billingMode: 'unset', clientsCanPay: false, isOwner: true, isOwnerOrAdmin: true });
-
-			await expect.element(page.getByText('Connect Stripe first, in Settings.', { exact: false })).toBeVisible();
-		});
-
-		// #2200: the walk chose By card before Stripe was connected and met
-		// the BFF's refusal. The question knows the answer will be refused,
-		// so it says so itself, sends nothing, and links to the fix for a
-		// reader who can open Getting paid.
-		it.each([
-			{
-				reader: 'an Owner',
-				isOwner: true,
-				isOwnerOrAdmin: true,
-				words: 'Connect Stripe in Settings before Clients can pay by card',
-				href: paymentsSettingsHref as string | null
-			},
-			{
-				reader: 'an Admin',
-				isOwner: false,
-				isOwnerOrAdmin: true,
-				words: 'A Practice Owner has to connect Stripe in Settings before Clients can pay by card',
-				href: paymentsSettingsHref as string | null
-			}
-		])('refuses By card before Stripe can take one, and links $reader to Settings', async ({ isOwner, isOwnerOrAdmin, words, href }) => {
-			const { onCreate } = await setupAsked({ billingMode: 'unset', clientsCanPay: false, isOwner, isOwnerOrAdmin });
-
-			await page.getByLabelText('Card or bank, through Stripe.').click();
-			await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-			expect(onCreate).not.toHaveBeenCalled();
-			await expect.element(page.getByRole('link', { name: words })).toHaveAttribute('href', href);
-		});
-
-		it('refuses By card before Stripe can take one, and tells a Doula who connects it (#2200)', async () => {
-			const { onCreate } = await setupAsked({ billingMode: 'unset', clientsCanPay: false });
-
-			await page.getByLabelText('Card or bank, through Stripe.').click();
-			await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-			expect(onCreate).not.toHaveBeenCalled();
-			await expect
-				.element(page.getByRole('alert'))
-				.toHaveTextContent('A Practice Owner has to connect Stripe before Clients can pay by card');
-			expect(page.getByRole('link', { name: /connect Stripe/ }).elements()).toHaveLength(0);
-		});
-
-		it('does not warn when Clients can already pay (#1590)', async () => {
-			await setupAsked({ billingMode: 'unset', clientsCanPay: true });
-
-			await expect.element(page.getByText('must connect Stripe first', { exact: false })).not.toBeInTheDocument();
-		});
-
-		it('submits the chosen mode on the first raise', async () => {
-			const { onCreate } = await setupAsked({ billingMode: 'unset' });
-
-			await page.getByLabelText('By hand.').click();
-			await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-			expect(onCreate).toHaveBeenCalledWith('by_hand', undefined, undefined);
-		});
-
-		it('submits Stripe when that option is chosen', async () => {
-			const { onCreate } = await setupAsked({ billingMode: 'unset' });
-
-			await page.getByLabelText('Card or bank, through Stripe.').click();
-			await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-			expect(onCreate).toHaveBeenCalledWith('stripe', undefined, undefined);
-		});
-
-		it('refuses a submit with no option chosen, names the question, and sends no request (#1590)', async () => {
-			const { onCreate } = await setupAsked({ billingMode: 'unset' });
-
-			await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-			expect(onCreate).not.toHaveBeenCalled();
-			await expect
-				.element(page.getByRole('link', { name: 'Select how this Practice bills Clients' }))
-				.toHaveAttribute('href', '#invoice-billing-mode-stripe');
-			await expect.element(page.getByLabelText('Card or bank, through Stripe.')).toBeVisible();
-		});
-
-		it('clears the refusal once an option is chosen and the form is sent (#1590)', async () => {
-			const { onCreate } = await setupAsked({ billingMode: 'unset' });
-
-			await page.getByRole('button', { name: 'Send Invoice' }).click();
-			await page.getByLabelText('By hand.').click();
-			await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-			expect(onCreate).toHaveBeenCalledWith('by_hand', undefined, undefined);
-			await expect.element(page.getByRole('link', { name: 'Select how this Practice bills Clients' })).not.toBeInTheDocument();
-		});
-
-		// #1775: the 409 #1590 names (Stripe not connected) names no field,
-		// so it is the summary's one untargeted entry.
-		it('shows a refusal from the billing-mode ask in the error summary', async () => {
-			const onCreate = vi
-				.fn()
-				.mockRejectedValue(
-					new RefusalError(cannotPayByCard)
-				);
-			await setupAsked({ billingMode: 'unset', onCreate });
-
-			await page.getByLabelText('Card or bank, through Stripe.').click();
-			await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-			await expect.element(page.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
-			await expect
-				.element(page.getByRole('alert'))
-				.toHaveTextContent(cannotPayByCard);
-		});
-
-		it('shows a refusal that names the billing-mode question against the group and in the summary (#1775)', async () => {
-			const onCreate = vi.fn().mockRejectedValue(
-				new RefusalError("This Practice hasn't chosen how it bills Clients yet.", {
-					billingMode: 'Select how this Practice bills Clients'
-				})
-			);
-			await setupAsked({ billingMode: 'unset', onCreate });
-
-			await page.getByLabelText('By hand.').click();
-			await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-			await expect
-				.element(page.getByRole('link', { name: 'Select how this Practice bills Clients' }))
-				.toHaveAttribute('href', '#invoice-billing-mode-stripe');
-			await expect
-				.element(page.getByRole('group', { name: 'How does this Practice bill Clients?' }))
-				.toHaveTextContent('Select how this Practice bills Clients');
-			await expect.element(page.getByText("This Practice hasn't chosen how it bills Clients yet.")).not.toBeInTheDocument();
-		});
-	});
-
 	// #271: the cannot-pay check never applies to a by-hand Invoice.
 	it('shows the Create Invoice button directly on the by-hand rail even when Clients cannot pay', async () => {
 		await setup({ billingMode: 'by_hand', clientsCanPay: false });
 
-		await expect.element(page.getByRole('button', { name: 'Send Invoice' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Send an Invoice' })).toBeVisible();
 		await expect.element(page.getByText(/Clients can't pay/)).not.toBeInTheDocument();
 	});
 
@@ -1210,7 +874,7 @@ describe('InvoiceSection.svelte', () => {
 
 			expect(onVoidInvoice).not.toHaveBeenCalled();
 			await expect.element(page.getByRole('heading', { name: 'Void INV-0003?' })).toHaveFocus();
-			await expect.element(page.getByText(/Camille Boyd no longer owes this\. The \$[\d,.]+ goes back to Left to bill/)).toBeVisible();
+			await expect.element(page.getByText(/Camille Boyd no longer owes this\. The \$[\d,.]+ goes back to Not sent/)).toBeVisible();
 		});
 
 		it('calls onVoidInvoice once Void this Invoice is pressed', async () => {
@@ -1468,7 +1132,6 @@ describe('InvoiceSection.svelte', () => {
 			await setup({ invoices: [partlyRefunded], isOwnerOrAdmin: true });
 
 			await expect.element(invoiceFact('$100.00')).toBeVisible();
-			await expect.element(page.getByRole('term').filter({ hasText: 'Refunded' })).toBeVisible();
 			await expect.element(invoiceFact('$100.00 refunded')).toBeVisible();
 			await expect.element(page.getByRole('button', { name: 'Refund payment' })).toBeVisible();
 			expect(page.getByRole('button', { name: 'Reverse payment' }).all()).toHaveLength(0);
@@ -1630,35 +1293,6 @@ describe('InvoiceSection.svelte for a contractor Doula (#2002, #2094)', () => {
 
 		await expect.element(page.getByText('No Invoices yet.')).toBeVisible();
 	});
-
-	it('still offers Create Invoice, which ADR-0008 lets her raise, and says when it worked', async () => {
-		const { onCreate } = await setup({ canReadInvoiceMoney: false });
-
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, undefined);
-		const created = page.getByText('Invoice sent to the Client by email.');
-		await expect.element(created).toBeVisible();
-		await expect.element(created).toHaveFocus();
-	});
-
-	it('says nothing was created when the create is refused', async () => {
-		await setup({
-			canReadInvoiceMoney: false,
-			onCreate: vi.fn().mockRejectedValue(new Error('This Contract is not signed.'))
-		});
-
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		await expect.element(page.getByText('This Contract is not signed.')).toBeVisible();
-		await expect.element(page.getByText('Invoice sent to the Client by email.')).not.toBeInTheDocument();
-	});
-
-	it('asks the billing-mode question on the first Invoice, as for anyone who raises it, once asked', async () => {
-		await setupAsked({ canReadInvoiceMoney: false, billingMode: 'unset' });
-
-		await expect.element(page.getByRole('group', { name: /How does this Practice bill Clients/ })).toBeVisible();
-	});
 });
 
 // #2240: a row on the Practice's Invoices list links to its Invoice here,
@@ -1746,438 +1380,17 @@ describe('InvoiceSection.svelte landing on a linked Invoice (#2240)', () => {
 	});
 });
 
-async function setupDue(options: SetupOptions = {}) {
-	vi.useFakeTimers({ toFake: ['Date'] });
-	vi.setSystemTime(new Date('2026-11-10T15:00:00Z'));
-	return setup({ engagementDueDate: '2026-12-20', ...options });
-}
-
-describe('InvoiceSection.svelte when the Invoice is due (#2828)', () => {
-	it('chooses the Practice payment terms and shows the day they give', async () => {
-		await setupDue();
-		await openChange();
-
-		await expect.element(page.getByLabelText("After this Practice's payment terms.")).toBeChecked();
-		await expect.element(page.getByText('30 days from today: Dec 10, 2026.')).toBeVisible();
-	});
-
-	it('raises with no due day when the terms stay chosen', async () => {
-		const { onCreate } = await setupDue();
-		await openChange();
-
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, 15_000);
-	});
-
-	it('sends the date given', async () => {
-		const { onCreate } = await setupDue();
-		await openChange();
-
-		await page.getByLabelText('On a date.').click();
-		await page.getByLabelText('Due on').fill('2026-11-20');
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		expect(onCreate).toHaveBeenCalledWith(undefined, { dueOn: '2026-11-20' }, 15_000);
-	});
-
-	it('refuses an empty date and a date before today without sending', async () => {
-		const { onCreate } = await setupDue();
-		await openChange();
-
-		await page.getByLabelText('On a date.').click();
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-		await expect.element(page.getByRole('link', { name: 'Enter the day this Invoice is due' })).toBeVisible();
-
-		await page.getByLabelText('Due on').fill('2026-11-09');
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-		await expect.element(page.getByRole('link', { name: "The due day can't be before today" })).toBeVisible();
-		expect(onCreate).not.toHaveBeenCalled();
-	});
-
-	it('shows the day a week of pregnancy gives before raising, and sends the week', async () => {
-		const { onCreate } = await setupDue();
-		await openChange();
-
-		await page.getByLabelText('At a week of pregnancy.').click();
-		await expect.element(page.getByText('Week 40 is the due date, Dec 20, 2026.')).toBeVisible();
-		await page.getByRole('spinbutton', { name: 'Week of pregnancy' }).fill('37');
-		await expect.element(page.getByText('Week 37 is Nov 29, 2026.')).toBeVisible();
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		expect(onCreate).toHaveBeenCalledWith(undefined, { gestationalWeek: 37 }, 15_000);
-	});
-
-	it('refuses a week out of range and a week that falls before today', async () => {
-		const { onCreate } = await setupDue();
-		await openChange();
-
-		await page.getByLabelText('At a week of pregnancy.').click();
-		await page.getByRole('spinbutton', { name: 'Week of pregnancy' }).fill('12');
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-		await expect.element(page.getByRole('link', { name: 'Enter a week of pregnancy from 20 to 42' })).toBeVisible();
-
-		await page.getByRole('spinbutton', { name: 'Week of pregnancy' }).fill('20');
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-		await expect.element(page.getByRole('link', { name: /Week 20 is before today/ })).toBeVisible();
-		expect(onCreate).not.toHaveBeenCalled();
-	});
-
-	it('offers no week on a postpartum Engagement', async () => {
-		await setupDue({ engagementKind: 'postpartum' });
-		await openChange();
-
-		await expect.element(page.getByLabelText('On a date.')).toBeVisible();
-		await expect.element(page.getByLabelText('At a week of pregnancy.')).not.toBeInTheDocument();
-	});
-
-	it('offers no week without a due date', async () => {
-		await setupDue({ engagementDueDate: '' });
-		await openChange();
-
-		await expect.element(page.getByLabelText('At a week of pregnancy.')).not.toBeInTheDocument();
-	});
-
-	it('puts the BFF refusal of a date and of a week on its own field', async () => {
-		const onCreate = vi
-			.fn()
-			.mockRejectedValueOnce(new RefusalError('Refused.', { dueOn: "Due day can't be before today" }))
-			.mockRejectedValueOnce(new RefusalError('Refused.', { gestationalWeek: 'Week of pregnancy needs a due date' }));
-		await setupDue({ onCreate });
-		await openChange();
-
-		await page.getByLabelText('On a date.').click();
-		await page.getByLabelText('Due on').fill('2026-11-20');
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-		await expect.element(page.getByRole('link', { name: "Due day can't be before today" })).toBeVisible();
-
-		await page.getByLabelText('At a week of pregnancy.').click();
-		await page.getByRole('spinbutton', { name: 'Week of pregnancy' }).fill('37');
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-		await expect.element(page.getByRole('link', { name: 'Week of pregnancy needs a due date' })).toBeVisible();
-	});
-
-	it('asks the due question on the first raise too', async () => {
-		const { onCreate } = await setupDue({ billingMode: 'unset', paymentTermsDays: 1 });
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
-
-		await openChange();
-		await expect.element(page.getByText('1 day from today: Nov 11, 2026.')).toBeVisible();
-		await page.getByLabelText('By hand.').click();
-		await page.getByLabelText('On a date.').click();
-		await page.getByLabelText('Due on').fill('2026-11-12');
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		expect(onCreate).toHaveBeenCalledWith('by_hand', { dueOn: '2026-11-12' }, 15_000);
-	});
-});
-
-describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', () => {
-	const partBilled: ContractBilling = { priceCents: 450_000, billedCents: 150_000, unbilledCents: 300_000 };
-
-	it('says what is owed, what is billed of the fee and what is not billed yet, as three figures', async () => {
-		vi.useFakeTimers({ toFake: ['Date'] });
-		vi.setSystemTime(new Date('2026-06-15T15:00:00Z'));
-		await setup({
-			invoices: [invoiceOpen],
-			billing: partBilled,
-			owed: { owedCents: 15_000, overdueCents: 0, openCount: 1, overdueCount: 0, nextDueOn: '2026-01-31' }
-		});
-
-		const terms = page.getByRole('term');
-		await expect.element(terms.filter({ hasText: 'Owed' })).toBeVisible();
-		await expect.element(terms.filter({ hasText: /^Billed$/ })).toBeVisible();
-		await expect.element(terms.filter({ hasText: 'Left to bill' })).toBeVisible();
-		expect(page.getByText('of the $4,500.00 fee').elements()).toHaveLength(1);
-		await expect.element(page.getByText('$1,500.00', { exact: true })).toBeVisible();
-		await expect.element(page.getByText('$3,000.00', { exact: true })).toBeVisible();
-		await expect.element(page.getByText(/^Due Jan 31$/).first()).toBeVisible();
-	});
-
-	it('names the overdue part of what is owed, with a mark, under the Owed figure', async () => {
-		await setup({
-			invoices: [invoiceOpen],
-			billing: partBilled,
-			owed: { owedCents: 45_000, overdueCents: 15_000, openCount: 2, overdueCount: 1, oldestOverdueOn: '2026-01-31' }
-		});
-
-		await expect.element(page.getByText('$450.00', { exact: true })).toBeVisible();
-		await expect.element(page.getByText(/\$150\.00 overdue since Jan 31/)).toBeVisible();
-	});
-
-	it('states the sum one time when all of what is owed is overdue (#4606)', async () => {
-		await setup({
-			billing: partBilled,
-			owed: { owedCents: 15_000, overdueCents: 15_000, openCount: 1, overdueCount: 1, oldestOverdueOn: '2026-01-31' }
-		});
-
-		await expect.element(page.getByText(/^\s*Overdue since Jan 31/)).toBeVisible();
-		expect(page.getByText(/\$150\.00/).elements()).toHaveLength(1);
-	});
-
-	it('names the overdue sum alone when no overdue day is known', async () => {
-		await setup({ billing: partBilled, owed: { owedCents: 45_000, overdueCents: 15_000, openCount: 2, overdueCount: 1 } });
-
-		const overdue = page.getByText(/\$150\.00 overdue/);
-		await expect.element(overdue).toBeVisible();
-		await expect.element(overdue).not.toHaveTextContent('since');
-	});
-
-	it('puts Create Invoice in the summary row, beside the figures', async () => {
-		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 } });
-
-		await expect.element(page.getByRole('definition').filter({ hasText: '$3,000.00' })).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Send Invoice' })).toBeVisible();
-	});
-
-	it('names its opener for what it changes, puts focus on the form heading and Cancel returns focus to the opener', async () => {
-		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 } });
-		const opener = page.getByRole('button', { name: 'Change when this Invoice is due and how much it bills' });
-		await opener.click();
-
-		const heading = page.getByRole('heading', { name: 'Change the amount and the due day' });
-		await expect.element(heading).toBeVisible();
-		await expect.poll(() => document.activeElement === heading.element()).toBe(true);
-
-		await page.getByLabelText('Amount to bill (USD)').fill('100');
-		await page.getByRole('button', { name: 'Cancel' }).click();
-		await expect.element(heading).not.toBeInTheDocument();
-		await expect.poll(() => document.activeElement === opener.element()).toBe(true);
-
-		await opener.click();
-		await expect.element(page.getByLabelText('Amount to bill (USD)')).toHaveValue('3000.00');
-	});
-
-	it('closes the amount and due questions on Escape and returns focus to the opener', async () => {
-		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 } });
-		const opener = page.getByRole('button', { name: /^Change when this Invoice is due/ });
-		await opener.click();
-		await expect.element(page.getByLabelText('Amount to bill (USD)')).toBeVisible();
-
-		await userEvent.keyboard('{Escape}');
-
-		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
-		await expect.poll(() => document.activeElement === opener.element()).toBe(true);
-	});
-
-	it('does not move the figures when the questions open', async () => {
-		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 } });
-		const figure = page.getByRole('term').filter({ hasText: 'Left to bill' });
-		const before = figure.element().getBoundingClientRect().top;
-
-		await page.getByRole('button', { name: /^Change when this Invoice is due/ }).click();
-
-		expect(figure.element().getBoundingClientRect().top).toBe(before);
-	});
-
-	it('names only the due day for a reader who is not asked an amount', async () => {
-		await setup({ canReadInvoiceMoney: false });
-
-		await expect.element(page.getByRole('button', { name: 'Change when this Invoice is due', exact: true })).toBeVisible();
-	});
-
-	it('makes Create Invoice the one primary when nothing is owed, and Record payment the one primary when something is', async () => {
-		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 } });
-		expect(document.querySelectorAll('button.primary')).toHaveLength(1);
-		expect(page.getByRole('button', { name: 'Send Invoice' }).element().classList.contains('primary')).toBe(true);
-	});
-
-	it('makes Create Invoice secondary while an Invoice is owed', async () => {
-		await setup({
-			invoices: [invoiceOpen],
-			isOwnerOrAdmin: true,
-			billing: partBilled,
-			owed: { owedCents: 15_000, overdueCents: 0, openCount: 1, overdueCount: 0, nextDueOn: '2026-01-31' }
-		});
-
-		expect(page.getByRole('button', { name: 'Send Invoice' }).element().classList.contains('secondary')).toBe(true);
-		expect(document.querySelectorAll('button.primary')).toHaveLength(1);
-		expect(page.getByRole('button', { name: 'Record payment' }).element().classList.contains('primary')).toBe(true);
-	});
-
-	it('draws no Create Invoice in the cell for a Contract with nothing left to bill', async () => {
-		await setup({
-			billing: { priceCents: 15_000, billedCents: 15_000, unbilledCents: 0 },
-			owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 }
-		});
-
-		await expect.element(page.getByRole('term').filter({ hasText: 'Left to bill' })).toBeVisible();
-		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
-	});
-
-	it('asks the amount, filled in with what is not yet billed, and sends the figure typed', async () => {
-		const { onCreate } = await setup({ billing: partBilled });
-		await openChange();
-		const amount = page.getByLabelText('Amount to bill (USD)');
-
-		await expect.element(amount).toHaveValue('3000.00');
-		await expect.element(page.getByText('Up to $3,000.00 is left to bill on this Contract.')).toBeVisible();
-		await amount.fill('1250.50');
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, 125_050);
-	});
-
-	it('bills everything not yet billed when the amount is left as it is', async () => {
-		const { onCreate } = await setup({ billing: partBilled });
-		await openChange();
-
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, 300_000);
-	});
-
-	it.each([
-		['', 'Enter an amount to bill greater than $0.00'],
-		['0', 'Enter an amount to bill greater than $0.00'],
-		['-5', 'Enter an amount to bill greater than $0.00'],
-		['3000.01', 'Amount to bill must be $3,000.00 or less']
-	])('refuses an amount of %j before sending anything', async (typed, message) => {
-		const { onCreate } = await setup({ billing: partBilled });
-		await openChange();
-
-		await page.getByLabelText('Amount to bill (USD)').fill(typed);
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		await expect.element(page.getByRole('link', { name: message })).toBeVisible();
-		expect(onCreate).not.toHaveBeenCalled();
-	});
-
-	it('puts the BFF refusal of the amount on the field', async () => {
-		const onCreate = vi
-			.fn()
-			.mockRejectedValue(new RefusalError('Refused.', { amountCents: 'Amount cannot be more than $10.00, what is left to bill' }));
-		await setup({ billing: partBilled, onCreate });
-
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		await expect
-			.element(page.getByRole('link', { name: 'Amount cannot be more than $10.00, what is left to bill' }))
-			.toBeVisible();
-		await expect.element(page.getByLabelText('Amount to bill (USD)')).toBeVisible();
-	});
-
-	it('asks the amount on the first raise too, beside the billing mode', async () => {
-		const { onCreate } = await setup({ billingMode: 'unset', billing: partBilled });
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
-
-		await page.getByLabelText('By hand.').click();
-		await openChange();
-		await page.getByLabelText('Amount to bill (USD)').fill('500');
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		expect(onCreate).toHaveBeenCalledWith('by_hand', undefined, 50_000);
-	});
-
-	it('asks a contractor no amount, and shows her no price', async () => {
-		await setup({ canReadInvoiceMoney: false, billing: 'unset' });
-
-		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
-		await expect.element(page.getByText('Contract price')).not.toBeInTheDocument();
-	});
-});
-
-describe('InvoiceSection.svelte stating the amount and the due day (#2832)', () => {
-	const partBilled: ContractBilling = { priceCents: 450_000, billedCents: 150_000, unbilledCents: 300_000 };
-
-	it('states the amount and the due day on one line and asks neither question', async () => {
-		vi.useFakeTimers({ toFake: ['Date'] });
-		vi.setSystemTime(new Date('2026-06-15T15:00:00Z'));
-		await setupDue({ billing: partBilled });
-
-		await expect.element(page.getByText(/^due Dec 10$/)).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Change' })).toHaveAttribute('aria-expanded', 'false');
-		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
-		await expect.element(page.getByText('When is this Invoice due?')).not.toBeInTheDocument();
-	});
-
-	it('opens the amount and the due question with Change, and closes them again', async () => {
-		await setupDue({ billing: partBilled });
-
-		await openChange();
-		await expect.element(page.getByLabelText('Amount to bill (USD)')).toBeVisible();
-		await expect.element(page.getByText('When is this Invoice due?')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Change' })).toHaveAttribute('aria-expanded', 'true');
-
-		await openChange();
-		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
-	});
-
-	it('drops what was typed when Change closes, and raises on the defaults', async () => {
-		const { onCreate } = await setupDue({ billing: partBilled });
-
-		await openChange();
-		await page.getByLabelText('Amount to bill (USD)').fill('100');
-		await page.getByLabelText('On a date.').click();
-		await page.getByLabelText('Due on').fill('2026-11-20');
-		await openChange();
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, undefined);
-	});
-
-	it('states the line on the first raise too, beside the billing mode', async () => {
-		const { onCreate } = await setupDue({ billingMode: 'unset', billing: partBilled });
-		await page.getByRole('button', { name: 'Create Invoice' }).click();
-
-		await expect.element(page.getByText('$3,000.00, due Dec 10, 2026')).toBeVisible();
-		await page.getByLabelText('By hand.').click();
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		expect(onCreate).toHaveBeenCalledWith('by_hand', undefined, undefined);
-	});
-
-	it('opens the questions and shows the error summary when the BFF refuses the due day', async () => {
-		const onCreate = vi.fn().mockRejectedValue(new RefusalError('Refused.', { dueOn: "Due day can't be before today" }));
-		await setupDue({ onCreate });
-
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		await expect.element(page.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
-		await expect.element(page.getByRole('link', { name: "Due day can't be before today" })).toBeVisible();
-		await expect.element(page.getByText('When is this Invoice due?')).toBeVisible();
-	});
-
-	it('opens the questions and shows the error summary when the BFF refuses the week', async () => {
-		const onCreate = vi
-			.fn()
-			.mockRejectedValue(new RefusalError('Refused.', { gestationalWeek: 'Week of pregnancy needs a due date' }));
-		await setupDue({ onCreate });
-
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		await expect.element(page.getByRole('link', { name: 'Week of pregnancy needs a due date' })).toBeVisible();
-		await expect.element(page.getByText('When is this Invoice due?')).toBeVisible();
-	});
-
-	it('shows a contractor the due day only', async () => {
-		vi.useFakeTimers({ toFake: ['Date'] });
-		vi.setSystemTime(new Date('2026-06-15T15:00:00Z'));
-		const { onCreate } = await setupDue({ canReadInvoiceMoney: false, billing: 'unset' });
-
-		await expect.element(page.getByText(/^due Dec 10$/)).toBeVisible();
-
-		await openChange();
-		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
-		await expect.element(page.getByText('When is this Invoice due?')).toBeVisible();
-		await page.getByRole('button', { name: 'Send Invoice' }).click();
-
-		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, undefined);
-	});
-});
-
 const moreActs = (reference: string) => page.getByRole('button', { name: `More acts, ${reference}` });
 
 describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 	const closed = { isMenusOpened: false, isOwnerOrAdmin: true } as const;
 
-	it('draws each Invoice as a card with its facts showing, and Record payment beside the menu', async () => {
+	it('draws an Invoice still owed with its days showing, and Record payment beside the menu', async () => {
 		await setup({ ...closed, invoices: [invoiceOpen] });
 
 		await expect.element(page.getByRole('button', { name: 'Record payment' })).toBeVisible();
-		await expect.element(page.getByRole('term').filter({ hasText: 'Sent' })).toBeVisible();
+		await expect.element(page.getByRole('list', { name: 'STRIPE-in_1, day by day' })).toBeVisible();
 		await expect.element(moreActs('STRIPE-in_1')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Details' })).not.toBeInTheDocument();
 	});
 
 	it('keeps the quiet acts behind the menu, opens it on a press and closes it on an act', async () => {
@@ -2223,7 +1436,7 @@ describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 		vi.setSystemTime(new Date('2026-02-01T15:00:00Z'));
 		await setup({ ...closed, invoices: [{ ...invoiceOpen, sent: { at: '2026-01-01T15:00:00Z', by: 'Dee Whitlock' } }] });
 
-		await expect.element(page.getByText('Sent Jan 1 by Dee Whitlock')).toBeVisible();
+		await expect.element(page.getByText('Jan 1 Sent by Dee Whitlock')).toBeVisible();
 	});
 
 	it('says who voided an Invoice and the day, in the Practice’s zone, and nothing of it on an open one (#4462)', async () => {
@@ -2235,6 +1448,7 @@ describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 			invoices: [{ ...invoiceOpen, id: 'inv-9', status: 'void', voided: { at: '2026-01-10T02:00:00Z', by: 'Dee Whitlock' } }, invoiceOpen]
 		});
 
+		openCards();
 		await expect.element(page.getByText('Voided Jan 9 by Dee Whitlock')).toBeVisible();
 		expect(page.getByRole('term').filter({ hasText: 'Voided' }).elements()).toHaveLength(1);
 	});
@@ -2255,6 +1469,7 @@ describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 			]
 		});
 
+		openCards();
 		for (const said of ['Written off', 'Payment reversed', 'Payment recorded', 'Refunded']) {
 			await expect.element(page.getByText(`${said} Jan 9 by Dee Whitlock`, { exact: true })).toBeVisible();
 		}
@@ -2270,7 +1485,8 @@ describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 			invoices: [{ ...invoicePaidByHand, refundedCents: 5000, refundableCents: 20_000, activePaymentNote: 'Check 2041' }]
 		});
 
-		await expect.element(page.getByRole('term').filter({ hasText: 'Refunded' })).toBeVisible();
+		openCards();
+		await expect.element(page.getByText('$50.00 refunded', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Check 2041')).toBeVisible();
 	});
 
@@ -2282,8 +1498,9 @@ describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 			invoices: [invoicePaidByCard, { ...invoicePaidByHand, activePaymentMethod: 'check' }]
 		});
 
-		await expect.element(page.getByText('Paid Jan 5, card')).toBeVisible();
-		await expect.element(page.getByText('Paid Jan 6, check')).toBeVisible();
+		openCards();
+		await expect.element(page.getByText('Jan 5 Paid by card')).toBeVisible();
+		await expect.element(page.getByText('Jan 6 Paid by check')).toBeVisible();
 	});
 
 	it('voids and writes off by hand from the menu, asking first in place and not in a dialog', async () => {
@@ -2305,6 +1522,7 @@ describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 	it('names a refund in the drawer without repeating its heading, and says what it means', async () => {
 		await setup({ ...closed, invoices: [invoicePaidByCard], clientName: 'Camille Boyd' });
 
+		openCards();
 		await moreActs('STRIPE-in_2').click();
 		await page.getByRole('button', { name: 'Refund payment' }).click();
 
@@ -2315,6 +1533,7 @@ describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 	it('says what a reversal means under the Reverse drawer’s heading', async () => {
 		await setup({ ...closed, invoices: [invoicePaidByHand] });
 
+		openCards();
 		await moreActs('INV-0003').click();
 		await page.getByRole('button', { name: 'Reverse payment' }).click();
 
@@ -2323,247 +1542,216 @@ describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 			.toBeVisible();
 	});
 
-	it('draws no acts and no menu for someone who may not make them, only the facts', async () => {
+	it('draws no acts and no menu for someone who may not make them, only the days', async () => {
 		await setup({ isMenusOpened: false, isOwnerOrAdmin: false, invoices: [invoiceOpen] });
 
-		await expect.element(page.getByRole('term').filter({ hasText: 'Sent' })).toBeVisible();
+		await expect.element(page.getByRole('list', { name: 'STRIPE-in_1, day by day' })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Record payment' })).not.toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: /More acts/ })).not.toBeInTheDocument();
 	});
 });
 
-describe('InvoiceSection.svelte when everything is billed (#2829)', () => {
-	const nothingLeft = 'All of this Contract is billed, so there is nothing left to invoice.';
+const sendOne = () => page.getByRole('button', { name: 'Send an Invoice' });
+const go = () => page.getByRole('button', { name: 'Continue' }).click();
 
-	it('says so and offers no Create Invoice', async () => {
-		await setup({
-			billing: { priceCents: 15_000, billedCents: 15_000, unbilledCents: 0 },
-			owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 }
-		});
+describe('InvoiceSection.svelte sending an Invoice (#3299)', () => {
+	const today = '2026-11-10';
 
-		// The figures say it; no Notice says it again (#2755).
-		await expect.element(page.getByText('$0.00', { exact: true }).last()).toBeVisible();
-		expect(page.getByText(nothingLeft).elements()).toHaveLength(0);
-		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
-	});
-
-	it('says nothing to a contractor, and offers her no Create Invoice', async () => {
-		await setup({ canReadInvoiceMoney: false, hasUnbilled: false, billing: 'unset' });
-
-		expect(page.getByText(nothingLeft).elements()).toHaveLength(0);
-		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
-	});
-
-	it('offers Create Invoice, with no amount question, while the figures are still loading', async () => {
-		await setup({ billing: 'unset' });
-
-		await expect.element(page.getByRole('button', { name: 'Send Invoice' })).toBeVisible();
-		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
-	});
-});
-
-describe('An Invoice filled in from the hours worked (#4285)', () => {
-	const covered = { visitId: 'v1', kind: 'daytime' as const, minutes: 240 };
-	const worked: InvoiceHours = {
-		visits: [{ ...covered, day: '2025-12-03', doulaName: 'Priya Raman' }],
-		missing: [],
-		totals: [{ kind: 'daytime', minutes: 240, overMinutes: 0, amountCents: 14_000 }],
-		hoursCents: 14_000,
-		amountCents: 14_000,
-		unbilledCents: 15_000
-	};
-	const create = page.getByRole('button', { name: 'Send Invoice' });
-	const open = page.getByRole('button', { name: 'Bill hours worked' });
-	const amount = page.getByLabelText('Amount to bill (USD)');
-
-	const openDays = () => page.getByRole('button', { name: 'Change' }).click();
-
-	async function setupHours(options: SetupOptions = {}) {
-		const onLoadHours = options.onLoadHours ?? vi.fn().mockResolvedValue(worked);
-		const callbacks = await setup({ isSoldByTheHour: true, isOwnerOrAdmin: true, ...options, onLoadHours });
-		await open.click();
-		return { ...callbacks, onLoadHours };
+	async function setupSending(options: SetupOptions = {}) {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date(`${today}T15:00:00Z`));
+		return setup({ isOwnerOrAdmin: true, clientName: 'Millie Boyd', ...options });
 	}
 
-	it('opens by itself for a reader who came to raise an Invoice (#4728)', async () => {
-		await setup({ isSoldByTheHour: true, isOwnerOrAdmin: true, isRaising: true, onLoadHours: vi.fn().mockResolvedValue(worked) });
+	it('asks its questions in place of the Invoices, sends the answers and says so', async () => {
+		const { onCreate } = await setupSending({ invoices: [invoiceOpen] });
 
-		await expect.element(page.getByRole('heading', { name: 'Bill hours worked' })).toHaveFocus();
-		await expect.element(amount).toHaveValue('140.00');
+		await page.getByRole('button', { name: 'Send another Invoice' }).click();
+		await expect.element(page.getByRole('heading', { name: 'How should Millie Boyd pay the $150?' })).toHaveFocus();
+		await expect.element(page.getByRole('article')).not.toBeInTheDocument();
+
+		await page.getByRole('radio', { name: 'All at once' }).click();
+		await go();
+		await page.getByRole('radio', { name: 'In 7 days' }).click();
+		await go();
+		await go();
+		await page.getByRole('button', { name: 'Send $150 Invoice' }).click();
+
+		expect(onCreate).toHaveBeenCalledExactlyOnceWith({
+			billingMode: undefined,
+			invoices: [{ amountCents: 15_000, due: { dueOn: '2026-11-17' } }],
+			hours: undefined,
+			reminders: []
+		});
+		await expect.element(page.getByText('Invoice sent to Millie Boyd by email.')).toHaveFocus();
+		await expect.element(page.getByRole('article')).toBeVisible();
 	});
 
-	it('is not offered on a Contract with one price', async () => {
-		await setup({ isOwnerOrAdmin: true });
+	it('says how many were sent where the price was split', async () => {
+		await setupSending();
 
-		expect(open.elements()).toHaveLength(0);
+		await sendOne().click();
+		await page.getByRole('radio', { name: '2 payments of $75' }).click();
+		await go();
+		await page.getByRole('radio', { name: 'In 7 days' }).click();
+		await go();
+		await page.getByRole('radio', { name: '30 days later' }).click();
+		await go();
+		await go();
+		await page.getByRole('button', { name: 'Send 2 Invoices, $150' }).click();
+
+		await expect.element(page.getByText('2 Invoices sent to Millie Boyd by email.')).toHaveFocus();
 	});
 
-	it('fills in the amount from the hours, and sends the Visits on screen', async () => {
-		const { onCreate } = await setupHours();
+	it('goes back to the Invoices on Cancel, with focus on the button that asked', async () => {
+		const { onCreate } = await setupSending();
 
-		await expect.element(page.getByRole('heading', { name: 'Bill hours worked' })).toHaveFocus();
+		await sendOne().click();
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(sendOne()).toHaveFocus();
+		expect(onCreate).not.toHaveBeenCalled();
+	});
+
+	it('offers the hours worked beside it on a Contract sold by the hour, and gives that button focus back', async () => {
+		const onLoadHours = vi.fn().mockResolvedValue(worked);
+		await setupSending({ isSoldByTheHour: true, onLoadHours });
+		const bill = page.getByRole('button', { name: 'Bill hours worked' });
+
+		await bill.click();
+		await expect.element(page.getByRole('heading', { name: 'Which hours?' })).toHaveFocus();
 		await expect.element(page.getByText('4 hours, daytime')).toBeVisible();
-		await expect.element(amount).toHaveValue('140.00');
-		await create.click();
+		await page.getByRole('button', { name: 'Cancel' }).click();
 
-		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, 14_000, { from: undefined, to: undefined, visits: [covered] });
+		await expect.element(bill).toHaveFocus();
+	});
+
+	it('is not offered the hours on a Contract with one price', async () => {
+		await setupSending();
+
+		await expect.element(sendOne()).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Bill hours worked' })).not.toBeInTheDocument();
+	});
+
+	it('asks a contractor nothing about money, and says when it worked', async () => {
+		const { onCreate } = await setupSending({ canReadInvoiceMoney: false, isOwnerOrAdmin: false, billing: 'unset', clientName: '' });
+
+		await sendOne().click();
+		await expect.element(page.getByRole('heading', { name: 'When is it due?' })).toBeVisible();
+		await page.getByRole('radio', { name: 'In 7 days' }).click();
+		await go();
+		await go();
+		await page.getByRole('button', { name: 'Send Invoice' }).click();
+
+		expect(vi.mocked(onCreate).mock.calls[0]?.[0].invoices).toEqual([{ amountCents: undefined, due: { dueOn: '2026-11-17' } }]);
 		await expect.element(page.getByText('Invoice sent to the Client by email.')).toHaveFocus();
-		await expect.element(open).toBeVisible();
 	});
 
-	it('bills the amount typed over the one filled in', async () => {
-		const { onCreate } = await setupHours();
+	it('promises no email to a Client none reaches', async () => {
+		await setupSending({ notEmailed: 'No email address on file' });
 
-		await amount.fill('100');
-		await create.click();
+		await expect.element(page.getByRole('button', { name: 'Create an Invoice' })).toBeVisible();
+		await page.getByRole('button', { name: 'Create an Invoice' }).click();
+		await page.getByRole('radio', { name: 'All at once' }).click();
+		await go();
+		await page.getByRole('radio', { name: 'In 7 days' }).click();
+		await go();
+		await expect.element(page.getByText('No email. No email address on file')).toBeVisible();
+		await page.getByRole('button', { name: 'Create $150 Invoice' }).click();
 
-		expect(vi.mocked(onCreate).mock.calls[0]?.[2]).toBe(10_000);
+		await expect.element(page.getByText('Invoice created, not emailed. No email address on file.')).toHaveFocus();
 	});
 
-	it('shows the hours of the days picked, and drops an amount typed before', async () => {
-		const { onLoadHours } = await setupHours();
-		await amount.fill('100');
-
-		await openDays();
-		await page.getByLabelText('From').fill('2025-12-01');
-		await page.getByLabelText('To', { exact: true }).fill('2025-12-07');
-		await page.getByRole('button', { name: 'Show hours' }).click();
-
-		expect(onLoadHours).toHaveBeenLastCalledWith({ from: '2025-12-01', to: '2025-12-07' });
-		await expect.element(amount).toHaveValue('140.00');
+	it('is the one primary button until something is owed', async () => {
+		await setupSending({ owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 } });
+		expect(sendOne().element().classList.contains('primary')).toBe(true);
 	});
 
-	it('opens on the hours, with the days one press away (#4761)', async () => {
-		await setupHours();
+	it('gives way to Record payment while an Invoice is owed', async () => {
+		await setupSending({ invoices: [invoiceOpen], owed: { owedCents: 15_000, overdueCents: 0, openCount: 1, overdueCount: 0 } });
 
-		await expect.element(page.getByText('All not billed yet')).toBeVisible();
-		expect(page.getByLabelText('From').elements()).toHaveLength(0);
-		expect(page.getByRole('button', { name: 'Show hours' }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Send another Invoice' }).element().classList.contains('secondary')).toBe(true);
+		expect(document.querySelectorAll('button.primary')).toHaveLength(1);
 	});
 
 	it.each([
-		['2025-12-01', '2025-12-07', 'Dec 1, 2025 to Dec 7, 2025'],
-		['2025-12-01', '', 'From Dec 1, 2025'],
-		['', '2025-12-07', 'Up to Dec 7, 2025']
-	])('says which days the hours are for: %s to %s', async (from, to, words) => {
-		await setupHours();
-		await openDays();
+		{ why: 'to an Owner', options: { billing: { contractId: 'contract-1', priceCents: 15_000, billedCents: 15_000, unbilledCents: 0 } } },
+		{ why: 'to a contractor', options: { canReadInvoiceMoney: false, hasUnbilled: false, billing: 'unset' as const } }
+	])('is not offered $why once everything is billed', async ({ options }) => {
+		await setupSending(options);
 
-		await page.getByLabelText('From').fill(from);
-		await page.getByLabelText('To', { exact: true }).fill(to);
-		await page.getByRole('button', { name: 'Show hours' }).click();
-
-		await expect.element(page.getByText(words)).toBeVisible();
+		await expect.element(page.getByText('No Invoices yet.')).toBeVisible();
+		await expect.element(sendOne()).not.toBeInTheDocument();
 	});
+});
 
-	it('drops days typed and not shown when Change closes them', async () => {
-		const { onCreate } = await setupHours();
-		await openDays();
-		await page.getByLabelText('From').fill('2025-12-01');
+describe('InvoiceSection.svelte for a reader who came to raise an Invoice (#4728)', () => {
+	it('opens on the first question, and stays closed once canceled', async () => {
+		const { rerender } = await setup({ isRaising: true, isOwnerOrAdmin: true });
 
-		await openDays();
-		await create.click();
-
-		expect(vi.mocked(onCreate).mock.calls[0]?.[3]).toMatchObject({ from: undefined, to: undefined });
-	});
-
-	it('shows the new hours before it bills days nobody has seen', async () => {
-		const { onCreate, onLoadHours } = await setupHours();
-
-		await openDays();
-		await page.getByLabelText('From').fill('2025-12-01');
-		await create.click();
-
-		await expect.element(page.getByRole('link', { name: 'The dates changed. Check the hours and send the Invoice again.' })).toBeVisible();
-		expect(onLoadHours).toHaveBeenCalledTimes(2);
-		expect(onCreate).not.toHaveBeenCalled();
-	});
-
-	it('says what is wrong with the days, and bills nothing', async () => {
-		const onLoadHours = vi
-			.fn()
-			.mockResolvedValueOnce(worked)
-			.mockRejectedValue(new RefusalError('x', { from: 'Bad first day', to: 'Bad last day' }));
-		const { onCreate } = await setupHours({ onLoadHours });
-
-		await openDays();
-		await page.getByLabelText('From').fill('2025-12-09');
-		await create.click();
-
-		await expect.element(page.getByRole('link', { name: 'Bad first day' })).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Bad last day' })).toBeVisible();
-		expect(onCreate).not.toHaveBeenCalled();
-	});
-
-	it('reads the hours again when they changed while the form was open', async () => {
-		const onCreate = vi.fn().mockRejectedValue(new RefusalError('The hours changed.', undefined, 409, 'HOURS_CHANGED'));
-		const onLoadHours = vi.fn().mockResolvedValueOnce(worked).mockResolvedValue({ ...worked, amountCents: 7000, hoursCents: 7000 });
-		await setupHours({ onCreate, onLoadHours });
-
-		await create.click();
-
-		await expect.element(page.getByText('The hours changed.')).toBeVisible();
-		await expect.element(amount).toHaveValue('70.00');
-	});
-
-	it('offers no Invoice where there are no hours, and Cancel gives focus back', async () => {
-		await setupHours({
-			onLoadHours: vi.fn().mockResolvedValue({ visits: [], missing: [], totals: [], hoursCents: 0, amountCents: 0, unbilledCents: 15_000 })
-		});
-
-		await expect.element(page.getByRole('heading', { name: 'No hours to bill' })).toBeVisible();
-		expect(create.elements()).toHaveLength(0);
+		await expect.element(page.getByRole('heading', { name: 'How should the Client pay the $150?' })).toHaveFocus();
 		await page.getByRole('button', { name: 'Cancel' }).click();
+		await rerender({ billing: { contractId: 'contract-1', priceCents: 15_000, billedCents: 5000, unbilledCents: 10_000 } });
 
-		await expect.element(open).toHaveFocus();
+		await expect.element(page.getByRole('button', { name: 'Send an Invoice' })).toBeVisible();
 	});
 
-	it('says the hours could not be read', async () => {
-		await setupHours({ onLoadHours: vi.fn().mockRejectedValue(new Error('down')) });
+	it('opens on the hours where the Contract is sold by the hour', async () => {
+		await setup({ isRaising: true, isSoldByTheHour: true, onLoadHours: vi.fn().mockResolvedValue(worked) });
 
-		await expect.element(page.getByText('down')).toBeVisible();
-		expect(create.elements()).toHaveLength(0);
+		await expect.element(page.getByRole('heading', { name: 'Which hours?' })).toHaveFocus();
 	});
 
-	it('asks how the Practice bills on the first Invoice', async () => {
-		const { onCreate } = await setupHours({ billingMode: 'unset' });
+	it('reads why none can be raised in its place', async () => {
+		await setup({ isRaising: true, contractStatus: 'sent' });
 
-		await page.getByRole('radio', { name: 'By hand' }).click();
-		await create.click();
-
-		expect(vi.mocked(onCreate).mock.calls[0]?.[0]).toBe('by_hand');
+		await expect.element(page.getByText('Invoicing is unavailable until the Client signs this Contract.')).toBeVisible();
 	});
+});
 
-	it('gives a contractor the hours and asks for no amount', async () => {
-		const { visits, missing } = worked;
-		const { onCreate } = await setupHours({
-			canReadInvoiceMoney: false,
-			billing: 'unset',
-			isOwnerOrAdmin: false,
-			onLoadHours: vi.fn().mockResolvedValue({ visits, missing, totals: [{ kind: 'daytime', minutes: 240, overMinutes: 0 }] })
+describe('InvoiceSection.svelte where the price stands (#3299)', () => {
+	it('says what is paid of the price and names every other part', async () => {
+		await setup({
+			invoices: [invoiceOpen, invoicePaid],
+			billing: { contractId: 'contract-1', priceCents: 50_000, billedCents: 35_000, unbilledCents: 15_000 },
+			owed: { owedCents: 15_000, overdueCents: 0, openCount: 1, overdueCount: 0 }
 		});
 
-		await expect.element(page.getByText('4 hours, daytime')).toBeVisible();
-		expect(amount.elements()).toHaveLength(0);
-		await create.click();
-
-		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, undefined, { from: undefined, to: undefined, visits: [covered] });
+		await expect.element(page.getByText('$200 paid of $500')).toBeVisible();
+		for (const part of ['Paid $200', 'Owed $150', 'Not sent $150']) await expect.element(page.getByRole('listitem').getByText(part, { exact: true })).toBeVisible();
 	});
 
-	it('names on an Invoice the Visits it covers, and what the hours came to where the amount differs', async () => {
-		await setup({ isOwnerOrAdmin: true, invoices: [{ ...invoiceOpen, hoursCents: 16_000, visits: worked.visits }] });
+	it('is not drawn for a contractor, who reads no money', async () => {
+		await setup({ canReadInvoiceMoney: false, owed: { owedCents: 15_000, overdueCents: 0, openCount: 1, overdueCount: 0 } });
+
+		await expect.element(page.getByText('No Invoices yet.')).toBeVisible();
+		await expect.element(page.getByText(/paid of/)).not.toBeInTheDocument();
+	});
+});
+
+const worked: InvoiceHours = {
+	visits: [{ visitId: 'v1', kind: 'daytime', minutes: 240, day: '2025-12-03', doulaName: 'Priya Raman' }],
+	missing: [],
+	totals: [{ kind: 'daytime', minutes: 240, overMinutes: 0, amountCents: 14_000 }],
+	hoursCents: 14_000,
+	amountCents: 14_000,
+	unbilledCents: 15_000
+};
+
+describe('InvoiceSection.svelte naming the Visits an Invoice covers (#4285)', () => {
+	it('names them, and what the hours came to where the amount differs', async () => {
+		await setup({ isOwnerOrAdmin: true, isMenusOpened: false, invoices: [{ ...invoiceOpen, hoursCents: 16_000, visits: worked.visits }] });
 
 		await expect.element(page.getByText('Hours came to $160.00')).toBeVisible();
 		await page.getByText('1 Visit, 4 hours').click();
 		await expect.element(page.getByText('4 hours, daytime')).toBeVisible();
 	});
 
-	it("names the Visits on a contractor's Invoice", async () => {
+	it("names them on a contractor's Invoice", async () => {
 		await setup({
 			canReadInvoiceMoney: false,
-			contractorInvoices: [
-				{ id: 'i1', status: 'open', raisedOn: '2025-12-04', dueOn: '2026-01-03', daysOverdue: 0, paymentProcessing: false, visits: worked.visits }
-			]
+			isMenusOpened: false,
+			contractorInvoices: [{ id: 'i1', status: 'open', raisedOn: '2025-12-04', dueOn: '2026-01-03', daysOverdue: 0, paymentProcessing: false, visits: worked.visits }]
 		});
 
 		await page.getByText('1 Visit, 4 hours').click();
@@ -2571,16 +1759,42 @@ describe('An Invoice filled in from the hours worked (#4285)', () => {
 	});
 });
 
-describe('a reminder about an unpaid Invoice (#3299)', () => {
-	const remindable: Invoice = { ...invoiceOpen, canRemind: true };
+describe('InvoiceSection.svelte reminding the Client (#3299)', () => {
+	const remindable: Invoice = {
+		...invoiceOpen,
+		canRemind: true,
+		reminders: [
+			{ timing: 'before', on: '2026-01-28', state: 'on' },
+			{ timing: 'after', on: '2026-02-03', state: 'off' }
+		]
+	};
+	const now = page.getByRole('button', { name: 'Email a reminder now' });
 
-	it('goes to the Client and says so', async () => {
+	it('emails one now and says so', async () => {
 		const { onRemind } = await setup({ invoices: [remindable], isOwnerOrAdmin: true, clientName: 'Amara Osei' });
 
-		await page.getByRole('button', { name: 'Send a reminder' }).click();
+		await now.click();
 
 		await expect.element(page.getByRole('status').getByText('Reminder on its way to Amara Osei.')).toBeVisible();
 		expect(onRemind).toHaveBeenCalledExactlyOnceWith(remindable.id);
+	});
+
+	it('turns one on, leaving the other as it is', async () => {
+		const { onSetReminders } = await setup({ invoices: [remindable], isOwnerOrAdmin: true });
+
+		await page.getByRole('checkbox', { name: /^Email a reminder Feb 3.*if unpaid$/ }).click();
+
+		expect(onSetReminders).toHaveBeenCalledExactlyOnceWith(remindable.id, ['before', 'after']);
+	});
+
+	it('puts one back that could not be changed, and says why', async () => {
+		await setup({ invoices: [remindable], isOwnerOrAdmin: true, onSetReminders: vi.fn().mockRejectedValue('down') });
+		const before = page.getByRole('checkbox', { name: /^Email a reminder Jan 28/ });
+
+		await before.click();
+
+		await expect.element(page.getByRole('alert').getByText("We couldn't change the reminder. Try again.")).toBeVisible();
+		await expect.element(before).toBeChecked();
 	});
 
 	it.each([
@@ -2589,7 +1803,7 @@ describe('a reminder about an unpaid Invoice (#3299)', () => {
 	])('says why on the Invoice when it is $why', async ({ error, said }) => {
 		await setup({ invoices: [remindable, { ...invoiceOpen, id: 'inv-9' }], isOwnerOrAdmin: true, onRemind: vi.fn().mockRejectedValue(error) });
 
-		await page.getByRole('button', { name: 'Send a reminder' }).click();
+		await now.click();
 
 		await expect.element(page.getByRole('alert').getByText(said)).toBeVisible();
 	});
@@ -2600,7 +1814,8 @@ describe('a reminder about an unpaid Invoice (#3299)', () => {
 	])('is not offered where $why', async ({ invoice, isOwnerOrAdmin }) => {
 		await setup({ invoices: [invoice], isOwnerOrAdmin });
 
-		await expect.element(page.getByText(/^Due /)).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Send a reminder' })).not.toBeInTheDocument();
+		await expect.element(page.getByText('STRIPE-in_1', { exact: true })).toBeVisible();
+		await expect.element(now).not.toBeInTheDocument();
+		await expect.element(page.getByRole('checkbox')).not.toBeInTheDocument();
 	});
 });

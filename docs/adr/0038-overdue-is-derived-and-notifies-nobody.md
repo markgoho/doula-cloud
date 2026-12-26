@@ -38,7 +38,7 @@ Before this decision an Invoice had nothing to be late against. The Stripe rail 
 
 **The day is fixed at raising.** A later change to the Engagement's due date does not move it: the Client has been told a day, Stripe's hosted invoice prints it, and a date is a trigger only when a person set it ([ADR-0043](0043-a-date-is-a-trigger-only-when-someone-set-it.md)). The Activity row for raising the Invoice records `dueOn` beside `amountCents`, for every raise, so "how did this Invoice come to be due then?" has an answer.
 
-**The question.** Create Invoice asks *When is this Invoice due?* with the terms answer chosen and its day shown, a recorded departure from "nothing chosen" (`docs/design/govuk-alignment.md`).
+**The question.** Create Invoice asks *When is this Invoice due?* with the terms answer chosen and its day shown, a recorded departure from "nothing chosen" (`docs/design/govuk-alignment.md`). **Amended 2026-12-26 on [#3299](https://github.com/markgoho/doula-cloud/issues/3299):** the form is Send an Invoice, and the question opens with nothing chosen.
 
 ## Amended 2026-11-10: a Client reads the day an unpaid Invoice is due, and not after an outcome for one raised before it
 

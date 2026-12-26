@@ -25,9 +25,12 @@ const (
 // written-off Invoice still counts; UnbilledCents is what remains, and
 // never goes below zero.
 type ContractBilling struct {
-	PriceCents    int64 `json:"priceCents"`
-	BilledCents   int64 `json:"billedCents"`
-	UnbilledCents int64 `json:"unbilledCents"`
+	// ContractID is the Contract these figures are of, so a reader can tell
+	// its Invoices from an earlier Contract's.
+	ContractID    string `json:"contractId"`
+	PriceCents    int64  `json:"priceCents"`
+	BilledCents   int64  `json:"billedCents"`
+	UnbilledCents int64  `json:"unbilledCents"`
 }
 
 // contractBilling reads what contractID has billed so far against its
@@ -41,7 +44,7 @@ func contractBilling(ctx context.Context, tx *sql.Tx, contractID string, priceCe
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ContractBilling{}, fmt.Errorf("payments: sum billed invoices: %w", err)
 	}
-	return ContractBilling{PriceCents: priceCents, BilledCents: billed, UnbilledCents: max(priceCents-billed, 0)}, nil
+	return ContractBilling{ContractID: contractID, PriceCents: priceCents, BilledCents: billed, UnbilledCents: max(priceCents-billed, 0)}, nil
 }
 
 // invoiceRefusal is one refused answer about an Invoice being raised, held

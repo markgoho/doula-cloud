@@ -132,8 +132,6 @@ export const HELP_PAGES: Readonly<Record<string, HelpAnswer>> = {
 	'/practices/[practiceId]/engagements/[engagementId]/claims/[claimId]': CLIENT_CARE,
 	'/practices/[practiceId]/engagements/[engagementId]/handoff': CLIENT_CARE,
 	'/practices/[practiceId]/engagements/[engagementId]/on-call-days': CLIENT_CARE,
-	'/practices/[practiceId]/engagements/[engagementId]/payment-schedule': CLIENT_CARE,
-	'/practices/[practiceId]/engagements/[engagementId]/payment-schedule/check': CLIENT_CARE,
 	'/practices/[practiceId]/engagements/[engagementId]/superbills/[superbillId]': CLIENT_CARE,
 	'/practices/[practiceId]/engagements/[engagementId]/superbills/[superbillId]/check': CLIENT_CARE,
 	'/practices/[practiceId]/engagements/[engagementId]/void-contract': CLIENT_CARE,

@@ -8,7 +8,8 @@ import type { Invoice } from '#lib/invoice.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import { componentOf } from '#testing/componentOf.js';
-import { invoicesScreen, openInvoice } from '#testing/invoicesSection.js';
+import { invoicesScreen } from '#testing/invoicesSection.js';
+import { openInvoice } from '#testing/openInvoice.js';
 import { EngagementFacts } from './engagementFacts.svelte.js';
 import InvoicesPaneComponent from './InvoicesPane.svelte';
 import type { Properties } from './InvoicesPane.types.js';
@@ -66,7 +67,7 @@ async function setup({ row = openInvoice, reader = owner }: SetupOptions = {}) {
 		return jsonResponse({
 			items: [row],
 			hasMore: false,
-			contractBilling: { priceCents: 200_000, billedCents: 50_000, unbilledCents: 150_000 },
+			contractBilling: { contractId: 'contract-1', priceCents: 200_000, billedCents: 50_000, unbilledCents: 150_000 },
 			owed: { owedCents: 50_000, overdueCents: 0 }
 		});
 	});
@@ -103,15 +104,17 @@ async function setup({ row = openInvoice, reader = owner }: SetupOptions = {}) {
 const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 const press = (name: string | RegExp) => button(name).click();
 const notice = () => page.getByText("The Invoices may be out of date. They couldn't be refreshed.");
-const ACTS = [/Record payment/, /^More acts/, /^(Create|Send) Invoice/, /Refund payment/, /Reverse payment/];
+const ACTS = [/Record payment/, /^More acts/, /^(Create|Send) an(other)? Invoice$/, /Refund payment/, /Reverse payment/];
 
-const standing = () => page.getByRole('article', { name: /INV-0001/ }).getByText(/^(Owed|Due |Paid|Refunded)/);
+const openCard = () => page.getByText('INV-0001', { exact: true }).click();
+
+const standing = () => page.getByRole('article', { name: /INV-0001/ }).getByText(/^\s*(Owed|Due |Paid|Refunded)/);
 
 async function expectNoSecondAct() {
 	await expect.element(notice()).toBeVisible();
 	await expect.element(button('Try again')).toBeVisible();
 	for (const name of ACTS) expect(button(name).elements()).toHaveLength(0);
-	expect(page.getByText('Left to bill', { exact: true }).elements()).toHaveLength(0);
+	expect(page.getByText(/ paid of /).elements()).toHaveLength(0);
 	expect(page.getByRole('button', { name: "Couldn't load the Invoices" }).elements()).toHaveLength(0);
 }
 
@@ -135,6 +138,7 @@ describe('the Invoices pane after a write whose re-read fails (#4152)', () => {
 			isOvertaken: true,
 			said: 'Payment reversed.',
 			act: async () => {
+				await openCard();
 				await press(/^More acts/);
 				await press('Reverse payment');
 				await page.getByLabelText('Reason').fill('The check bounced');
@@ -148,6 +152,7 @@ describe('the Invoices pane after a write whose re-read fails (#4152)', () => {
 			isOvertaken: true,
 			said: 'Payment refunded.',
 			act: async () => {
+				await openCard();
 				await press(/^More acts/);
 				await press('Refund payment');
 				await page.getByLabelText('Amount to refund (USD)').fill('5');
@@ -184,7 +189,13 @@ describe('the Invoices pane after a write whose re-read fails (#4152)', () => {
 			isOvertaken: false,
 			said: 'Invoice sent to Millie Boyd by email.',
 			act: async () => {
-				await press('Send Invoice');
+				await press(/^Send an(other)? Invoice$/);
+				await page.getByRole('radio', { name: 'All at once' }).click();
+				await press('Continue');
+				await page.getByRole('radio', { name: 'In 7 days' }).click();
+				await press('Continue');
+				await press('Continue');
+				await press(/^Send \$.* Invoice$/);
 			}
 		}
 	])('keeps the rows, says $name went through, and offers nothing twice', async ({ row, said, act, isOvertaken }) => {
@@ -202,6 +213,10 @@ describe('the Invoices pane after a write whose re-read fails (#4152)', () => {
 	it("keeps a contractor's rows and offers no second Invoice", async () => {
 		await setup({ reader: contractor });
 
+		await press(/^Send an(other)? Invoice$/);
+		await page.getByRole('radio', { name: 'In 7 days' }).click();
+		await press('Continue');
+		await press('Continue');
 		await press('Send Invoice');
 
 		await expect.element(page.getByRole('status').filter({ hasText: 'Invoice sent to Millie Boyd by email.' })).toBeVisible();
@@ -222,7 +237,7 @@ describe('the Invoices pane after a write whose re-read fails (#4152)', () => {
 		await press('Try again');
 
 		await expect.element(button(/Record payment/)).toBeVisible();
-		await expect.element(page.getByText('Left to bill', { exact: true })).toBeVisible();
+		await expect.element(page.getByText(/ paid of /)).toBeVisible();
 		expect(notice().elements()).toHaveLength(0);
 	});
 });

@@ -997,28 +997,6 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		reach: (page) => expect(page.getByRole('button', { name: 'Save days' })).toBeVisible()
 	},
 	{
-		key: 'practices/[practiceId]/engagements/[engagementId]/payment-schedule',
-		archetype: 'E',
-		url: (s) => `/practices/${s.practiceId}/engagements/${s.billableEngagementId}/payment-schedule`,
-		h1: 'Set up a payment schedule',
-		reach: (page) => expect(page.getByRole('button', { name: 'Review the schedule' })).toBeVisible()
-	},
-	{
-		key: 'practices/[practiceId]/engagements/[engagementId]/payment-schedule/check',
-		archetype: 'E',
-		url: (s) => `/practices/${s.practiceId}/engagements/${s.billableEngagementId}/payment-schedule`,
-		h1: 'Check the payment schedule',
-		reach: async (page) => {
-			await page.getByRole('radio', { name: /By hand/ }).check();
-			await page.getByLabel('Number of equal Invoices (optional)').fill('2');
-			await page.getByRole('button', { name: 'Fill in equal amounts' }).click();
-			await page.getByLabel('Due on').first().fill('2099-01-05');
-			await page.getByLabel('Due on').last().fill('2099-02-05');
-			await page.getByRole('button', { name: 'Review the schedule' }).click();
-			await expect(page).toHaveURL(/\/payment-schedule\/check$/);
-		}
-	},
-	{
 		key: 'practices/[practiceId]/engagements/[engagementId]/void-contract',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/engagements/${s.billableEngagementId}/void-contract`,
