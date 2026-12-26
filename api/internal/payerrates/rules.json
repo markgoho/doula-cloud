@@ -599,10 +599,10 @@
       ],
       "pin": "5f4d6726d565",
       "source": "[PM], [TH]",
-      "quote": "\"Can be administered in-person or via telehealth according to current Medicaid telehealth policy.\"; \"95 and GT indicate audio-visual telehealth. Both modifiers are allowable per NYS Medicaid FFS guidance\"; \"All audio-only claims and encounters must include the \"93\" or \"FQ\" modifier unless modifiers are not allowable\"",
+      "quote": "\"Can be administered in-person or via telehealth according to current Medicaid telehealth policy.\"; \"95 and GT indicate audio-visual telehealth. Both modifiers are allowable per NYS Medicaid FFS guidance\"; \"All audio-only claims and encounters must include the \"93\" or \"FQ\" modifier unless modifiers are not allowable\"; \"POS \"2\" and \"10\" are always allowable, although in many instances, POS \"11\" pays at the higher rate so we encourage providers to use that to ensure proper reimbursement per payment parity statute, as applicable.\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "The manual says \"must\" for the place and for the phone modifier, and \"allowable\" for the video one. [TH] §9.2 says \"This guidance applies to all professional claims for telehealth services; place of service codes are not specific to certain modalities or procedure codes.\", so T1032 is taken in with the rest. No source prints T1032 beside a modifier, and a plan may add to the rule. A phone visit shows a warning with the manual's conditions for one. Built by [#3865](https://github.com/markgoho/doula-cloud/issues/3865)",
+      "note": "The manual says \"must\" for the place and for the phone modifier, and \"allowable\" for the video one. [TH] §9.2 says \"This guidance applies to all professional claims for telehealth services; place of service codes are not specific to certain modalities or procedure codes.\", so T1032 is taken in with the rest. No source prints T1032 beside a modifier, and a plan may add to the rule. A phone visit shows a warning with the manual's conditions for one. Built by [#3865](https://github.com/markgoho/doula-cloud/issues/3865). Decided on December 26, 2026 ([#4618](https://github.com/markgoho/doula-cloud/issues/4618)): a visit by video or phone is never sent as place 11. [TH] §9.3 also says \"Providers who would report POS 11 if the visit had been in person should report POS 11 on the telehealth claim to ensure proper reimbursement.\", but its reason is a higher rate, and [FS] prints one price per region and none by place, so 11 pays a doula no more",
       "against": [
         "5",
         "M77"
@@ -640,13 +640,13 @@
         "medicaid-ny.telehealthConsent.by"
       ],
       "pin": "902c60f61903",
-      "source": "[TH] §8",
-      "quote": "none that says what happens to later visits; the manual names only the first",
+      "source": "[TH] §8, [504.3]",
+      "quote": "\"must document informed consent in the chart of the patient before or during the first visit in which telehealth services are provided.\"; \"to prepare and to maintain contemporaneous records demonstrating its right to receive payment\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "A doula can note consent on paper at the Visit and type it in later, so the screen keeps both days. Q-DOH-5. `first-visit` is the only day the check compares with, and the rates file takes no other",
+      "note": "**Wrong**, looser than its source: the manual counts the day consent was documented, and a yes given at the Visit and first written down later passes here. Decided on December 26, 2026 ([#4618](https://github.com/markgoho/doula-cloud/issues/4618)): compare the day it was first written down anywhere, paper included, so a note made on paper at the Visit and typed in later still passes. [#4865](https://github.com/markgoho/doula-cloud/issues/4865) builds it. No source says what happens to later visits; the manual names only the first. Q-DOH-5. `first-visit` is the only day the check compares with, and the rates file takes no other",
       "allowed": {
-        "because": "The manual asks for the note by the first visit and says nothing of a late one, so a late one stops every line and none is sent on a guess. Asked in Q-DOH-5.",
+        "because": "The day agreed stands in for the day written down until [#4865](https://github.com/markgoho/doula-cloud/issues/4865) asks for that day. The manual says nothing of a late note, so a late one stops every line and none is sent on a guess. Asked in Q-DOH-5.",
         "until": "2027-03-31"
       }
     },
@@ -1525,7 +1525,7 @@
     {
       "id": "N52e",
       "group": "ny-time",
-      "rule": "The review's answer comes by letter. A Claim it allowed waits for the payer's remittance and is not sent again. One it did not allow has no next step",
+      "rule": "The review's answer comes by letter. A Claim it allowed waits for the payer's remittance and is not sent again. One it did not allow shows the day of the letter and nothing more",
       "where": [
         "claim/reviewsteps.go"
       ],
@@ -1533,11 +1533,11 @@
         "claim.MsgNoReviewToAnswer",
         "claim.msgReviewAnsweredEarly"
       ],
-      "source": "[PPCF-2026]",
-      "quote": "\"Final status of adjudicated claims will appear on the provider's remittance statement. For two-year waiver requests, the documentation will be reviewed, and a determination letter will be issued to the provider.\"",
+      "source": "[PPCF-2026], [CHRISLEX]",
+      "quote": "\"Final status of adjudicated claims will appear on the provider's remittance statement. For two-year waiver requests, the documentation will be reviewed, and a determination letter will be issued to the provider.\"; \"a proceeding against a body or officer must be commenced within four months after the determination to be reviewed becomes final and binding upon the petitioner\"; \"is ordered to grant a waiver of the two-year claims submission requirement\"",
       "tag": "inferred",
       "scope": "generic",
-      "note": "The letter is quoted. No source read says if the state pays the denied claim itself or wants it billed again, or if a refusal can be appealed. Q-EMED-18",
+      "note": "The letter is quoted. A provider can ask a court to review a refusal under CPLR article 78: in [CHRISLEX], one trial court decision from 2003, the provider sued over the refusal of a two-year waiver and won, and the four months ran from the denial of an appeal inside the Department. Decided on December 26, 2026 ([#4618](https://github.com/markgoho/doula-cloud/issues/4618)): show the court route and its four months as a fact, once Q-EMED-18 says if the Department still takes an appeal. [#4866](https://github.com/markgoho/doula-cloud/issues/4866) builds it. No source read says if the state pays the denied claim itself or wants it billed again",
       "allowed": {
         "because": "It records what the letter said and sends nothing. The letter tells the Practice if it has to do more, and a payment under the Claim's number is matched whenever it comes.",
         "until": "2027-03-31"
@@ -2249,11 +2249,11 @@
       "code": [
         "engagement.reasonStatementLapsed"
       ],
-      "source": "[ETIN], [MU-2018], [x12-CG], [BAT], [EMEDNY-2026-12-24]",
-      "quote": "\"any electronic transaction with eMedNY\"; \"It is important to recertify your ETIN annually in order to prevent any interruption in services such as eligibility verification\"; \"This MMIS-ID must be currently certified with the ETIN in GS02.\"",
+      "source": "[ETIN], [MU-2018], [x12-CG], [BAT], [TPG], [SED-19-01], [EMEDNY-2026-12-24]",
+      "quote": "\"any electronic transaction with eMedNY\"; \"It is important to recertify your ETIN annually in order to prevent any interruption in services such as eligibility verification\"; \"This MMIS-ID must be currently certified with the ETIN in GS02.\"; \"For the 270/278/276 transactions, NYDOH expects the GS02 to be the ETIN certified to the submitter identified in the transaction.\"; \"authorize a contracted Medicaid service bureau to submit eligibility inquiries and/or claims on their behalf by certifying the service bureau’s ETIN, and recertifying that ETIN annually.\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "eMedNY says a provider that is not certified with the submitter's ETIN can still be asked for, when the submitter sends its own MMIS ID in the 2100B REF segment. So a lapsed statement need not stop a check, if Stedi sends that segment, and that is the open question for Stedi, Q-STEDI-5. eMedNY's ETIN page and the Medicaid Update speak to the provider. [#4001](https://github.com/markgoho/doula-cloud/issues/4001)",
+      "note": "eMedNY says a provider that is not certified with the submitter's ETIN can still be asked for, when the submitter sends its own MMIS ID in the 2100B REF segment. So a lapsed statement need not stop a check, if Stedi sends that segment, and that is the open question for Stedi, Q-STEDI-5. eMedNY's ETIN page and the Medicaid Update speak to the provider. [#4001](https://github.com/markgoho/doula-cloud/issues/4001). Decided on December 26, 2026 ([#4618](https://github.com/markgoho/doula-cloud/issues/4618)): keep the stop until Stedi answers Q-STEDI-5. If Stedi sends its own MMIS ID, `eligibility` comes out of `certificationStatement`",
       "allowed": {
         "because": "Whether the statement is needed depends on how Stedi sends the check, asked in Q-STEDI-5. Until then the check is refused before it is asked, so it is not charged for, and the Practice needs the same statement before any Claim can go.",
         "until": "2027-03-31"
@@ -4984,6 +4984,13 @@
       "detail": "June 3, 2011"
     },
     {
+      "key": "SED-19-01",
+      "by": "New York State Education Department",
+      "title": "Medicaid Alert 19-01",
+      "url": "https://www.oms.nysed.gov/medicaid/medicaid_alerts/alerts_2019/19_01.html",
+      "detail": "January 24, 2019, for school services"
+    },
+    {
       "key": "MU-2010",
       "by": "New York State Department of Health",
       "title": "Medicaid Update",
@@ -5154,6 +5161,13 @@
       "title": "18 NYCRR 504.3",
       "url": "https://www.law.cornell.edu/regulations/new-york/18-NYCRR-504.3",
       "detail": "in Cornell's copy"
+    },
+    {
+      "key": "CHRISLEX",
+      "by": "New York State Supreme Court, Westchester County",
+      "title": "Matter of Chrislex Staffing Ltd. v New York State Department of Health",
+      "url": "https://www.nycourts.gov/reporter/files/bv/195Misc2d.pdf",
+      "detail": "March 10, 2003, 195 Misc 2d 465, pages 466 to 474"
     },
     {
       "key": "517.3",
@@ -5816,6 +5830,12 @@
       "how": "manual",
       "because": "It is a search form, so the page a job reads holds no edit. Search for each edit the rules cite.",
       "recheckBy": "2027-03-26"
+    },
+    {
+      "url": "https://www.nycourts.gov/reporter/files/bv/195Misc2d.pdf",
+      "how": "manual",
+      "because": "nycourts.gov answers a job with 403. A printed decision does not change; read again for later rulings on it.",
+      "recheckBy": "2027-06-25"
     }
   ],
   "indexes": [
