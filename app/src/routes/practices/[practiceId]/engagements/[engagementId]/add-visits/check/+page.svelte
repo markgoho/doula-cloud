@@ -32,6 +32,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
@@ -255,12 +256,15 @@
 
 {#snippet summary()}
 	<Text text="{data.clientDisplayName}, {countVisits(visits.length)}" />
+	{#if visits.length > 0}
+		<Link href={answersHref} label="Change the days" variant="secondary" />
+	{/if}
 {/snippet}
 
 {#if draft}
 	<FormPage
 		title="Check the Visits"
-		backHref={answersHref}
+		cancelHref={visitsHref}
 		intro={summary}
 		fieldsets={[{ content: list }, { content: client }]}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}

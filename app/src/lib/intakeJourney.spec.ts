@@ -9,7 +9,6 @@ import {
 	intakeStepList,
 	journeySteps,
 	nextStepHref,
-	previousStepHref,
 	intakeOrigin,
 	originQuery,
 	carriedGivenName,
@@ -208,18 +207,6 @@ describe('nextStepHref', () => {
 
 	it('is the summary once there is no following step', () => {
 		expect(nextStepHref(steps, basePath, 'section-0')).toBe(`${basePath}/check`);
-	});
-});
-
-describe('previousStepHref', () => {
-	const steps = intakeStepList([]);
-
-	it('is the preceding step', () => {
-		expect(previousStepHref(steps, basePath, 'email', '/search')).toBe(`${basePath}/date-of-birth`);
-	});
-
-	it('is the search that fronts intake from the first step', () => {
-		expect(previousStepHref(steps, basePath, 'name', '/search')).toBe('/search');
 	});
 });
 

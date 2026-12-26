@@ -155,7 +155,7 @@ describe('the line under the title, and the way back', () => {
 		await setup();
 
 		await expect.element(testPage.getByText(`${clientFullName} · Client since Sep 2024`, { exact: true })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Back', exact: true })).toHaveAttribute('href', `${clientDetailHref}#care`);
+		await expect.element(testPage.getByRole('link', { name: 'Cancel', exact: true })).toHaveAttribute('href', `${clientDetailHref}#care`);
 	});
 });
 
@@ -219,7 +219,7 @@ describe('the Engagement Request screen', () => {
 			.element(testPage.getByRole('button', { name: 'Add care', exact: true }))
 			.toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: 'Back to the record', exact: true }))
+			.element(testPage.getByRole('link', { name: 'Cancel' }))
 			.toBeVisible();
 	});
 
@@ -544,8 +544,7 @@ describe('the Engagement Request screen', () => {
 		expect(goto).not.toHaveBeenCalled();
 	});
 
-	// #1611: the second action leaves the Client saved and nothing
-	// started, so it says where it goes rather than "Cancel".
+	// The Client is already saved, so Cancel leaves only the care not started.
 	it('exposes the kind options, due date, note, submit and the way to her record as reachable, labeled controls', async () => {
 		await setup();
 
@@ -555,9 +554,8 @@ describe('the Engagement Request screen', () => {
 		await expect.element(testPage.getByLabelText('Note')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Ask to add care' })).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: 'Back to the record' }))
+			.element(testPage.getByRole('link', { name: 'Cancel' }))
 			.toHaveAttribute('href', `${clientDetailHref}#care`);
-		await expect.element(testPage.getByRole('link', { name: 'Cancel' })).not.toBeInTheDocument();
 	});
 
 	/*

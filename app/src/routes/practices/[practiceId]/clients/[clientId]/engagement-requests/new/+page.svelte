@@ -74,7 +74,6 @@
 	import { pageReadWords } from '#lib/readWords.js';
 	import JourneyReadFailed from '../../../questions/JourneyReadFailed.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
@@ -450,16 +449,6 @@
 
 {#snippet formActions()}
 	<Button type="submit" label={detail ? submitLabel : 'Continue'} loading={submission.isSubmitting} />
-	<!--
-		#1611: leaving the form leaves the Client saved and nothing
-		started, so nothing is canceled. A link says where it goes
-		(ADR-0021).
-	-->
-	<Link
-		href="{detailHref()}#care"
-		label="Back to the record"
-		variant="secondary"
-	/>
 {/snippet}
 
 {#if detailRead.state.status === 'failed'}
@@ -475,7 +464,7 @@
 	<form onsubmit={handleSubmit} novalidate>
 		<FormPage
 			{title}
-			backHref="{detailHref()}#care"
+			cancelHref="{detailHref()}#care"
 			intro={hasIntroContent ? formIntro : undefined}
 			{outcome}
 			fieldsets={detail ? [{ content: requestFields }] : []}

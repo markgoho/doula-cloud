@@ -75,7 +75,7 @@
 	journey={detailsQuestions.label}
 	caption={detailsQuestions.caption}
 	{steps}
-	backHref={lastStep ? `${base}/${lastStep.slug}` : detailsQuestions.exitHref}
+	cancelHref={hasAnswers ? detailsQuestions.exitHref : undefined}
 	title="Check {knownAs()}'s details before saving"
 	{sections}
 	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}

@@ -55,7 +55,7 @@ describe('the work-state question', () => {
 			.element(testPage.getByRole('heading', { level: 1, name: 'Which state do you work from?' }))
 			.toBeVisible();
 		await expect.poll(() => state().value()).toBe('New York');
-		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/account');
+		await expect.element(testPage.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/account');
 	});
 
 	// The consequence, before the choice rather than in a dialog after it

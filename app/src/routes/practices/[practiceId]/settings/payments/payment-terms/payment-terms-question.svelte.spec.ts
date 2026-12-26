@@ -64,7 +64,7 @@ describe('the payment terms question (#2046)', () => {
 			.toBeVisible();
 		await expect.element(testPage.getByLabelText('How many days does a Client have to pay an invoice?')).toHaveValue(120);
 		await expect.element(testPage.getByText(/Invoices you've already sent won't change/)).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/practices/practice-1/settings/payments');
+		await expect.element(testPage.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/practices/practice-1/settings/payments');
 	});
 
 	it('saves, and returns to Getting paid saying what was saved', async () => {

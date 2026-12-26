@@ -115,7 +115,7 @@
 		<QuestionPage
 			journey={`Changing ${member.name}'s ${subject}`}
 			steps={[]}
-			{backHref}
+			cancelHref={backHref}
 			question={{ as: 'legend', text: question(member.name) }}
 			errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 		>

@@ -49,6 +49,7 @@
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import QuestionPage from '#lib/components/templates/QuestionPage.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
@@ -274,7 +275,7 @@
 	<QuestionPage
 		journey={detailsQuestions.label}
 		{steps}
-		backHref={base}
+		cancelHref={base}
 		question={{ as: 'legend', text: 'Join the two records into one?' }}
 		hint="Nothing has been saved yet. The other record is closed as a duplicate. No new record is created."
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
@@ -306,7 +307,7 @@
 		<QuestionPage
 			journey={detailsQuestions.label}
 			{steps}
-			backHref={editMergeDraft.backHref ?? detailHref(clientId)}
+			cancelHref={detailHref(clientId)}
 			question={{ as: 'legend', text: 'Is this the same person?' }}
 			hint="Nothing has been saved yet. What was typed matches a Client this Practice already has."
 			errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
@@ -320,6 +321,9 @@
 						onChange={(chosen) => (answer = chosen)}
 						error={answerError}
 					/>
+					{#if editMergeDraft.backHref}
+						<Link href={editMergeDraft.backHref} label="Change what you typed" variant="secondary" />
+					{/if}
 					{#if preview}
 						<DetailsAfterJoin name={preview.result.name} rows={preview.result.rows} kept={preview.kept} closed={preview.closed} />
 					{:else if answer === ''}

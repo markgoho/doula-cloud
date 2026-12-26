@@ -109,7 +109,7 @@
 		<QuestionPage
 			journey="Changing your email address"
 			steps={[]}
-			backHref={accountHref}
+			cancelHref={accountHref}
 			question={{ as: 'label', text: 'What is your new email address?', for: fieldId }}
 			hint="You'll sign in with it, and we'll send a link there to verify it."
 			error={fieldError}
@@ -137,7 +137,7 @@
 	<FormPage
 		title="Confirm your password"
 		isTitleFocused
-		backHref={accountHref}
+		cancelHref={accountHref}
 		fieldsets={[{ content: password }]}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	/>

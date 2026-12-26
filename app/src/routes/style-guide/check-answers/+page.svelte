@@ -134,7 +134,7 @@
 <CheckAnswers
 	journey="Adding a Client to Highland Midwifery"
 	{steps}
-	backHref={here}
+	cancelHref={here}
 	title="Check your answers before adding Anne-Marie Ochieng-Whitfield"
 	caption="Adding a Client to Highland Midwifery"
 	{sections}

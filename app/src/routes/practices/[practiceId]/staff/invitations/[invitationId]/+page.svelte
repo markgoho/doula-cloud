@@ -100,7 +100,8 @@
 <form onsubmit={handleSubmit} novalidate {@attach keepsTyped(() => `invitation:${page.params.invitationId}`)}>
 	<FormPage
 		title="Change invitation"
-		{backHref}
+		backHref={isRefused ? backHref : undefined}
+		cancelHref={isRefused ? undefined : backHref}
 		intro={who}
 		fieldsets={[{ content: isRefused ? refusal : membership }]}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}

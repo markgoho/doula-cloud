@@ -153,7 +153,7 @@
 	<QuestionPage
 		journey={detailsQuestions.label}
 		{steps}
-		backHref={recordHref(clientId, '#details')}
+		cancelHref={canJoin ? recordHref(clientId, '#details') : undefined}
 		caption={detailsQuestions.caption}
 		question={{ as: 'legend', text: `Is this the same person as ${open ? fullName(open) : 'this record'}?` }}
 		hint={`Nothing has been saved yet. Here is what joining the two records would do.${shouldWarn ? " This can't be undone." : ''}`}

@@ -40,7 +40,11 @@ export interface AnswerSection {
 export interface Properties {
 	journey: string;
 	steps: JourneyStep[];
-	backHref: string;
+	/**
+	 * The screen the page was opened from, which its Cancel goes to.
+	 * Absent on a page whose own words are its way out.
+	 */
+	cancelHref?: string;
 	title: string;
 	/**
 	 * The Staff side leaves this unset and gets the product name; the

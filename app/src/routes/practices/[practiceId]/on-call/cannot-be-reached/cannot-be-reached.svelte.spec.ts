@@ -530,7 +530,7 @@ describe('a Practice of one Doula (#3127)', () => {
 
 		await expect.element(testPage.getByRole('heading', { name: 'When are you away?' })).toBeVisible();
 		await expect.element(testPage.getByRole('navigation', { name: 'Adding time away' })).not.toBeInTheDocument();
-		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', `/practices/${practiceId}/on-call`);
+		await expect.element(testPage.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', `/practices/${practiceId}/on-call`);
 	});
 
 	it('sends her on from the Doula page to the time', async () => {
@@ -579,7 +579,7 @@ describe('a Practice of one Doula (#3127)', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Add to 2 births' })).toBeVisible();
 		await expect.element(testPage.getByRole('navigation', { name: 'Adding time away' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText(/steps completed/)).not.toBeInTheDocument();
-		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', `${base}/when`);
+		await expect.element(testPage.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', `/practices/${practiceId}/on-call`);
 	});
 
 	it('records with nobody covering, without saying Owners and Admins are told when no one else is Owner or Admin', async () => {

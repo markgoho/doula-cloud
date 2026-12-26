@@ -80,7 +80,7 @@ describe('the roles question', () => {
 		await expect.element(testPage.getByRole('checkbox', { name: 'Admin' })).toBeChecked();
 		await expect.element(testPage.getByRole('checkbox', { name: 'Doula' })).not.toBeChecked();
 		await expect
-			.element(testPage.getByRole('link', { name: 'Back' }))
+			.element(testPage.getByRole('link', { name: 'Cancel' }))
 			.toHaveAttribute('href', `/practices/practice-1/staff/${owner.staffId}`);
 	});
 

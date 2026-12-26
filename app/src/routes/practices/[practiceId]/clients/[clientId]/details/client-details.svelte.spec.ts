@@ -200,11 +200,11 @@ describe('the first question, her name', () => {
 	it.each([
 		['her record', undefined, paneHref],
 		['the Engagement page', 'engagement-1', engagementHref]
-	])('sends Back to %s that opened it', async (_screen, engagementId, href) => {
+	])('sends Cancel to %s that opened it', async (_screen, engagementId, href) => {
 		await setup({ engagementId });
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Back', exact: true }))
+			.element(testPage.getByRole('link', { name: 'Cancel', exact: true }))
 			.toHaveAttribute('href', href);
 	});
 
@@ -237,11 +237,11 @@ describe('a question a Change on her record opened', () => {
 	const setupPhone = setupFor(phoneFixture, PhonePage);
 	const fromRecord = `?${RECORD_QUERY}`;
 
-	it('is a journey of one, with Back to the Client\'s record and a Save', async () => {
+	it('is a journey of one, with Cancel to the Client\'s record and a Save', async () => {
 		await setup({ search: fromRecord });
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Back', exact: true }))
+			.element(testPage.getByRole('link', { name: 'Cancel', exact: true }))
 			.toHaveAttribute('href', paneHref);
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
@@ -428,21 +428,13 @@ describe('the date of birth', () => {
 		await expect.element(testPage.getByLabelText('Year')).toHaveValue('1988');
 	});
 
-	it('sends Back to the Client\'s record from the first question of the run', async () => {
+	it('sends Cancel to the Client\'s record, whichever question of the run it is on', async () => {
 		clientDetails.read.set({ ...wholeRun, preferredName: 'Annie' });
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Back', exact: true }))
+			.element(testPage.getByRole('link', { name: 'Cancel', exact: true }))
 			.toHaveAttribute('href', paneHref);
-	});
-
-	it('sends Back to the name while the preferred name is blank, since the run asks it first', async () => {
-		await setup();
-
-		await expect
-			.element(testPage.getByRole('link', { name: 'Back', exact: true }))
-			.toHaveAttribute('href', `${base}/name`);
 	});
 
 	it('asks nothing already on file, so the run goes on to the next blank one', async () => {
@@ -610,19 +602,6 @@ describe('the check page', () => {
 		await expect
 			.element(testPage.getByRole('link', { name: /Nothing was added/ }))
 			.toHaveAttribute('href', paneHref);
-	});
-
-	it('goes back to the record when the run has no questions', async () => {
-		clientDetails.read.set({
-			...record,
-			preferredName: 'Annie',
-			dateOfBirth: '1988-02-09',
-			phone: '+15855550142',
-			resolvedFields: []
-		});
-		await setup({ answers: {} });
-
-		await expect.element(testPage.getByRole('link', { name: 'Back', exact: true })).toHaveAttribute('href', paneHref);
 	});
 
 	it('returns to the Engagement page that opened the journey, and says the save happened there', async () => {

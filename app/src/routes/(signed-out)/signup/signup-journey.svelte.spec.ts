@@ -83,8 +83,8 @@ describe('the first page: about you', () => {
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'About you' })).toBeVisible();
 		await expect.element(testPage.getByRole('navigation', { name: 'Setting up your Practice' })).toBeVisible();
 		await expect.element(testPage.getByText('Step 1 of 3 · You')).toBeVisible();
-		// Back from the first page is the screen with the door on it.
-		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/');
+		// Cancel is the way out, to the screen with the door on it.
+		await expect.element(testPage.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/');
 	});
 
 	it('asks for a first name and a last name with GOV.UK autocomplete tokens (#1537)', async () => {
@@ -161,7 +161,7 @@ describe('the first page: about you', () => {
 		await continueButton().click();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/signup/check'));
-		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/signup/check');
+		await expect.element(testPage.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/');
 	});
 
 	it("says what the check page's button was refused for, beside the box it is about", async () => {
@@ -266,7 +266,7 @@ describe('the second page: the Practice name (#1536)', () => {
 		await continueButton().click();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/signup/where'));
-		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/signup');
+		await expect.element(testPage.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/');
 	});
 
 	it('keeps what she types', async () => {

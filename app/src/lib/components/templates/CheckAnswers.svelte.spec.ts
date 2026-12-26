@@ -64,7 +64,7 @@ async function setup(overrides: SetupOptions = {}) {
 		props: {
 			journey: 'Adding a client',
 			steps,
-			backHref: '/clients/new/email',
+			cancelHref: '/clients/new/email',
 			title: 'Check your answers before adding Sarah',
 			sections,
 			actions: textSnippet('Save this client'),
@@ -168,27 +168,28 @@ describe('CheckAnswers.svelte', () => {
 
 	/*
 	 * #2005: the check page draws the journey where every question page
-	 * draws it -- in the column, under Back and over the title -- so the
+	 * draws it -- in the column, over the title -- so the
 	 * step indicator keeps one shape and one place through the journey.
 	 * It used to sit in a column of its own beside the answers. Queried
 	 * by element order: "where in the column" is a fact about the tree,
 	 * not about any one role.
 	 */
-	it('draws the step rail in the column, under the back link and over the title', async () => {
+	it('draws the step rail in the column, over the title', async () => {
 		const { container } = await setup();
 
 		const column = container.querySelector('.column')!;
 		const order = [...column.querySelectorAll(':scope a, :scope nav, :scope h1')]
-			.filter((node) => node.tagName !== 'A' || node.textContent.trim() === 'Back')
+			.filter((node) => node.tagName !== 'A')
 			.map((node) => node.tagName);
-		expect(order.slice(0, 3)).toEqual(['A', 'NAV', 'H1']);
+		expect(order).toEqual(['NAV', 'H1']);
 	});
 
-	it('renders a back link above everything else in the column', async () => {
+	it('puts Cancel last, after the button', async () => {
 		const { container } = await setup();
 
 		const links = [...container.querySelectorAll(':scope .column a')];
-		expect(defined(links[0]).textContent.trim()).toBe('Back');
+		expect(defined(links.at(-1)).textContent.trim()).toBe('Cancel');
+		expect(links.at(-1)).toHaveAttribute('href', '/clients/new/email');
 	});
 
 	it('renders the error summary above the h1, and nothing there without one', async () => {
@@ -252,7 +253,7 @@ describe('CheckAnswers.svelte', () => {
 		const withoutSections: ComponentProps<typeof CheckAnswers> = {
 			journey: 'Adding a client',
 			steps,
-			backHref: '/clients/new/email',
+			cancelHref: '/clients/new/email',
 			title: 'Check your answers before adding Sarah'
 		};
 

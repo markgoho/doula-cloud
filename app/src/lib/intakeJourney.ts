@@ -338,15 +338,3 @@ export function nextStepHref(steps: IntakeStep[], basePath: string, currentId: S
 	const next = steps.at(index + 1);
 	return next ? `${basePath}/${next.slug}` : `${basePath}/check`;
 }
-
-/** Where the back link goes: the previous step, or the screen the
- * journey was opened from once there is no previous one. */
-export function previousStepHref(
-	steps: IntakeStep[],
-	basePath: string,
-	currentId: StepId,
-	exitHref: string
-): string {
-	const previous = steps[steps.findIndex((step) => step.id === currentId) - 1];
-	return previous ? `${basePath}/${previous.slug}` : exitHref;
-}

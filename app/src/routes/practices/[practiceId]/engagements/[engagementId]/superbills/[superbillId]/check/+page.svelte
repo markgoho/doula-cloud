@@ -155,7 +155,7 @@
 	<CheckAnswers
 		journey="superbill"
 		steps={[]}
-		backHref={prepareHref}
+		cancelHref={prepareHref}
 		title="Check your answers before issuing"
 		caption="Superbill for {data.clientDisplayName}"
 		{sections}

@@ -45,10 +45,9 @@
 		JOURNEY,
 		PHONE_ID,
 		contactRefusals,
-		exitHref,
 		givenNameRefusal,
 		intakeSteps,
-		requestHref,
+		leaveHref,
 		saveIntake
 	} from '../intake.js';
 
@@ -102,9 +101,7 @@
 	<QuestionPage
 		journey={JOURNEY}
 		steps={intakeSteps(practiceId)}
-		backHref={intakeDraft.requestId
-			? requestHref(practiceId, intakeDraft.requestId)
-			: exitHref(practiceId, intakeDraft.origin)}
+		cancelHref={leaveHref(practiceId)}
 		question={{ as: 'legend', text: 'Add a Client' }}
 		hint="Only the given name is needed to save. The rest can be added at any time."
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}

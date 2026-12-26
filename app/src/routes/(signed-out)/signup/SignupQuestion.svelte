@@ -1,7 +1,7 @@
 <script lang="ts">
 	/*
 	 * One page of the signup journey (#2049), the same shape as a Client's
-	 * details journey's `JourneyQuestion`: the rail, Back and Continue, the
+	 * details journey's `JourneyQuestion`: the rail, Cancel and Continue, the
 	 * Change round trip from the check page, and the error summary's place.
 	 * A page owns its question, its controls and what stops its Continue.
 	 *
@@ -22,9 +22,9 @@
 	import type { FormError } from '#lib/formSubmission.svelte.js';
 	import { CHANGE_PARAMETER, CHANGE_VALUE } from '#lib/intakeJourney.js';
 	import {
+		CANCEL_HREF,
 		JOURNEY_CAPTION,
 		JOURNEY_LABEL,
-		backHref,
 		nextHref,
 		railSteps,
 		signupDraft,
@@ -93,7 +93,7 @@
 		journey={JOURNEY_LABEL}
 		{steps}
 		isPaneled
-		backHref={backHref(stepId, isFromCheck)}
+		cancelHref={CANCEL_HREF}
 		caption={JOURNEY_CAPTION}
 		{question}
 		{hint}

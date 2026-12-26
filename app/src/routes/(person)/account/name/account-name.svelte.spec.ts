@@ -48,7 +48,7 @@ describe('the name question', () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'What is your name?' })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/account');
+		await expect.element(testPage.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/account');
 	});
 
 	it('shows her two names, each in its own field', async () => {

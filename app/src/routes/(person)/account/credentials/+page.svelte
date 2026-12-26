@@ -98,7 +98,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	<QuestionPage
 		journey="Changing your NPI and certification"
 		steps={[]}
-		backHref={accountHref}
+		cancelHref={accountHref}
 		question={{ as: 'legend', text: 'What are your NPI and certification?' }}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	>
