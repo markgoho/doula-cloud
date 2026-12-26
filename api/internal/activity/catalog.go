@@ -352,6 +352,7 @@ var catalog = map[string]Kind{
 	string(ActionInvoiceRaised):            money(noContractor, TargetInvoice).with(DetailAmount, keyAmountCents, "dueOn", "part", "parts", "hoursCents", "visits", "reminders"),
 	string(ActionInvoicePaid):              money(noContractor, TargetInvoice).with(DetailAmount, keyAmountCents, DiffKeyPaymentMethodType),
 	string(ActionInvoiceReceiptDownloaded): money(noContractor, TargetInvoice).small(),
+	string(ActionInvoicePDFDownloaded):     money(insideOnly, TargetInvoice).small(),
 	string(ActionInvoiceNoticeSent):        money(staffOnly, TargetInvoice).with(DetailChange, "notice").small(),
 	string(ActionInvoiceReminded):          money(staffOnly, TargetInvoice),
 	string(ActionInvoiceRemindersSet):      money(staffOnly, TargetInvoice).with(DetailChange, "remindersBefore", "remindersAfter"),

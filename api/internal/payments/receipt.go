@@ -102,8 +102,58 @@ var errNoReceipt = errors.New("payments: invoice is not paid")
 
 type receipt struct {
 	invoiceDocument
+	paidWith
+}
+
+// paidWith is the Payment that covers an Invoice and the Refunds against it,
+// earliest first. The Payment has no Method where none stands.
+type paidWith struct {
 	payment paymentstanding.Line
 	refunds []paymentstanding.Line
+}
+
+func readPaidWith(ctx context.Context, tx *sql.Tx, invoiceID string, zone *time.Location) (paidWith, error) {
+	var p paidWith
+	rows, err := paymentstanding.OnInvoice(ctx, tx, invoiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return p, fmt.Errorf("payments: read invoice document payments: %w", err)
+	}
+	for _, row := range rows {
+		if row.Kind == paymentstanding.KindRefund {
+			p.refunds = append(p.refunds, row.Line(zone))
+		} else {
+			p.payment = row.Line(zone)
+		}
+	}
+	slices.SortStableFunc(p.refunds, func(a, b paymentstanding.Line) int { return cmp.Compare(a.PaidOn, b.PaidOn) })
+	return p, nil
+}
+
+// lines is the Payment, then each Refund with its day and what is left.
+func (p paidWith) lines(opening ...moneydoc.Line) []moneydoc.Line {
+	lines := append([]moneydoc.Line{{Text: "Payment", Style: moneydoc.Heading}}, opening...)
+	lines = append(lines,
+		moneydoc.Line{Text: "Paid: " + moneydoc.Day(p.payment.PaidOn)},
+		moneydoc.Line{Text: "Method: " + p.payment.Method.Label()},
+		moneydoc.Line{Text: "Amount: " + money.Dollars(p.payment.AmountCents)},
+		moneydoc.Line{Style: moneydoc.Gap},
+	)
+	if len(p.refunds) == 0 {
+		return lines
+	}
+	left := p.payment.AmountCents
+	lines = append(lines, moneydoc.Line{Text: "Refunds", Style: moneydoc.Heading})
+	for _, refund := range p.refunds {
+		left += refund.AmountCents
+		lines = append(lines, moneydoc.Line{Text: moneydoc.PaymentLine(refund)})
+	}
+	lines[len(lines)-1].KeepNext = true
+	return append(lines,
+		moneydoc.Line{Style: moneydoc.Gap},
+		moneydoc.Line{Text: "Paid after refunds: " + money.Dollars(left)},
+		moneydoc.Line{Style: moneydoc.Gap},
+	)
 }
 
 func readReceipt(ctx context.Context, tx *sql.Tx, engagementID, invoiceID string) (receipt, error) {
@@ -115,55 +165,25 @@ func readReceipt(ctx context.Context, tx *sql.Tx, engagementID, invoiceID string
 	if doc.status != invoicestatus.Paid {
 		return rec, errNoReceipt
 	}
-	rows, err := paymentstanding.OnInvoice(ctx, tx, invoiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return rec, fmt.Errorf("payments: read receipt payments: %w", err)
-	}
 	zone, err := practicetimezone.Load(ctx, tx, doc.practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return rec, fmt.Errorf("payments: load receipt zone: %w", err)
 	}
-	for _, row := range rows {
-		if row.Kind == paymentstanding.KindRefund {
-			rec.refunds = append(rec.refunds, row.Line(zone))
-		} else {
-			rec.payment = row.Line(zone)
-		}
+	if rec.paidWith, err = readPaidWith(ctx, tx, invoiceID, zone); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return rec, err
 	}
 	if rec.payment.Method == nil {
 		return rec, errNoReceipt
 	}
-	slices.SortStableFunc(rec.refunds, func(a, b paymentstanding.Line) int { return cmp.Compare(a.PaidOn, b.PaidOn) })
 	return rec, nil
 }
 
 func (rec receipt) filename() string { return "payment-receipt-" + rec.reference + ".pdf" }
 
 func (rec receipt) lines() []moneydoc.Line {
-	lines := append(rec.opening("Payment receipt"),
-		moneydoc.Line{Text: "Payment", Style: moneydoc.Heading},
-		rec.forLine(),
-		moneydoc.Line{Text: "Paid: " + moneydoc.Day(rec.payment.PaidOn)},
-		moneydoc.Line{Text: "Method: " + rec.payment.Method.Label()},
-		moneydoc.Line{Text: "Amount: " + money.Dollars(rec.payment.AmountCents)},
-		moneydoc.Line{Style: moneydoc.Gap},
-	)
-	if len(rec.refunds) > 0 {
-		left := rec.payment.AmountCents
-		lines = append(lines, moneydoc.Line{Text: "Refunds", Style: moneydoc.Heading})
-		for _, refund := range rec.refunds {
-			left += refund.AmountCents
-			lines = append(lines, moneydoc.Line{Text: moneydoc.PaymentLine(refund)})
-		}
-		lines[len(lines)-1].KeepNext = true
-		lines = append(lines,
-			moneydoc.Line{Style: moneydoc.Gap},
-			moneydoc.Line{Text: "Paid after refunds: " + money.Dollars(left)},
-			moneydoc.Line{Style: moneydoc.Gap},
-		)
-	}
+	lines := append(rec.opening("Payment receipt"), rec.paidWith.lines(rec.forLine())...)
 	return append(lines, moneydoc.Line{Text: receiptStatement})
 }
 

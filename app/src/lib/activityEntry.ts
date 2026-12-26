@@ -136,6 +136,7 @@ const TITLES = {
 	invoice_reminders_set: 'Invoice reminders changed',
 	invoice_reminders_stopped: 'Invoice reminders stopped',
 	invoice_paid: 'Invoice paid',
+	invoice_pdf_downloaded: 'Invoice PDF downloaded',
 	invoice_receipt_downloaded: 'Payment receipt downloaded',
 	invoice_payment_failed: 'Payment failed',
 	invoice_payment_processing: 'Payment on its way',

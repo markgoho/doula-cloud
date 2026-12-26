@@ -28,6 +28,7 @@ var readsNotChanges = []string{
 	string(activity.ActionClientsExported),
 	string(activity.ActionContractsExported),
 	string(activity.ActionInvoiceReceiptDownloaded),
+	string(activity.ActionInvoicePDFDownloaded),
 	string(activity.ActionSuperbillDownloaded),
 	string(activity.ActionSecondFactorRefused),
 	string(activity.ActionSessionsEnded),

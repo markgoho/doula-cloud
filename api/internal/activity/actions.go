@@ -785,6 +785,11 @@ const (
 	// receipt of a paid Invoice (#3981). Always a ClientActor.
 	ActionInvoiceReceiptDownloaded EngagementAction = "invoice_receipt_downloaded"
 
+	// ActionInvoicePDFDownloaded records a Staff member downloading an Invoice
+	// as a PDF (#3299). Always a StaffActor, and kept from a contractor and a
+	// Client: it is the Practice's own look at its own bill.
+	ActionInvoicePDFDownloaded EngagementAction = "invoice_pdf_downloaded"
+
 	// ActionPaymentRecorded records a manually recorded Payment (#271) --
 	// a check, a bank transfer, or cash, never money Stripe itself moved
 	// (that stays ActionInvoicePaid, unchanged). Always a StaffActor: an

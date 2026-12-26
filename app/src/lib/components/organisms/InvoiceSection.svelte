@@ -106,6 +106,7 @@
 		onCreateNotCovered,
 		onRecordPayment,
 		onRemind,
+		onDownloadPdf,
 		onSetReminders,
 		onVoidInvoice,
 		onWriteOffInvoice,
@@ -216,6 +217,10 @@
 		Emails the Client that an Invoice is still to pay (#3299), offered where the BFF would send one.
 		*/
 		onRemind: (invoiceId: string) => Promise<void>;
+		/**
+		Downloads an Invoice of any status as a PDF (#3299).
+		*/
+		onDownloadPdf: (invoice: Invoice) => Promise<void>;
 		/**
 		Turns an open Invoice's own reminders on and off (#3299).
 		*/
@@ -420,35 +425,48 @@
 	});
 	const whoFirst = $derived(who.charAt(0).toUpperCase() + who.slice(1));
 
-	let remindingId = $state('');
-	let remindFailure = $state<{ invoiceId: string; message: string } | undefined>();
+	let busyId = $state('');
+	let actFailure = $state<{ invoiceId: string; message: string } | undefined>();
 
 	async function remind({ id }: Invoice) {
 		invoicesActed.clear();
-		remindFailure = undefined;
-		remindingId = id;
+		actFailure = undefined;
+		busyId = id;
 		try {
 			await onRemind(id);
 			invoicesActed.say(reminderOnItsWayMessage(who));
 		} catch (error_) {
-			remindFailure = { invoiceId: id, message: refusalWords(error_, "We couldn't send the reminder. Try again.") };
+			actFailure = { invoiceId: id, message: refusalWords(error_, "We couldn't send the reminder. Try again.") };
 		} finally {
-			remindingId = '';
+			busyId = '';
+		}
+	}
+
+	async function downloadPdf(invoice: Invoice) {
+		invoicesActed.clear();
+		actFailure = undefined;
+		busyId = invoice.id;
+		try {
+			await onDownloadPdf(invoice);
+		} catch (error_) {
+			actFailure = { invoiceId: invoice.id, message: refusalWords(error_, "We couldn't download the PDF. Try again.") };
+		} finally {
+			busyId = '';
 		}
 	}
 
 	async function didTurnReminder(invoice: Invoice, timing: ReminderTiming, isOn: boolean): Promise<boolean> {
 		invoicesActed.clear();
-		remindFailure = undefined;
-		remindingId = invoice.id;
+		actFailure = undefined;
+		busyId = invoice.id;
 		try {
 			await onSetReminders(invoice.id, remindersAfter(invoice, timing, isOn));
 			return true;
 		} catch (error_) {
-			remindFailure = { invoiceId: invoice.id, message: refusalWords(error_, "We couldn't change the reminder. Try again.") };
+			actFailure = { invoiceId: invoice.id, message: refusalWords(error_, "We couldn't change the reminder. Try again.") };
 			return false;
 		} finally {
-			remindingId = '';
+			busyId = '';
 		}
 	}
 
@@ -539,9 +557,9 @@
 					{today}
 					onTurn={(timing, isOn) => didTurnReminder(invoice, timing, isOn)}
 					onRemindNow={() => remind(invoice)}
-					isBusy={remindingId === invoice.id}
+					isBusy={busyId === invoice.id}
 				/>
-				{#if remindFailure?.invoiceId === invoice.id}<Notice variant="error" message={remindFailure.message} />{/if}
+				{#if actFailure?.invoiceId === invoice.id}<Notice variant="error" message={actFailure.message} />{/if}
 				{#if facts.length > 0}<RecordFacts {facts} isPacked />{/if}
 				{@render covered(invoice.visits)}
 				{#if invoice.paymentProcessing && isOpenToSettle}
@@ -563,7 +581,12 @@
 							{#if canReverse}
 								<Button label="Reverse payment" variant="menu" describedBy={nameId} onClick={() => startAct('reverse', invoice)} />
 							{/if}
+							<Button label="Download PDF" variant="menu" describedBy={nameId} onClick={() => downloadPdf(invoice)} />
 						</MenuButton>
+					</div>
+				{:else}
+					<div class="acts">
+						<Button label="Download PDF" icon="file-text" variant="secondary" size="sm" describedBy={nameId} loading={busyId === invoice.id} onClick={() => downloadPdf(invoice)} />
 					</div>
 				{/if}
 				{#if hasMenu && settling?.invoiceId === invoice.id}

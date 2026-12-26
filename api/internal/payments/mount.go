@@ -83,6 +83,9 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, clients stripemode.
 	// raising screen. No role gate: every Staff member who may raise is told
 	// why she cannot.
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/medicaid-block", staffauth.AnyStaff, GetMedicaidBlockHandler())
+	// One Invoice as a PDF (#3299): whoever reads its money. The handler
+	// refuses a contractor, whose own list carries no amount.
+	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/{invoiceId}/pdf", staffauth.AnyStaff, GetInvoicePDFHandler())
 	// The Practice-wide Invoice list (#265): every Invoice the Practice
 	// has billed, with the whole book's outstanding and paid totals, so
 	// "who owes us money" is one screen rather than every Engagement

@@ -151,7 +151,7 @@ func TestCanAccessSubject_Engagement(t *testing.T) {
 func TestCanSeeAction_EngagementKeepsExactlyTheMoneyAndTheFamilysPickFromAContractor(t *testing.T) {
 	want := []string{
 		contractPricedAction, "contract_amount_overridden", "contract_amount_repriced",
-		"invoice_raised", invoicePaidAction, "invoice_receipt_downloaded", "invoice_payment_failed", "invoice_payment_processing", "payment_recorded", "invoice_voided", "invoice_written_off",
+		"invoice_raised", invoicePaidAction, "invoice_receipt_downloaded", "invoice_pdf_downloaded", "invoice_payment_failed", "invoice_payment_processing", "payment_recorded", "invoice_voided", "invoice_written_off",
 		"superbill_draft_started", "superbill_draft_deleted", "superbill_issued", "superbill_downloaded", "superbill_voided", "payment_reversed", "payment_refunded", "payment_refund_failed", "contractor_fee_paid", "contractor_fee_payment_reversed",
 		"invoice_medicaid_override",
 		"doula_picked", "family_met_doula", "family_pick_new_day", "offer_hidden_from_family", "offer_shown_to_family",

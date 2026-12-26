@@ -86,6 +86,7 @@
 				onCreateNotCovered={section.createNotCovered}
 				onRecordPayment={section.recordPayment}
 				onRemind={section.remind}
+				onDownloadPdf={section.downloadPdf}
 				onSetReminders={section.setReminders}
 				onReversePayment={section.reversePayment}
 				onRefundPayment={section.refundPayment}

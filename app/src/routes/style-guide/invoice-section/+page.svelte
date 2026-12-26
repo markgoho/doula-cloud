@@ -165,6 +165,7 @@
 		onCreate: nothing,
 		onRecordPayment: nothing,
 		onRemind: nothing,
+		onDownloadPdf: nothing,
 		onSetReminders: nothing,
 		onVoidInvoice: nothing,
 		onWriteOffInvoice: nothing,

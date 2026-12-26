@@ -1,9 +1,11 @@
 import { apiFetchWithSession } from '#lib/api.js';
+import { triggerBlobDownload } from '#lib/blobDownload.js';
 import { formatCalendarDayNear } from '#lib/dates.js';
 import {
 	billingAfterRaising,
 	createInvoice,
 	createPaymentSchedule,
+	downloadInvoicePdf,
 	loadBillingMode,
 	loadContractorInvoices,
 	loadInvoices,
@@ -129,6 +131,11 @@ export class InvoicesSection {
 	remind = async (invoiceId: string): Promise<void> => {
 		await remindInvoice(apiFetchWithSession, this.#screen.reference().practiceId, invoiceId);
 		await this.#screen.facts.changed('invoiceReminded');
+	};
+
+	downloadPdf = async ({ id, reference }: Invoice): Promise<void> => {
+		const { practiceId, engagementId } = this.#screen.reference();
+		triggerBlobDownload(await downloadInvoicePdf(apiFetchWithSession, practiceId, engagementId, id), `invoice-${reference}.pdf`);
 	};
 
 	setReminders = async (invoiceId: string, reminders: ReminderTiming[]): Promise<void> => {
