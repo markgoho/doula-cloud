@@ -124,12 +124,12 @@ func entities() []entity {
 	return []entity{
 		{
 			file:        "practice.csv",
-			description: "This Practice itself: name, the slug of its public address on doula.cloud, Stripe billing identifiers, the require-MFA switch, the number and line its Clients see for urgent calls, its time zone, billing details, any pending deletion, its request link, its on-call rule, and the days it gives an Invoice before it is due (blank means the standard " + fmt.Sprint(payments.DefaultPaymentTermsDays) + ").",
+			description: "This Practice itself: name, the slug of its public address on doula.cloud, Stripe billing identifiers, the require-MFA switch, the number and line its Clients see for urgent calls, its time zone, billing details, any pending deletion, its request link, its on-call rule, how many weeks after a birth its birth care and its postpartum care usually run, and the days it gives an Invoice before it is due (blank means the standard " + fmt.Sprint(payments.DefaultPaymentTermsDays) + ").",
 			header: []string{"id", colName, "slug", "stripe_customer_id", "stripe_connect_account_id", "require_mfa_for_all_staff", colCreatedAt, "urgent_call_phone", "urgent_call_line",
-				colOnCallStartRule, colOnCallStartWeek, "on_call_grace_days", "on_call_changes_at", "payment_terms_net_days", "timezone", "billing_mode", "billing_name", "billing_address_line1", "billing_address_line2", "billing_address_locality", "billing_address_region", "billing_address_postal_code", "billing_phone", "billing_ein", "billing_npi", "deletion_requested_at", "deletion_requested_by_staff_id", "deletion_requested_by_operator", "deletion_finalize_at", "deleted_at", "request_link_enabled", "request_link_page_state", "request_link_page_checked_at", "request_link_page_check_detail", "payment_terms_created_at"},
+				colOnCallStartRule, colOnCallStartWeek, "on_call_grace_days", "on_call_changes_at", "birth_care_weeks", "postpartum_care_weeks", "payment_terms_net_days", "timezone", "billing_mode", "billing_name", "billing_address_line1", "billing_address_line2", "billing_address_locality", "billing_address_region", "billing_address_postal_code", "billing_phone", "billing_ein", "billing_npi", "deletion_requested_at", "deletion_requested_by_staff_id", "deletion_requested_by_operator", "deletion_finalize_at", "deleted_at", "request_link_enabled", "request_link_page_state", "request_link_page_checked_at", "request_link_page_check_detail", "payment_terms_created_at"},
 			query: `SELECT p.id::text, p.name, p.slug, p.stripe_customer_id, p.stripe_connect_account_id,
 			               p.require_mfa_for_all_staff::text, p.created_at::text, p.urgent_call_phone, p.urgent_call_line,
-			               p.on_call_start_rule::text, p.on_call_start_week::text, p.on_call_grace_days::text, to_char(p.on_call_changes_at, 'HH24:MI'), t.net_days::text,
+			               p.on_call_start_rule::text, p.on_call_start_week::text, p.on_call_grace_days::text, to_char(p.on_call_changes_at, 'HH24:MI'), p.birth_care_weeks::text, p.postpartum_care_weeks::text, t.net_days::text,
 			               p.timezone, p.billing_mode::text, p.billing_name, p.billing_address_line1, p.billing_address_line2, p.billing_address_locality, p.billing_address_region, p.billing_address_postal_code, p.billing_phone, p.billing_ein, p.billing_npi,
 			               p.deletion_requested_at::text, p.deletion_requested_by::text, operator_act_actor_name(p.deletion_requested_by_operator_act_id),
 			               p.deletion_finalize_at::text, p.deleted_at::text, l.enabled::text, l.page_state::text, l.page_checked_at::text, l.page_check_detail, t.created_at::text
@@ -276,12 +276,12 @@ func entities() []entity {
 		},
 		{
 			file:        "engagement.csv",
-			description: "Every Client's care this Practice has run, how it ended, how many babies the birth had (babies_born_alive is filled in only where some were born alive and some were not), and its own on-call rule where it has one (blank means the Practice's).",
+			description: "Every Client's care this Practice has run, how it ended, how many babies the birth had (babies_born_alive is filled in only where some were born alive and some were not), its own on-call rule where it has one, and its own weeks of care after the birth (blank means the Practice's).",
 			header: []string{"id", colClientID, colKind, colStatus, colDueDate, colCreatedAt,
-				"ending_reason", "ending_note", "birth_outcome", "pregnancy_ended_on", "babies", "babies_born_alive", colOnCallStartRule, colOnCallStartWeek},
+				"ending_reason", "ending_note", "birth_outcome", "pregnancy_ended_on", "babies", "babies_born_alive", colOnCallStartRule, colOnCallStartWeek, "care_weeks"},
 			query: `SELECT id::text, client_id::text, kind::text, status::text, due_date::text, created_at::text,
 			               ending_reason::text, ending_note, birth_outcome::text, pregnancy_ended_on::text, babies::text, babies_born_alive::text,
-			               on_call_start_rule::text, on_call_start_week::text
+			               on_call_start_rule::text, on_call_start_week::text, care_weeks::text
 			          FROM engagements WHERE practice_id = $1
 			         ORDER BY created_at`,
 		},

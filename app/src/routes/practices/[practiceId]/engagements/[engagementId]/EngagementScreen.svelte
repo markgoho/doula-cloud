@@ -72,6 +72,7 @@
 	import { severalOf, toggled } from '#lib/severalOf.js';
 	import { ACTIVITY_GROUPS, activityKindsOf, entryView, loadActivityPage } from '#lib/activityEntry.js';
 	import CarePlanPane from './CarePlanPane.svelte';
+	import CareUntil from './CareUntil.svelte';
 	import BirthPlanPane from './BirthPlanPane.svelte';
 	import { PlanSection } from './planSection.svelte.js';
 	import ContractPane from './ContractPane.svelte';
@@ -1703,6 +1704,20 @@
 
 {#snippet careSummary()}
 	<Text text={engagementStatusText(displayStatus)} id={FACT_PHASE_ID} />
+	{#if displayStatus !== 'completed'}
+		<CareUntil
+			{reference}
+			careWeeks={detail.careWeeks}
+			birthOutcome={birthOutcome.birthOutcome}
+			pregnancyEndedOn={birthOutcome.pregnancyEndedOn}
+			canChange={isPracticeOwnerOrAdmin}
+			{timeZone}
+			onSaved={(careWeeks) => {
+				recordActed.say('Length of care saved.');
+				void facts.changed('careLengthChanged', { careWeeks });
+			}}
+		/>
+	{/if}
 	<LinkRows rows={careRows} />
 	<cluster-l space="var(--space-related)">
 		<Link href={handoffHref} label="Handoff" variant="outline" icon="handshake" />

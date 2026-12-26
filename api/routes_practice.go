@@ -5,6 +5,7 @@ import (
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/billingneeds"
 	"doula-cloud/api/internal/cantdo"
+	"doula-cloud/api/internal/carelength"
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/claimcharge"
 	"doula-cloud/api/internal/claimmoney"
@@ -96,6 +97,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	practicename.Mount(ir)
 	practicebilling.Mount(g, ir)
 	urgentcall.Mount(g, ir)
+	carelength.Mount(g, ir)
 	claimcharge.Mount(g, ir)
 	claimsagreement.Mount(g, ir)
 	programenrollment.Mount(g, ir)

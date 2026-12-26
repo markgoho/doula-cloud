@@ -29,6 +29,7 @@ import { billing as billingDetails } from './billing-details/page.fixture.js';
 import { charges as claimCharges } from './claim-charges/page.fixture.js';
 import { agreement as claimsAgreement } from './billing-setup/page.fixture.js';
 import { setting as urgentCalls } from './urgent-calls/page.fixture.js';
+import { setting as careLength } from './care-length/page.fixture.js';
 import Page from './TestSettings.svelte';
 
 export const pageUrl =
@@ -88,6 +89,7 @@ export function respond(path: string): Response {
 			postpartumHours: { includedMinutes: 750, hourlyCents: 14_500, overnightHourlyCents: 15_550 }
 		},
 		'urgent-calls': { ...urgentCalls },
+		'care-length': { ...careLength },
 		'billing-details': { ...billingDetails },
 		'claim-charges': { charges: claimCharges, rules: [] },
 		'billing-setup/agreement': { ...claimsAgreement },

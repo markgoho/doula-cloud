@@ -18,6 +18,7 @@ import type { Fetcher } from './fetcher.js';
 import { assistantsValue, hasAssistants, loadAssistants, loadSuggestions } from './assistants.js';
 import { creditCount, loadBalance } from './billing.js';
 import { billingSetupValue, loadClaimsAgreement } from './billingSetup.js';
+import { loadCareLength, weeksWords } from './careLength.js';
 import { claimChargesValue, loadClaimCharges } from './claimCharges.js';
 import { loadTemplate as loadClientFieldTemplate } from './clientFieldTemplate.js';
 import { loadContractTemplate } from './contractTemplate.js';
@@ -50,6 +51,7 @@ export type SettingKey =
 	| 'contractTemplate'
 	| 'onCall'
 	| 'urgentCalls'
+	| 'careLength'
 	| 'gettingPaid'
 	| 'rates'
 	| 'billingDetails'
@@ -88,6 +90,8 @@ export const MAY_CHANGE: Readonly<Record<SettingKey, (session: Session) => boole
 	onCall: isOwnerOrAdmin,
 	// urgentcall/mount.go: OwnerAndAdmin, read and write.
 	urgentCalls: isOwnerOrAdmin,
+	// carelength/mount.go: OwnerAndAdmin, read and write.
+	careLength: isOwnerOrAdmin,
 	// payments/mount.go: payment terms are OwnerAndAdmin.
 	gettingPaid: isOwnerOrAdmin,
 	// practicerate/mount.go: OwnerAndAdmin.
@@ -258,6 +262,10 @@ function settingReads(
 			return prose.trim() === '' ? 'Not written yet' : 'Written';
 		},
 		onCall: async () => onCallValue(await loadOnCallSettings(fetcher, practiceId)),
+		careLength: async () => {
+			const { birthWeeks, postpartumWeeks } = await loadCareLength(fetcher, practiceId);
+			return `Birth ${weeksWords(birthWeeks)}, postpartum ${weeksWords(postpartumWeeks)}`;
+		},
 		urgentCalls: async () => {
 			const { phone } = await loadUrgentCalls(fetcher, practiceId);
 			return phone === '' ? 'Not set' : formatPhoneNumber(phone);

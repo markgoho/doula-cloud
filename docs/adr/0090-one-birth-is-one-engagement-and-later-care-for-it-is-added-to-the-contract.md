@@ -55,6 +55,16 @@ An Owner or an Admin adds it, on any signed Contract. It is the act ADR-0084 bui
 
 Reopening is how a Practice goes on with care that ended before the family bought more. ADR-0015 called it undo and not resumption, so that no second baby is served on a spent Credit. That reason stands and is still held by the freeze on the birth. More care for the *same* birth was never the abuse. It stays an act of an Owner or an Admin, it has no time limit, and it uses no Credit.
 
+## How long care runs, set by each Practice
+
+A Practice says how many weeks after a birth its care usually runs: 6 for birth care and 12 for postpartum care until it says otherwise, and any number from 1 to 52.
+
+- **It shows when care is expected to end.** The Client's record says "Care until", with the day once the birth has happened.
+- **An Owner or an Admin can change it for one Client**, because packages differ.
+- **Postpartum care added to birth care brings the longer of the two lengths**, once the Client has signed for it.
+- **Nothing ends or locks when that day passes.** A person ends care. A date that closed Messages would cut off a family over a setting.
+- **Weeks, and not days or visits.** A Contract already holds how many visits or hours were sold. Weeks are how a birth is counted on every other screen.
+
 ## What the Terms say
 
 The Terms say the same from 2026-12-26: care added for the same Client and the same birth, up to one year after it, is the same engagement and uses no other Credit.

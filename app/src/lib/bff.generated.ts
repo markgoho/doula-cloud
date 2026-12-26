@@ -17,6 +17,7 @@ export type ActivityAction =
 	| 'birth_plan_edited'
 	| 'birth_plan_questions_changed'
 	| 'birth_plan_started'
+	| 'care_length_changed'
 	| 'care_phase_changed'
 	| 'care_plan_edited'
 	| 'care_plan_questions_changed'
@@ -166,6 +167,7 @@ export type ActivityAction =
 	| 'portal_sessions_ended'
 	| 'portal_sign_in_address_changed'
 	| 'practice_billing_details_changed'
+	| 'practice_care_length_changed'
 	| 'practice_claim_charges_changed'
 	| 'practice_contract_terms_changed'
 	| 'practice_data_exported'
@@ -574,6 +576,16 @@ export type CarehoursKind = 'daytime' | 'overnight' | 'any';
 export interface CarehoursTerm {
 	label: string;
 	value: string;
+}
+
+export interface CarelengthEngagementLength {
+	careWeeks: number;
+}
+
+export interface CarelengthResponse {
+	birthWeeks: number;
+	postpartumWeeks: number;
+	lastChanged?: ActivitypageStamp;
 }
 
 export type ClaimActionCode = 'send' | 'send_again' | 'refile' | 'check_status' | 'correct';
@@ -2158,6 +2170,7 @@ export interface EngagementDetail {
 	hasInvoices: boolean;
 	hasOffers: boolean;
 	hasHours: boolean;
+	careWeeks: number;
 	onCallWindow?: EngagementOnCallWindow;
 	tonight?: OncallTonight;
 	startNote?: EngagementStartNote;
@@ -4506,6 +4519,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/billing-setup/payer-enrollments': PayerenrollmentOverview;
 	'GET /api/practices/{practiceId}/billing-setup/program-enrollments': ProgramenrollmentGrid;
 	'GET /api/practices/{practiceId}/cant-do-requests': CantdoList;
+	'GET /api/practices/{practiceId}/care-length': CarelengthResponse;
 	'GET /api/practices/{practiceId}/claim-charges': ClaimchargeAnswer;
 	'GET /api/practices/{practiceId}/claim-payments': ClaimmoneyResponse;
 	'GET /api/practices/{practiceId}/client-drafts': ClientDraftsResponse;
@@ -4815,6 +4829,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/assistants/allowed': void;
 	'PUT /api/practices/{practiceId}/billing-details': PracticebillingDetails;
 	'PUT /api/practices/{practiceId}/billing-setup/certification-statement': ProgramenrollmentGrid;
+	'PUT /api/practices/{practiceId}/care-length': CarelengthResponse;
 	'PUT /api/practices/{practiceId}/claim-charges': ClaimchargeAnswer;
 	'PUT /api/practices/{practiceId}/client-drafts/{draftId}': void;
 	'PUT /api/practices/{practiceId}/client-field-template': ClientfieldtemplateTemplateResponse;
@@ -4823,6 +4838,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/me': EngagementAttachSelfResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}': EngagementAttachSelfResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/birth-outcome': EngagementBirthOutcomeResponse;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/care-length': CarelengthEngagementLength;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}': ClaimView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/from-visit': ClaimView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/in-person-exception': ClaimView;

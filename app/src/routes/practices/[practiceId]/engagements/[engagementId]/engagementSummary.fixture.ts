@@ -37,5 +37,6 @@ export const engagementSummary: EngagementSummary & { session: PracticeSession }
 	hasMessages: false,
 	hasInvoices: false,
 	hasOffers: false,
-	hasHours: false
+	hasHours: false,
+	careWeeks: 6
 };

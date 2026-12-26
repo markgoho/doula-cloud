@@ -257,6 +257,7 @@ const (
 	SectionTimezone       = "timezone"
 	SectionOnCall         = "on-call"
 	SectionUrgentCalls    = "urgent-calls"
+	SectionCareLength     = "care-length"
 	SectionBillingDetails = "billing-details"
 	SectionClaimCharges   = "claim-charges"
 	SectionPayments       = "payments"
@@ -290,6 +291,7 @@ var catalog = map[string]Kind{
 	string(ActionEngagementReopened):  care(staffOnly, TargetEngagement),
 	string(ActionCarePhaseChanged):    care(everyone, TargetEngagement).orVisit().with(DetailChange, "statusBefore", "statusAfter", DiffKeyCausedBy, DiffKeyVisitScheduledAt),
 	string(ActionKindChanged):         care(staffOnly, TargetEngagement).with(DetailChange, "kindBefore", "kindAfter"),
+	string(ActionCareLengthChanged):   care(staffOnly, TargetEngagement).with(DetailChange, "careWeeksBefore", "careWeeksAfter"),
 	string(ActionDueDateChanged):      care(staffOnly, TargetEngagement).with(DetailChange, "dueDateBefore", "dueDateAfter", "overridden"),
 	string(ActionBirthOutcomeRecorded): care(staffOnly, TargetEngagement).with(DetailChange, "birthOutcomeBefore", "birthOutcomeAfter", "pregnancyEndedOnBefore", "pregnancyEndedOnAfter",
 		"babiesBefore", "babiesAfter", "babiesBornAliveBefore", "babiesBornAliveAfter"),
@@ -473,6 +475,7 @@ var catalog = map[string]Kind{
 	string(ActionPracticeWebsiteChanged):              practice(SectionWebsite),
 	string(ActionPracticeTimezoneChanged):             practice(SectionTimezone).with(DetailChange, "timezoneBefore", "timezoneAfter"),
 	string(ActionPracticeOnCallChanged):               practice(SectionOnCall).with(DetailChange, keyBefore, keyAfter),
+	string(ActionPracticeCareLengthChanged):           practice(SectionCareLength).with(DetailChange, "birthWeeksBefore", "birthWeeksAfter", "postpartumWeeksBefore", "postpartumWeeksAfter"),
 	string(ActionPracticeUrgentCallsChanged):          practice(SectionUrgentCalls).with(DetailChange, "phoneBefore", "phoneAfter", "lineBefore", "lineAfter"),
 	string(ActionPracticeBillingDetailsChanged):       practice(SectionBillingDetails),
 	string(ActionPracticeClaimChargesChanged):         practice(SectionClaimCharges),

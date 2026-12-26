@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"doula-cloud/api/internal/carehours"
+	"doula-cloud/api/internal/carelength"
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
@@ -370,6 +371,7 @@ func TestAddedCare_AtOnePrice(t *testing.T) {
 	e.Exec(`UPDATE engagements SET birth_outcome = 'live_birth', pregnancy_ended_on = current_date - 60, due_date = current_date - 60 WHERE id = $1`, e.Engagement.ID)
 	const entries = `SELECT count(*) FROM credit_ledger WHERE practice_id = $1`
 	credits := testdb.Scalar[int](t, e.DB.Admin, entries, e.Practice.ID)
+	const careWeeks = `SELECT ` + carelength.WeeksExpr + ` FROM engagements e JOIN practices p ON p.id = e.practice_id WHERE e.id = $1`
 
 	out := contractIn(t, e.addsCare(aPackage())(), http.StatusCreated)
 
@@ -388,8 +390,15 @@ func TestAddedCare_AtOnePrice(t *testing.T) {
 		t.Errorf("a contractor reads %+v, want what is added and no price", got)
 	}
 	e.requireDiff(addedAction, map[string]int64{})
+	if got := testdb.Scalar[int](t, e.DB.Admin, careWeeks, e.Engagement.ID); got != 6 {
+		t.Errorf("weeks of care while the package waits = %d, want birth care's 6", got)
+	}
 
 	signed := contractIn(t, e.agrees(secondSigner, secondIP, added.ID)(), http.StatusOK)
+
+	if got := testdb.Scalar[int](t, e.DB.Admin, careWeeks, e.Engagement.ID); got != 12 {
+		t.Errorf("weeks of care once agreed = %d, want postpartum care's 12", got)
+	}
 
 	if signed.AddedHours[0].State != contracts.AddedHoursAgreed || *signed.AmountCents != 330000 {
 		t.Errorf("after agreeing = %+v, want the new price", signed)

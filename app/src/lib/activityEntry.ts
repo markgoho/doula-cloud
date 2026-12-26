@@ -32,6 +32,7 @@ import { hoursKindLabel } from './hours.js';
 import { hoursWords } from './rates.js';
 import { formatAmount } from './invoice.js';
 import { listWords, storedWords } from './onCallDays.js';
+import { weeksWords } from './careLength.js';
 import { changeoverWords, onCallStartWords, type OnCallStart } from './onCallRule.js';
 import { employmentTypeLabel, roleLabel } from './roles.js';
 
@@ -54,6 +55,7 @@ const TITLES = {
 	engagement_reopened: 'Care reopened',
 	kind_changed: 'Type of care changed',
 	due_date_changed: 'Due date changed',
+	care_length_changed: 'Length of care changed',
 	birth_outcome_recorded: 'Birth recorded',
 	doula_attached: 'Doula added',
 	doula_taken_off: 'Doula removed',
@@ -252,6 +254,7 @@ const TITLES = {
 	birth_plan_questions_changed: 'Birth Plan questions changed',
 	practice_questions_changed: 'Practice questions changed',
 	practice_urgent_calls_changed: 'Number for urgent calls changed',
+	practice_care_length_changed: 'Usual length of care changed',
 	practice_data_exported: 'Practice data downloaded',
 	invoices_exported: 'Invoices downloaded',
 	clients_exported: 'Clients downloaded',
@@ -499,6 +502,8 @@ function birthStart(side: unknown): string {
 	return startRule ? onCallStartWords({ startRule, startWeek }) : "The Practice's rule";
 }
 
+const usualWeeks = (birth: unknown, postpartum: unknown): string => `Birth ${weeksWords(Number(birth))}, postpartum ${weeksWords(Number(postpartum))}`;
+
 function urgentCall(phone: unknown, line: unknown): string {
 	const number = text(phone);
 	return number ? [formatPhoneNumber(number), text(line)].filter(Boolean).join(', ') : 'Not set';
@@ -610,6 +615,15 @@ function changeValue(action: string, values: Record<string, unknown>, zone: stri
 	if (action === 'practice_on_call_changed') {
 		const [was, now] = [values.before, values.after].map((side) => text((side as { changesAt?: unknown } | undefined)?.changesAt));
 		return was && now && was !== now ? { was: `Changes over at ${changeoverWords(was)}`, now: changeoverWords(now) } : undefined;
+	}
+	if (action === 'care_length_changed') {
+		return { was: weeksWords(Number(values.careWeeksBefore)), now: weeksWords(Number(values.careWeeksAfter)) };
+	}
+	if (action === 'practice_care_length_changed') {
+		return {
+			was: usualWeeks(values.birthWeeksBefore, values.postpartumWeeksBefore),
+			now: usualWeeks(values.birthWeeksAfter, values.postpartumWeeksAfter)
+		};
 	}
 	if (action === 'practice_urgent_calls_changed') {
 		return { was: urgentCall(values.phoneBefore, values.lineBefore), now: urgentCall(values.phoneAfter, values.lineAfter) };

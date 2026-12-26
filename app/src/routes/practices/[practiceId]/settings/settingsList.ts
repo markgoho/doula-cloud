@@ -45,6 +45,7 @@ export function settingGroups(practiceId: string, session: Session): SettingGrou
 				{ key: 'carePlan', label: 'Care Plan', href: planTemplates },
 				{ key: 'birthPlan', label: 'Birth Plan', href: `${planTemplates}?plan=birth_plan` },
 				{ key: 'contractTemplate', label: 'Contract', href: at('contract-template') },
+				{ key: 'careLength', label: 'Length of care', href: at('care-length') },
 				{ key: 'onCall', label: 'On-call rule', href: at('on-call') },
 				{ key: 'urgentCalls', label: 'Urgent calls', href: at('urgent-calls') }
 			]
