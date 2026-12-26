@@ -614,6 +614,16 @@ describe('this repository', () => {
     for (const spec of specs) expect(files).toContain(spec);
   });
 
+  // Until the ruleset names `repo-checks` and `docs` goes (#4876).
+  test('repo-checks runs the same specs as the docs job', () => {
+    const ci = read('.github/workflows/ci.yml');
+    const specs = ciJobBlocks(ci)
+      .get('repo-checks')
+      ?.matchAll(/^\s+(src\/\S+\.spec\.ts)$/gm)
+      .map(([, spec]) => `app/${spec}`);
+    expect(new Set(specs)).toEqual(alwaysRunSpecs(ci));
+  });
+
   test('every gated job in ci.yml is classified', () => {
     const ci = read('.github/workflows/ci.yml');
     const gated = {

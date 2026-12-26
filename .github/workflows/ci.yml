@@ -76,6 +76,130 @@ jobs:
       - name: Test
         run: bun test scripts/
 
+  # The small checks that every run makes, as one job (#4876). A private
+  # repository pays for each job's part of a minute as a whole one, and at
+  # home each job starts a virtual machine of its own. They run beside the five
+  # jobs they replace (`scripts`, `format`, `actionlint`, `secrets`, `docs`)
+  # until the ruleset on trunk requires this one instead: a required check that
+  # stops reporting blocks every open pull request.
+  #
+  # Each check runs whatever the ones before it said, so one run shows every
+  # failure.
+  repo-checks:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-bun
+
+      - uses: ./.github/actions/forbid-node
+
+      # Not on the nightly or a manual run: see `secrets`.
+      - name: Scan the new commits for secrets
+        id: secrets
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'pull_request') }}
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_ENABLE_COMMENTS: false
+
+      # Before any install: these tests need no dependency, and say so.
+      - name: Test the root scripts
+        id: scripts
+        if: ${{ !cancelled() }}
+        run: bun test scripts/
+
+      - name: Install actionlint
+        id: actionlint-install
+        if: ${{ !cancelled() }}
+        run: |
+          for attempt in 1 2 3; do
+            if bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 && [ -x ./actionlint ]; then
+              exit 0
+            fi
+            echo "actionlint install attempt ${attempt} failed; retrying in 10s..."
+            sleep 10
+          done
+          exit 1
+
+      - name: Lint workflows
+        id: actionlint
+        if: ${{ !cancelled() && steps.actionlint-install.outcome == 'success' }}
+        run: ./actionlint
+
+      - name: Install the root's dependencies
+        id: root-install
+        if: ${{ !cancelled() }}
+        run: bun install --frozen-lockfile
+
+      - name: Check formatting
+        id: format
+        if: ${{ !cancelled() && steps.root-install.outcome == 'success' }}
+        run: bun run format:check
+
+      - name: Typecheck
+        id: typecheck
+        if: ${{ !cancelled() && steps.root-install.outcome == 'success' }}
+        run: bun run typecheck
+
+      - name: Lint
+        id: lint
+        if: ${{ !cancelled() && steps.root-install.outcome == 'success' }}
+        run: bun run lint
+
+      - name: Check for new duplicated code
+        id: duplicates
+        if: ${{ !cancelled() && steps.root-install.outcome == 'success' && github.event_name == 'pull_request' }}
+        run: bun run dupes:check
+
+      # The same key as the `app-*` jobs, so they all share one cache entry.
+      - name: Cache node_modules
+        if: ${{ !cancelled() }}
+        uses: actions/cache@v6
+        with:
+          path: app/node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('app/bun.lock') }}
+
+      - name: Install the app's dependencies
+        id: app-install
+        if: ${{ !cancelled() }}
+        working-directory: app
+        run: bun install --frozen-lockfile
+
+      - name: Test the specs that read docs/ and site/
+        id: docs
+        if: ${{ !cancelled() && steps.app-install.outcome == 'success' }}
+        working-directory: app
+        run: >-
+          bunx --bun vitest --run --project server
+          src/lib/prose.usage.spec.ts
+          src/lib/adrNumbers.usage.spec.ts
+          src/lib/testPlans.usage.spec.ts
+          src/lib/qaFacts.usage.spec.ts
+          src/lib/helpPage.usage.spec.ts
+          src/lib/spelling.usage.spec.ts
+          src/lib/brand.usage.spec.ts
+          src/lib/styles/layout.usage.spec.ts
+          src/lib/styles/tokens.usage.spec.ts
+          src/lib/components/atoms/Select.usage.spec.ts
+          src/lib/emailedLink.usage.spec.ts
+          src/lib/copy.signIn.usage.spec.ts
+
+      - name: Name each check that failed
+        if: ${{ failure() }}
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: |
+          failed=$(jq -r 'to_entries[] | select(.value.outcome == "failure") | "- " + .key' <<< "$STEPS")
+          printf '### Failed\n\n%s\n' "$failed" >> "$GITHUB_STEP_SUMMARY"
+
   # Fails when nyc-zips.yml, payer-support.yml, claims-sources.yml,
   # claim-differences.yml, stedi-test-claims.yml or help-alarm.yml has stopped
   # running (#3892, #3868, #3703, #4679). A run that fails
@@ -322,7 +446,7 @@ jobs:
   #   between trees the scanner cannot see. It deploys nothing: every
   #   deploy job is for a push only.
   changes:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
       actions: read
@@ -1267,7 +1391,7 @@ jobs:
   practice-pages:
     needs: [changes, migrate]
     if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.changes.outputs.pages == 'true' && (needs.migrate.result == 'success' || (needs.migrate.result == 'skipped' && needs.changes.outputs.api == 'false')) }}
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
       actions: write
