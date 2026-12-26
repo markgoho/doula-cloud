@@ -27,8 +27,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { WORK_STATE_NAMES, workStateCode, workStateName } from '#lib/workStates.js';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import QuestionPage from '#lib/components/templates/QuestionPage.svelte';
 	import { loadAccountSession, resetAccountSession } from '../../session.svelte.js';
 
@@ -104,22 +104,18 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		journey="Changing where you work"
 		steps={[]}
 		cancelHref={accountHref}
-		question={{ as: 'label', text: 'Which state do you work from?', for: workStateId }}
+		question={{ as: 'legend', text: 'Which state do you work from?' }}
 		hint="For sales tax on your Practice's Credits, from today. Earlier purchases keep their price."
-		error={submission.errorFor(workStateId)}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	>
-		{#snippet content({ describedBy })}
-			<!-- 20 characters: the longest of the 51 names, "District of Columbia" (#1216). -->
-			<Select
-				id={workStateId}
-				{describedBy}
-				invalid={Boolean(submission.errorFor(workStateId))}
-				width={20}
-				options={[...WORK_STATE_NAMES]}
-				placeholder="Choose a state"
-				bind:value={selectedState}
-				required
+		{#snippet content()}
+			<RadioGroup
+				fieldId={workStateId}
+				findLabel="Find a state"
+				options={WORK_STATE_NAMES.map((name) => ({ value: name, label: name }))}
+				value={selectedState}
+				onChange={(name) => (selectedState = name)}
+				error={submission.errorFor(workStateId)}
 			/>
 		{/snippet}
 

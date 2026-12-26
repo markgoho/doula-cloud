@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import { MEDICAID_OVERRIDE_REFUSED, MEDICAID_REFUSAL, type MedicaidBlock } from '#lib/invoice.js';
 
 import MedicaidInvoiceBlock from './MedicaidInvoiceBlock.svelte';
+import { question } from '#testing/question.js';
 
 const block: MedicaidBlock = {
 	blocked: true,
@@ -26,7 +27,7 @@ describe('MedicaidInvoiceBlock', () => {
 		await expect
 			.element(page.getByText("Only an Owner or Admin can say this. It's recorded with your name and the service."))
 			.toBeVisible();
-		await expect.element(page.getByLabelText('Service')).toBeVisible();
+		await expect.element(question('Service').group).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Send Invoice for this service' })).toBeVisible();
 	});
 
@@ -41,7 +42,7 @@ describe('MedicaidInvoiceBlock', () => {
 	it('sends a service chosen from the list', async () => {
 		const { onOverride } = await setup();
 
-		await page.getByLabelText('Service').selectOptions('Childcare');
+		await question('Service').choose('Childcare');
 		await page.getByRole('button', { name: 'Send Invoice for this service' }).click();
 
 		expect(onOverride).toHaveBeenCalledWith('Childcare');
@@ -50,7 +51,7 @@ describe('MedicaidInvoiceBlock', () => {
 	it('sends a service written in', async () => {
 		const { onOverride } = await setup();
 
-		await page.getByLabelText('Service').selectOptions('Another service, written in');
+		await question('Service').choose('Another service, written in');
 		await page.getByLabelText('Service this Invoice is for').fill('  Newborn photography class ');
 		await page.getByRole('button', { name: 'Send Invoice for this service' }).click();
 
@@ -69,7 +70,7 @@ describe('MedicaidInvoiceBlock', () => {
 	it('asks for the written service when the written option is chosen and left empty', async () => {
 		await setup();
 
-		await page.getByLabelText('Service').selectOptions('Another service, written in');
+		await question('Service').choose('Another service, written in');
 		await page.getByRole('button', { name: 'Send Invoice for this service' }).click();
 
 		await expect.element(page.getByText('Write the service this Invoice is for').first()).toBeVisible();
@@ -78,7 +79,7 @@ describe('MedicaidInvoiceBlock', () => {
 	it("shows the server's refusal", async () => {
 		await setup({ onOverride: vi.fn().mockRejectedValue(new Error('Write the service in 200 characters or fewer')) });
 
-		await page.getByLabelText('Service').selectOptions('Childcare');
+		await question('Service').choose('Childcare');
 		await page.getByRole('button', { name: 'Send Invoice for this service' }).click();
 
 		await expect.element(page.getByText('Write the service in 200 characters or fewer').first()).toBeVisible();
@@ -87,7 +88,7 @@ describe('MedicaidInvoiceBlock', () => {
 	it('falls back to plain words when the failure has none', async () => {
 		await setup({ onOverride: vi.fn().mockRejectedValue('offline') });
 
-		await page.getByLabelText('Service').selectOptions('Childcare');
+		await question('Service').choose('Childcare');
 		await page.getByRole('button', { name: 'Send Invoice for this service' }).click();
 
 		await expect.element(page.getByText("We couldn't create the Invoice. Try again.").first()).toBeVisible();

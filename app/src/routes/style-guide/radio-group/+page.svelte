@@ -2,6 +2,7 @@
 	import DisabledAndFocusDemo from '../DisabledAndFocusDemo.svelte';
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
+	import { WORK_STATE_NAMES } from '#lib/workStates.js';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 
 	const modeOptions: { value: 'signup' | 'login'; label: string }[] = [
@@ -27,6 +28,22 @@
 	   under Refuse. Opened on Refuse, since the sweep never clicks. */
 	let decision = $state<'approve' | 'refuse'>('refuse');
 	let reason = $state('');
+
+	/*
+	 * Past five answers, they are typed to find (ADR-0089).
+	 */
+	const roster = [
+		'Maria-Guadalupe Hernandez-Castellanos (you)',
+		'Anneliese Vandenberghe-Okonkwo',
+		'Priya Raman',
+		'Lena Vasquez',
+		'Gwen Abara',
+		'Tasha Bell',
+		'Maya Okonkwo',
+		'No Doula'
+	].map((label) => ({ value: label, label }));
+	let found = $state('');
+	let workState = $state('');
 
 	let mode = $state<'signup' | 'login'>('signup');
 	let unchosenMode = $state<'signup' | 'login' | ''>('');
@@ -54,6 +71,20 @@
 	<section>
 		<h2>Nothing chosen</h2>
 		<RadioGroup legend="Are you creating an account?" options={modeOptions} value={unchosenMode} onChange={(value) => (unchosenMode = value)} />
+	</section>
+
+	<section>
+		<h2>Typed to find, past five answers</h2>
+		<stack-l space="var(--space-field)">
+			<RadioGroup legend="Who is the Doula?" findLabel="Find a Doula" options={roster} value={found} onChange={(value) => (found = value)} />
+			<RadioGroup
+				legend="Which state do you work from?"
+				findLabel="Find a state"
+				options={WORK_STATE_NAMES.map((name) => ({ value: name, label: name }))}
+				value={workState}
+				onChange={(value) => (workState = value)}
+			/>
+		</stack-l>
 	</section>
 
 	<section>

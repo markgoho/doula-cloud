@@ -28,7 +28,7 @@ import {
 	hoursAtCareEnd
 } from './page.fixture.js';
 import { type Contract } from '#lib/contract.js';
-import { DOULA_RADIOS_MAX } from '#lib/engagementRequest.js';
+import { MOST_CHOICES_SHOWN } from '#lib/severalOf.js';
 import type { Rate } from '#lib/rates.js';
 import { CONTRACTOR_WITHOUT_ACCEPTED_OFFER, type VisitAssignee } from '#lib/staff.js';
 import type { EngagementDetail } from '#lib/bff.generated.js';
@@ -43,6 +43,7 @@ import { followTheRecordAddress, openSection as openRecordSection } from '#testi
 import { inReaderZone } from '#lib/testZone.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import { draftOf } from '#testing/contractSection.js';
+import { question } from '#testing/question.js';
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 /*
@@ -215,7 +216,7 @@ async function reassignVisit(row: number) {
 	await visitsLog().getByRole('button', { name: /^Reassign/ }).nth(row).click();
 }
 
-const reassignPicker = () => testPage.getByLabelText('Who takes this Visit instead?');
+const reassignPicker = () => question('Who takes this Visit instead?');
 
 // A Visit as the BFF sends it, for the order case below (#1999).
 function visitRow(visitId: string, staffName: string, createdAt: string, scheduledAt?: string) {
@@ -896,18 +897,18 @@ describe('the status-move controls (#253)', () => {
 
 		await openChange('care phase');
 
-		const question = testPage.getByRole('dialog');
-		await expect.element(question.getByRole('heading', { name: 'Still open after care ends' })).toBeVisible();
-		await expect.element(question.getByRole('link', { name: /^Visits booked Fri Mar 26/ })).toHaveAttribute('href', '#visits');
-		await expect.element(question.getByRole('link', { name: 'Unused hours 4.5 hours daytime, worth $202.50' })).toHaveAttribute('href', '#hours');
-		await expect.element(question.getByRole('link', { name: 'Not billed yet $2,750.00' })).toHaveAttribute('href', '#invoices');
-		await expect.element(question.getByRole('link', { name: 'Invoices not paid $2,200.00' })).toHaveAttribute('href', '#invoices');
-		const panel = question.element();
+		const dialog = testPage.getByRole('dialog');
+		await expect.element(dialog.getByRole('heading', { name: 'Still open after care ends' })).toBeVisible();
+		await expect.element(dialog.getByRole('link', { name: /^Visits booked Fri Mar 26/ })).toHaveAttribute('href', '#visits');
+		await expect.element(dialog.getByRole('link', { name: 'Unused hours 4.5 hours daytime, worth $202.50' })).toHaveAttribute('href', '#hours');
+		await expect.element(dialog.getByRole('link', { name: 'Not billed yet $2,750.00' })).toHaveAttribute('href', '#invoices');
+		await expect.element(dialog.getByRole('link', { name: 'Invoices not paid $2,200.00' })).toHaveAttribute('href', '#invoices');
+		const panel = dialog.element();
 		expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
 
 		await testPage.getByLabelText('The care finished as agreed').click();
-		await question.getByRole('button', { name: 'End care' }).click();
+		await dialog.getByRole('button', { name: 'End care' }).click();
 		await expect.poll(() => statuses).toEqual([{ status: 'completed', endingReason: 'care_complete' }]);
 	});
 
@@ -2477,13 +2478,12 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await expect.element(addDialog().getByRole('paragraph').getByText('No Doulas match')).toBeVisible();
 	});
 
-	it('offers a select, not a free-text staff id, for reassigning a Visit', async () => {
+	it('asks for a Doula of the roster, not a free-text staff id, for reassigning a Visit', async () => {
 		await setupWithRoster();
 		await reassignVisit(0);
 
-		const picker = reassignPicker();
-		await expect.element(picker).toBeVisible();
-		expect(picker.element().tagName).toBe('SELECT');
+		await expect.element(reassignPicker().group).toBeVisible();
+		expect(reassignPicker().answers().length).toBeGreaterThan(5);
 	});
 
 	// #2231: Change is when and notes; who takes it is Reassign's question.
@@ -2492,7 +2492,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await changeVisit(0);
 
 		await expect.element(testPage.getByRole('textbox', { name: 'Notes', exact: true })).toBeVisible();
-		expect(reassignPicker().elements()).toHaveLength(0);
+		expect(reassignPicker().group.elements()).toHaveLength(0);
 		expect(visitPicker().elements()).toHaveLength(0);
 	});
 
@@ -2504,7 +2504,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await expect.element(testPage.getByRole('heading', { name: 'Reassign the Visit' })).toHaveFocus();
 
 		await changeVisit(0);
-		expect(reassignPicker().elements()).toHaveLength(0);
+		expect(reassignPicker().group.elements()).toHaveLength(0);
 		await expect.element(testPage.getByRole('heading', { name: 'Change the Visit' })).toBeVisible();
 		expect(testPage.getByRole('heading', { name: 'Reassign the Visit' }).elements()).toHaveLength(0);
 
@@ -2519,7 +2519,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 	it('refuses a reassign with nobody chosen, without calling the API', async () => {
 		await setupWithRoster();
 		await reassignVisit(0);
-		await expect.element(reassignPicker()).toHaveValue('');
+		await expect.poll(() => reassignPicker().value()).toBe('');
 		apiFetchWithSession.mockClear();
 
 		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
@@ -2721,16 +2721,12 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 
 			// #2231: it opens on nobody chosen.
 			await reassignVisit(0);
-			await expect.element(picker).toHaveValue('');
-			expect(
-				picker.getByRole('option', { name: 'Anne-Marie Ochieng-Whitfield (you)' }).elements()
-			).toHaveLength(0);
+			await expect.poll(() => picker.value()).toBe('');
+			expect(picker.answers()).not.toContain('Anne-Marie Ochieng-Whitfield (you)');
 			// She is still offered on a Visit that is not already hers.
 			await reassignVisit(1);
-			await expect
-				.poll(() => picker.getByRole('option', { name: 'Anne-Marie Ochieng-Whitfield (you)' }).elements())
-				.toHaveLength(1);
-			expect(picker.getByRole('option', { name: 'Jordan Reyes', exact: true }).elements()).toHaveLength(0);
+			await expect.poll(() => picker.answers()).toContain('Anne-Marie Ochieng-Whitfield (you)');
+			expect(picker.answers()).not.toContain('Jordan Reyes');
 		});
 
 		// ADR-0024's floor, on the real route rather than on a style-guide
@@ -2795,7 +2791,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 	it('sends the chosen colleague on the reassign request, and says whose the Visit is now', async () => {
 		await setupWithRoster();
 		await reassignVisit(0);
-		await reassignPicker().selectOptions('Jordan Reyes');
+		await reassignPicker().choose('Jordan Reyes');
 		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith(
@@ -2819,7 +2815,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 				: respond(path, init)
 		);
 		await reassignVisit(0);
-		await reassignPicker().selectOptions('Jordan Reyes');
+		await reassignPicker().choose('Jordan Reyes');
 		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
 
 		await expect
@@ -2834,7 +2830,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 	it('names a Visit that is not yet scheduled as such once it is reassigned', async () => {
 		await setupWithRoster();
 		await reassignVisit(1);
-		await reassignPicker().selectOptions('Kanyakumari Balasubramanian');
+		await reassignPicker().choose('Kanyakumari Balasubramanian');
 		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
 
 		await expect
@@ -2885,12 +2881,11 @@ describe('the Offers form does not list the person at the screen (#1598)', () =>
 		// *Offer this work to* opens with nothing chosen (#1914).
 		await testPage.getByLabelText('Someone already at this Practice').click();
 
-		// #2569: the fixture's roster passes DOULA_RADIOS_MAX, so a select.
-		const doulaPick = testPage.getByLabelText('Doula', { exact: true });
-		expect(doulaPick.getByRole('option', { name: 'Priyanka Venkataraman-Solberg' }).elements()).toHaveLength(1);
-		expect(doulaPick.getByRole('option', { name: 'Anne-Marie Ochieng-Whitfield' }).elements()).toHaveLength(0);
+		const doulaPick = question('Doula');
+		expect(doulaPick.answers()).toContain('Priyanka Venkataraman-Solberg');
+		expect(doulaPick.answers().join(', ')).not.toContain('Anne-Marie Ochieng-Whitfield');
 		// #2230: nor a Doula already on it (`staff-2` is, in the fixture).
-		expect(doulaPick.getByRole('option', { name: 'Jordan Reyes' }).elements()).toHaveLength(0);
+		expect(doulaPick.answers()).not.toContain('Jordan Reyes');
 
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		await openSection('Visits');
@@ -3332,21 +3327,20 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 		expect(saveTheDoula().elements()).toHaveLength(0);
 	});
 
-	// #2569: past DOULA_RADIOS_MAX Doulas, a select, as on Start work.
-	describe('with more Doulas than DOULA_RADIOS_MAX', () => {
-		const many: VisitAssignee[] = Array.from({ length: DOULA_RADIOS_MAX + 1 }, (_, index) => ({
+	describe('with more Doulas than MOST_CHOICES_SHOWN', () => {
+		const many: VisitAssignee[] = Array.from({ length: MOST_CHOICES_SHOWN + 1 }, (_, index) => ({
 			staffId: `staff-${index + 1}`,
 			name: `Doula Number${index + 1}`,
 			employmentType: 'employee',
 			nameable: true
 		}));
 
-		it('asks as a select and puts the chosen Doula on', async () => {
+		it('finds one by name and puts the chosen Doula on', async () => {
 			await setupPutOn(nobodyOnIt, ['owner', 'doula'], { assignees: many });
 			await openChange('Doula');
 
-			expect(testPage.getByRole('radio').elements()).toHaveLength(0);
-			await testPage.getByLabelText('Who is the Doula?').selectOptions('staff-2');
+			await expect.element(testPage.getByRole('searchbox', { name: 'Find a Doula', exact: true })).toBeVisible();
+			await question('Who is the Doula?').choose('staff-2');
 			await saveTheDoula().click();
 
 			expect(apiFetchWithSession).toHaveBeenCalledWith(
@@ -3355,7 +3349,7 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 			);
 		});
 
-		it('refuses a save with nobody chosen, and points at the select', async () => {
+		it('refuses a save with nobody chosen, and points at the box', async () => {
 			await setupPutOn(nobodyOnIt, ['owner', 'doula'], { assignees: many });
 			await openChange('Doula');
 
@@ -3471,8 +3465,8 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 		await reassignVisit(0);
 
 		const picker = reassignPicker();
-		await expect.element(picker).toBeVisible();
-		expect(picker.getByRole('option', { name: unattachedOption }).elements()).toHaveLength(1);
+		await expect.element(picker.group).toBeVisible();
+		expect(picker.answers()).toContain(unattachedOption);
 	});
 
 	// #1228: the summary waits for a submit, though the reason beside the
@@ -3510,7 +3504,7 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 	it('blocks the reassign submit the same way, with the summary once she has tried', async () => {
 		await setupWithRoster();
 		await reassignVisit(0);
-		await reassignPicker().selectOptions(unattachedOption);
+		await reassignPicker().choose(unattachedOption);
 		await expect.element(testPage.getByRole('heading', { name: 'There is a problem' })).not.toBeInTheDocument();
 		apiFetchWithSession.mockClear();
 		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
@@ -3752,7 +3746,7 @@ describe('id uniqueness across DataTable two trees (#666)', () => {
 		// the open change form's ids sit beside them (#1999), so the
 		// assertion covers both.
 		await reassignVisit(0);
-		await expect.element(reassignPicker()).toBeVisible();
+		await expect.element(reassignPicker().group).toBeVisible();
 
 		expect(findDuplicateIds(document)).toEqual([]);
 	});

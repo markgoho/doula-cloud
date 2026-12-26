@@ -149,7 +149,9 @@ async function take(page: Page, step: Step, typed: { email: string; password: st
 		await field.fill(step.with.replace(/^\{(email|password)\}$/, (_, key: 'email' | 'password') => defined(typed, 'typedBy, for a step that types a sign-in')[key]));
 	} else {
 		const field = await only(page, step.from, 'a step');
-		await field.selectOption(step.choose);
+		const box = field.getByRole('searchbox');
+		if ((await box.count()) > 0) await box.fill(step.choose);
+		await field.getByRole('radio', { name: step.choose, exact: true }).click();
 	}
 	await settle(page);
 }

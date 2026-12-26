@@ -28,12 +28,12 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import OnCallBar from '#lib/components/organisms/OnCallBar.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import AvailableDoulasDrawer from '#lib/components/organisms/AvailableDoulasDrawer.svelte';
@@ -322,18 +322,18 @@
 			<ErrorSummary errors={gapSubmission.errors} />
 		{/if}
 		{#if isPracticeOwnerOrAdmin && gapStaffOptions.length !== 1}
-			<LabeledField id={gapFieldIds.staffId} label="Who is away?" error={gapSubmission.errorFor(gapFieldIds.staffId)}>
-				{#snippet children({ id, describedBy, invalid })}
-					<Select {id} {describedBy} {invalid} options={gapStaffOptions} placeholder="Choose a Doula" bind:value={gapStaffId} required />
-				{/snippet}
-			</LabeledField>
+			<RadioGroup
+				legend="Who is away?"
+				fieldId={gapFieldIds.staffId}
+				findLabel="Find a Doula"
+				options={gapStaffOptions}
+				value={gapStaffId}
+				onChange={(value) => (gapStaffId = value)}
+				error={gapSubmission.errorFor(gapFieldIds.staffId)}
+			/>
 		{/if}
 		{#if gapStaffId === ''}
-			<LabeledField id={gapFieldIds.coveringStaffId} label="Who is covering" hint={coverHint}>
-				{#snippet children({ id, describedBy, invalid })}
-					<Select {id} {describedBy} {invalid} options={[]} placeholder="Choose the Doula first" disabled />
-				{/snippet}
-			</LabeledField>
+			<!-- Who can cover depends on who is away. -->
 		{:else if gapCoveringOptions.length === 0}
 			<stack-l space="var(--space-label)">
 				<Text text="Who is covering" step="label" />
@@ -345,16 +345,16 @@
 				{/if}
 			</stack-l>
 		{:else}
-			<LabeledField
-				id={gapFieldIds.coveringStaffId}
-				label="Who is covering"
+			<RadioGroup
+				legend="Who is covering"
 				hint={coverHint}
+				fieldId={gapFieldIds.coveringStaffId}
+				findLabel="Find a Doula"
+				options={[{ value: '', label: 'Nobody on call' }, ...gapCoveringOptions]}
+				value={gapCoveringStaffId}
+				onChange={(value) => (gapCoveringStaffId = value)}
 				error={gapSubmission.errorFor(gapFieldIds.coveringStaffId)}
-			>
-				{#snippet children({ id, describedBy, invalid })}
-					<Select {id} {describedBy} {invalid} options={[{ value: '', label: 'Nobody on call' }, ...gapCoveringOptions]} bind:value={gapCoveringStaffId} />
-				{/snippet}
-			</LabeledField>
+			/>
 		{/if}
 		<FieldRow>
 			<LabeledField id={gapFieldIds.startsAt} label="From" error={gapSubmission.errorFor(gapFieldIds.startsAt)}>

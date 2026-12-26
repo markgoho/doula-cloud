@@ -39,7 +39,7 @@ export default {
 			steps: [
 				{ press: { role: 'button', name: 'Offer to a Doula' } },
 				{ press: { role: 'radio', name: 'Someone already at this Practice' } },
-				{ choose: 'Trish Halvorsen', from: { label: 'Doula' } }
+				{ choose: 'Trish Halvorsen', from: { role: 'group', name: 'Doula' } }
 			],
 			crop: { to: [{ role: 'heading', name: 'Offer to a Doula' }, { role: 'button', name: 'Send Offer' }], padding: 12 }
 		},

@@ -17,6 +17,7 @@ import {
 } from '#lib/invoice.js';
 import { CONNECTION_PROBLEM, RefusalError } from '#lib/formErrors.js';
 import type { HoursDays, InvoiceHours, InvoiceHoursChoice } from '#lib/invoiceHours.js';
+import { question } from '#testing/question.js';
 
 interface SetupOptions {
 	medicaidBlock?: MedicaidBlock;
@@ -552,7 +553,7 @@ describe('InvoiceSection.svelte', () => {
 		await expect.element(page.getByText(MEDICAID_REFUSAL)).toBeVisible();
 		await expect.element(page.getByRole('button', { name: /^(Create|Send) Invoice$/ })).not.toBeInTheDocument();
 
-		await page.getByLabelText('Service').selectOptions('Childcare');
+		await question('Service').choose('Childcare');
 		await page.getByRole('button', { name: 'Send Invoice for this service' }).click();
 
 		expect(onCreateNotCovered).toHaveBeenCalledWith('Childcare');

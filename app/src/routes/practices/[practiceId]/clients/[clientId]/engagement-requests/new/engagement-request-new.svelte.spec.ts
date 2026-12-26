@@ -20,6 +20,7 @@ import { agencyRoster, detail as baseDetail, fixture, ownDoula, soloRoster, team
 import { goto, pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { question } from '#testing/question.js';
 
 /*
  * The Client this Request is about, and the `page` it reads, both come
@@ -561,7 +562,7 @@ describe('the Engagement Request screen', () => {
 	 * "Who is the Doula?" (#1596, ADR-0017's amendment on #1515). The
 	 * lists are the route fixture's own: the one-Doula Practice, the
 	 * seven-Doula team and the fourteen-Doula agency as their Owners read
-	 * them (radios, then a select, #2034), and a plain Doula's.
+	 * them (all of them, then typed to find), and a plain Doula's.
 	 */
 	describe('Who is the Doula?', () => {
 		it('opens answered where the person at the form is the only Doula at the Practice', async () => {
@@ -609,20 +610,17 @@ describe('the Engagement Request screen', () => {
 				expect((radio as HTMLInputElement).checked).toBe(false);
 			}
 			// A colleague carries her name alone: "(you)" marks one person.
-			await expect.element(group.getByLabelText('Hana Kim', { exact: true })).toBeVisible();
+			await expect.element(group.getByRole('radio', { name: 'Chidinma Nwachukwu', exact: true })).toBeVisible();
 		});
 
-		// #2034: past seven Doulas, a select with her and No Doula first.
-		it('asks with a select past seven Doulas, herself and No Doula first, with nothing selected', async () => {
+		it('has a long roster typed to find, herself and No Doula first, with nothing selected', async () => {
 			await setup({ roles: ['owner', 'admin', 'doula'], doulas: agencyRoster });
 
-			const select = testPage.getByRole('combobox', { name: 'Who is the Doula?' });
-			await expect.element(select).toBeVisible();
-			await expect.element(select).toHaveValue('');
-			const labels = [...(select.element() as HTMLSelectElement).options].map((option) => option.label);
-			expect(labels.slice(0, 3)).toEqual(['Choose a Doula', selfLabel, 'No Doula']);
-			expect(labels).toHaveLength(agencyRoster.items.length + 2);
-			expect(testPage.getByRole('radio', { name: selfLabel }).elements()).toHaveLength(0);
+			const select = question('Who is the Doula?');
+			await expect.element(select.group).toBeVisible();
+			await expect.poll(() => select.value()).toBe('');
+			expect(select.answers().slice(0, 2)).toEqual([selfLabel, 'No Doula']);
+			expect(select.answers()).toHaveLength(agencyRoster.items.length + 1);
 		});
 
 		it('refuses the submit until she chooses, at a Practice with several Doulas', async () => {
@@ -648,7 +646,7 @@ describe('the Engagement Request screen', () => {
 			await setup({ roles: ['owner', 'admin', 'doula'], doulas: agencyRoster });
 
 			await testPage.getByLabelText('Postpartum').click();
-			await testPage.getByRole('combobox', { name: 'Who is the Doula?' }).selectOptions('Hana Kim');
+			await question('Who is the Doula?').choose('Hana Kim');
 			await testPage.getByRole('button', { name: 'Add care' }).click();
 
 			await expect.poll(() => goto.mock.calls.length).toBeGreaterThan(0);
@@ -685,21 +683,21 @@ describe('the Engagement Request screen', () => {
 			});
 
 			await testPage.getByLabelText('Postpartum').click();
-			await testPage.getByLabelText('Hana Kim', { exact: true }).click();
+			await testPage.getByLabelText('Chidinma Nwachukwu', { exact: true }).click();
 			await testPage.getByRole('button', { name: 'Add care' }).click();
 
 			await expect
 				.element(testPage.getByRole('link', { name: 'Select an employee Doula, or select No Doula.' }))
-				.toHaveAttribute('href', '#engagement-request-doula-staff-1');
+				.toHaveAttribute('href', '#engagement-request-doula');
 			expect(goto).not.toHaveBeenCalled();
 		});
 
 		it('restores the answer a saved draft holds', async () => {
-			keepTyped(draftKey, { kind: 'postpartum', dueDate: '', note: '', doula: 'staff-7' });
+			keepTyped(draftKey, { kind: 'postpartum', dueDate: '', note: '', doula: 'staff-4' });
 
 			await setup({ roles: ['owner', 'admin', 'doula'], doulas: teamRoster });
 
-			await expect.element(testPage.getByLabelText('Hana Kim', { exact: true })).toBeChecked();
+			await expect.element(testPage.getByLabelText('Chidinma Nwachukwu', { exact: true })).toBeChecked();
 		});
 
 		it('drops a saved answer the list no longer offers, and opens as it would with no draft', async () => {

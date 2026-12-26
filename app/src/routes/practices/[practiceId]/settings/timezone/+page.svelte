@@ -40,17 +40,17 @@
 	const timezoneFieldIds = { timezone: timezoneId };
 
 	let timezone = $state('');
-	// The zone as the BFF saved it, not as the select reads now: a choice
+	// The zone as the BFF saved it, not as the question reads now: a choice
 	// made after the save has not been saved.
 	let savedLabel = $state<string>();
-	/* Until the read answers, the zone is unknown: an empty select or an
+	/* Until the read answers, the zone is unknown: an empty question or an
 	   empty read-only row would say "no zone" when the truth is "not yet".
 	   A read that failed is not an answer either, so it is drawn as the
 	   page's failure, never as the form with an empty zone. */
 	const zoneRead = new PageRead();
 	const submission = new FormSubmission();
 
-	/* The label a person would say, from the same list the select offers,
+	/* The label a person would say, from the same list the question offers,
 	   so the read-only zone and the editable one read alike. */
 	let timezoneLabel = $derived(
 		timezoneOptions(timezone).find((zone) => zone.value === timezone)?.label ?? timezone

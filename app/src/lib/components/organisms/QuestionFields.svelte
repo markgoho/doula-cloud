@@ -36,6 +36,6 @@
 	bind:open={question.isConfirmingRetire}
 	title={`${question.retireVerb} "${question.shownLabel}"?`}
 	consequence={question.retireConsequence}
-	confirmLabel={`${question.retireVerb} question`}
+	confirmLabel={`${question.retireVerb} ${question.noun}`}
 	onConfirm={() => question.retire()}
 />

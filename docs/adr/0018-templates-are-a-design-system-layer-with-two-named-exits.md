@@ -450,7 +450,7 @@ The founder, seeing a checked filter beside the `JoinedChoices` track: "it doesn
 
 [ADR-0089](0089-what-a-press-changes-decides-how-a-screen-is-navigated.md) puts the line between boxes and a dropdown at five choices, and the number of Doulas is the Practice's own ([#4789](https://github.com/markgoho/doula-cloud/issues/4789)).
 
-- **`ChoiceFilter` (molecule) is one group of a filter's choices**, a box each up to five (`MOST_BOXES`), one `Select` past that. It has two consumers that should change together: `DoulaFilter`, on Clients, Contracts, Invoices, Schedule and On call, and "Done by" on Activity.
+- **`ChoiceFilter` (molecule) is one group of a filter's choices**, a box each up to five (`MOST_CHOICES_SHOWN`), one `Select` past that. It has two consumers that should change together: `DoulaFilter`, on Clients, Contracts, Invoices, Schedule and On call, and "Done by" on Activity.
 - **`FilterRow` loses `tabs`** and `ActivityLog` loses `kinds`: a filter is boxes in the row.
 
 ## Amendment, 2026-12-26: a page that saves something has Cancel at the bottom, not Back at the top

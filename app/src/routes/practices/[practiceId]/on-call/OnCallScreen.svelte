@@ -69,7 +69,6 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import AvailableDoulasDrawer from '#lib/components/organisms/AvailableDoulasDrawer.svelte';
 	import OnCallBar from '#lib/components/organisms/OnCallBar.svelte';
@@ -80,6 +79,7 @@
 	import type { DoulaNarrowing } from '#lib/doulaNarrowing.js';
 	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import type { EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
 	import FindBackupDrawer from './FindBackupDrawer.svelte';
@@ -297,8 +297,7 @@
 		await keepFocus();
 	}
 
-	function onDaysChange(value: string) {
-		const choice = value as OnCallDaysChoice;
+	function onDaysChange(choice: OnCallDaysChoice) {
 		chooseDays(choice);
 		if (choice === 'choose') return;
 		rangeErrors = {};
@@ -323,13 +322,13 @@
 	const shownDays = $derived(onCallDaysOf(view, today).days);
 	const shortRange = (days: { from: string; to: string }) => (days.from === days.to ? shortDay(days.from) : `${shortDay(days.from)} to ${shortDay(days.to)}`);
 	const rangeLine = $derived(shownDays ? shortRange(shownDays) : '');
-	const daysOptions = $derived<readonly { value: OnCallDaysChoice; label: string }[]>([
+	const daysOptions: readonly { value: OnCallDaysChoice; label: string }[] = [
 		{ value: 'tonight', label: 'Tonight' },
 		{ value: '7', label: nextDaysLabel(SHORT_ON_CALL_DAYS) },
 		{ value: 'week', label: 'This week' },
 		{ value: '30', label: nextDaysLabel(DEFAULT_ON_CALL_DAYS) },
-		{ value: 'choose', label: isStepped ? rangeLine : 'Choose days' }
-	]);
+		{ value: 'choose', label: 'Choose days' }
+	];
 
 	// The typed days are checked here first; the BFF's refusal of the same days is the second check.
 	function problemsOfDraft(): RangeErrors {
@@ -577,7 +576,7 @@
 			onStep={(event, direction) => step(event, direction === 'earlier' ? earlier?.view : later?.view)}
 			bind:datesElement
 		/>
-		<Select pill ariaLabel="Days" name="days" options={daysOptions} value={isStepped ? 'choose' : draftChoice} onChange={onDaysChange} />
+		<RadioGroup legend="Days" isLegendHidden isInline name="days" options={daysOptions} value={isStepped ? undefined : draftChoice} onChange={onDaysChange} />
 		{#if fromToday}
 			<Link href={onCallHref(basePath, fromToday)} label="Today" variant="outline" onClick={(event) => step(event, fromToday)} />
 		{/if}

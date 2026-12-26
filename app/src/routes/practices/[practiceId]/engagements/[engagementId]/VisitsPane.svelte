@@ -32,7 +32,7 @@
 	import VisitWhen from '#lib/components/molecules/VisitWhen.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import SwapEntry from '#lib/components/molecules/SwapEntry.svelte';
-	import TextInput, { INPUT_WIDTHS, type InputWidth } from '#lib/components/atoms/TextInput.svelte';
+	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import LengthFields from '#lib/components/molecules/LengthFields.svelte';
@@ -40,7 +40,6 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import VisitList from '#lib/components/organisms/VisitList.svelte';
@@ -274,18 +273,6 @@
 		return doulas?.find((doula) => doula.staffId === staffId)?.name ?? 'the Doula';
 	}
 
-	/* The smallest step of #1216's scale that holds a picker's longest
-	   option, which is the count `Select` asks for (a narrower box cuts the
-	   chosen name off). Past the scale's top it is the top step, never the
-	   whole column (#1999): a step counts `ch`, the width of a digit, and
-	   a name in a proportional face is narrower than that, so the 35
-	   characters of "Trish Halvorsen (no accepted Offer)" still show
-	   whole in the 30 step, as the walk of 2026-10-26 saw. */
-	function widthToHold(options: readonly { label: string }[]): InputWidth {
-		const longest = Math.max(0, ...options.map((option) => option.label.length));
-		return INPUT_WIDTHS.find((width) => width >= longest) ?? 30;
-	}
-
 	const keptChange = keptVisitChange();
 
 	// The sends, their order and what they make stale are the section's.
@@ -494,26 +481,15 @@
 		{:else if reassignSubmission.errors.length > 0}
 			<ErrorSummary errors={reassignSubmission.errors} />
 		{/if}
-		<LabeledField
-			id={staffFieldId}
-			label="Who takes this Visit instead?"
+		<RadioGroup
+			legend="Who takes this Visit instead?"
+			fieldId={staffFieldId}
+			findLabel="Find a Doula"
+			{options}
+			value={reassignStaffId}
+			onChange={(value) => (reassignStaffId = value)}
 			error={reassignBlock || reassignSubmission.errorFor(staffFieldId)}
-			width={widthToHold(options)}
-		>
-			{#snippet children({ id, describedBy, invalid, width })}
-				<Select
-					{id}
-					{describedBy}
-					{invalid}
-					{width}
-					{options}
-					placeholder="Choose a Doula"
-					value={reassignStaffId}
-					onChange={(value) => (reassignStaffId = value)}
-					required
-				/>
-			{/snippet}
-		</LabeledField>
+		/>
 		{#if reassignAddition}
 			<p class="addition" role="status">{reassignAddition}</p>
 		{/if}

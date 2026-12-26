@@ -26,6 +26,7 @@ import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import { componentOf } from '#testing/componentOf.js';
 import { loadedVisitsSection, visitOf as visit } from '#testing/visitsSection.js';
+import { question } from '#testing/question.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -133,7 +134,7 @@ const paths = (answer: () => Promise<Response>) => (path: string) =>
 
 async function reassignToJordan() {
 	await testPage.getByRole('button', { name: 'Reassign' }).click();
-	await testPage.getByLabelText('Who takes this Visit instead?').selectOptions('Jordan Reyes');
+	await question('Who takes this Visit instead?').choose('Jordan Reyes');
 	await testPage.getByRole('button', { name: 'Reassign the Visit' }).click();
 }
 
@@ -627,7 +628,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await renderVisits({ items: [earlier], doulas: twoDoulas });
 
 		await testPage.getByRole('button', { name: 'Reassign' }).click();
-		await testPage.getByLabelText('Who takes this Visit instead?').selectOptions('staff-2');
+		await question('Who takes this Visit instead?').choose('staff-2');
 
 		await expect.element(testPage.getByRole('status').getByText('Adds Jordan Reyes to this birth')).toBeVisible();
 	});
@@ -644,7 +645,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 
 		await reassignToJordan();
 		await expect.element(testPage.getByText('You cannot change this Visit.')).toHaveFocus();
-		await expect.element(testPage.getByLabelText('Who takes this Visit instead?')).toHaveValue('staff-2');
+		await expect.poll(() => question('Who takes this Visit instead?').value()).toBe('staff-2');
 	});
 
 	it('names the Doula whose Visits overlap before a reassign, and reassigns anyway (#3935)', async () => {

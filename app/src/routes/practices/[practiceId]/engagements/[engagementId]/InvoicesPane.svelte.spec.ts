@@ -9,6 +9,7 @@ import { loadFailure, type PaneSetup } from '#testing/sectionPane.js';
 import InvoicesPaneComponent from './InvoicesPane.svelte';
 import type { Properties } from './InvoicesPane.types.js';
 import { contractorInvoices, session } from './page.fixture.js';
+import { question } from '#testing/question.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -141,7 +142,7 @@ describe('the Invoices pane', () => {
 		const create = vi.fn(async () => {});
 		await setup({ section: { create, medicaidBlock: { blocked: true, canOverride: true, notCovered: [] } } });
 
-		await page.getByLabelText('Service', { exact: true }).selectOptions('Another service, written in');
+		await question('Service').choose('Another service, written in');
 		await page.getByLabelText('Service this Invoice is for').fill('Lactation visit');
 		await page.getByRole('button', { name: 'Send Invoice for this service' }).click();
 

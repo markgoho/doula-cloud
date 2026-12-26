@@ -1,6 +1,6 @@
-import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { describe, expect, it } from 'vitest';
+import { question } from '#testing/question.js';
 import TimezoneField from './TimezoneField.svelte';
 
 const QUESTION = 'What timezone does this Practice work in?';
@@ -15,53 +15,32 @@ async function setup({ value = '', error }: SetupOptions = {}) {
 }
 
 describe('TimezoneField', () => {
-	it('asks the question with its hint beneath, and a required select', async () => {
+	it('asks the question with its hint beneath, and the seven US zones with nothing chosen', async () => {
 		await setup();
 
-		const field = page.getByLabelText(QUESTION);
-		await expect.element(field).toBeVisible();
-		await expect.element(field).toBeRequired();
-		await expect
-			.element(field)
-			.toHaveAccessibleDescription('Decides which day a Visit falls on');
-	});
-
-	it('offers a placeholder and the seven US zones when nothing is chosen', async () => {
-		await setup();
-
-		expect(page.getByRole('option', { name: 'Choose a timezone' }).elements()).toHaveLength(1);
-		expect(page.getByRole('option').elements()).toHaveLength(8);
-	});
-
-	it('shows the chosen zone by its label', async () => {
-		await setup({ value: 'America/Phoenix' });
-
-		await expect.element(page.getByLabelText(QUESTION)).toHaveValue('America/Phoenix');
-		expect(page.getByRole('option', { name: 'Mountain time, no daylight saving (Phoenix)' }).elements()).toHaveLength(1);
-		expect(page.getByRole('option').elements()).toHaveLength(8);
+		await expect.element(question(QUESTION).group).toHaveAccessibleDescription('Decides which day a Visit falls on');
+		expect(question(QUESTION).answers()).toHaveLength(7);
+		expect(question(QUESTION).value()).toBe('');
 	});
 
 	it('adds a stored zone outside the seven, labeled for a person', async () => {
 		await setup({ value: 'America/Indiana/Indianapolis' });
 
-		await expect.element(page.getByLabelText(QUESTION)).toHaveValue('America/Indiana/Indianapolis');
-		expect(page.getByRole('option').elements()).toHaveLength(9);
+		expect(question(QUESTION).value()).toBe('America/Indiana/Indianapolis');
+		expect(question(QUESTION).answers()).toHaveLength(8);
 	});
 
-	it('changes the value to the zone chosen', async () => {
+	it('changes the value to the zone chosen, found by a word of it', async () => {
 		await setup();
 
-		const field = page.getByLabelText(QUESTION);
-		await field.selectOptions('America/Chicago');
+		await question(QUESTION).choose('Hawaii time (Honolulu)');
 
-		await expect.element(field).toHaveValue('America/Chicago');
+		await expect.poll(() => question(QUESTION).value()).toBe('Pacific/Honolulu');
 	});
 
-	it('says what is wrong beside the select', async () => {
+	it('says what is wrong beside the question', async () => {
 		await setup({ error: 'Choose a timezone' });
 
-		const field = page.getByLabelText(QUESTION);
-		await expect.element(field).toBeInvalid();
-		await expect.element(field).toHaveAccessibleDescription(/Choose a timezone/);
+		await expect.element(question(QUESTION).group).toHaveAccessibleDescription(/Choose a timezone/);
 	});
 });

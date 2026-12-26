@@ -17,6 +17,7 @@ import { asNewQuestion, changedQuestion, fixture } from './question.fixture.js';
 import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { question } from '#testing/question.js';
 
 const firstField = defined(careTemplate.fields[0]);
 
@@ -107,7 +108,7 @@ describe('a Plan Template question (#2193)', () => {
 		await setup();
 		const landing = captureLanding(goto);
 
-		await testPage.getByLabelText('Place in the list').selectOptions('1 of 2');
+		await testPage.getByLabelText('Place in the list').fill('1');
 		await saveButton().click();
 
 		await expect.poll(() => landing.href).toBeDefined();
@@ -121,7 +122,7 @@ describe('a Plan Template question (#2193)', () => {
 		await setup();
 		const landing = captureLanding(goto);
 
-		await testPage.getByLabelText('Kind of answer').selectOptions('Short answer');
+		await question('Kind of answer').choose('Short answer');
 		await saveButton().click();
 
 		await expect.poll(() => landing.href).toBeDefined();
@@ -175,7 +176,7 @@ describe('a Plan Template question not yet saved (#2193)', () => {
 
 		await expect.element(testPage.getByRole('dialog', { name: 'Add a question' })).toBeVisible();
 		await expect.element(testPage.getByLabelText('Question', { exact: true })).toHaveValue('');
-		await expect.element(testPage.getByLabelText('Kind of answer')).toHaveValue('single_select');
+		await expect.poll(() => question('Kind of answer').value()).toBe('single_select');
 		expect(testPage.getByLabelText('Place in the list').query()).toBeNull();
 		expect(testPage.getByRole('button', { name: 'Remove question' }).query()).toBeNull();
 	});
@@ -197,7 +198,7 @@ describe('a Plan Template question not yet saved (#2193)', () => {
 	it('asks the kind of answer in the same form, and refuses a save without one', async () => {
 		await setup({ ...asNew, url: asNew.url.replace('?kind=single_select', '') });
 
-		await expect.element(testPage.getByLabelText('Kind of answer')).toHaveValue('');
+		await expect.poll(() => question('Kind of answer').value()).toBe('');
 		await testPage.getByLabelText('Question', { exact: true }).fill('Hospital transfer plan');
 		await saveButton().click();
 

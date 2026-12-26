@@ -84,9 +84,10 @@
 
 		.body.open {
 			justify-items: stretch;
-			padding: var(--space-4) var(--space-2);
+			padding: var(--space-4) var(--space-3);
 			border-radius: var(--radius-card);
-			background-color: var(--color-surface-container-high);
+			/* The page's own surface, so a question's gray track and boxes show on it. */
+			background-color: var(--color-surface-bright);
 		}
 	}
 </style>

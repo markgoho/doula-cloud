@@ -18,6 +18,7 @@ import { afterNavigate, goto, invalidate } from '$app/navigation';
 import { apiFetchWithSession } from '#lib/api.js';
 import { asContractor, asDoula, data, emptyWithNext, fixture, inDoulas, roster } from './page.fixture.js';
 import type { OnCallPageData } from './+page.js';
+import { question } from '#testing/question.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -68,10 +69,10 @@ function setup(properties?: Parameters<typeof render<typeof Page>>[1]) {
 	return render(Page, properties ?? { data });
 }
 
-const daysSelect = () => testPage.getByRole('combobox', { name: 'Days' });
+const days = () => question('Days');
 
 async function applyToBeforeFrom() {
-	await daysSelect().selectOptions('choose');
+	await days().choose('choose');
 	await testPage.getByLabelText('From', { exact: true }).fill('2026-11-25');
 	await testPage.getByLabelText('To', { exact: true }).fill('2026-11-20');
 	await testPage.getByRole('button', { name: 'Apply' }).click();
@@ -533,13 +534,12 @@ describe('the switch between births and Doulas', () => {
 });
 
 describe('the controls', () => {
-	it('chooses the days with a pill select, in the Schedule’s order, and applies This week as days=week', async () => {
+	it('shows every choice of days, in the Schedule’s order, and applies This week as days=week', async () => {
 		await setup();
 
-		await expect.element(daysSelect()).toHaveValue('30');
-		const labels = daysSelect().element().querySelectorAll('option');
-		expect([...labels].slice(0, 3).map((option) => option.textContent)).toEqual(['Tonight', 'Next 7 days', 'This week']);
-		await daysSelect().selectOptions('week');
+		await expect.poll(() => days().value()).toBe('30');
+		expect(days().answers()).toEqual(['Tonight', 'Next 7 days', 'This week', 'Next 30 days', 'Choose days']);
+		await days().choose('week');
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${onCallPath}?days=week`, { replaceState: false, reset: false }));
 	});
@@ -578,7 +578,7 @@ describe('the controls', () => {
 	it('applies Tonight when it is chosen', async () => {
 		await setup();
 
-		await daysSelect().selectOptions('tonight');
+		await days().choose('tonight');
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${onCallPath}?days=tonight`, { replaceState: false, reset: false }));
 	});
@@ -626,23 +626,23 @@ describe('the controls', () => {
 		setAddress('?days=tonight&cover=needed&doula=staff-2');
 		await setup({ data: { ...data, view: { preset: 1, isMine: false, doula: 'staff-2', needsCover: true, by: 'births' } } });
 
-		await expect.element(daysSelect()).toHaveValue('tonight');
+		await expect.poll(() => days().value()).toBe('tonight');
 		await expect.element(testPage.getByRole('checkbox', { name: 'Needing cover' })).toBeChecked();
 		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).toHaveValue('staff-2');
 	});
 
-	it('words a chosen range by its days in the Days select, and opens From and To', async () => {
+	it('is on Choose days for a chosen range, and opens From and To', async () => {
 		setAddress('?from=2026-11-21&to=2026-12-05');
 		await setup({ data: { ...data, view: { preset: 30, chosen: { from: '2026-11-21', to: '2026-12-05' }, isMine: false, doula: '', needsCover: false, by: 'births' } } });
 
 		await expect.element(testPage.getByLabelText('From', { exact: true })).toHaveValue('2026-11-21');
-		await expect.element(daysSelect()).toHaveValue('choose');
+		await expect.poll(() => days().value()).toBe('choose');
 	});
 
 	it('opens From and To on the days the choice before showed, and says the longest range before it is hit', async () => {
 		await setup();
 
-		await daysSelect().selectOptions('choose');
+		await days().choose('choose');
 
 		await expect.element(testPage.getByLabelText('From', { exact: true })).toHaveValue('2026-11-14');
 		await expect.element(testPage.getByLabelText('To', { exact: true })).toHaveValue('2026-12-13');
@@ -655,7 +655,7 @@ describe('the controls', () => {
 	it('navigates to the days a reader typed, keeping them in the address', async () => {
 		await setup();
 
-		await daysSelect().selectOptions('choose');
+		await days().choose('choose');
 		await testPage.getByLabelText('From', { exact: true }).fill('2026-11-20');
 		await testPage.getByLabelText('To', { exact: true }).fill('2026-12-20');
 		await testPage.getByRole('button', { name: 'Apply' }).click();
@@ -691,15 +691,14 @@ describe('the controls', () => {
 		pageState.url.searchParams.set('to', '2026-11-27');
 		arrived();
 
-		await expect.element(daysSelect()).toHaveValue('choose');
-		await expect.element(daysSelect()).toHaveTextContent('Nov 21 to Nov 27');
+		await expect.poll(() => days().value()).toBe('');
 		expect(testPage.getByLabelText('From', { exact: true }).elements()).toHaveLength(0);
 	});
 
 	it('words a range over 92 days in place, and a From before today', async () => {
 		await setup();
 
-		await daysSelect().selectOptions('choose');
+		await days().choose('choose');
 		await testPage.getByLabelText('To', { exact: true }).fill('2027-06-01');
 		await testPage.getByRole('button', { name: 'Apply' }).click();
 		await expect.element(testPage.getByRole('alert')).toHaveTextContent(TOO_MANY_DAYS);
@@ -731,7 +730,7 @@ describe('the controls', () => {
 
 		arrived();
 
-		await expect.element(daysSelect()).toHaveValue('7');
+		await expect.poll(() => days().value()).toBe('7');
 		await expect.element(testPage.getByRole('checkbox', { name: 'Needing cover' })).toBeChecked();
 	});
 
@@ -802,7 +801,7 @@ describe('while the roster is read', () => {
 	it('draws the controls and a skeleton, and says what it is loading', async () => {
 		await setup({});
 
-		await expect.element(daysSelect()).toHaveValue('30');
+		await expect.poll(() => days().value()).toBe('30');
 		await expect.element(testPage.getByRole('status', { name: 'Loading who is on call' })).toBeVisible();
 		expect(testPage.getByRole('list', { name: /^Births on call/ }).elements()).toHaveLength(0);
 	});
@@ -813,7 +812,7 @@ describe('while the roster is read', () => {
 		await setup({ hasReadFailed: true, onRetry });
 
 		await expect.element(testPage.getByText("Who is on call didn't load.")).toBeVisible();
-		await expect.element(daysSelect()).toHaveValue('7');
+		await expect.poll(() => days().value()).toBe('7');
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 
 		expect(onRetry).toHaveBeenCalledOnce();
@@ -898,7 +897,7 @@ describe('a Practice of one Doula (#3125)', () => {
 		await expect.element(testPage.getByRole('list', { name: /Births on call/ })).toBeVisible();
 		expect(doulaFilter()).toHaveLength(0);
 		expect(needingCover()).toHaveLength(0);
-		await expect.element(daysSelect()).toBeVisible();
+		await expect.element(days().group).toBeVisible();
 	});
 
 	it('keeps Needing cover, not the Doula filter, where a birth shown has a gap', async () => {

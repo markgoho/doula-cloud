@@ -13,17 +13,17 @@
 	import { cannotBeReachedDraft as draft } from '#lib/cannotBeReachedDraft.svelte.js';
 	import { loadDoulaChoices, type CoverOption } from '#lib/cannotBeReached.js';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import ErrorSummary, { type FormError } from '#lib/components/molecules/ErrorSummary.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import QuestionPage from '#lib/components/templates/QuestionPage.svelte';
 	import { errorsFromCause } from '#lib/formErrors.js';
 	import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 	import { JOURNEY_NAME, Journey } from './journey.svelte.js';
 
-	const SELECT_ID = 'cannot-be-reached-doula';
+	const DOULA_ID = 'cannot-be-reached-doula';
 	const journey = new Journey();
 
 	let choices = $state.raw<CoverOption[]>();
@@ -55,7 +55,7 @@
 	function next(event: SubmitEvent) {
 		event.preventDefault();
 		if (chosen === '') {
-			errors = [{ message: 'Select who is away', targetId: SELECT_ID }];
+			errors = [{ message: 'Select who is away', targetId: DOULA_ID }];
 			return;
 		}
 		if (chosen !== draft.answers.staffId) {
@@ -76,11 +76,10 @@
 		journey={JOURNEY_NAME}
 		steps={journey.steps('doula')}
 		cancelHref={journey.rosterHref}
-		question={{ as: 'label', text: 'Who is away?', for: SELECT_ID }}
-		error={errors[0]?.message}
+		question={{ as: 'legend', text: 'Who is away?' }}
 		errorSummary={errors.length > 0 ? errorSummary : undefined}
 	>
-		{#snippet content({ describedBy })}
+		{#snippet content()}
 			{#if failure}
 				<ReadFailure message={failure} onRetry={read} />
 			{:else if !choices}
@@ -88,13 +87,13 @@
 			{:else if choices.length === 0}
 				<Text text="No Doula is on a birth with days on call in the next 92 days." tone="variant" />
 			{:else}
-				<Select
-					id={SELECT_ID}
-					{describedBy}
-					invalid={errors.length > 0}
+				<RadioGroup
+					fieldId={DOULA_ID}
+					findLabel="Find a Doula"
 					options={choices.map((choice) => ({ value: choice.staffId, label: choice.name }))}
-					placeholder="Choose a Doula"
-					bind:value={chosen}
+					value={chosen}
+					onChange={(staffId) => (chosen = staffId)}
+					error={errors[0]?.message}
 				/>
 			{/if}
 		{/snippet}

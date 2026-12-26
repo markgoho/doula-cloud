@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import type { Field } from '#lib/planTemplate.js';
 import { PracticeQuestion } from '#lib/practiceQuestion.svelte.js';
 import QuestionFields from './QuestionFields.svelte';
+import { question as asked } from '#testing/question.js';
 
 const fields: Field[] = [
 	{ id: 'first', type: 'short_text', label: 'Who do you want with you?', order: 0 },
@@ -48,8 +49,8 @@ describe('QuestionFields', () => {
 
 		await page.getByLabelText('Question', { exact: true }).fill('Pain relief you want');
 		await page.getByLabelText('Answers to choose from').fill('Nothing');
-		await page.getByLabelText('Kind of answer').selectOptions('Choose several');
-		await page.getByLabelText('Place in the list').selectOptions('1');
+		await asked('Kind of answer').choose('Choose several');
+		await page.getByLabelText('Place in the list').fill('1');
 
 		expect(question.label).toBe('Pain relief you want');
 		expect(question.optionsText).toBe('Nothing');
@@ -60,7 +61,8 @@ describe('QuestionFields', () => {
 	it('locks the kind of answer when the controller does', async () => {
 		await setup({ locksKind: true });
 
-		await expect.element(page.getByLabelText('Kind of answer')).toBeDisabled();
+		await expect.element(page.getByText('Choose one')).toBeVisible();
+		expect(page.getByRole('radio').elements()).toHaveLength(0);
 	});
 
 	it('asks before retiring, in the question words, and retires on confirm', async () => {

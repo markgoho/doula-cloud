@@ -5,6 +5,7 @@ import { bffUrl } from './bffUrl';
 import { enterPractice, signIn } from './auth';
 import { readStaffInviteToken } from './stack';
 import { seedFoundingOwner, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
+import { findAnswer } from './typeToFind';
 
 // #3762: the Owner changes what a pending invitation offers from its card,
 // and the link that was already mailed joins the invitee with the change.
@@ -46,7 +47,7 @@ test('An Owner changes a pending invitation and the invitee joins with the new r
 	await page.goto(`/accept-invite#token=${inviteToken}`);
 	await page.getByLabel('First name').fill('Dana');
 	await page.getByLabel('Last name').fill('Changed');
-	await page.getByLabel('Which state do you work from?').selectOption('New York');
+	await findAnswer(page, 'Find a state', 'New York');
 	await page.getByLabel('Create a password').fill(STAFF_PASSWORD);
 	await page.getByRole('button', { name: 'Accept invite' }).click();
 

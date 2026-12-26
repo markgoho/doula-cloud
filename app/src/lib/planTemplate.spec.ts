@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-	FIELD_TYPE_OPTIONS,
+	ANSWER_KIND_OPTIONS,
 	FIELD_TYPES,
 	isSelectType,
 	loadTemplate,
@@ -25,16 +25,15 @@ describe('isSelectType', () => {
 });
 
 // #1252: a person reads a name, the API stores the identifier.
-describe('FIELD_TYPE_OPTIONS', () => {
-	it('pairs every stored type, in palette order, with a human name', () => {
-		expect(FIELD_TYPE_OPTIONS.map((option) => option.value)).toEqual([...FIELD_TYPES]);
-		expect(FIELD_TYPE_OPTIONS.map((option) => option.label)).toEqual([
+describe('ANSWER_KIND_OPTIONS', () => {
+	it('names every kind of answer, in palette order, and no heading', () => {
+		expect(ANSWER_KIND_OPTIONS.map((option) => option.value)).toEqual(FIELD_TYPES.slice(0, -1));
+		expect(ANSWER_KIND_OPTIONS.map((option) => option.label)).toEqual([
 			'Short answer',
 			'Long answer',
 			'Choose one',
 			'Choose several',
-			'Yes or no',
-			'Section heading'
+			'Yes or no'
 		]);
 	});
 });

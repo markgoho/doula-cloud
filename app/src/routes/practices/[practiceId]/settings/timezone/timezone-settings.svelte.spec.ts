@@ -21,6 +21,7 @@ import { asDoula, fixture } from './page.fixture.js';
 import '#lib/styles/app.css';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { question } from '#testing/question.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -33,7 +34,7 @@ vi.mock('$app/navigation', () => ({ invalidate }));
 const timezonePath = '/api/practices/practice-1/timezone';
 
 const control = () =>
-	testPage.getByRole('combobox', { name: 'What timezone does this Practice work in?' });
+	question('What timezone does this Practice work in?');
 const save = () => testPage.getByRole('button', { name: 'Save' }).click();
 
 beforeEach(() => {
@@ -56,17 +57,17 @@ describe('the Timezone screen', () => {
 	it('opens on the zone the Practice holds', async () => {
 		await setup(jsonResponse({ timezone: 'America/Denver' }));
 
-		await expect.element(control()).toHaveValue('America/Denver');
+		await expect.poll(() => control().value()).toBe('America/Denver');
 		expect(apiFetchWithSession).toHaveBeenCalledWith(timezonePath);
 	});
 
 	it('shows a stored zone the seven-entry list does not carry, rather than rendering blank', async () => {
-		// The failure this prevents is silent: a select whose value matches
+		// The failure this prevents is silent: a question whose value matches
 		// no option renders empty, and the next save rewrites her zone to
 		// whatever happened to be first.
 		await setup(jsonResponse({ timezone: 'America/Indiana/Indianapolis' }));
 
-		await expect.element(control()).toHaveValue('America/Indiana/Indianapolis');
+		await expect.poll(() => control().value()).toBe('America/Indiana/Indianapolis');
 	});
 
 	it('says what changing the zone does to Visits already recorded, before the press', async () => {
@@ -79,10 +80,10 @@ describe('the Timezone screen', () => {
 
 	it('sends the chosen zone and confirms it saved', async () => {
 		await setup(jsonResponse({ timezone: 'America/New_York' }));
-		await expect.element(control()).toHaveValue('America/New_York');
+		await expect.poll(() => control().value()).toBe('America/New_York');
 
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ timezone: 'America/Denver' }));
-		await control().selectOptions('Mountain time (Denver)');
+		await control().choose('Mountain time (Denver)');
 		await save();
 
 		// #2291: a polite status that names the zone saved and what follows
@@ -106,7 +107,7 @@ describe('the Timezone screen', () => {
 		// caller. Reading `message` here would put `timezone "X" is not an
 		// IANA zone name` beside her control.
 		await setup(jsonResponse({ timezone: 'America/New_York' }));
-		await expect.element(control()).toHaveValue('America/New_York');
+		await expect.poll(() => control().value()).toBe('America/New_York');
 
 		apiFetchWithSession.mockResolvedValueOnce(
 			jsonResponse(
@@ -118,7 +119,7 @@ describe('the Timezone screen', () => {
 				400
 			)
 		);
-		await control().selectOptions('Mountain time (Denver)');
+		await control().choose('Mountain time (Denver)');
 		await save();
 
 		// In the summary at the top, as a link to the control it is about.
@@ -136,7 +137,7 @@ describe('the Timezone screen', () => {
 
 	it('refuses a save with nothing chosen, and sends nothing', async () => {
 		await setup(jsonResponse({ timezone: '' }));
-		await expect.element(control()).toBeVisible();
+		await expect.element(control().group).toBeVisible();
 
 		await save();
 
@@ -158,14 +159,14 @@ describe('the Timezone screen', () => {
 		await setup(jsonResponse('internal error', 500));
 
 		await expect.element(testPage.getByRole('alert')).toHaveTextContent(SERVICE_PROBLEM);
-		expect(control().query()).toBeNull();
+		expect(control().group.query()).toBeNull();
 		expect(testPage.getByRole('button', { name: 'Save' }).query()).toBeNull();
 	});
 
 	it('offers an Owner the editable field and a Save button', async () => {
 		await setup(jsonResponse({ timezone: 'America/Denver' }));
 
-		await expect.element(control()).toHaveValue('America/Denver');
+		await expect.poll(() => control().value()).toBe('America/Denver');
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).toBeVisible();
 	});
 });
@@ -191,7 +192,7 @@ describe('the Timezone screen, as a Doula', () => {
 		await expect
 			.element(testPage.getByText('Only a Practice Owner or Admin can change the timezone.'))
 			.toBeVisible();
-		await expect.element(control()).not.toBeInTheDocument();
+		await expect.element(control().group).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('alert')).not.toBeInTheDocument();
 	});

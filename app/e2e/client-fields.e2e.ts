@@ -16,7 +16,7 @@ test('Practice Owner adds, archives and collects again a Client field', async ({
 	await expect(page.getByText('No extra questions yet.')).toBeVisible();
 
 	await page.getByRole('link', { name: 'Add a question' }).click();
-	await page.getByLabel('Kind of answer').selectOption({ label: 'Choose one' });
+	await page.getByRole('radio', { name: 'Choose one' }).click();
 	await page.getByLabel('Question', { exact: true }).fill('How did you hear about us?');
 	await page.getByLabel('Answers to choose from').fill('A friend\nA search');
 	await page.getByRole('button', { name: 'Save question' }).click();
@@ -27,7 +27,8 @@ test('Practice Owner adds, archives and collects again a Client field', async ({
 
 	// Saved, its kind of answer is kept; archiving it is confirmed first.
 	await page.getByRole('link', { name: /^How did you hear about us\?/ }).click();
-	await expect(page.getByLabel('Kind of answer')).toBeDisabled();
+	await expect(page.getByText('Choose one', { exact: true })).toBeVisible();
+	await expect(page.getByRole('radio')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Archive question' }).click();
 	await page.getByRole('dialog', { name: /^Archive "/ }).getByRole('button', { name: 'Archive question' }).click();
 
@@ -36,5 +37,5 @@ test('Practice Owner adds, archives and collects again a Client field', async ({
 
 	await page.getByRole('button', { name: 'Collect again' }).click();
 	await expect(page.getByRole('heading', { name: 'Archived questions' })).toHaveCount(0);
-	await expect(page.getByRole('main').getByRole('link').and(page.locator('[href*="/client-fields/"]:not([href$="/new"])'))).toHaveCount(1);
+	await expect(page.getByRole('main').getByRole('link').and(page.locator('[href*="/client-fields/"]:not([href*="/new"])'))).toHaveCount(1);
 });

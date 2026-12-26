@@ -140,9 +140,9 @@ type scheduleFilter struct {
 	namePattern string
 	// offEngagement narrows to the Visits that wait for a new Doula (#2863).
 	offEngagement bool
-	// visitType narrows to one of the three types DeriveType returns, "" for
+	// visitTypes narrows to some of the three types DeriveType returns, nil for
 	// any (#2888).
-	visitType Type
+	visitTypes []string
 	// pageSize is how many Visits a page holds: the default, or the caller's limit.
 	pageSize int
 	// zone is the Practice's own, which the type is read in; the handler sets
@@ -165,8 +165,9 @@ type ScheduleListRequest struct {
 	Cursor  string `json:"cursor"`
 	// OffEngagement narrows to the Visits that wait for a new Doula (#2863).
 	OffEngagement bool `json:"offEngagement"`
-	// Type narrows to prenatal, birth or postpartum Visits (#2888).
-	Type Type `json:"type"`
+	// Type narrows to prenatal, birth or postpartum Visits (#2888), several of
+	// them joined by commas.
+	Type string `json:"type"`
 	// Limit is how many Visits a page holds, 1 to 100; zero is the default of 30 (#3510).
 	Limit int `json:"limit"`
 }
@@ -245,7 +246,7 @@ func PracticeScheduleHandler() apierr.Endpoint[PracticeScheduleResponse] {
 		}
 		filter, ok := parseScheduleFilter(w, r, c, ScheduleListRequest{
 			From: query.Get("from"), To: query.Get("to"), StaffID: query.Get("staffId"), Order: query.Get("order"),
-			OffEngagement: query.Has("offEngagement"), Type: Type(query.Get("type")), Limit: limit,
+			OffEngagement: query.Has("offEngagement"), Type: query.Get("type"), Limit: limit,
 		})
 		if !ok {
 			return
@@ -380,12 +381,16 @@ func parseScheduleFilter(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 	}
 	filter.namePattern = textmatch.Contains(search)
 	filter.offEngagement = req.OffEngagement
-	switch req.Type {
-	case "", TypePrenatal, TypeBirth, TypePostpartum:
-		filter.visitType = req.Type
-	default:
-		apierr.WriteError(w, MsgInvalidType, http.StatusBadRequest)
-		return scheduleFilter{}, false
+	if req.Type != "" {
+		filter.visitTypes = strings.Split(req.Type, ",")
+	}
+	for _, named := range filter.visitTypes {
+		switch Type(named) {
+		case TypePrenatal, TypeBirth, TypePostpartum:
+		default:
+			apierr.WriteError(w, MsgInvalidType, http.StatusBadRequest)
+			return scheduleFilter{}, false
+		}
 	}
 
 	if c.Reader.IsAmbientContractor() {
@@ -430,8 +435,8 @@ var scheduleSelect = `SELECT v.id, e.id, cl.id, cl.given_name, cl.preferred_name
 // by the count (#2867), so the total can never be of a different set than
 // the rows. It reads $1 to $10; $6 is the Client name pattern, "" for none
 // (#2870), $7 is the instant a Visit is measured against, and $8 narrows to
-// the Visits waiting for a new Doula (#2863). $9 is the Visit type to keep,
-// "" for any, and $10 is the Practice's IANA zone (#2888).
+// the Visits waiting for a new Doula (#2863). $9 is the Visit types to keep,
+// NULL for any, and $10 is the Practice's IANA zone (#2888).
 //
 // The CASE is DeriveType written a second time, in SQL, so the type is a
 // predicate the rows and the count both read; practice_list_type_test.go
@@ -452,7 +457,7 @@ var scheduleFromWhere = `
 	            AND ea.state = 'granted'))
 	   AND ($6::text = '' OR ` + textmatch.ClientNameExpr("cl", 6) + `)
 	   AND (NOT $8::boolean OR ` + offEngagementBefore + `$7` + offEngagementAfter + `)
-	   AND ($9::text = '' OR (CASE
+	   AND ($9::text[] IS NULL OR (CASE
 	         WHEN v.recorded_type IS NOT NULL THEN v.recorded_type
 	         WHEN e.kind = '` + string(engagementkind.Postpartum) + `' THEN '` + string(TypePostpartum) + `'
 	         WHEN e.pregnancy_ended_on IS NULL THEN '` + string(TypePrenatal) + `'
@@ -460,7 +465,7 @@ var scheduleFromWhere = `
 	         WHEN (COALESCE(v.started_at, v.scheduled_at) AT TIME ZONE $10::text)::date = e.pregnancy_ended_on THEN '` + string(TypeBirth) + `'
 	         WHEN ((COALESCE(v.started_at, v.scheduled_at) + v.duration_minutes * interval '1 minute' - interval '1 microsecond')
 	               AT TIME ZONE $10::text)::date >= e.pregnancy_ended_on THEN '` + string(TypeBirth) + `'
-	         ELSE '` + string(TypePrenatal) + `' END) = $9::text)`
+	         ELSE '` + string(TypePrenatal) + `' END) = ANY($9::text[]))`
 
 // nullableID turns "the caller named none" into a real SQL NULL, which is
 // what the `$n::uuid IS NULL` halves above test. An empty string would be
@@ -479,7 +484,7 @@ func countScheduledVisits(ctx context.Context, tx *sql.Tx, practiceID string, fi
 	var n int
 	err := tx.QueryRowContext(ctx, `SELECT count(*)`+scheduleFromWhere,
 		practiceID, filter.from, filter.to, filter.staffIDs, nullableID(filter.contractorStaffID), filter.namePattern,
-		clock.Now(ctx), filter.offEngagement, filter.visitType, filter.zone.String()).Scan(&n)
+		clock.Now(ctx), filter.offEngagement, filter.visitTypes, filter.zone.String()).Scan(&n)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return 0, fmt.Errorf("visit: count practice schedule: %w", err)
@@ -527,7 +532,7 @@ func listScheduledVisits(
 	args := []any{
 		practiceID, filter.from, filter.to,
 		filter.staffIDs, nullableID(filter.contractorStaffID), filter.namePattern, clock.Now(ctx), filter.offEngagement,
-		filter.visitType, filter.zone.String(),
+		filter.visitTypes, filter.zone.String(),
 	}
 	query, args = withSchedulePage(query, args, filter.order, filter.pageSize, after)
 

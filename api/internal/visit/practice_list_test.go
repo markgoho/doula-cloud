@@ -60,7 +60,7 @@ func (e *env) scheduleRequest(params url.Values) visit.ScheduleListRequest {
 	return visit.ScheduleListRequest{
 		From: params.Get(fromParameter), To: params.Get(toParameter), StaffID: params.Get(staffParameter),
 		Order: params.Get(orderParameter), Cursor: params.Get(cursorParameter),
-		OffEngagement: params.Get(offEngagementParameter) == "true", Type: visit.Type(params.Get("type")), Limit: limit,
+		OffEngagement: params.Get(offEngagementParameter) == "true", Type: params.Get("type"), Limit: limit,
 	}
 }
 

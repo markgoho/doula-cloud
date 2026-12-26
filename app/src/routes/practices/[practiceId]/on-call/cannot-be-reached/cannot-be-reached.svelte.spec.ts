@@ -18,6 +18,7 @@ import Which from './+page.svelte';
 import When from './when/+page.svelte';
 import { ownerSession, practiceId, preview, roster, seedDraft } from './journeyFixture.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { question } from '#testing/question.js';
 
 // jscpd:ignore-start -- the three mocks every route spec that fetches opens with, each a one-line module replacement `vi.mock` hoists
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -66,17 +67,16 @@ describe('which Doula', () => {
 		await render(Which);
 
 		await expect.element(testPage.getByRole('heading', { name: 'Who is away?' })).toBeVisible();
-		const select = testPage.getByRole('combobox', { name: 'Who is away?' });
-		await expect.element(select).toHaveValue('');
-		await expect.element(testPage.getByRole('option', { name: 'Marguerite Okonkwo-Fitzgerald' })).toBeInTheDocument();
-		await expect.element(testPage.getByRole('option', { name: 'Nobody Yet' })).not.toBeInTheDocument();
+		await expect.poll(() => question('Who is away?').value()).toBe('');
+		await expect.element(testPage.getByRole('radio', { name: 'Marguerite Okonkwo-Fitzgerald' })).toBeInTheDocument();
+		await expect.element(testPage.getByRole('radio', { name: 'Nobody Yet' })).not.toBeInTheDocument();
 	});
 
 	it('opens on the Doula the roster was narrowed to', async () => {
 		at('', { search: '?doula=staff-3' });
 		await render(Which);
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Who is away?' })).toHaveValue('staff-3');
+		await expect.poll(() => question('Who is away?').value()).toBe('staff-3');
 	});
 
 	it('chooses nobody when the address or the draft names a Doula who is not in the list', async () => {
@@ -85,18 +85,18 @@ describe('which Doula', () => {
 		at('', { search: '?doula=staff-unknown' });
 		await render(Which);
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Who is away?' })).toHaveValue('');
+		await expect.poll(() => question('Who is away?').value()).toBe('');
 		await expectNobodyChosenRefused();
 	});
 
 	it('asks for a Doula before going on, then keeps her and goes to the time', async () => {
 		at('', { search: '?back=days%3D7' });
 		await render(Which);
-		await expect.element(testPage.getByRole('option', { name: 'Marguerite Okonkwo-Fitzgerald' })).toBeInTheDocument();
+		await expect.element(testPage.getByRole('radio', { name: 'Marguerite Okonkwo-Fitzgerald' })).toBeInTheDocument();
 
 		await expectNobodyChosenRefused();
 
-		await testPage.getByRole('combobox', { name: 'Who is away?' }).selectOptions('staff-3');
+		await question('Who is away?').choose('staff-3');
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
 		expect(draft.answers).toMatchObject({ staffId: 'staff-3', staffName: 'Marguerite Okonkwo-Fitzgerald' });
@@ -109,7 +109,7 @@ describe('which Doula', () => {
 		// jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
 		draft.update({ staffId: 'staff-3', staffName: 'M', cover: { 'engagement-1': 'x' } });
 		await render(Which);
-		await expect.element(testPage.getByRole('option', { name: 'Marguerite Okonkwo-Fitzgerald' })).toBeInTheDocument();
+		await expect.element(testPage.getByRole('radio', { name: 'Marguerite Okonkwo-Fitzgerald' })).toBeInTheDocument();
 
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
@@ -132,7 +132,7 @@ describe('which Doula', () => {
 
 		await expect.element(testPage.getByRole('alert')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
-		await expect.element(testPage.getByRole('combobox', { name: 'Who is away?' })).toBeVisible();
+		await expect.element(question('Who is away?').group).toBeVisible();
 	});
 
 	it('is not asked of a Doula, who goes on to the time', async () => {
@@ -555,7 +555,7 @@ describe('a Practice of one Doula (#3127)', () => {
 		at('', { session: solo(['owner']) });
 		await render(Which);
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Who is away?' })).toBeVisible();
+		await expect.element(question('Who is away?').group).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
 	});
 

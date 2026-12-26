@@ -39,8 +39,6 @@
 	import { refusedAs } from '#lib/refusalView.js';
 	import { formatCalendarDayThisYear, formatInstantThisYear } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
-	import { isDoulaSelect } from '#lib/engagementRequest.js';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -186,10 +184,9 @@
 	// question asked" and "where does its refusal point", so a refusal
 	// cannot be given an id that no element carries, which is what an id
 	// built from an empty roster was.
-	const isDoulaSelectShown = $derived(isDoulaSelect(roster));
 	const doulaFieldId = $derived.by(() => {
 		if (firstDoula === undefined || answer !== 'staff') return;
-		return isDoulaSelectShown ? doulaGroupName : radioFieldId(doulaGroupName, firstDoula.staffId);
+		return doulaGroupName;
 	});
 	const isByEmail = $derived(answer === 'email');
 
@@ -615,25 +612,11 @@
 		{/if}
 
 		<!-- With nothing chosen yet, neither follow-up question is asked. -->
-		{#if doulaFieldId !== undefined && isDoulaSelectShown}
-			<!-- #2569: past DOULA_RADIOS_MAX, a select, as on Start work. -->
-			<LabeledField id={doulaFieldId} label="Doula" error={offerSubmission.errorFor(doulaFieldId)}>
-				{#snippet children({ id, describedBy, invalid })}
-					<Select
-						{id}
-						{describedBy}
-						{invalid}
-						options={doulaOptions}
-						placeholder="Choose a Doula"
-						value={staffId}
-						onChange={(value: string) => (staffId = value)}
-					/>
-				{/snippet}
-			</LabeledField>
-		{:else if doulaFieldId !== undefined}
+		{#if doulaFieldId !== undefined}
 			<RadioGroup
 				legend="Doula"
-				name={doulaGroupName}
+				findLabel="Find a Doula"
+				fieldId={doulaGroupName}
 				options={doulaOptions}
 				value={staffId}
 				onChange={(value) => (staffId = value)}

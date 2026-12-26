@@ -9,6 +9,7 @@ import { enterPractice, signIn } from './auth';
 import { EMULATOR_URL, enrollSecondFactor, signInEnrolled, verifyEmail } from './mfa';
 import { seedFoundingOwner, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
 import { STUB_TOTP_CODE, stubTotpFactor } from './totpStub';
+import { findAnswer } from './typeToFind';
 
 // The subject mfarecoverymail's Compose gives the vouched code. Named
 // once because both claims below are about it: that the Owner received
@@ -238,7 +239,7 @@ test('An Owner vouches for a locked-out doula, and the code reaches her and nobo
 		const [doulaFirstName, ...doulaLastName] = doulaName.split(' ');
 		await page.getByLabel('First name').fill(defined(doulaFirstName));
 		await page.getByLabel('Last name').fill(doulaLastName.join(' '));
-		await page.getByLabel('Which state do you work from?').selectOption('New York');
+		await findAnswer(page, 'Find a state', 'New York');
 		await page.getByLabel('Create a password').fill(password);
 		await page.getByRole('button', { name: 'Accept invite' }).click();
 		await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}$`));

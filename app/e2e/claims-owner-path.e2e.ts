@@ -101,7 +101,7 @@ test('an Owner is paid by New York Medicaid, from the agreement to the 835', asy
 	await expect(page.getByText(/^Accepted by /)).toBeVisible();
 
 	// The Payer enrollment, one row for each of the four transaction types.
-	await choose(page, page.getByLabel('Payer to enroll with'), PAYER, 'the payer choice');
+	await choose(page, page.getByRole('group', { name: 'Payer to enroll with', exact: true }), PAYER, 'the payer choice');
 	await press(page, page.getByRole('button', { name: 'Start enrollment' }), 'Start enrollment');
 	await expect(page.getByRole('heading', { level: 4, name: PAYER })).toBeVisible();
 	await expect(page.getByText(/^Sent to the clearinghouse/)).toHaveCount(4);
@@ -139,7 +139,7 @@ test('an Owner is paid by New York Medicaid, from the agreement to the 835', asy
 	await openSection(page, 'Payer');
 	await press(page, page.getByRole('button', { name: 'Record who pays' }), 'Record who pays');
 	await pick(page, page.getByRole('radio', { name: 'Medicaid', exact: true }), 'the Medicaid radio');
-	await choose(page, page.getByLabel('State'), 'New York', 'the State choice');
+	await choose(page, page.getByRole('group', { name: 'State', exact: true }), 'New York', 'the State choice');
 	await typeInto(page, page.getByLabel('Member ID'), 'AB12345C', 'the Member ID');
 	await pick(page, page.getByRole('radio', { name: 'Female' }), 'the sex radio');
 	const from = page.getByRole('group', { name: 'Covers from' });

@@ -7,6 +7,7 @@ import { seedClient } from './portalClient';
 import { API_URL } from './ports';
 import { MAILBOX_DOMAIN, MAILBOX_URL, seedEngagement } from './stack';
 import { seedFoundingOwner, STAFF_PASSWORD, uniqueEmail } from './staffSignup';
+import { findAnswer } from './typeToFind';
 
 const OFFER_SUBJECT = "You've been offered work on DoulaCloud";
 
@@ -87,7 +88,7 @@ test('A new Doula opens an emailed Offer, joins and accepts it, and the tab forg
 	await expectNoTokenInAddress(page);
 	await page.getByLabel('First name').fill('Robin');
 	await page.getByLabel('Last name').fill('Doula');
-	await page.getByLabel('Which state do you work from?').selectOption('New York');
+	await findAnswer(page, 'Find a state', 'New York');
 	await page.getByLabel('Create a password').fill(STAFF_PASSWORD);
 	await page.getByRole('button', { name: 'Accept invite' }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}$`));

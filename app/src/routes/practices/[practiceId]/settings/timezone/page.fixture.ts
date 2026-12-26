@@ -3,7 +3,7 @@
  *
  * The zone it opens on is deliberately one the seven-entry US list does
  * not carry. That is the hostile case ADR-0025 asks a fixture to realize
- * here: the select has to show the name the Practice actually holds
+ * here: the question has to show the name the Practice actually holds
  * rather than render blank, and the longest label on the screen is then
  * the one the option list grew for it, which is what the 320px sweep has
  * to survive.

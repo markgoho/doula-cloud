@@ -25,6 +25,7 @@
 	import { formatPlannedVisit, formatVisitClock } from '#lib/dates.js';
 	import { NEEDS_A_DOULA, visitTypeLabel } from '#lib/engagementDetail.js';
 	import { isSearchShown, searchResultWords } from '#lib/listSearch.js';
+	import { severalOf } from '#lib/severalOf.js';
 	import { SettledSearch } from '#lib/settledSearch.svelte.js';
 	import { shortDay } from '#lib/onCallBar.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
@@ -43,7 +44,6 @@
 		scheduleViewFromParameters,
 		type ResolvedScheduleFilters,
 		type ScheduleMode,
-		type ScheduleType,
 		type ScheduledVisit,
 		type ScheduleView
 	} from '#lib/visitSchedule.js';
@@ -53,14 +53,13 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import SearchField from '#lib/components/molecules/SearchField.svelte';
 	import DateStepper from '#lib/components/molecules/DateStepper.svelte';
+	import ChoiceFilter from '#lib/components/molecules/ChoiceFilter.svelte';
 	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
 	import EmptyState, { type EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
 	import { showAllLabel } from '#lib/emptyFilter.js';
-	import { severalOf } from '#lib/severalOf.js';
 	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
@@ -502,13 +501,15 @@
 			onChoose={(chosen) => void go({ ...view, ...chosen })}
 		/>
 		{#if isTypeDrawn}
-			<Select
-				pill
-				ariaLabel="Type"
+			<ChoiceFilter
 				name="type"
-				options={SCHEDULE_TYPE_OPTIONS}
-				value={view.type}
-				onChange={(type) => void go({ ...view, type: type as ScheduleType })}
+				label="Type"
+				choices={SCHEDULE_TYPE_OPTIONS}
+				chosen={severalOf(view.type)}
+				everyLabel="Any type"
+				severalLabel={(count) => `${count} types`}
+				hrefOf={(types) => scheduleHref(basePath, { ...view, type: types.join(',') })}
+				onChoose={(types) => void go({ ...view, type: types.join(',') })}
 			/>
 		{/if}
 		{#if isNeedsDoulaDrawn}
