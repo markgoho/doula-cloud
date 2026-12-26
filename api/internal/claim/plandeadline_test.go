@@ -12,7 +12,10 @@ import (
 
 const (
 	planHealthfirst = "mmc-ny-healthfirst"
-	labelTimeEnded  = "Time to correct ended"
+	labelSendBy     = "Send by"
+	// day180 is 180 days after visitDay.
+	day180         = "2027-09-06"
+	labelTimeEnded = "Time to correct ended"
 )
 
 // noonOn is noon in New York on a day.
@@ -38,14 +41,14 @@ func TestPlanDeadline_TheLastDaySaysWhoseItIsAndALateClaimStillGoes(t *testing.T
 		lastDay, dayLate string
 	}{
 		planFidelis: {
-			last:    claim.StatusDeadline{Label: "Send by", Date: "2027-06-08", Note: "Fidelis Care's published rule. Your contract can differ."},
-			late:    claim.StatusDeadline{Label: labelNinety, Date: "2027-06-08", Note: "Late by Fidelis Care's published rule. Your contract can differ."},
-			lastDay: "2027-06-08", dayLate: "2027-06-09",
+			last:    claim.StatusDeadline{Label: labelSendBy, Date: timelyDay, Note: "Fidelis Care's published rule. Your contract can differ."},
+			late:    claim.StatusDeadline{Label: labelNinety, Date: timelyDay, Note: "Late by Fidelis Care's published rule. Your contract can differ."},
+			lastDay: timelyDay, dayLate: "2027-06-09",
 		},
 		planHealthfirst: {
-			last:    claim.StatusDeadline{Label: "Send by", Date: "2027-09-06", Note: "Healthfirst's longest time. Your contract can be shorter."},
-			late:    claim.StatusDeadline{Label: "180 days ended", Date: "2027-09-06", Note: "Past Healthfirst's longest time."},
-			lastDay: "2027-09-06", dayLate: "2027-09-07",
+			last:    claim.StatusDeadline{Label: labelSendBy, Date: day180, Note: "Healthfirst's longest time. Your contract can be shorter."},
+			late:    claim.StatusDeadline{Label: "180 days ended", Date: day180, Note: "Past Healthfirst's longest time."},
+			lastDay: day180, dayLate: "2027-09-07",
 		},
 	} {
 		t.Run(payerID, func(t *testing.T) {

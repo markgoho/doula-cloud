@@ -10,6 +10,8 @@ import (
 )
 
 const (
+	healthfirst   = "mmc-ny-healthfirst"
+	hip           = "mmc-ny-hip"
 	lastOrderDay  = "2027-06-09"
 	dayAfterOrder = "2027-06-10"
 )
@@ -688,36 +690,38 @@ func TestLifts_AnExceptionThePlaceNames(t *testing.T) {
 }
 
 func TestAPlansPublishedDeadlinesAreItsOwn(t *testing.T) {
-	const care, told = "2027-01-10", "2027-03-01"
-	for id, want := range map[string]struct{ timely, correct, contract string }{
-		"mmc-ny-healthplus":         {"2027-04-10", "2027-04-30", "first"},
-		"mmc-ny-fidelis":            {"2027-04-10", "2027-04-30", "first"},
-		"mmc-ny-healthfirst":        {"2027-07-09", "2027-07-09", "within"},
-		"mmc-ny-highmark-wny":       {"2027-05-10", "2027-05-30", "first"},
-		"mmc-ny-hip":                {"2027-05-10", "2027-08-18", "first"},
-		"mmc-ny-metroplus":          {"2027-04-10", "", "first"},
-		"mmc-ny-mvp":                {"2027-07-09", "2027-08-28", "first"},
-		"mmc-ny-cdphp":              {},
-		"mmc-ny-excellus":           {},
-		"mmc-ny-independent-health": {},
-		"mmc-ny-molina":             {},
-		"mmc-ny-uhc-community":      {},
-	} {
-		filing := mustPayer(t, id).Filing
-		timely, _ := filing.TimelyBy(care)
-		correct, _ := filing.CorrectBy(told, care)
-		contract := ""
-		if filing != nil {
-			contract = string(filing.Contract)
+	type days struct {
+		timely, afterNotice, afterCare int
+		contract                       payerrates.ContractWindow
+	}
+	want := map[string]days{
+		"mmc-ny-healthplus":   {timely: 90, afterNotice: 60, contract: payerrates.ContractFirst},
+		fidelis:               {timely: 90, afterNotice: 60, contract: payerrates.ContractFirst},
+		healthfirst:           {timely: 180, afterCare: 180, contract: payerrates.ContractWithin},
+		"mmc-ny-highmark-wny": {timely: 120, afterNotice: 90, contract: payerrates.ContractFirst},
+		hip:                   {timely: 120, afterCare: 220, contract: payerrates.ContractFirst},
+		"mmc-ny-metroplus":    {timely: 90, contract: payerrates.ContractFirst},
+		"mmc-ny-mvp":          {timely: 180, afterNotice: 180, contract: payerrates.ContractFirst},
+	}
+	for _, p := range payerrates.Must().Payers {
+		if p.Kind != payerrates.KindManagedCare {
+			continue
 		}
-		if timely != want.timely || correct != want.correct || contract != want.contract {
-			t.Errorf("%s: send by %q, correct by %q, contract %q, want %+v", id, timely, correct, contract, want)
+		var got days
+		if f := p.Filing; f != nil {
+			got = days{f.TimelyDays, f.CorrectionDays, f.CorrectionServiceDays, f.Contract}
 		}
+		if got != want[p.ID] {
+			t.Errorf("%s = %+v, want %+v", p.ID, got, want[p.ID])
+		}
+	}
+	if by, ok := mustPayer(t, hip).Filing.CorrectBy("2027-03-01", "2027-01-10"); !ok || by != "2027-08-18" {
+		t.Errorf("HIP's correction window ends %q, %v, want 220 days from the care", by, ok)
 	}
 }
 
 func TestOnlyThePlansThatSaySoTakeADeniedClaimAsAReplacement(t *testing.T) {
-	replaced := []string{"mmc-ny-hip", "mmc-ny-uhc-community", "mmc-ny-healthfirst", "mmc-ny-mvp"}
+	replaced := []string{hip, "mmc-ny-uhc-community", healthfirst, "mmc-ny-mvp"}
 	for _, p := range payerrates.Must().Payers {
 		if p.Kind != payerrates.KindManagedCare {
 			continue
@@ -729,18 +733,18 @@ func TestOnlyThePlansThatSaySoTakeADeniedClaimAsAReplacement(t *testing.T) {
 }
 
 func TestAMinorsRecordsAreKeptFromTheAgeOfMajority(t *testing.T) {
-	const care = "2027-03-10"
+	const care, tenYears, sixteen = "2027-03-10", "2037-03-10", "2010-06-01"
 	for name, c := range map[string]struct {
 		payer, born, first, want string
 	}{
-		"16 at Healthfirst":                        {"mmc-ny-healthfirst", "2010-06-01", care, "2038-06-01"},
-		"13 at Fidelis Care":                       {"mmc-ny-fidelis", "2013-09-01", care, "2037-09-01"},
+		"16 at Healthfirst":                        {healthfirst, sixteen, care, "2038-06-01"},
+		"13 at Fidelis Care":                       {fidelis, "2013-09-01", care, "2037-09-01"},
 		"13 at MetroPlusHealth":                    {"mmc-ny-metroplus", "2013-09-01", care, "2037-09-01"},
-		"16 at Fidelis Care, later from the care":  {"mmc-ny-fidelis", "2010-06-01", care, "2037-03-10"},
-		"18 on the day of care":                    {"mmc-ny-healthfirst", "2009-03-10", care, "2037-03-10"},
-		"17 at the first Visit and 18 at the last": {"mmc-ny-healthfirst", "2009-03-10", "2027-03-01", "2037-03-10"},
-		"no date of birth":                         {"mmc-ny-healthfirst", "", care, "2037-03-10"},
-		"16 at a plan that asks for no more":       {"mmc-ny-hip", "2010-06-01", care, "2037-03-10"},
+		"16 at Fidelis Care, later from the care":  {fidelis, sixteen, care, tenYears},
+		"18 on the day of care":                    {healthfirst, "2009-03-10", care, tenYears},
+		"17 at the first Visit and 18 at the last": {healthfirst, "2009-03-10", "2027-03-01", tenYears},
+		"no date of birth":                         {healthfirst, "", care, tenYears},
+		"16 at a plan that asks for no more":       {hip, sixteen, care, tenYears},
 	} {
 		days := payerrates.ClaimDays{FirstService: c.first, Service: care, BornOn: c.born}
 		if got, ok := mustPayer(t, c.payer).Retention.Until(days); !ok || got != c.want {
@@ -751,7 +755,7 @@ func TestAMinorsRecordsAreKeptFromTheAgeOfMajority(t *testing.T) {
 
 func TestHealthfirstCountsFromTheLastVisit(t *testing.T) {
 	days := payerrates.ClaimDays{FirstService: "2027-03-10", Service: "2027-03-10", LastVisit: "2027-11-02"}
-	for id, want := range map[string]string{"mmc-ny-healthfirst": "2037-11-02", "mmc-ny-fidelis": "2037-03-10"} {
+	for id, want := range map[string]string{healthfirst: "2037-11-02", fidelis: "2037-03-10"} {
 		if got, ok := mustPayer(t, id).Retention.Until(days); !ok || got != want {
 			t.Errorf("%s: until %q, %v, want %s", id, got, ok, want)
 		}
