@@ -314,7 +314,7 @@ function refuse(): never {
  * first page asks her name and nothing it already knows.
  */
 describe('the first page when already signed in (#3377)', () => {
-	const identity = { email: 'priya@example.com', firstName: '', lastName: '' };
+	const identity = { email: 'priya@example.com', firstName: '', lastName: '', workState: '', practiceCount: 0 };
 
 	it('asks for the name only, and shows the address it will use', async () => {
 		signupDraft.setIdentity(identity);
@@ -409,6 +409,48 @@ describe('the first page when already signed in (#3377)', () => {
 
 		await expect.element(testPage.getByText(/Sign-out failed/)).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
+	});
+});
+
+/*
+ * #4864: a person who works at a Practice sets up one more. Who they are and
+ * where they work are known, so the journey is the new Practice's own facts.
+ */
+describe('setting up another Practice (#4864)', () => {
+	beforeEach(() => {
+		signupDraft.update({ firstName: 'Old', lastName: 'Draft', workStateName: 'Vermont' });
+		signupDraft.setIdentity({
+			email: 'priya@example.com',
+			firstName: 'Priya',
+			lastName: 'Sharma',
+			workState: 'NY',
+			practiceCount: 1
+		});
+	});
+
+	it('answers for the person from the account, over an earlier draft', () => {
+		expect(signupDraft.answers).toMatchObject({ firstName: 'Priya', lastName: 'Sharma', workStateName: 'New York' });
+	});
+
+	it('starts at the name, as the first of two steps', async () => {
+		await setupPractice();
+
+		await expect.element(testPage.getByText('Step 1 of 2 · Your Practice')).toBeVisible();
+		await continueButton().click();
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/signup/where'));
+	});
+
+	it('asks the timezone and not the state', async () => {
+		signupDraft.update({ timezone: 'America/New_York' });
+		await setupWhere();
+
+		await expect
+			.element(testPage.getByRole('heading', { level: 1, name: 'What timezone does this Practice work in?' }))
+			.toBeVisible();
+		await expect.element(testPage.getByText('Step 2 of 2 · Timezone')).toBeVisible();
+		expect(testPage.getByText('Which state do you work from?').elements()).toHaveLength(0);
+		await continueButton().click();
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/signup/check'));
 	});
 });
 

@@ -21,47 +21,64 @@ func alreadyInAPractice(isSignedIn bool) *sessionmint.Refusal {
 	return &sessionmint.Refusal{Status: http.StatusConflict, Message: MsgAlreadyBelongsToPractice}
 }
 
+// heldStaff is the Staff row a signup found for its identity: none, one
+// with no Practice, or one that works somewhere already (#4864).
+type heldStaff struct {
+	id            string
+	workState     string
+	found         bool
+	practiceCount int
+}
+
 // existingStaff reports what the verified identity already holds, for
-// signup's three-way branch (#745). It returns ok=false when there is no
-// staff row at all, and a refusal when signup must stop --
-// either because the caller already belongs to a Practice, or because
-// the lookup itself failed.
+// signup's three-way branch (#745), and a refusal when signup must stop --
+// because an ID token's caller already belongs to a Practice, because a
+// signed-in caller's Practices are not the number the form was opened on
+// (shownCount), or because the lookup itself failed.
 //
 // Membership count, not the staff row alone, is what separates "resume
 // this signup" from "you are already somewhere": a staff row with no
 // Membership is exactly the person this ticket is about -- a signup that
 // half-landed, or a Staff member whose last Membership was removed --
 // and both of them are starting a Practice, not repeating one.
-func existingStaff(ctx context.Context, tx *sql.Tx, identityUID string, isSignedIn bool) (staffID, workState string, ok bool, refusal *sessionmint.Refusal) {
+//
+// holdOwnRow's lock comes before the count, so two presses at once run one
+// after the other and the second counts the Practice the first made.
+func existingStaff(ctx context.Context, tx *sql.Tx, identityUID string, isSignedIn bool, shownCount int) (heldStaff, *sessionmint.Refusal) {
+	held := heldStaff{found: true}
 	err := tx.QueryRowContext(ctx,
 		`SELECT id, work_state FROM staff WHERE identity_uid = $1`, identityUID,
-	).Scan(&staffID, &workState)
+	).Scan(&held.id, &held.workState)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", "", false, nil
+		return heldStaff{}, nil
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return "", "", false, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
+		return heldStaff{}, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
 	}
 
-	held, err := holdOwnRow(ctx, tx, staffID)
+	isHeld, err := holdOwnRow(ctx, tx, held.id)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return "", "", false, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
+		return heldStaff{}, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
 	}
-	if !held {
-		return "", "", false, &sessionmint.Refusal{Status: http.StatusNotFound, Message: MsgNoMatchingStaffAccount}
+	if !isHeld {
+		return heldStaff{}, &sessionmint.Refusal{Status: http.StatusNotFound, Message: MsgNoMatchingStaffAccount}
 	}
 
-	memberships, err := listMemberships(ctx, tx, staffID)
+	memberships, err := listMemberships(ctx, tx, held.id)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return "", "", false, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
+		return heldStaff{}, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
 	}
-	if len(memberships) > 0 {
-		return "", "", false, alreadyInAPractice(isSignedIn)
+	held.practiceCount = len(memberships)
+	if !isSignedIn {
+		shownCount = 0
 	}
-	return staffID, workState, true, nil
+	if held.practiceCount != shownCount {
+		return heldStaff{}, alreadyInAPractice(isSignedIn)
+	}
+	return held, nil
 }
 
 // recordSignupPerson writes what this form said about the person: a
@@ -80,8 +97,14 @@ func existingStaff(ctx context.Context, tx *sql.Tx, identityUID string, isSigned
 // address she authenticated with, so it already matches the staff row,
 // and moving a Staff email is #613's own flow -- it has to move in
 // Identity Platform too, which this endpoint cannot do.
-func recordSignupPerson(ctx context.Context, tx *sql.Tx, staffID string, req SignupRequest, previousWorkState string, resuming bool) error {
-	if !resuming {
+//
+// A person who works at another Practice is not asked who they are or where
+// they work (#4864), so nothing is written: Your account is where both change.
+func recordSignupPerson(ctx context.Context, tx *sql.Tx, staffID string, req SignupRequest, existing heldStaff) error {
+	if existing.practiceCount > 0 {
+		return nil
+	}
+	if !existing.found {
 		if err := RecordNameStated(ctx, tx, staffID, staffID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return err
@@ -99,5 +122,5 @@ func recordSignupPerson(ctx context.Context, tx *sql.Tx, staffID string, req Sig
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
-	return RecordWorkStateChange(ctx, tx, staffID, previousWorkState, req.WorkState, staffID)
+	return RecordWorkStateChange(ctx, tx, staffID, existing.workState, req.WorkState, staffID)
 }

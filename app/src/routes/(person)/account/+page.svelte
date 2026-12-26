@@ -31,6 +31,7 @@
 	import { decideLanding, type SessionInfo } from '#lib/landing.js';
 	import { hasMedicaidBilling } from '#lib/medicaidBilling.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
+	import { membershipSummary } from '#lib/roles.js';
 	import { workStateName, workStateReportedOn } from '#lib/workStates.js';
 	// A person's own account spans Practices, so a date is read in their own zone.
 	import { readerTimeZone } from '#lib/zonedTime.js';
@@ -249,6 +250,14 @@
 		];
 	});
 
+	const practiceRows = $derived.by((): Row[] =>
+		(person?.memberships ?? []).map(({ practiceId, practiceName, roles, employmentType }) => ({
+			key: practiceId,
+			label: practiceName,
+			value: membershipSummary(roles, employmentType)
+		}))
+	);
+
 	const deviceRows: Row[] = [{ key: 'notifications', label: 'Notifications', value: '' }];
 </script>
 
@@ -308,6 +317,14 @@
 			<div class="groups">
 				{@render group('Signing in', signInRows)}
 				{@render group('Insurance', insuranceRows)}
+				<section>
+					<Heading level={2} variant="card" text="Practices" />
+					<!-- #4864: anyone who works at a Practice can set up one of their own. -->
+					<div class="card-body">
+						<SummaryList rows={practiceRows} {value} isWide />
+						<Link href={resolve('/(signed-out)/signup')} label="Set up another Practice" />
+					</div>
+				</section>
 				{#if device}
 					{@render group('This device', deviceRows)}
 				{/if}
@@ -456,6 +473,7 @@
 			font-weight: var(--font-weight-medium);
 		}
 
+		.card-body,
 		.danger {
 			padding: var(--space-4) var(--space-5);
 			border-radius: var(--radius-card);

@@ -24,6 +24,10 @@ type IdentityResponse struct {
 	EmailVerified bool   `json:"emailVerified"`
 	FirstName     string `json:"firstName"`
 	LastName      string `json:"lastName"`
+	// WorkState and PracticeCount let signup ask a person who works at a
+	// Practice already only about the new one (#4864).
+	WorkState     string `json:"workState"`
+	PracticeCount int    `json:"practiceCount"`
 }
 
 // signedInIdentity is the token a sign-in would have carried, and whether
@@ -83,15 +87,23 @@ func IdentityHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpoint[
 			return
 		}
 		if found {
-			out.FirstName, out.LastName = self.FirstName, self.LastName
+			out.FirstName, out.LastName, out.WorkState = self.FirstName, self.LastName, self.WorkState
+			memberships, err := listMemberships(r.Context(), tx, self.ID)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+			out.PracticeCount = len(memberships)
 		}
 		apierr.WriteJSON(w, http.StatusOK, out)
 	}))
 }
 
 // StartPracticeHandler is POST /api/staff/signup for a person who is
-// already signed in (#3377): an identity that exists in Identity Platform
-// and belongs to no Practice, sent to signup by /no-practice. Same body,
+// already signed in (#3377): an identity that belongs to no Practice, sent
+// to signup by /no-practice, or one that works at a Practice and is setting
+// up another (#4864), which no other Practice is told. Same body,
 // same refusals and same Practice as signup; what differs is the
 // credential. The browser dropped its Identity Platform credential at
 // sign-in (#149), so the Bearer ID token signup reads is not there to

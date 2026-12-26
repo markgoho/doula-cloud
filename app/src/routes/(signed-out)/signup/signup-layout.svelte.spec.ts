@@ -6,7 +6,7 @@ import Layout from './+layout.svelte';
 import { signupDraft } from './signupJourney.svelte.js';
 
 const children = createRawSnippet(() => ({ render: () => '<p>the page</p>' }));
-const identity = { email: 'priya@example.com', firstName: 'Priya', lastName: 'Sharma' };
+const identity = { email: 'priya@example.com', firstName: 'Priya', lastName: 'Sharma', workState: '', practiceCount: 0 };
 
 beforeEach(() => {
 	signupDraft.clear();

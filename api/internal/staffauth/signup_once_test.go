@@ -57,8 +57,7 @@ func TestStartPracticeHandler_LeavingAndStartingAgainGrantsNothing(t *testing.T)
 	}
 }
 
-// Two signups of one person with no Membership both get past the
-// Membership check; only one may be granted.
+// Two signups of one person at once: only one may be granted.
 func TestStartPracticeHandler_TwoStartsRacingGrantOnce(t *testing.T) {
 	e := newStartPracticeEnv(t)
 	staffID := testdb.SeedStaff(t, e.DB, strandedAccountUID)

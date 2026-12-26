@@ -215,9 +215,10 @@ const (
 	// picks which of the two stands.
 	CodeChangedSince Code = "CHANGED_SINCE"
 	// CodeAlreadyInAPractice is #3404's 409 on POST /api/staff/practice:
-	// the signed-in identity belongs to a Practice. Its own code, so the
-	// signup screen offers the way to that Practice in place of a button
-	// that can only be refused again.
+	// the signed-in identity's Practices are not the number the form was
+	// opened on (#4864), as when an earlier press did work. Its own code, so
+	// the signup screen offers the way to them in place of a button that can
+	// only be refused again.
 	CodeAlreadyInAPractice Code = "ALREADY_IN_A_PRACTICE"
 	// CodeCursorInURL is #4011's 400 on a list GET that carries a cursor
 	// which can hold a person's data. The cursor goes in the body of the

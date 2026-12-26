@@ -39,8 +39,10 @@ const MsgNoMatchingStaffAccount = "No account at a Practice matches this sign-in
 const MsgAlreadyBelongsToPractice = "This account already belongs to a Practice. Sign in instead."
 
 // MsgYouBelongToAPractice is the same refusal for a caller who is already
-// signed in (#3404), so it does not say to sign in.
-const MsgYouBelongToAPractice = "You already belong to a Practice."
+// signed in (#3404), so it does not say to sign in. It answers one whose
+// Practices are not the ones the form was opened on (#4864), which is what
+// a second press after a lost answer looks like: it may have worked.
+const MsgYouBelongToAPractice = "Your Practices have changed since you started. This one may already be set up."
 
 // MsgNoAddressToCreateAPractice is what signup answers a caller whose ID
 // token carries no email claim. staff.email is the address the identity
@@ -94,6 +96,11 @@ type SignupRequest struct {
 	// Practice outside Eastern time that was never asked would have its
 	// evening Visits typed against the wrong day from its first one.
 	Timezone string `json:"timezone"`
+	// PracticeCount is how many Practices a signed-in caller works at, as
+	// GET /api/staff/identity told the form (#4864). A different count now
+	// is a 409, so a repeated press cannot make a second Practice. The
+	// Bearer route does not read it.
+	PracticeCount int `json:"practiceCount,omitempty"`
 	// The four UTM fields are the Practice's source: set once at creation, never
 	// joined to analytics, and a floor, since an untagged signup stores null (#1393).
 	UTMSource   string `json:"utmSource"`
@@ -242,17 +249,20 @@ func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req Signu
 	//                         removed, starting a Practice of her own.
 	//                         Keep the row, give it a Practice.
 	//   a staff row with a
-	//   Membership         -- she is already somewhere; 409, rather than
-	//                         quietly discarding the Practice name she
-	//                         just typed. This is also what a retry that
-	//                         only *looked* like it failed gets, so a
-	//                         second Practice is never built on top of
-	//                         one that committed.
+	//   Membership         -- 409 with an ID token, rather than quietly
+	//                         discarding the Practice name just typed.
+	//                         Signed in, it is somebody setting up
+	//                         another Practice (#4864), and a 409 only
+	//                         when the count they were shown is out of
+	//                         date. That is also what a retry that only
+	//                         *looked* like it failed gets, so a second
+	//                         Practice is never built on top of one that
+	//                         committed.
 	//
 	// This lookup runs before app.current_practice_id is set, which is
 	// what staff_self_visibility (00002) requires to admit her own row --
 	// the same ordering the staff INSERT below depends on.
-	resumeStaffID, resumeWorkState, resuming, refusal := existingStaff(ctx, tx, identityUID, isSignedIn)
+	existing, refusal := existingStaff(ctx, tx, identityUID, isSignedIn, req.PracticeCount)
 	if refusal != nil {
 		return SignupResponse{}, refusal
 	}
@@ -299,8 +309,8 @@ func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req Signu
 	// after staff exists is app.current_practice_id set, which then covers
 	// the signup-bonus, membership, and plan_templates inserts that need
 	// it.
-	staffID := resumeStaffID
-	if !resuming {
+	staffID := existing.id
+	if !existing.found {
 		err := tx.QueryRowContext(ctx,
 			`INSERT INTO staff (identity_uid, first_name, last_name, email, work_state) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
 			identityUID, req.FirstName, req.LastName, address, req.WorkState,
@@ -335,7 +345,7 @@ func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req Signu
 	// A resumed signup sends nothing: the staff row already existed, so
 	// this address has already been sent its link, and a second one for
 	// the same mailbox is noise rather than a step (#745).
-	if !resuming {
+	if !existing.found {
 		verifyToken, err := authtoken.Mint(ctx, tx, identityUID, authtoken.PurposeStaffEmailVerification, authmail.VerificationLinkLifetime, clock.Now(ctx))
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -404,7 +414,7 @@ func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req Signu
 	// correction rather than a first answer -- and it moves the stored
 	// value with it, the way UpdateWorkStateHandler does, so the column
 	// and the event log cannot disagree (#745).
-	if err := recordSignupPerson(ctx, tx, staffID, req, resumeWorkState, resuming); err != nil {
+	if err := recordSignupPerson(ctx, tx, staffID, req, existing); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return SignupResponse{}, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
 	}

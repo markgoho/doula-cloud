@@ -3717,6 +3717,8 @@ export interface StaffauthIdentityResponse {
 	emailVerified: boolean;
 	firstName: string;
 	lastName: string;
+	workState: string;
+	practiceCount: number;
 }
 
 export interface StaffauthInvitationPage {
