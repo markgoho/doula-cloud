@@ -179,7 +179,6 @@ func TestListHandler_NamesWhatNeedsSomeoneOnACard(t *testing.T) {
 	if visitAt == nil || !visitAt.Equal(soon) {
 		t.Fatalf("next visit = %v, want %v, the soonest still to come", visitAt, soon)
 	}
-
 }
 
 func TestListHandler_AContractorsCardsHoldNoMoneyAndOnlyTheirOwnEngagements(t *testing.T) {
