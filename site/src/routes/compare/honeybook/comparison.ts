@@ -22,6 +22,6 @@ export const comparison: Comparison = {
 		points: [WHO_IS_ON_CALL, BACKUP_SCREEN, PAID_BY_THE_WEEK, ONE_RECORD]
 	},
 	charges:
-		"HoneyBook's lowest price is $29 a month, billed yearly. That's $348 a year, whether you take on ten births or none.",
+		"HoneyBook's lowest price is $30 a month, billed yearly. That's $360 a year, whether you take on ten births or none.",
 	team: "If there are two of you, HoneyBook's team members start on its Essentials plan, which costs more."
 };

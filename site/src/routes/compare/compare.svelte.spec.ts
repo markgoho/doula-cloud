@@ -78,7 +78,7 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 	it('says where its facts are from and the day they were checked', async () => {
 		await render(Page);
 		expect(document.body.textContent.replaceAll(/\s+/g, ' ')).toContain(
-			`What this page says about ${comparison.tool} is from its own website, checked on December 25, 2026.`
+			`What this page says about ${comparison.tool} is from its own website, checked on December 26, 2026.`
 		);
 	});
 

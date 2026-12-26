@@ -24,7 +24,7 @@ export const comparison: Comparison = {
 		]
 	},
 	charges:
-		'Doulado starts at $19 a month, with two months free if you pay for a year. You can pause or cancel it at any time.',
+		'Doulado starts at $19 a month, or $228 a year. Pay for the year up front and two months are free, which works out to $190. You can pause or cancel anytime.',
 	team: "If there are two of you, Doulado's teams are on its Premium plan.",
 	refund: "Doulado says it doesn't refund a payment once it's made."
 };
