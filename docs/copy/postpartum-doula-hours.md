@@ -20,6 +20,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts`, never typed.
 | Several Visits are added at once, by day of the week | `engagements/[engagementId]/add-visits/+page.svelte` |
 | A new practice's care plan asks for support people, special requests and getting in. The practice adds questions | `defaultCarePlanFields` in `api/internal/staffauth/signup.go`; `GLOSSARY.md`, **Care Plan** |
 | The contract sections offered for postpartum care cover the shortest shift, notice to change one, hours not used, a baby who comes early or late, and sickness. Each can be changed | `app/src/lib/contractTopics.ts` |
+| A practice sets its usual length of care in whole weeks, 1 to 52, and can change it for one client. It starts at 12 weeks for postpartum care | `api/internal/carelength`; [ADR-0090](../adr/0090-one-birth-is-one-engagement-and-later-care-for-it-is-added-to-the-contract.md) |
 | Postpartum care has no on-call days | [`doula-on-call-schedule.md`](doula-on-call-schedule.md) |
 | Postpartum care sold on its own is one Credit, however long it runs. Postpartum visits on a birth are covered by the birth's | `GLOSSARY.md`, **Credit** |
 
@@ -55,6 +56,8 @@ DoulaCloud is software for running a doula practice, and it opens in January 202
 You set your rate for an hour, and a different one for overnight if you charge more for nights. Put 80 overnight hours in the contract, and DoulaCloud works out the price.
 
 Your client reads the hours, the rate and the price, and signs online. You don't need a due date to start.
+
+You choose how many weeks your care usually runs after a birth, and you can set a different number for one client. You can keep messaging and invoicing after that.
 
 DoulaCloud suggests contract wording for your shortest shift, the notice you need to change a shift, and a baby who comes early or late. You can change any of it.
 

@@ -45,7 +45,8 @@ declare const HTMLRewriter: new () => Rewriter;
 const LEGISLATION = '/doula-legislation/';
 const PLACE_PAGE = /^\/(?:doula-legislation|doula-reimbursement|tools\/medicaid-doula-fees)\/(?<place>[a-z-]+)$/;
 const BLOCKS = 'address, blockquote, caption, dd, details, div, dl, dt, figcaption, h1, h2, h3, h4, li, ol, p, section, summary, table, tr, ul, br';
-const UNREAD = 'script, style, svg, nav, form, button, input, select, textarea, label, output, noscript, [data-ways-in], [aria-hidden="true"]';
+// [data-read-next] holds cards that repeat the titles and descriptions of pages sent whole.
+const UNREAD = 'script, style, svg, nav, form, button, input, select, textarea, label, output, noscript, [data-ways-in], [data-read-next], [aria-hidden="true"]';
 const TITLE_END = formatPageTitle('');
 // Before each bill, and nowhere a page could have it itself.
 const BILL = '\u{1}';
