@@ -99,7 +99,7 @@ async function startEnrollment(
 ) {
 	await choose(
 		page,
-		page.getByLabel('Payer to enroll with'),
+		page.getByRole('group', { name: 'Payer to enroll with', exact: true }),
 		PAYER,
 		'the payer choice'
 	);
@@ -196,7 +196,7 @@ async function recordMedicaid(
 	if (!isOffered) {
 		await choose(
 			page,
-			page.getByLabel('State'),
+			page.getByRole('group', { name: 'State', exact: true }),
 			'New York',
 			'the State choice'
 		);
@@ -309,7 +309,7 @@ test('Billing setup after the agreement, a task, the Billing needs you block, an
 	await expect(page).toHaveURL(/\/enrollment-tasks\//);
 
 	// The signed PDF: the file input is reached and opened by keyboard, the chooser answered, the form sent by keyboard.
-	await expect(page.getByLabel('Assigned to')).toBeVisible();
+	await expect(page.getByRole('group', { name: 'Assigned to', exact: true })).toBeVisible();
 	const input = page.getByLabel('Signed PDF');
 	await tabTo(page, input, 'the Signed PDF input');
 	const chooserOpened = page.waitForEvent('filechooser', { timeout: 10_000 });
@@ -387,7 +387,7 @@ test('a doula records a Program enrollment and a Certification Statement date by
 		'PRV-7788',
 		'the program ID'
 	);
-	await choose(page, page.getByLabel('Status'), 'Active', 'the status choice');
+	await choose(page, page.getByRole('group', { name: 'Status', exact: true }), 'Active', 'the status choice');
 	await tabTo(page, page.getByLabel('Effective date'), 'the effective date');
 	await page.keyboard.type('01022026');
 	await press(
@@ -504,10 +504,7 @@ test('the Payer panel says what the eligibility check found, a Visit is timed, a
 		page,
 		'an Invoice section with a Medicaid Payer, the refusal and the Owner override'
 	);
-	const service = page.getByLabel('Service', { exact: true });
-	await tabTo(page, service, 'the service choice');
-	await page.keyboard.type('Childcare');
-	await expect(service.locator('option:checked')).toHaveText('Childcare');
+	await choose(page, page.getByRole('group', { name: 'Service', exact: true }), 'Childcare', 'the service choice');
 	await press(
 		page,
 		page.getByRole('button', { name: /^(Create|Send) Invoice for this service$/ }),
