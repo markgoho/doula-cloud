@@ -1,36 +1,36 @@
 {
 	"width": 1280,
-	"height": 1018,
+	"height": 1081,
 	"markers": [
 		{
 			"key": "tonight",
 			"x": 33.28,
-			"y": 13.54
+			"y": 12.75
 		},
 		{
 			"key": "births",
 			"x": 33.28,
-			"y": 28.22
+			"y": 26.57
 		},
 		{
 			"key": "choose-the-days",
 			"x": 74.74,
-			"y": 33.55
+			"y": 31.59
 		},
 		{
 			"key": "find-a-backup",
 			"x": 61.54,
-			"y": 63.61
+			"y": 65.69
 		},
 		{
 			"key": "add-time-away",
 			"x": 42.76,
-			"y": 13.43
+			"y": 12.65
 		},
 		{
 			"key": "on-call-rule",
 			"x": 63.11,
-			"y": 5.77
+			"y": 5.44
 		}
 	]
 }

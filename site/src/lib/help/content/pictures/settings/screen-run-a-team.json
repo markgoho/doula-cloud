@@ -1,36 +1,36 @@
 {
 	"width": 1280,
-	"height": 1432,
+	"height": 1520,
 	"markers": [
 		{
 			"key": "practice",
 			"x": 52.32,
-			"y": 14.17
+			"y": 13.35
 		},
 		{
 			"key": "care",
 			"x": 91.75,
-			"y": 14.17
+			"y": 13.35
 		},
 		{
 			"key": "getting-paid",
 			"x": 52.32,
-			"y": 59.5
+			"y": 61.85
 		},
 		{
 			"key": "insurance",
 			"x": 91.75,
-			"y": 59.5
+			"y": 61.85
 		},
 		{
 			"key": "security",
 			"x": 52.32,
-			"y": 78.35
+			"y": 79.61
 		},
 		{
 			"key": "doulacloud-account",
 			"x": 91.75,
-			"y": 78.35
+			"y": 79.61
 		}
 	]
 }

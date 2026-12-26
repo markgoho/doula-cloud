@@ -33,7 +33,7 @@ export default {
 		{
 			key: 'find-a-client',
 			heading: 'Find a Client',
-			words: "Type any part of a name in **Find a Client**. It's at the top of the menu, or above the page on a phone. Press the name to open that [Client's page](a-clients-page).",
+			words: "Type any part of a name in **Find a Client**. It's at the top of the menu, or above the page on a phone. Press the name to open that [Client's page](a-clients-page). To go straight to the Visits, type “visits” after the name and press the row that says so. It works for the plans, Messages, Contract and Invoices too.",
 			notes: [
 				{
 					readers: ['contractor'],
@@ -172,7 +172,7 @@ export default {
 				},
 				{
 					readers: ['on-a-team'],
-					text: "You don't get an email with the answer. Look under **Your requests** on your [Overview](overview#your-requests). If it's a no, the Client's page has the reason, under **Care**."
+					text: "You don't get an email with the answer. Look under **Your requests** on your [Overview](overview#your-requests). If it's a no, the Client's page has the reason."
 				},
 				{ readers: ['on-a-team'], text: "New families who fill in the Practice's request form go to the Owners and Admins, so you won't see those." },
 				{ readers: ['contractor'], text: "A new birth comes to you as an Offer, so there's no **Add a Client** button here. When the Practice sends you one, it's on [Offers](offers#to-answer). Once the birth is yours, the Client is on this list." }

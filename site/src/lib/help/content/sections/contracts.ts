@@ -151,6 +151,29 @@ export default {
 			]
 		},
 		{
+			key: 'add-care-to-a-contract',
+			readers: ['work-alone', 'run-a-team'],
+			heading: 'Add care to a signed Contract',
+			isOnScreen: false,
+			words: "Does the Client want more, like extra visits after the birth? Add it to the Contract that's signed. It doesn't use another [Credit](settings/credits). You can do this until a year after the birth.",
+			steps: [
+				"Open the [Client's page](a-clients-page) and press **Contract**.",
+				'Press **Add postpartum care**.',
+				'Say what you are adding and what it costs. If you sell care by the hour, you can choose that and enter the hours.',
+				'Send it. The Client gets an email, and has to sign before the price changes.'
+			],
+			notes: [
+				{
+					question: 'Was the whole Contract sold by the hour?',
+					answer: 'Then the button is under **Visits** instead. Go to **Hours** and press **Add hours**.'
+				},
+				{
+					question: 'No button?',
+					answer: 'If something you sent is still waiting for the Client, you can press **Withdraw** on it. If the care has ended, press **Reopen care** first.'
+				}
+			]
+		},
+		{
 			key: 'void-a-contract',
 			heading: [
 				{ readers: ['work-alone', 'run-a-team'], text: 'Void a Contract' },
@@ -181,13 +204,10 @@ export default {
 			],
 			notes: [
 				{
-					question: 'Does the Client only need more hours?',
+					question: 'Does the Client only want more care?',
 					answer: [
-						{
-							readers: ['work-alone', 'run-a-team'],
-							text: "If the care is sold by the hour, keep the Contract. On the Client's care, go to **Hours** and press **Add hours**. The Client gets an email, and has to agree."
-						},
-						{ readers: ['on-a-team', 'contractor'], text: 'If the care is sold by the hour, keep the Contract. Ask an Owner or an Admin to add the hours.' }
+						{ readers: ['work-alone', 'run-a-team'], text: 'Keep the Contract, and [add to it](contracts#add-care-to-a-contract).' },
+						{ readers: ['on-a-team', 'contractor'], text: 'Keep the Contract. An Owner or an Admin can add more care to it, and the Client signs for that.' }
 					]
 				}
 			]

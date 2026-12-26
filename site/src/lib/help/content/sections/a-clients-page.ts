@@ -7,31 +7,41 @@ export default {
 		{
 			name: 'screen-work-alone',
 			readers: ['work-alone'],
-			alt: "A Client's page for a doula who works alone. Elena Marchetti, with a phone number and an email address. Below are Care, with one birth, then Notes, Practice questions and Latest."
+			alt: "A Client's page for a doula who works alone. Elena Marchetti, 37 weeks, due March 21, with a phone number. Seven tabs start with Summary, which is open. It has Visits, plans, Messages, Contract and Invoices, then On call, Details and Care. Below are About and Activity."
 		},
 		{
 			name: 'screen-run-a-team',
 			readers: ['run-a-team'],
-			alt: "A Client's page for someone who runs a team. Millie Boyd, with a phone number, an email address and a home address. Below are Care, with one birth, then Notes, Practice questions and Latest."
+			alt: "A Client's page for someone who runs a team. Millie Boyd, 37 weeks, due March 22, with a phone number. Seven tabs start with Summary, which is open. It has Visits, plans, Messages, Contract and Invoices, then On call, Doulas, Details and Care. Below are About and Activity."
 		},
 		{
 			name: 'screen-on-a-team',
 			readers: ['on-a-team'],
-			alt: "A Client's page for a doula on a team. Millie Boyd, with a phone number, an email address and a home address. Below are Care, with one birth, then Notes, Practice questions and Latest."
+			alt: "A Client's page for a doula on a team. Millie Boyd, 37 weeks, due March 22, with a phone number. Seven tabs start with Summary, which is open. It has Visits, plans, Messages, Contract and Invoices, then On call, Doulas, Details and Care. Below are About and Activity."
 		},
 		{
 			name: 'screen-contractor',
 			readers: ['contractor'],
-			alt: "A Client's page for a contractor. Morgan Grier, with an email address. Below are Care, with one birth, then Notes, Practice questions and Latest."
+			alt: "A Client's page for a contractor. Morgan Grier, 37 weeks, due March 20. Seven tabs start with Summary, which is open. It has Visits, plans, Messages, Contract and Invoices, then On call, Doulas, Details and Care. Below are About and Activity."
 		}
 	],
 	parts: [
 		{
+			key: 'care',
+			heading: "The Client's care",
+			words: [
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: "The page opens on **Summary**. Each line in the first box says where one thing stands, like the next Visit or what's owed. Press it to see the rest." },
+				{ readers: ['contractor'], text: 'The page opens on **Summary**. Each line in the first box says where one thing stands, like the next Visit. Press it to see the rest.' },
+				'On a computer, the same things are in the tabs above it. [A Client\'s care](a-clients-care) goes through them one by one.',
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'If this Client had care before, it is lower down, under **Other care**. Press it to look back.' }
+			]
+		},
+		{
 			key: 'details',
 			heading: 'Contact details',
 			words: [
-				'The phone number, email address and home address are at the top. Tap the number to call.',
-				"Press **Edit** to change a detail or fill in one that's missing. The same place keeps a history of what was changed, and who changed it."
+				'The phone number is at the top. Tap it to call. The email address and home address are under **Details**.',
+				"Press **Edit** next to **Details** to change one, or fill in one that's missing. The same place keeps a history of what was changed, and who changed it."
 			],
 			notes: [
 				{
@@ -43,6 +53,11 @@ export default {
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
 					question: 'No Client to open yet?',
 					answer: 'This page is there once your Practice has its first Client. You can add one from [Clients](clients#add-a-client).'
+				},
+				{
+					readers: ['work-alone', 'run-a-team', 'on-a-team'],
+					question: 'Is there no **Details**?',
+					answer: "The page is shorter until care starts. The contact details are all at the top then, with **Edit** next to the Client's name."
 				}
 			]
 		},
@@ -52,7 +67,7 @@ export default {
 			isOnScreen: false,
 			words: [
 				'A Client who signs in can write to you, and see the Visits, the Birth Plan and the Contract. Any Invoices are there too.',
-				'Press **Edit**, find **Client sign-in**, and press **Send an invite**. The email has a link that works for 7 days. If it runs out, press **Send again**.'
+				'Press **Edit** next to **Details**, find **Client sign-in**, and press **Send an invite**. The email has a link that works for 7 days. If it runs out, press **Send again**.'
 			],
 			pictures: [{ name: 'sign-in', alt: 'How to reach Leila. An email address, a phone number with Send a text, and Client sign-in, Not invited, with Send an invite.' }],
 			notes: [
@@ -63,26 +78,11 @@ export default {
 			]
 		},
 		{
-			key: 'care',
-			heading: 'Care',
-			words: [
-				'Each card is one birth, or one stretch of postpartum care. It shows the due date, the next Visit and whether the Contract is signed.',
-				"Press the card to open [the Client's care](a-clients-care), where you do the day-to-day work. The buttons on it go straight to Messages, the Birth Plan or the Care Plan.",
-				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Care that has ended is below the cards, under **Past**. Press it to look back.' }
-			],
-			pictures: [
-				{ name: 'care-work-alone', readers: ['work-alone'], alt: 'Birth, Active, 37 weeks, due March 21. Visit March 6 at 10 AM. Contract signed December 1, 2026. $900, due March 14. The buttons are Messages, Birth Plan and Care Plan.' },
-				{ name: 'care-run-a-team', readers: ['run-a-team'], alt: 'Birth, Active, 37 weeks, due March 22. Bethany Kroll and Priya Raman. Visit March 5 at 11 AM. Contract signed January 5. $750, due March 16. The buttons are Messages with 2 new, Birth Plan and Care Plan.' },
-				{ name: 'care-on-a-team', readers: ['on-a-team'], alt: 'Birth, Active, 37 weeks, due March 22. Bethany Kroll and Priya Raman. Visit March 5 at 11 AM. Contract signed January 5. $750, due March 16. The buttons are Messages with 2 new, Birth Plan and Care Plan.' },
-				{ name: 'care-contractor', readers: ['contractor'], alt: 'Birth, Active, 37 weeks, due March 20. Marisol Terrazas and Lena Vasquez. Visit March 6 at 7:30 AM. Contract signed January 15. The buttons are Messages, Birth Plan and Care Plan.' }
-			]
-		},
-		{
 			key: 'add-care',
 			readers: ['work-alone', 'run-a-team', 'on-a-team'],
 			heading: 'Add care',
 			words: [
-				{ readers: ['work-alone', 'run-a-team'], text: "Use this for a new Client's first care, and again when a past Client comes back. Each birth is its own piece of care, and so is postpartum care on its own." },
+				{ readers: ['work-alone', 'run-a-team'], text: "Use this for a new Client's first care, and again for the next baby. It can be a birth, or postpartum care on its own. If the Client only wants more care for a birth you already have, [add it to the Contract](contracts#add-care-to-a-contract)." },
 				{ readers: ['on-a-team'], text: "Use this to ask for a new Client's first care, or for a past Client's next baby. Every Owner and Admin gets an email, and care begins once one of them says yes." }
 			],
 			steps: [
@@ -101,6 +101,13 @@ export default {
 			],
 			notes: [
 				{
+					question: 'Does it say the Client already has care for this birth?',
+					answer: [
+						{ readers: ['work-alone', 'run-a-team'], text: "Then you don't need a second Credit. Press the line to open that care, and [add to its Contract](contracts#add-care-to-a-contract). If it's another baby, press **It's a different birth**." },
+						{ readers: ['on-a-team'], text: "Then ask an Owner or an Admin to add to the Contract for that care. If it's another baby, press **It's a different birth**." }
+					]
+				},
+				{
 					readers: ['work-alone', 'run-a-team'],
 					question: 'No Credits left?',
 					answer: 'You have to buy one before the care can start. The page keeps what you typed while you do. You can see what one costs on the [pricing page](/pricing).'
@@ -113,12 +120,12 @@ export default {
 				{
 					readers: ['run-a-team'],
 					question: 'Did a Doula ask to add it?',
-					answer: 'The request is under **Care**, marked **Waiting for approval**. Press **Approve or decline** on it.'
+					answer: 'The request is on this page, marked **Waiting for approval**. Press **Approve or decline** on it.'
 				},
 				{
 					readers: ['on-a-team'],
 					question: 'Changed your mind?',
-					answer: 'While it says **Waiting for approval**, you can withdraw what you asked for. The button is on the request, under **Care**.'
+					answer: 'While it says **Waiting for approval**, you can withdraw what you asked for. The button is on the request.'
 				}
 			]
 		},
@@ -153,7 +160,7 @@ export default {
 		},
 		{
 			key: 'latest',
-			heading: 'Latest',
+			heading: 'Activity',
 			words: [
 				'The last few things that happened with this Client, with who did each one. Press **All activity** to see everything.'
 			]
@@ -163,7 +170,7 @@ export default {
 			readers: ['work-alone', 'run-a-team'],
 			heading: 'The same Client twice',
 			isOnScreen: false,
-			words: "If one person ended up with two records, you can join them. Press **Edit**, then **Find the other record**, and check that it's the right one. Joining can't be undone."
+			words: "If one person ended up with two records, you can join them. Press **Edit** next to **Details**, then **Find the other record**, and check that it's the right one. Joining can't be undone."
 		},
 		{
 			key: 'erase-a-client',
@@ -171,8 +178,8 @@ export default {
 			heading: "Erase a Client's data",
 			isOnScreen: false,
 			words: [
-				{ readers: ['work-alone'], text: 'If a Client asks you to delete what you hold, press **Edit** and go to **Erase data**.' },
-				{ readers: ['run-a-team'], text: 'If a Client asks you to delete what you hold, an Owner can press **Edit** and go to **Erase data**. An Admin can\'t.' },
+				{ readers: ['work-alone'], text: 'If a Client asks you to delete what you hold, press **Edit** next to **Details** and go to **Erase data**.' },
+				{ readers: ['run-a-team'], text: 'If a Client asks you to delete what you hold, an Owner can do it. An Admin can\'t. Press **Edit** next to **Details** and go to **Erase data**.' },
 				'It removes the name, contact details, date of birth, answers and the notes on this page. The Visits stay with their notes, and so do signed Contracts and Invoices.',
 				"Messages keep their words, even where they name the Client. A Contract that isn't signed yet is voided. None of this can be undone."
 			],

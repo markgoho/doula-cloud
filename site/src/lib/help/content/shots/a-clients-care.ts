@@ -6,14 +6,12 @@ const MILLIE = { path: 'engagements/{engagement}', client: 'Millie Boyd' } as co
 const MORGAN = { path: 'engagements/{engagement}', client: 'Morgan Grier' } as const;
 
 const CANT_DO = { role: 'button', name: "I can't do this one" } as const;
-// Rows in the Care card are closer than two numbers are wide on a page 320 across, so they go left and right by turns.
-const LEFT = { x: -88, y: 8 } as const;
-const RIGHT = { x: 220 } as const;
-// A row of buttons has no room beside one, and the Billing card is close below.
-const OVER_BUTTON = { x: 58, y: -63 } as const;
-// Over the picture of the Client, because on a phone a number on the date's right would cover the name.
-const LEFT_OF_DATE = { x: -217, y: -9 } as const;
-const BEFORE_HEADING = { x: -36 } as const;
+// The box of lines under Summary, not the tabs with the same names.
+const SUMMARY = { css: '.rp-top > ul' } as const;
+// Lines in the box are closer than two numbers are wide on a page 320 across, so they go left and right by turns.
+const LEFT = { x: 140 } as const;
+const RIGHT = { x: 300 } as const;
+const BESIDE_HEADING = { x: 250 } as const;
 const FIRST_VISIT = {
 	to: [
 		{ role: 'heading', name: 'Coming up' },
@@ -31,17 +29,17 @@ export default {
 			eachReader: ['work-alone'],
 			signIn: SOLO,
 			...ELENA,
-			height: 1030,
+			height: 1275,
 			markers: [
-				{ part: 'visits', at: { role: 'link', name: 'Visits' }, nudge: LEFT },
-				{ part: 'birth-plan', at: { role: 'link', name: 'Birth Plan' }, nudge: { x: 294, y: 6 } },
-				{ part: 'care-plan', at: { role: 'link', name: 'Care Plan' }, nudge: LEFT },
-				{ part: 'messages', at: { role: 'heading', name: 'Messages' }, nudge: BEFORE_HEADING },
-				{ part: 'time-away', at: { role: 'heading', name: 'On call' }, nudge: BEFORE_HEADING },
-				{ part: 'record-the-birth', at: { role: 'link', name: 'Birth outcome' }, nudge: { x: 206 } },
-				{ part: 'due-date', at: { role: 'button', name: 'Change due date' }, nudge: LEFT_OF_DATE },
-				{ part: 'contract-and-invoices', at: { role: 'heading', name: 'Billing' }, nudge: { x: 274, y: 62 } },
-				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: OVER_BUTTON },
+				{ part: 'visits', at: { role: 'link', name: 'Visits', isPartial: true, within: SUMMARY }, nudge: LEFT },
+				{ part: 'care-plan', at: { role: 'link', name: 'Care Plan', isPartial: true, within: SUMMARY }, nudge: RIGHT },
+				{ part: 'birth-plan', at: { role: 'link', name: 'Birth Plan', isPartial: true, within: SUMMARY }, nudge: LEFT },
+				{ part: 'messages', at: { role: 'link', name: 'Messages', isPartial: true, within: SUMMARY }, nudge: RIGHT },
+				{ part: 'contract-and-invoices', at: { role: 'link', name: 'Contract', isPartial: true, within: SUMMARY }, nudge: LEFT },
+				{ part: 'time-away', at: { role: 'heading', name: 'On call' }, nudge: BESIDE_HEADING },
+				{ part: 'due-date', at: { role: 'button', name: 'Change due date' }, nudge: { x: 110 } },
+				{ part: 'record-the-birth', at: { role: 'link', name: 'Birth outcome', isPartial: true }, nudge: { x: 330, y: 45 } },
+				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: { x: 60, y: 85 } },
 				{ part: 'end-care', at: { role: 'button', name: 'End care' }, nudge: { x: 183 } }
 			]
 		},
@@ -49,58 +47,58 @@ export default {
 			name: 'screen',
 			eachReader: ['run-a-team'],
 			...MILLIE,
-			height: 1500,
+			height: 1685,
 			markers: [
-				{ part: 'visits', at: { role: 'link', name: 'Visits' }, nudge: LEFT },
-				{ part: 'birth-plan', at: { role: 'link', name: 'Birth Plan' }, nudge: { ...RIGHT, y: -8 } },
-				{ part: 'care-plan', at: { role: 'link', name: 'Care Plan' }, nudge: { x: -62, y: 18 } },
-				{ part: 'messages', at: { role: 'heading', name: 'Messages' }, nudge: BEFORE_HEADING },
-				{ part: 'time-away', at: { role: 'heading', name: 'On call' }, nudge: BEFORE_HEADING },
-				{ part: 'record-the-birth', at: { role: 'link', name: 'Birth outcome' }, nudge: { ...RIGHT, y: 16 } },
-				{ part: 'due-date', at: { role: 'button', name: 'Change due date' }, nudge: LEFT_OF_DATE },
-				{ part: 'doulas', at: { role: 'heading', name: 'Doulas' }, nudge: { x: 250 } },
-				{ part: 'contract-and-invoices', at: { role: 'heading', name: 'Billing' }, nudge: { x: 270, y: 62 } },
-				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: OVER_BUTTON },
-				{ part: 'end-care', at: { role: 'button', name: 'End care' }, nudge: { x: 148, y: -14 } }
+				{ part: 'visits', at: { role: 'link', name: 'Visits', isPartial: true, within: SUMMARY }, nudge: LEFT },
+				{ part: 'care-plan', at: { role: 'link', name: 'Care Plan', isPartial: true, within: SUMMARY }, nudge: RIGHT },
+				{ part: 'birth-plan', at: { role: 'link', name: 'Birth Plan', isPartial: true, within: SUMMARY }, nudge: LEFT },
+				{ part: 'messages', at: { role: 'link', name: 'Messages', isPartial: true, within: SUMMARY }, nudge: RIGHT },
+				{ part: 'contract-and-invoices', at: { role: 'link', name: 'Contract', isPartial: true, within: SUMMARY }, nudge: LEFT },
+				{ part: 'time-away', at: { role: 'heading', name: 'On call' }, nudge: BESIDE_HEADING },
+				{ part: 'doulas', at: { role: 'heading', name: 'Doulas' }, nudge: BESIDE_HEADING },
+				{ part: 'due-date', at: { role: 'button', name: 'Change due date' }, nudge: { x: 110 } },
+				{ part: 'record-the-birth', at: { role: 'link', name: 'Birth outcome', isPartial: true }, nudge: { x: 330, y: 45 } },
+				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: { x: 60, y: 85 } },
+				{ part: 'end-care', at: { role: 'button', name: 'End care' }, nudge: { x: 183 } }
 			]
 		},
 		{
 			name: 'screen',
 			eachReader: ['on-a-team'],
 			...MILLIE,
-			height: 1560,
+			height: 1545,
 			markers: [
-				{ part: 'visits', at: { role: 'link', name: 'Visits' }, nudge: LEFT },
-				{ part: 'birth-plan', at: { role: 'link', name: 'Birth Plan' }, nudge: { ...RIGHT, y: -8 } },
-				{ part: 'care-plan', at: { role: 'link', name: 'Care Plan' }, nudge: LEFT },
-				{ part: 'messages', at: { role: 'heading', name: 'Messages' }, nudge: BEFORE_HEADING },
-				{ part: 'time-away', at: { role: 'heading', name: 'On call' }, nudge: BEFORE_HEADING },
-				{ part: 'record-the-birth', at: { role: 'link', name: 'Birth outcome' }, nudge: { ...RIGHT, y: 16 } },
-				{ part: 'due-date', at: { role: 'button', name: 'Change due date' }, nudge: LEFT_OF_DATE },
-				{ part: 'doulas', at: { role: 'heading', name: 'Doulas' }, nudge: { x: 250 } },
-				{ part: 'cant-do-this-one', at: CANT_DO, nudge: { x: 229, y: 14 } },
-				{ part: 'contract-and-invoices', at: { role: 'heading', name: 'Billing' }, nudge: { x: 270, y: 62 } },
-				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: OVER_BUTTON },
-				{ part: 'end-care', at: { role: 'button', name: 'End care' }, nudge: { x: 148, y: 2 } }
+				{ part: 'visits', at: { role: 'link', name: 'Visits', isPartial: true, within: SUMMARY }, nudge: LEFT },
+				{ part: 'care-plan', at: { role: 'link', name: 'Care Plan', isPartial: true, within: SUMMARY }, nudge: RIGHT },
+				{ part: 'birth-plan', at: { role: 'link', name: 'Birth Plan', isPartial: true, within: SUMMARY }, nudge: LEFT },
+				{ part: 'messages', at: { role: 'link', name: 'Messages', isPartial: true, within: SUMMARY }, nudge: RIGHT },
+				{ part: 'contract-and-invoices', at: { role: 'link', name: 'Contract', isPartial: true, within: SUMMARY }, nudge: LEFT },
+				{ part: 'time-away', at: { role: 'heading', name: 'On call' }, nudge: BESIDE_HEADING },
+				{ part: 'doulas', at: { role: 'heading', name: 'Doulas' }, nudge: BESIDE_HEADING },
+				{ part: 'cant-do-this-one', at: CANT_DO, nudge: { x: 245 } },
+				{ part: 'due-date', at: { role: 'button', name: 'Change due date' }, nudge: { x: 110 } },
+				{ part: 'record-the-birth', at: { role: 'link', name: 'Birth outcome', isPartial: true }, nudge: { x: 330, y: 45 } },
+				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: { x: 60, y: 85 } },
+				{ part: 'end-care', at: { role: 'button', name: 'End care' }, nudge: { x: 183 } }
 			]
 		},
 		{
 			name: 'screen',
 			eachReader: ['contractor'],
 			...MORGAN,
-			height: 1170,
+			height: 1525,
 			markers: [
-				{ part: 'visits', at: { role: 'link', name: 'Visits' }, nudge: LEFT },
-				{ part: 'birth-plan', at: { role: 'link', name: 'Birth Plan' }, nudge: { x: 248, y: -8 } },
-				{ part: 'care-plan', at: { role: 'link', name: 'Care Plan' }, nudge: LEFT },
-				{ part: 'messages', at: { role: 'heading', name: 'Messages' }, nudge: BEFORE_HEADING },
-				{ part: 'time-away', at: { role: 'heading', name: 'On call' }, nudge: BEFORE_HEADING },
-				{ part: 'record-the-birth', at: { role: 'link', name: 'Birth outcome' }, nudge: { x: 248, y: 16 } },
-				{ part: 'doulas', at: { role: 'heading', name: 'Doulas' }, nudge: { x: 250 } },
-				{ part: 'cant-do-this-one', at: CANT_DO, nudge: { x: 232, y: 28 } },
-				{ part: 'contract-and-invoices', at: { role: 'heading', name: 'Billing' }, nudge: { x: 270, y: 62 } },
-				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: OVER_BUTTON },
-				{ part: 'end-care', at: { role: 'heading', name: 'Care' }, nudge: { x: 292, y: 32 } }
+				{ part: 'visits', at: { role: 'link', name: 'Visits', isPartial: true, within: SUMMARY }, nudge: LEFT },
+				{ part: 'care-plan', at: { role: 'link', name: 'Care Plan', isPartial: true, within: SUMMARY }, nudge: RIGHT },
+				{ part: 'birth-plan', at: { role: 'link', name: 'Birth Plan', isPartial: true, within: SUMMARY }, nudge: LEFT },
+				{ part: 'messages', at: { role: 'link', name: 'Messages', isPartial: true, within: SUMMARY }, nudge: RIGHT },
+				{ part: 'contract-and-invoices', at: { role: 'link', name: 'Contract', isPartial: true, within: SUMMARY }, nudge: LEFT },
+				{ part: 'time-away', at: { role: 'heading', name: 'On call' }, nudge: BESIDE_HEADING },
+				{ part: 'doulas', at: { role: 'heading', name: 'Doulas' }, nudge: BESIDE_HEADING },
+				{ part: 'cant-do-this-one', at: CANT_DO, nudge: { x: 245 } },
+				{ part: 'record-the-birth', at: { role: 'link', name: 'Birth outcome', isPartial: true }, nudge: { x: 330, y: 45 } },
+				{ part: 'handoff', at: { role: 'link', name: 'Handoff' }, nudge: { x: 60, y: 85 } },
+				{ part: 'end-care', at: { role: 'heading', name: 'Care' }, nudge: BESIDE_HEADING }
 			]
 		},
 		{ name: 'visits-work-alone', reader: 'work-alone', signIn: SOLO, ...ELENA, path: 'engagements/{engagement}#visits', crop: FIRST_VISIT },
@@ -113,7 +111,7 @@ export default {
 			...ELENA,
 			path: 'engagements/{engagement}#birth-plan',
 			width: 600,
-			crop: { to: [{ role: 'heading', name: 'Birth Plan' }, { text: "Elena hasn't read it yet" }, { role: 'button', name: 'Change the Birth Plan' }] }
+			crop: { to: [{ text: 'Answered' }, { text: "Elena hasn't read it yet" }, { role: 'button', name: 'Change the Birth Plan' }] }
 		},
 		{
 			name: 'birth-plan',
@@ -121,7 +119,7 @@ export default {
 			...MILLIE,
 			path: 'engagements/{engagement}#birth-plan',
 			width: 600,
-			crop: { to: [{ role: 'heading', name: 'Birth Plan' }, { text: "Millie hasn't read it yet" }, { role: 'button', name: 'Change the Birth Plan' }] }
+			crop: { to: [{ text: 'Answered' }, { text: "Millie hasn't read it yet" }, { role: 'button', name: 'Change the Birth Plan' }] }
 		},
 		{
 			name: 'care-plan',
@@ -135,8 +133,9 @@ export default {
 			name: 'messages',
 			reader: 'on-a-team',
 			...MILLIE,
+			path: 'engagements/{engagement}#messages',
 			width: 600,
-			crop: { to: [{ role: 'heading', name: 'Messages' }, { role: 'button', name: 'Send' }] }
+			crop: { to: [{ text: 'Sat, Feb 27' }, { role: 'textbox', name: 'Message', isPartial: true }, { css: '#messages form' }, { role: 'button', name: 'Send' }] }
 		},
 		{
 			name: 'birth-outcome',
