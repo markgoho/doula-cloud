@@ -30,7 +30,7 @@ export const detail: ClientDetail = {
 			'Visits by video or phone are a choice, and saying no changes nothing about the care or the coverage',
 			'What a Visit by video or phone can and cannot do'
 		],
-		onRecord: { agreedOn: '2026-12-02', given: 'spoken', recordedByName: 'Anne-Marie Ochieng-Whitfield', recordedAt: '2026-12-03T15:00:00Z' }
+		onRecord: { agreedOn: '2026-12-02', notedOn: '2026-12-02', given: 'spoken', recordedByName: 'Anne-Marie Ochieng-Whitfield', recordedAt: '2026-12-03T15:00:00Z' }
 	},
 	resolvedFields: [
 		{ fieldId: 'field-0', type: 'short_text', label: 'Pronouns', value: undefined },

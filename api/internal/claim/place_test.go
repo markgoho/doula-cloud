@@ -36,7 +36,7 @@ func TestDraft_WhereTheVisitHappenedGivesThePlaceAndTheModifier(t *testing.T) {
 		visit.PlaceVideoHome: {"10", "95"}, visit.PlaceVideoAway: {"02", "95"}, visit.PlacePhoneHome: {"10", "93"}, visit.PlacePhoneAway: {"02", "93"},
 	}
 	e := newEnv(t)
-	e.consent(visitDay)
+	e.consent(visitDay, visitDay)
 	for place, want := range cases {
 		id := e.visit(visitDay, 45)
 		e.setPlace(id, place)
@@ -91,7 +91,7 @@ func TestRefill_AVisitMovedToVideoChangesTheLinesPlaceAndModifier(t *testing.T) 
 	e.setPlace(id, visit.PlaceVideoAway)
 	stale := e.read(v.ClaimID)
 	e.wantCodes(stale, claim.CodeVisitChanged)
-	e.consent(visitDay)
+	e.consent(visitDay, visitDay)
 	if want := "The Visit now bills as T1032 95, Z32.2, on Mar 10, 2027, place 02. Update this line from the Visit"; stale.Problems[0].Text != want {
 		t.Fatalf("text = %q", stale.Problems[0].Text)
 	}
@@ -112,7 +112,7 @@ func TestRefill_AVisitMovedToVideoChangesTheLinesPlaceAndModifier(t *testing.T) 
 func TestEditLine_ACorrectionTakesAnyPlaceThePayersFileNames(t *testing.T) {
 	e := newEnv(t)
 	paid := e.partlyPaid()
-	e.consent(visitDay)
+	e.consent(visitDay, visitDay)
 	draft := e.correct(paid.ClaimID)
 	if want := []string{"02", "10", "11", "12", "21", "22", "25", "99"}; draft.Correction == nil || !slices.Equal(draft.Correction.PlacesOfService, want) {
 		t.Fatalf("correction = %+v, want %v", draft.Correction, want)

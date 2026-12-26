@@ -255,8 +255,8 @@ func entities() []entity {
 		{
 			file:        "telehealth_consent.csv",
 			description: "Every time a Client's consent to Visits by video or phone was recorded: the day it was given, spoken or written, who recorded it and when. The newest one stands. It stays after an erasure, with the record of care.",
-			header:      []string{"id", colClientID, "agreed_on", "given", colRecordedByStaff, colRecordedAt},
-			query: `SELECT id::text, client_id::text, agreed_on::text, given, recorded_by::text, recorded_at::text
+			header:      []string{"id", colClientID, "agreed_on", "noted_on", "given", colRecordedByStaff, colRecordedAt},
+			query: `SELECT id::text, client_id::text, agreed_on::text, noted_on::text, given, recorded_by::text, recorded_at::text
 			          FROM telehealth_consents WHERE practice_id = $1
 			         ORDER BY recorded_at, id`,
 		},

@@ -287,7 +287,7 @@ export function activityWords(entry: RecordActivityEntry): string {
 				return 'Note removed';
 			}
 			case 'telehealth_consent_recorded': {
-				return 'Telehealth consent added';
+				return `Telehealth consent added${entry.notedOn ? `, first written down ${formatCalendarDay(entry.notedOn)}` : ''}`;
 			}
 			case 'written_recommendation_recorded': {
 				return 'Written recommendation added';

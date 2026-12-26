@@ -12,7 +12,7 @@ export async function recordTelehealthConsent(
 	fetcher: Fetcher,
 	practiceId: string,
 	clientId: string,
-	consent: { agreedOn: string; given: ConsentGiven }
+	consent: { agreedOn: string; notedOn: string; given: ConsentGiven }
 ): Promise<ClientTelehealthConsent> {
 	const response = await fetcher(
 		...routeRequest(RECORD, { practiceId, clientId }, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(consent) })

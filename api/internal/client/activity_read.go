@@ -55,6 +55,7 @@ type RecordActivityRequest struct {
 // Added and AddedQuestions are the subset of Changed and ChangedQuestions that were blank before.
 // Removed and RemovedQuestions are the subset that the save left blank.
 // Moved is what a join moved onto the kept record.
+// NotedOn is the one value shown: the day a consent to telehealth was first written down.
 type RecordActivityEntry struct {
 	ID               string                 `json:"id"`
 	At               time.Time              `json:"at"`
@@ -69,6 +70,7 @@ type RecordActivityEntry struct {
 	AddedQuestions   []string               `json:"addedQuestions,omitempty"`
 	RemovedQuestions []string               `json:"removedQuestions,omitempty"`
 	Moved            *movedCounts           `json:"moved,omitzero"`
+	NotedOn          string                 `json:"notedOn,omitempty"`
 	Unreadable       bool                   `json:"unreadable,omitzero"`
 	FromMergedRecord *string                `json:"fromMergedRecord,omitempty"`
 	Request          *RecordActivityRequest `json:"request,omitzero"`
@@ -269,6 +271,13 @@ func touchedBy(entry *RecordActivityEntry, diff jsontext.Value, labels map[strin
 		if isBlankAnswer(sides.To) {
 			entry.Removed = append(entry.Removed, key)
 		}
+	}
+	if raw, ok := parsed[factNotedOn]; ok {
+		var noted struct {
+			To string `json:"to"`
+		}
+		_ = json.Unmarshal(raw, &noted)
+		entry.NotedOn = noted.To
 	}
 	if raw, ok := parsed["fieldValues"]; ok {
 		var values diffSides

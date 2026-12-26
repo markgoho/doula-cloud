@@ -611,7 +611,7 @@
     {
       "id": "N26a",
       "group": "ny-who",
-      "rule": "A Client's consent to telehealth is on record, given by the day of the first Visit by video or phone, before one is sent",
+      "rule": "A Client's consent to telehealth is on record, first written down by the day of the first Visit by video or phone, before one is sent",
       "where": [
         "claim/telehealth.go",
         "client/telehealth.go"
@@ -632,7 +632,7 @@
     {
       "id": "N26b",
       "group": "ny-who",
-      "rule": "The day a Client agreed is what is compared, not the day it was typed in, and consent given after the first Visit by video or phone does not open the later ones",
+      "rule": "The day consent was first written down is what is compared, paper included, not the day the Client agreed or the day it was typed in. Consent first written down after the first Visit by video or phone does not open the later ones",
       "where": [
         "claim/telehealth.go"
       ],
@@ -644,9 +644,9 @@
       "quote": "\"must document informed consent in the chart of the patient before or during the first visit in which telehealth services are provided.\"; \"to prepare and to maintain contemporaneous records demonstrating its right to receive payment\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "**Wrong**, looser than its source: the manual counts the day consent was documented, and a yes given at the Visit and first written down later passes here. Decided on December 26, 2026 ([#4618](https://github.com/markgoho/doula-cloud/issues/4618)): compare the day it was first written down anywhere, paper included, so a note made on paper at the Visit and typed in later still passes. [#4865](https://github.com/markgoho/doula-cloud/issues/4865) builds it. No source says what happens to later visits; the manual names only the first. Q-DOH-5. `first-visit` is the only day the check compares with, and the rates file takes no other",
+      "note": "A doula can note consent on paper at the Visit and type it in later, so the record keeps the day the Client agreed, the day it was first written down and the moment it was typed in. No source says what happens to later visits; the manual names only the first. Decided on December 26, 2026 on [#4618](https://github.com/markgoho/doula-cloud/issues/4618), built by [#4865](https://github.com/markgoho/doula-cloud/issues/4865). Q-DOH-5. `first-visit` is the only day the check compares with, and the rates file takes no other",
       "allowed": {
-        "because": "The day agreed stands in for the day written down until [#4865](https://github.com/markgoho/doula-cloud/issues/4865) asks for that day. The manual says nothing of a late note, so a late one stops every line and none is sent on a guess. Asked in Q-DOH-5.",
+        "because": "The manual says nothing of a late note, so a late one stops every line and none is sent on a guess. Asked in Q-DOH-5.",
         "until": "2027-03-31"
       }
     },
@@ -4540,7 +4540,10 @@
       "code": [
         "client.MsgConsentDayFuture",
         "client.MsgConsentDayNeeded",
-        "client.MsgConsentGivenNeeded"
+        "client.MsgConsentGivenNeeded",
+        "client.MsgNotedDayEarly",
+        "client.MsgNotedDayFuture",
+        "client.MsgNotedDayNeeded"
       ]
     },
     {

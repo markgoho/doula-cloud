@@ -11,7 +11,12 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-const consentDay = "2026-01-05"
+const (
+	consentDay       = "2026-01-05"
+	notedDay         = "2026-01-06"
+	dayBeforeConsent = "2026-01-04"
+	farFuture        = "2999-01-01"
+)
 
 func (c *cast) recordConsent(t *testing.T, uid, clientID string, req client.TelehealthConsentRequest) (int, client.TelehealthConsent, string) {
 	t.Helper()
@@ -64,18 +69,21 @@ func TestTelehealthConsent_IsAskedForWhereThePayerAsksAndShowsWhoRecordedIt(t *t
 		t.Fatalf("asked = %+v", got)
 	}
 
-	status, saved, raw := c.recordConsent(t, c.AttachedUID, clientID, client.TelehealthConsentRequest{AgreedOn: consentDay, Given: client.ConsentSpoken})
-	if status != http.StatusCreated || saved.AgreedOn != consentDay || saved.Given != client.ConsentSpoken || saved.RecordedByName == "" || saved.RecordedAt.IsZero() {
+	status, saved, raw := c.recordConsent(t, c.AttachedUID, clientID, client.TelehealthConsentRequest{AgreedOn: consentDay, NotedOn: notedDay, Given: client.ConsentSpoken})
+	if status != http.StatusCreated || saved.AgreedOn != consentDay || saved.NotedOn != notedDay || saved.Given != client.ConsentSpoken || saved.RecordedByName == "" || saved.RecordedAt.IsZero() {
 		t.Fatalf("recorded %d %+v %s", status, saved, raw)
 	}
-	if status, _, raw := c.recordConsent(t, c.OwnerUID, clientID, client.TelehealthConsentRequest{AgreedOn: "2026-01-04", Given: client.ConsentWritten}); status != http.StatusCreated {
+	if status, _, raw := c.recordConsent(t, c.OwnerUID, clientID, client.TelehealthConsentRequest{AgreedOn: dayBeforeConsent, NotedOn: dayBeforeConsent, Given: client.ConsentWritten}); status != http.StatusCreated {
 		t.Fatalf("recorded again: %d %s", status, raw)
 	}
-	if got := c.detailOf(t, c.OwnerUID, clientID).TelehealthConsent; got.OnRecord == nil || got.OnRecord.AgreedOn != "2026-01-04" || got.OnRecord.Given != client.ConsentWritten {
+	if got := c.detailOf(t, c.OwnerUID, clientID).TelehealthConsent; got.OnRecord == nil || got.OnRecord.AgreedOn != dayBeforeConsent || got.OnRecord.NotedOn != dayBeforeConsent || got.OnRecord.Given != client.ConsentWritten {
 		t.Fatalf("on record = %+v", got.OnRecord)
 	}
 	if n := testdb.Scalar[int](t, c.DB.Admin, `SELECT count(*) FROM activity WHERE action = 'telehealth_consent_recorded' AND subject_id = $1 AND actor_staff_id IS NOT NULL`, clientID); n != 2 {
 		t.Errorf("activity rows = %d", n)
+	}
+	if _, page, _ := c.activityPage(t, c.OwnerUID, clientID, ""); len(page.Items) < 2 || page.Items[0].NotedOn != dayBeforeConsent || page.Items[1].NotedOn != notedDay {
+		t.Errorf("activity = %+v", page.Items)
 	}
 
 	c.exec(t, `UPDATE payer_periods SET kind = 'private_pay', jurisdiction = NULL, member_id = NULL, sex = NULL WHERE engagement_id = $1`, engagementID)
@@ -84,19 +92,22 @@ func TestTelehealthConsent_IsAskedForWhereThePayerAsksAndShowsWhoRecordedIt(t *t
 	}
 }
 
-func TestTelehealthConsent_RefusesABlankOrFutureDayAndAnErasedRecord(t *testing.T) {
+func TestTelehealthConsent_RefusesADayThatCannotBeAndAnErasedRecord(t *testing.T) {
 	c := newCast(t)
 	clientID := c.notesClient(t)
 	for want, req := range map[string]client.TelehealthConsentRequest{
 		client.MsgConsentGivenNeeded: {AgreedOn: consentDay},
 		client.MsgConsentDayNeeded:   {Given: client.ConsentSpoken},
-		client.MsgConsentDayFuture:   {Given: client.ConsentSpoken, AgreedOn: "2999-01-01"},
+		client.MsgConsentDayFuture:   {Given: client.ConsentSpoken, AgreedOn: farFuture},
+		client.MsgNotedDayNeeded:     {Given: client.ConsentSpoken, AgreedOn: consentDay},
+		client.MsgNotedDayFuture:     {Given: client.ConsentSpoken, AgreedOn: consentDay, NotedOn: farFuture},
+		client.MsgNotedDayEarly:      {Given: client.ConsentSpoken, AgreedOn: consentDay, NotedOn: dayBeforeConsent},
 	} {
 		status, _, raw := c.recordConsent(t, c.OwnerUID, clientID, req)
 		wantRefused(t, status, raw, want)
 	}
 	c.refusesOnceErased(t, clientID, func() int {
-		status, _, _ := c.recordConsent(t, c.OwnerUID, clientID, client.TelehealthConsentRequest{AgreedOn: consentDay, Given: client.ConsentSpoken})
+		status, _, _ := c.recordConsent(t, c.OwnerUID, clientID, client.TelehealthConsentRequest{AgreedOn: consentDay, NotedOn: notedDay, Given: client.ConsentSpoken})
 		return status
 	})
 }

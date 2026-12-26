@@ -21,8 +21,9 @@ SELECT first.day FROM engagements mine
  ORDER BY first.day LIMIT 1`
 
 // checkTelehealthConsent refuses a line for a Visit by video or phone, at a
-// payer that asks for consent, until the Client's record holds one given by
-// the day of the Client's first such Visit under that payer (#4071).
+// payer that asks for consent, until the Client's record holds one
+// written down by the day of the Client's first such Visit under that payer
+// (#4071, #4865).
 func checkTelehealthConsent(ctx context.Context, tx *sql.Tx, engagementID string, res *Result) error {
 	payer, _ := payerrates.Must().Payer(res.Lines[0].PayerID)
 	var asked []*Line
@@ -58,8 +59,8 @@ func checkTelehealthConsent(ctx context.Context, tx *sql.Tx, engagementID string
 	switch {
 	case consent == nil:
 		text = "No telehealth consent on record. " + payer.Name + " asks for it by the first Visit by video or phone, " + friendlyDay(first)
-	case consent.AgreedOn > first:
-		text = "Telehealth consent was given " + friendlyDay(consent.AgreedOn) + ". " + payer.Name + " asks for it by the first Visit by video or phone, " + friendlyDay(first)
+	case consent.NotedOn > first:
+		text = "Telehealth consent was first written down " + friendlyDay(consent.NotedOn) + ". " + payer.Name + " asks for it by the first Visit by video or phone, " + friendlyDay(first)
 	default:
 		return nil
 	}
