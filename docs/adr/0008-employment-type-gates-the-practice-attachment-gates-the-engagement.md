@@ -14,6 +14,7 @@ _A summary of the decision as amended, added on [#1680](https://github.com/markg
 - **Dropping out.** A Doula on the work says "I can't do this one". It asks and removes nobody: an Owner or an Admin removes the Doula or, for an employee, keeps the Doula on; until then the Doula can take it back. (#4358, 2026-12-23.)
 - **Who gets offered work.** Every live Offer for one Engagement carries the same answer: the first Doula to say yes, or the Doula the family picks. For the second, a Doula's yes attaches nobody; an Owner or an Admin books one of the Doulas who said yes, whoever the Client picked in the portal. (#4289, 2026-12-23.)
 - **Staff phone number.** A Staff member's own phone number is a fact of her Staff row, entered by her on her own account. The Owners and Admins of every Practice she holds a Membership at read it; so do the Doulas who share a birth with her, each holding a granted attachment on the same Engagement. Ambient reach alone does not give it. ([#2933](https://github.com/markgoho/doula-cloud/issues/2933), 2026-11-14.)
+- **Another Doula's reasons.** The reason a Doula gives for time away, or for dropping out of work, is read by Owners, Admins and the Doula it is about, by nobody else. Every other Doula on the birth reads the hours and who is covering. ([#3297](https://github.com/markgoho/doula-cloud/issues/3297), 2026-12-26; [#4358](https://github.com/markgoho/doula-cloud/issues/4358).)
 - **Money.** `employment_type` is the one boundary. An Owner, an Admin and an employee Doula read Contract money and Invoice and payment history, an employee Doula for every Client, on her care or not (#3231, 2026-12-12); the confined contractor reads only her own agreed fee, and, on her Engagements, each Invoice's dates and status with no money (#2094). The Credit balance and ledger are Owner and Admin only. An Owner, an Admin and an employee Doula read the rate card, and the confined contractor does not (#4389); an Owner or an Admin sets it. The confined contractor reads a Claim's dates, Visits and status, and none of its amounts (#4401).
 - **Money writes.** Recording, reversing, voiding and writing off by-hand money: Owner and Admin. Changing an established billing mode: Owner only. Raising an Invoice: any role, with the attaching-write reach test, at the amount on the Contract.
 - **Visits.** Naming a colleague on a Visit: Owner and Admin. A Doula names only herself.
@@ -42,6 +43,7 @@ In the order they landed. Some are written into the section they change, and som
 - [#4389](https://github.com/markgoho/doula-cloud/issues/4389), 2026-12-23: [a contractor does not read the rate card](#amendment-a-contractor-does-not-read-the-rate-card).
 - [#4401](https://github.com/markgoho/doula-cloud/issues/4401), 2026-12-23: [a contractor reads a Claim's dates and status, never its money](#amendment-a-contractor-reads-a-claims-dates-and-status-never-its-money).
 - [#4358](https://github.com/markgoho/doula-cloud/issues/4358), 2026-12-23: [a Doula drops out by asking, and an Owner or an Admin answers](#amendment-a-doula-drops-out-by-asking-and-an-owner-or-an-admin-answers).
+- [#3297](https://github.com/markgoho/doula-cloud/issues/3297), 2026-12-26: [a reason for time away is for Owners, Admins and the Doula who is away](#amendment-a-reason-for-time-away-is-for-owners-admins-and-the-doula-who-is-away).
 
 Supersedes [ADR-0006](0006-read-follows-the-role.md)'s read table. ADR-0006 keeps its own argument — why read-follows-write and one-practice-one-view both lost, and why the Staff roster and Templates cells fall where they do — and gains a pointer to this document. Only its table is superseded.
 
@@ -528,3 +530,11 @@ Added on [#4358](https://github.com/markgoho/doula-cloud/issues/4358) on 2026-12
 - **The reason.** Read by Owners, Admins and the Doula who wrote it, by nobody else, never copied to the Activity or an email, and emptied when the Client is erased.
 - **Mail.** Each Owner and Admin, other than the asker, gets one that names nobody, dropped if the request was answered or taken back first. A Doula who is kept on gets one; a Doula who is removed gets the removal mail of #2596. No job runs to send any of them.
 - **The record.** The Activity says who asked, who took it back or kept the Doula on, and when.
+
+## Amendment: a reason for time away is for Owners, Admins and the Doula who is away
+
+Added on [#3297](https://github.com/markgoho/doula-cloud/issues/3297) on 2026-12-26. It applies the rule [#4358](https://github.com/markgoho/doula-cloud/issues/4358) made for the reason a Doula drops out to the reason a Doula can't be reached.
+
+- **What was wrong.** The On call pane sent the reason to anyone who could open the Engagement: a contractor on the birth, and every employee Doula at the Practice, on that birth or not. The form promised less, "the Doulas on this birth".
+- **The rule.** An Owner, an Admin and the Doula who is away read it. Any other Doula reads the hours and who is covering, which is what a colleague needs to act. The BFF leaves the reason out; the screen draws what it is sent, and the form says who can read it before anything is typed. The on-call roster and the Activity already carried no reason.
+- **The Client's details, asked on the same issue, do not change.** [ADR-0017](0017-twelve-columns-a-practice-defined-layer-and-an-engagement-that-is-asked-for.md) decided that whoever may read a Client may edit that Client, a contractor on their attached Clients included, and the change is in the Activity under the name of the Doula who made it.

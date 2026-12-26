@@ -98,7 +98,7 @@
 			<LabeledField
 				id={IDS.reason}
 				label="Reason"
-				hint={reasonHint('each birth', hasOtherStaff(journey.session))}
+				hint={reasonHint(hasOtherStaff(journey.session))}
 				error={errorFor(IDS.reason)}
 			>
 				{#snippet children({ id, describedBy, invalid })}

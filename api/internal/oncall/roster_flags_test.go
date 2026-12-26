@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/oncall"
 	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/testdb"
 )
 
 const (
@@ -115,6 +116,36 @@ func TestRoster_CarriesNoGapReason(t *testing.T) {
 	}
 	if panel := e.panel(); len(panel.Gaps) != 1 || panel.Gaps[0].Reason == nil || *panel.Gaps[0].Reason != "Sister's wedding" {
 		t.Errorf("panel gaps = %+v, want the Engagement panel to keep the reason", panel.Gaps)
+	}
+}
+
+// TestPanel_AReasonIsForOwnersAdminsAndTheDoulaAway: another Doula on the
+// birth, employee or contractor, reads the hours and never why (#3297).
+func TestPanel_AReasonIsForOwnersAdminsAndTheDoulaAway(t *testing.T) {
+	e := newEnv(t)
+	employee := fixture.Staff(t, e.DB, e.Practice)
+	contractor := fixture.Staff(t, e.DB, e.Practice, fixture.Contractor())
+	testdb.SeedGrantedAttachment(t, e.DB, e.Birth.ID, contractor.ID)
+	e.gapOn(e.Birth.ID, e.Doula.ID, "2026-10-17T22:00:00Z", "2026-10-18T10:00:00Z", "")
+
+	for name, tc := range map[string]struct {
+		who   reqtest.Option
+		reads bool
+	}{
+		"the Practice's Owner":       {e.SignedIn, true},
+		"the Doula who is away":      {e.As(e.Doula), true},
+		"another employee Doula":     {e.As(employee), false},
+		"a contractor on this birth": {e.As(contractor), false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			panel := reqtest.Expect[oncall.EngagementOnCall](t, http.MethodGet, e.panelURL(), http.StatusOK, tc.who)
+			if len(panel.Gaps) != 1 || panel.Gaps[0].StaffID != e.Doula.ID {
+				t.Fatalf("gaps = %+v, want the hours for every reader", panel.Gaps)
+			}
+			if got := panel.Gaps[0].Reason != nil; got != tc.reads {
+				t.Errorf("reads the reason = %v, want %v", got, tc.reads)
+			}
+		})
 	}
 }
 

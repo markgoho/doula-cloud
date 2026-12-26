@@ -16,10 +16,10 @@ describe('VisitWhen', () => {
 		expect(time.textContent).toMatch(/^\w{3} \w{3} \d{1,2}, \d{1,2}:\d{2}[ap]m$/);
 	});
 
-	it('says "Not yet scheduled" in plain text when the Visit has no instant', async () => {
+	it('says "No date yet" in plain text when the Visit has no instant', async () => {
 		await render(VisitWhen, { timeZone: ZONE });
 
-		await expect.element(page.getByText('Not yet scheduled')).toBeVisible();
-		expect(page.getByText('Not yet scheduled').element().closest('time')).toBeNull();
+		await expect.element(page.getByText('No date yet')).toBeVisible();
+		expect(page.getByText('No date yet').element().closest('time')).toBeNull();
 	});
 });

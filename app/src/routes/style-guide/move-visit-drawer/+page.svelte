@@ -33,7 +33,7 @@
 			bind:open={isOpen}
 			practiceId="practice"
 			{visit}
-			description={isScheduled ? 'Thu, Dec 17, 2:30pm, Priya Raman' : 'Not yet scheduled, Priya Raman'}
+			description={isScheduled ? 'Thu, Dec 17, 2:30pm, Priya Raman' : 'No date yet, Priya Raman'}
 			timeZone="America/New_York"
 			zoneHint="Eastern Time"
 			canClear

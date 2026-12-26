@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"doula-cloud/api/internal/staffauth"
 )
 
 // gapFacts is a gap's stored shape, as written and as recorded in a
@@ -105,6 +107,21 @@ func scanGap(row scanner) (Gap, error) {
 		g.CoveringStaffName = &name
 	}
 	return g, nil
+}
+
+// reasonsFor leaves each gap's reason to those who may read it: an Owner,
+// an Admin and the Doula who is away (#3297, ADR-0008). Everybody else on
+// the birth reads the hours and who is covering.
+func reasonsFor(c staffauth.Call, gaps []Gap) []Gap {
+	if c.Reader.IsOwnerOrAdmin() {
+		return gaps
+	}
+	for i := range gaps {
+		if gaps[i].StaffID != c.StaffID {
+			gaps[i].Reason = nil
+		}
+	}
+	return gaps
 }
 
 // readGap reads one gap as the response shows it.

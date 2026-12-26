@@ -50,7 +50,7 @@ export function stillOpenRows(input: StillOpenInput): LinkRow[] {
 		...(invoices.isUnread
 			? [{ label: 'Invoices', href: '#invoices', value: FAILED_WORDS }]
 			: [
-					{ label: 'Not billed yet', href: '#invoices', value: amountWords(invoices.billing?.unbilledCents) },
+					{ label: 'Left to bill', href: '#invoices', value: amountWords(invoices.billing?.unbilledCents) },
 					{ label: 'Invoices not paid', href: '#invoices', value: amountWords(invoices.owed?.owedCents) }
 				])
 	];

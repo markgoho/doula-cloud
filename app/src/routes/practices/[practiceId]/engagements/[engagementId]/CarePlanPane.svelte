@@ -3,6 +3,7 @@
 	import { stampText } from '#lib/stamp.js';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import Text from '#lib/components/atoms/Text.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import CarePlanBriefing from './CarePlanBriefing.svelte';
 	import type { Properties } from './CarePlanPane.types.js';
@@ -28,6 +29,7 @@
 		{#if section.error && !instance}
 			<Notice variant="error" message={section.error} />
 		{/if}
+		<Text text="{clientName} can't read this." tone="muted" />
 		{#if instance}
 			<CarePlanBriefing
 				fields={instance.fields}

@@ -39,7 +39,7 @@
 			</SwapEntry>
 			<SwapEntry id="swap-entry-open" isOpen>
 				{#snippet facts()}
-					<strong>Not yet scheduled</strong>
+					<strong>No date yet</strong>
 					<span>Postpartum, Priya Raman</span>
 				{/snippet}
 				{#snippet body()}
