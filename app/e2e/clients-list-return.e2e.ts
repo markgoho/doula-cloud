@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { bffUrl } from './bffUrl';
 import { API_URL } from './ports';
 import { enterPractice, signIn } from './auth';
@@ -24,60 +24,25 @@ test('Back from a Client on the second page restores the rows, the scroll and fo
 	}
 	await enterPractice(context, page, staffHeaders, practiceId);
 
-	const addresses: string[] = [];
-	page.on('request', (sent) => {
-		addresses.push(sent.url());
-	});
-	page.on('framenavigated', (frame) => {
-		addresses.push(frame.url());
-	});
-
 	const list = `/practices/${practiceId}/clients?all=true`;
 	const rows = page.locator('ul.cards > li');
 
-	async function loadSecondPageAndLeave() {
-		await expect(rows).toHaveCount(30);
-		await page.getByRole('button', { name: 'Load more' }).click();
-		await expect(rows).toHaveCount(BOOK);
-		const row = rows.nth(BOOK - 2);
-		await row.scrollIntoViewIfNeeded();
-		await page.evaluate(() => window.scrollBy(0, 60));
-		const link = row.getByRole('link').first();
-		const label = (await link.textContent())!.trim();
-		const scrollY = await page.evaluate(() => Math.round(window.scrollY));
-		expect(scrollY).toBeGreaterThan(500);
-		await link.click();
-		await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/clients/[^/?]+$`));
-		await page.goBack();
-		await expect(rows).toHaveCount(BOOK);
-		await expect(page.getByRole('link', { name: label })).toBeFocused();
-		await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBeCloseTo(scrollY, -1);
-	}
-
-	await test.step('with a filter in the address', async () => {
-		await page.goto(list);
-		await loadSecondPageAndLeave();
-		await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/clients[?]all=true$`));
-	});
-
-	await test.step('with a Name search, which is in no address', async () => {
-		await page.goto(list);
-		await enterName(page);
-		await loadSecondPageAndLeave();
-		await expect(page.getByRole('searchbox', { name: 'Find a Client by name' })).toHaveValue(NAME);
-		expect(addresses.length).toBeGreaterThan(0);
-		for (const address of addresses) expect(decodeURIComponent(address)).not.toContain(NAME);
-	});
+	await page.goto(list);
+	await expect(rows).toHaveCount(30);
+	await page.getByRole('button', { name: 'Load more' }).click();
+	await expect(rows).toHaveCount(BOOK);
+	const row = rows.nth(BOOK - 2);
+	await row.scrollIntoViewIfNeeded();
+	await page.evaluate(() => window.scrollBy(0, 60));
+	const link = row.getByRole('link').first();
+	const label = (await link.textContent())!.trim();
+	const scrollY = await page.evaluate(() => Math.round(window.scrollY));
+	expect(scrollY).toBeGreaterThan(500);
+	await link.click();
+	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/clients/[^/?]+$`));
+	await page.goBack();
+	await expect(rows).toHaveCount(BOOK);
+	await expect(page.getByRole('link', { name: label })).toBeFocused();
+	await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBeCloseTo(scrollY, -1);
+	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/clients[?]all=true$`));
 });
-
-async function enterName(page: Page) {
-	await page.getByRole('searchbox', { name: 'Find a Client by name' }).fill(NAME);
-	// The unfiltered list is on screen with its own "Load more" while the name's first page is read,
-	// so wait for that read, not the button.
-	const named = page.waitForResponse(
-		(response) => response.url().endsWith('/clients/list') && response.request().method() === 'POST' && (response.request().postData() ?? '').includes(NAME)
-	);
-	await page.getByRole('searchbox', { name: 'Find a Client by name' }).press('Enter');
-	await named;
-	await expect(page.getByRole('button', { name: 'Load more' })).toBeVisible();
-}

@@ -5,7 +5,8 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { clientsCareOf, loadClients, UNKNOWN_DOULA, type ClientListItem, type ClientsCare } from '#lib/client.js';
 	import { showFilterLabel } from '#lib/emptyFilter.js';
-	import { primaryLine, careLine, careRuns, cardDoulas, feeFact, nextVisitLine, owedLine, statusOf } from '#lib/clientCard.js';
+	import { clientPageHref } from '#lib/findClient.js';
+	import { careLine, careRuns, cardDoulas, feeFact, nextVisitLine, owedLine, statusOf } from '#lib/clientCard.js';
 	import {
 		ANY_DUE,
 		CHOOSE_DAYS,
@@ -20,15 +21,13 @@
 	} from '#lib/clientsDue.js';
 	import { scheduleRangeErrors, type ScheduleRangeErrors } from '#lib/visitSchedule.js';
 	import { dayIn } from '#lib/zonedTime.js';
-	import { isSearchShown } from '#lib/listSearch.js';
-	import { typedIn } from '#lib/typedIn.js';
 	import { clientsDownloadedWords, requestClientsExport } from '#lib/clientExport.js';
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
 	import { hasSecondFactor, isOwnerOrAdmin } from '#lib/roles.js';
 	import type { PracticeSession } from '../+layout.js';
 	import { connectionOr, RefusalError } from '#lib/formErrors.js';
 	import { keepListReturn, pagesToRestore, putListBack, type ListReturn } from '#lib/listReturn.js';
-	import { onMount, tick, untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { startHref } from './new/intake.js';
 	import UnsavedClients from './UnsavedClients.svelte';
@@ -53,7 +52,6 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
-	import SearchField from '#lib/components/molecules/SearchField.svelte';
 	import ClientCard from '#lib/components/molecules/ClientCard.svelte';
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
 	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
@@ -185,8 +183,6 @@
 	const isInCare = $derived(appliedCare === '');
 	const isOnlyNoWork = $derived(appliedCare === 'nowork');
 	const isYouOffered = $derived(canNarrowToMine && (hasMine || isShowingMine) && (!isOnlyNoWork || isShowingMine));
-	// A Client's name is in no address (#1829): it rides in the history entry's state.
-	let appliedName = $derived((page.state.clientsName ?? '').trim());
 	let appliedDue = $derived(isContractor ? ANY_DUE : clientsDueFrom(page.url.searchParams));
 	const refusedDays = $derived(dueErrors(appliedDue));
 	const isDueRefused = $derived(Boolean(refusedDays.from ?? refusedDays.to));
@@ -235,8 +231,7 @@
 			doula: appliedDoula,
 			due: appliedDue.month,
 			dueFrom: appliedDue.from,
-			dueTo: appliedDue.to,
-			name: appliedName
+			dueTo: appliedDue.to
 		};
 	}
 
@@ -320,38 +315,25 @@
 	});
 
 	// What the controls hold before Apply: seeded from the address after every navigation.
-	let draftName = $state('');
 	let draftDue = $state('');
 	let draftFrom = $state('');
 	let draftTo = $state('');
 	let rangeErrors = $state<ScheduleRangeErrors>({});
-	let touched: string[] = [];
+	let isDueTouched = false;
 	function seedDrafts() {
-		if (!touched.includes('name')) draftName = appliedName;
-		if (!touched.includes('due')) {
-			draftDue = appliedDue.from || appliedDue.to ? CHOOSE_DAYS : appliedDue.month;
-			draftFrom = appliedDue.from;
-			draftTo = appliedDue.to;
-			rangeErrors = refusedDays;
-		}
+		if (isDueTouched) return;
+		draftDue = appliedDue.from || appliedDue.to ? CHOOSE_DAYS : appliedDue.month;
+		draftFrom = appliedDue.from;
+		draftTo = appliedDue.to;
+		rangeErrors = refusedDays;
 	}
 	seedDrafts();
 	// A page that lands once she has left for another screen is not stamped (`loadMore`).
 	let isLeaving = false;
 	beforeNavigate((leaving) => {
-		touched = [];
+		isDueTouched = false;
 		heldReturn = undefined;
 		isLeaving = leaving?.to?.url.pathname !== page.url.pathname;
-	});
-
-	let nameField = $state<HTMLElement>();
-	// A name typed in the moment before the page took over is in the control but not the draft.
-	onMount(() => {
-		const typed = nameField?.querySelector('input')?.value ?? draftName;
-		if (typed !== draftName) {
-			touched.push('name');
-			draftName = typed;
-		}
 	});
 
 	let changeApplies = 0;
@@ -360,7 +342,7 @@
 	const draftDueView = $derived<ClientsDue>(isChoosingDays ? { month: '', from: draftFrom, to: draftTo } : { month: draftDue, from: '', to: '' });
 
 	function chooseDue(value: string) {
-		touched.push('due');
+		isDueTouched = true;
 		if (value === CHOOSE_DAYS) {
 			if (!isChoosingDays) {
 				const { from, to } = dueMonthDays(draftDue || thisMonth);
@@ -374,19 +356,19 @@
 		return applyDrawn(undefined, { replace: false });
 	}
 
-	async function go(href: string, name: string, change?: { replace: boolean }) {
+	async function go(href: string, change?: { replace: boolean }) {
 		clients.abandon();
 		isApplying = true;
 		if (change) changeApplies += 1;
 		try {
-			await goto(href, { state: { clientsName: name }, ...(change && { replaceState: change.replace, reset: false }) });
+			await (change ? goto(href, { replaceState: change.replace, reset: false }) : goto(href));
 		} finally {
 			isApplying = false;
 			if (change) changeApplies -= 1;
 		}
 	}
 
-	// The form as drawn, typed name included; the boxes in the address stay unless changed.
+	// The form as drawn; the boxes in the address stay unless changed.
 	function applyDrawn(doula = appliedDoula, change?: { replace: boolean }, isMine = isShowingMine) {
 		return go(
 			clientsPath({
@@ -399,7 +381,6 @@
 				doula,
 				due: draftDueView
 			}),
-			typedIn(nameField, draftName),
 			change
 		);
 	}
@@ -424,20 +405,13 @@
 	}
 	// jscpd:ignore-end
 
-	let isClearedFromNothing = $state(false);
-	function clearName() {
-		if (appliedName === '') return;
-		isClearedFromNothing = clients.items.length === 0;
-		return go(appliedAsPath(), '', { replace: false });
-	}
-
 	const session = $derived((page.data as { session?: PracticeSession }).session);
 	const ownId = $derived(session?.staffId ?? '');
 
-	// A box is a link, so it works with no script; with one it keeps the typed name.
+	// A box is a link, so it works with no script.
 	function pickPill(event: MouseEvent, href: string) {
 		event.preventDefault();
-		return go(href, typedIn(nameField, draftName));
+		return go(href);
 	}
 
 	const clearPath = $derived(clientsPath({ needs: isShowingNeeds, care: appliedCare }));
@@ -488,8 +462,6 @@
 	// What the rows on screen were asked for: they answer to the last view while a newer one loads.
 	let shown = $state.raw(appliedView());
 	let shownTotal = $state<number>();
-	// The matches of the typed name the rows on screen leave out.
-	let shownHidden = $state(0);
 	const isShownDoulaPending = $derived(!isRosterLanded && shown.doula !== '');
 	const isReady = $derived(isLoaded && drafts !== undefined && (clients.items.length > 0 || (hasAnyClient !== undefined && !isShownDoulaPending)));
 
@@ -537,7 +509,7 @@
 					owes: shown.showOwing,
 					noContract: shown.showNoContract,
 					doula: shown.doula,
-					name: shown.name,
+					name: '',
 					due: shown.due,
 					dueFrom: shown.dueFrom,
 					dueTo: shown.dueTo,
@@ -547,14 +519,6 @@
 				}),
 			clientsDownloadedWords
 		);
-	}
-
-	function clientHref(client: ClientListItem): string {
-		const practiceId = page.params.practiceId!;
-		const care = primaryLine(client.openEngagements ?? []);
-		return care
-			? resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId: care.engagementId })
-			: resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId: client.clientId });
 	}
 
 	// Reloads page one when the view the address names changes. Keyed on the view's text, so a
@@ -585,23 +549,6 @@
 		first: CursorPage<ClientListItem>;
 		pages: number;
 		total?: number;
-		hidden: number;
-	}
-
-	type View = ReturnType<typeof appliedView>;
-
-	function isEveryClient({ showAll, showMine, showOwing, showNoContract, doula, due, dueFrom, dueTo, needs, care }: View): boolean {
-		return showAll && !showMine && !showOwing && !showNoContract && !needs && !doula && !due && !dueFrom && !dueTo && !care;
-	}
-
-	async function everyMatch(view: View): Promise<number> {
-		if (!view.name || isEveryClient(view)) return 0;
-		const every = await loadClients(apiFetchWithSession, page.params.practiceId!, { name: view.name, showAll: true });
-		return every.clientCount ?? 0;
-	}
-
-	function searchEveryClient(name: string) {
-		return go(clientsPath({ all: true }), name);
 	}
 
 	// The writes count the rows on screen were read at; a page more is held only with rows no write has overtaken.
@@ -613,7 +560,6 @@
 		pagesLoaded = read.pages;
 		loadedKey = JSON.stringify(view);
 		shownTotal = read.total;
-		shownHidden = read.hidden;
 		isDoulaUnknown = false;
 		isLoaded = true;
 		isRefreshing = false;
@@ -631,8 +577,7 @@
 		error = '';
 		try {
 			const wanted = held ? held.value.pages : pagesToRestore(untrack(() => page.state.clientsPages));
-			const [opening, every] = await Promise.all([loadClients(apiFetchWithSession, page.params.practiceId!, view), everyMatch(view)]);
-			let first = opening;
+			let first = await loadClients(apiFetchWithSession, page.params.practiceId!, view);
 			const total = first.clientCount;
 			let pages = 1;
 			while (pages < wanted && first.hasMore && first.nextCursor) {
@@ -645,7 +590,7 @@
 				endRefresh?.('gone');
 				return;
 			}
-			const read: HeldClients = { first, pages, total, hidden: Math.max(0, every - (total ?? 0)) };
+			const read: HeldClients = { first, pages, total };
 			hold(key, read, writes);
 			endRefresh?.('fresh');
 			if (held) {
@@ -674,7 +619,6 @@
 				pagesLoaded = 1;
 				loadedKey = JSON.stringify(view);
 				shownTotal = undefined;
-				shownHidden = 0;
 				isDoulaUnknown = true;
 				isLoaded = true;
 				isRefreshing = false;
@@ -694,8 +638,8 @@
 		await clients.loadMore();
 		if (clients.items.length === before) return;
 		pagesLoaded += 1;
-		hold(holdKey(`clients ${JSON.stringify(shown)}`), { first: clients.page, pages: pagesLoaded, total: shownTotal, hidden: shownHidden } satisfies HeldClients, shownAtWrites);
-		if (!isLeaving) replaceState('', { clientsName: page.state.clientsName, clientsPages: pagesLoaded });
+		hold(holdKey(`clients ${JSON.stringify(shown)}`), { first: clients.page, pages: pagesLoaded, total: shownTotal } satisfies HeldClients, shownAtWrites);
+		if (!isLeaving) replaceState('', { clientsPages: pagesLoaded });
 	}
 
 	function addHref(): string {
@@ -703,13 +647,7 @@
 	}
 
 	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
-		const { name, showAll, needs, care, showMine } = shown;
-		if (name) {
-			if (shownHidden > 0) return { label: 'Search every Client', onClick: () => void searchEveryClient(name) };
-			return isContractor
-				? { label: showFilterLabel(CURRENT, 'Clients'), href: clientsPath({}) }
-				: { label: 'Add a Client', href: addHref() };
-		}
+		const { needs, care, showMine } = shown;
 		const isNarrowed = shown.showMine || shown.showOwing || shown.showNoContract || shown.doula !== '' || shown.due !== '' || shown.dueFrom !== '';
 		if (isNarrowed || needs || care) {
 			return !needs && !care && showMine && isOnMineByDefault && !shown.showOwing && !shown.showNoContract && shown.doula === ''
@@ -724,7 +662,6 @@
 
 	const emptyMessage = $derived.by(() => {
 		if (isDoulaUnknown) return UNKNOWN_DOULA;
-		if (shown.name) return shownHidden > 0 ? `No Client named "${shown.name}" in this list` : `No Client named "${shown.name}"`;
 		if (shown.needs) return 'Nothing needs you';
 		if (shown.care === 'past') return 'No past Clients';
 		if (shown.care === 'nowork') return 'Every Client has care';
@@ -736,26 +673,6 @@
 
 {#snippet actions()}
 	<Link href={addHref()} label="Add a Client" variant="start" />
-{/snippet}
-
-{#snippet searchField()}
-	{#if isSearchShown({ count: clients.items.length, hasNextPage: clients.hasMore, isSearching: appliedName !== '' || shown.name !== '' || draftName !== '' })}
-		<div bind:this={nameField}>
-			<SearchField
-				label="Find a Client by name"
-				size="page"
-				value={draftName}
-				onSubmit={applyFilters}
-				onInput={(value) => {
-					touched.push('name');
-					isClearedFromNothing = false;
-					draftName = value;
-				}}
-				onClear={clearName}
-				result={isClearedFromNothing && !isBusy && clients.items.length > 0 ? resultText : ''}
-			/>
-		</div>
-	{/if}
 {/snippet}
 
 {#snippet boxed(items: { label: string; isOn: boolean; href: string }[])}
@@ -791,23 +708,20 @@
 	<stack-l space="var(--space-group)">
 		<UnsavedClients practiceId={page.params.practiceId ?? ''} drafts={drafts ?? []} {timeZone} />
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={downloadedWords} />
-		<stack-l space="var(--space-related)">
-			{@render searchField()}
-			<!-- A contractor comes off a Client's care when it ends, so neither list could hold anyone. -->
-			<FilterRow
-				action={clientsPath({})}
-				onSubmit={applyFilters}
-				label="Which Clients"
-				narrowCount={narrowApplied}
-				isBusy={isApplying}
-				clearHref={appliedName !== '' || appliedDoula !== '' || narrowApplied > 0 ? clearPath : undefined}
-				onClear={(event) => pickPill(event, clearPath)}
-				narrow={isContractor ? undefined : narrowing}
-				typed={isChoosingDays && !isContractor ? typedDays : undefined}
-			>
-				{@render boxed(boxes)}
-			</FilterRow>
-		</stack-l>
+		<!-- A contractor comes off a Client's care when it ends, so neither list could hold anyone. -->
+		<FilterRow
+			action={clientsPath({})}
+			onSubmit={applyFilters}
+			label="Which Clients"
+			narrowCount={narrowApplied}
+			isBusy={isApplying}
+			clearHref={appliedDoula !== '' || narrowApplied > 0 ? clearPath : undefined}
+			onClear={(event) => pickPill(event, clearPath)}
+			narrow={isContractor ? undefined : narrowing}
+			typed={isChoosingDays && !isContractor ? typedDays : undefined}
+		>
+			{@render boxed(boxes)}
+		</FilterRow>
 
 		{#if error}
 			<stack-l space="var(--space-related)">
@@ -821,16 +735,6 @@
 				<div class="count">
 					<p role="status" tabindex="-1" bind:this={resultLine}>{resultText}</p>
 					{#if isExportDrawn}<DownloadCsvButton isExporting={csv.isExporting} description={exportDescription} onDownload={downloadCsv} isFlush />{/if}
-					{#if shownHidden > 0}
-						<Link
-							href={clientsPath({ all: true })}
-							label={'Show ' + shownHidden + ' more named "' + shown.name + '"'}
-							onClick={(event) => {
-								event.preventDefault();
-								return searchEveryClient(shown.name);
-							}}
-						/>
-					{/if}
 				</div>
 				{#if isFactorAsked}
 					<SecondFactorNeeded message="You need two-factor authentication before you can download your Clients." returnTo={page.url.pathname} isFocusedOnAppear />
@@ -847,7 +751,7 @@
 									{@const fee = feeFact(client)}
 									<li>
 										<ClientCard
-											href={clientHref(client)}
+											href={clientPageHref(page.params.practiceId!, client)}
 											name={client.name}
 											line={careLine(client, timeZone)}
 											visit={nextVisitLine(client, timeZone)}

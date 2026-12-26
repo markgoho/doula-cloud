@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { enterPractice, signIn } from './auth';
 import { bffPath, bffUrl } from './bffUrl';
 import { signInThroughTheForm } from './device';
-import { portalEngagementSettled, staffLandingSettled } from './mountSettled';
+import { deviceCopySettled, portalEngagementSettled, staffLandingSettled } from './mountSettled';
 import { API_URL } from './ports';
 import { seedClient, seedPortalClient, signInPortalClient } from './portalClient';
 import { seedFoundingOwner } from './staffSignup';
@@ -18,9 +18,9 @@ async function setupStaff(page: Page, request: APIRequestContext) {
 	const owner = await seedFoundingOwner(request, { practiceName: PRACTICE });
 	const headers = await signIn(request, API_URL, owner.idToken);
 	const clientId = await seedClient(request, owner.practiceId, headers, { givenName: 'Millie', familyName: 'Thornbury' });
-	await Promise.all([staffLandingSettled(page, owner.practiceId), signInThroughTheForm(page, owner)]);
+	await Promise.all([staffLandingSettled(page, owner.practiceId), deviceCopySettled(page, owner.practiceId), signInThroughTheForm(page, owner)]);
 	const second = await page.context().newPage();
-	await second.goto(`/practices/${owner.practiceId}/clients/${clientId}`);
+	await Promise.all([deviceCopySettled(second, owner.practiceId), second.goto(`/practices/${owner.practiceId}/clients/${clientId}`)]);
 	await expect(second.getByRole('heading', { level: 1, name: CLIENT })).toBeVisible();
 	return { owner, second };
 }

@@ -7,40 +7,33 @@ import SearchField from './SearchField.svelte';
 
 interface SetupOptions {
 	value?: string;
-	size?: 'page' | 'list';
 	result?: string;
 	isSent?: boolean;
-	hasOnClear?: boolean;
 }
 
-async function setup({ value = '', size, result, isSent = false, hasOnClear = false }: SetupOptions = {}) {
+async function setup({ value = '', result, isSent = false }: SetupOptions = {}) {
 	const onInput = vi.fn();
 	const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
-	const onClear = vi.fn();
 	await render(SearchField, {
 		label: 'Find a person by name',
 		value,
 		onInput,
-		size,
 		result,
-		onSubmit: isSent ? onSubmit : undefined,
-		onClear: hasOnClear ? onClear : undefined
+		onSubmit: isSent ? onSubmit : undefined
 	});
-	return { onInput, onSubmit, onClear };
+	return { onInput, onSubmit };
 }
 
 const box = () => page.getByRole('searchbox', { name: 'Find a person by name' });
 const clear = () => page.getByRole('button', { name: 'Clear search' });
-const send = () => page.getByRole('button', { name: 'Search', exact: true });
 
 describe('SearchField', () => {
-	it('is a search with a visible label, no send button and no clear control while empty', async () => {
+	it('is a search with a visible label and no clear control while empty', async () => {
 		await setup();
 
 		await expect.element(page.getByRole('search')).toBeVisible();
 		await expect.element(page.getByText('Find a person by name')).toBeVisible();
 		await expect.element(box()).toBeVisible();
-		await expect.element(send()).not.toBeInTheDocument();
 		await expect.element(clear()).not.toBeInTheDocument();
 	});
 
@@ -54,27 +47,25 @@ describe('SearchField', () => {
 		await expect.element(page.getByRole('status')).toHaveTextContent('3 people');
 	});
 
-	it.each([true, false])('clears, keeps focus in the field, and tells the caller (with onClear: %s)', async (hasOnClear) => {
-		const { onInput, onClear } = await setup({ value: 'mi', hasOnClear });
+	it('clears, and keeps focus in the field', async () => {
+		const { onInput } = await setup({ value: 'mi' });
 
 		await clear().click();
 
 		expect(onInput).toHaveBeenCalledWith('');
-		expect(onClear).toHaveBeenCalledTimes(hasOnClear ? 1 : 0);
 		await expect.element(box()).toHaveFocus();
 	});
 
-	it('sends from the magnifier and from Enter at the page size', async () => {
-		const { onSubmit } = await setup({ size: 'page', isSent: true, value: 'mi' });
+	it('tells the caller on Enter', async () => {
+		const { onSubmit } = await setup({ isSent: true, value: 'mi' });
 
-		await send().click();
 		(box().element() as HTMLInputElement).focus();
 		await userEvent.keyboard('{Enter}');
 
-		expect(onSubmit).toHaveBeenCalledTimes(2);
+		expect(onSubmit).toHaveBeenCalledOnce();
 	});
 
-	it('does not leave the page on Enter at the list size', async () => {
+	it('does not leave the page on Enter', async () => {
 		await setup({ value: 'mi' });
 		let isStopped = false;
 		document.addEventListener('submit', (event) => (isStopped = event.defaultPrevented), { once: true });

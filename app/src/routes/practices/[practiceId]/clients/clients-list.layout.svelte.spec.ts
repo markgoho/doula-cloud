@@ -24,7 +24,7 @@ const pageState = vi.hoisted(() => ({
 	params: {} as Record<string, string>,
 	url: new URL('https://example.test/'),
 	data: {} as Record<string, unknown>,
-	state: {} as { clientsName?: string; clientsPages?: number }
+	state: {} as { clientsPages?: number }
 }));
 vi.mock('$app/state', () => ({ page: pageState }));
 Object.assign(pageState, toPageState(fixture));
