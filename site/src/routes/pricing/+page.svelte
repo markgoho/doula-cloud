@@ -54,37 +54,22 @@
 
 	<EntrySection heading="What {price} covers">
 		<p>
-			A Credit is {price}. One Credit covers one birth, with the visits before and after it. Sales tax is added
-			where it applies.
+			A Credit is {price}. One Credit covers one birth, with the visits before and after it. Twins are one birth.
 		</p>
-		<p>Each of these is one Credit:</p>
 		<ul class="prose-list">
+			<li><strong>Birth care</strong>, from the day you're hired to your last visit.</li>
 			<li>
-				<strong>Birth care.</strong> It starts when you're hired and goes through your last visit after the birth.
+				<strong>Birth and postpartum care</strong>, even if your client adds the postpartum care up to a year after
+				the birth.
 			</li>
-			<li>
-				<strong>Birth care and postpartum care.</strong> Put both in one contract, or add the postpartum care to it
-				later, even if your visits had ended. Your client signs for the added care online. Add it within a year of the
-				birth, and it's all one Credit.
-			</li>
-			<li>
-				<strong>Postpartum care on its own.</strong> You start after the birth, for as many visits, weeks or hours as you
-				and your client agree on. Adding more later doesn't use
-				another Credit, up to a year after the birth.
-			</li>
+			<li><strong>Postpartum care on its own</strong>, however many visits or hours.</li>
 		</ul>
 		<p>
-			More visits don't cost extra, and twins count as one birth.
+			Adding a client is free. You use the Credit when you add the care.
 		</p>
 		<p>
-			You choose how many weeks your care usually runs after a birth, and you can set a different number for one client. Nothing closes after that, so you can still message and invoice your client.
-		</p>
-		<p>
-			Adding a client is free, so you can add someone who's still deciding. Once you're hired, you add the birth or the
-			postpartum care, and you use the Credit that day, even if the birth is months away.
-		</p>
-		<p>
-			Adding another doula to your practice doesn't change what you pay, and neither does what you charge. Every feature is included, from the contract and the birth plan to invoices.
+			Every feature is included. It's {price} however many doulas you have and whatever you charge. Sales tax is added
+			where it applies.
 		</p>
 	</EntrySection>
 
