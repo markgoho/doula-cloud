@@ -358,13 +358,9 @@ export function nextHref(id: SignupStepId, isFromCheck: boolean): string {
 }
 
 /**
-Where Back goes: the previous page, or the landing from the first.
+Where Cancel goes: the landing. What was typed stays in the tab.
 */
-export function backHref(id: SignupStepId, isFromCheck: boolean): string {
-	if (isFromCheck) return CHECK_HREF;
-	const index = SIGNUP_STEPS.findIndex((step) => step.id === id);
-	return SIGNUP_STEPS[index - 1]?.href ?? resolve('/(signed-out)');
-}
+export const CANCEL_HREF = resolve('/(signed-out)');
 
 /*
  * Every message starts with the field's own noun and says what to do,

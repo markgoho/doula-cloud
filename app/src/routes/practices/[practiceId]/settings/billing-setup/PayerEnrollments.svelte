@@ -39,11 +39,10 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import NpiCheck from './NpiCheck.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 
 	interface Properties {
 		practiceId: string;
@@ -186,11 +185,13 @@
 		{/each}
 		{#if overview.missing.length === 0}
 			<!-- typed-work:ignore: one choice from a list. -->
-			<LabeledField label="Payer to enroll with">
-				{#snippet children({ id, describedBy, invalid })}
-					<Select {id} {describedBy} {invalid} {options} bind:value={chosen} placeholder="Choose a payer" />
-				{/snippet}
-			</LabeledField>
+			<RadioGroup
+				legend="Payer to enroll with"
+				findLabel="Find a payer"
+				{options}
+				value={chosen}
+				onChange={(value) => (chosen = value)}
+			/>
 			{#if chosenPayer}
 				<SummaryList rows={rowsOf(chosenPayer)} />
 			{/if}

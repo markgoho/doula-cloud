@@ -24,13 +24,13 @@
 	import { readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import CheckboxGroup, { checkboxFieldId } from '#lib/components/molecules/CheckboxGroup.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FieldRow from '#lib/components/molecules/FieldRow.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../../+layout.js';
 	import type { PageProps as PageProperties } from './$types';
@@ -133,19 +133,15 @@
 
 {#snippet doulas()}
 	{#each answers.weekdays as weekday (weekday)}
-		<LabeledField id={answerIds.doula(weekday)} label={weekday} error={submission.errorFor(answerIds.doula(weekday))}>
-			{#snippet children({ id, describedBy, invalid })}
-				<Select
-					{id}
-					{describedBy}
-					{invalid}
-					options={assignee.options}
-					placeholder="Choose a Doula"
-					value={answers.doulas[weekday] ?? assignee.standing}
-					onChange={(value) => (answers.doulas[weekday] = value)}
-				/>
-			{/snippet}
-		</LabeledField>
+		<RadioGroup
+			legend={weekday}
+			fieldId={answerIds.doula(weekday)}
+			findLabel="Find a Doula"
+			options={assignee.options}
+			value={answers.doulas[weekday] ?? assignee.standing}
+			onChange={(value) => (answers.doulas[weekday] = value)}
+			error={submission.errorFor(answerIds.doula(weekday))}
+		/>
 	{/each}
 	{#each additions as addition (addition)}
 		<Text text={addition} tone="muted" />
@@ -164,7 +160,7 @@
 	<form onsubmit={check} novalidate>
 		<FormPage
 			title={TITLE}
-			backHref={visitsHref}
+			cancelHref={visitsHref}
 			backLabel={data.clientName}
 			read={read.frame('Loading who can go')}
 			fieldsets={[{ content: days }, ...(assignee.isAsked && answers.weekdays.length > 0 ? [{ legend: 'Doula', content: doulas }] : [])]}

@@ -26,7 +26,7 @@
 	import type { Snippet } from 'svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
-	import BackLink from '#lib/components/molecules/BackLink.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import StepRail, { type JourneyStep } from '#lib/components/organisms/StepRail.svelte';
@@ -35,7 +35,7 @@
 	let {
 		journey,
 		steps,
-		backHref,
+		cancelHref,
 		title,
 		serviceName,
 		caption,
@@ -53,13 +53,10 @@
 	<!-- No cap on the frame: the column carries its own cap (#541). -->
 	<center-l max="none" gutters="var(--page-gutter)">
 		<div class="column">
-				<stack-l space="var(--space-6)">
-					<BackLink href={backHref} />
-
 					<div class:panel={isPaneled}>
 					<stack-l space="var(--space-6)">
 					<!--
-						In the column, under Back and over the title: the same
+						In the column, over the title: the same
 						place and the same shape as on every question page of
 						the journey (#2005), so the step indicator does not
 						move or change form on the last page. It used to sit
@@ -144,10 +141,9 @@
 						<stack-l space="var(--space-4)">{@render declaration()}</stack-l>
 					{/if}
 
-					<cluster-l space="var(--space-4)" align="center">{@render actions()}</cluster-l>
+					<FormActions {cancelHref}>{@render actions()}</FormActions>
 					</stack-l>
 					</div>
-				</stack-l>
 		</div>
 	</center-l>
 </container-l>

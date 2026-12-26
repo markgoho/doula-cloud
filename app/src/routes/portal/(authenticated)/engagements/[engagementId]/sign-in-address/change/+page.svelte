@@ -95,7 +95,7 @@
 		journey="Changing the email you sign in with"
 		serviceName={page.data.practiceName}
 		steps={[]}
-		backHref={addressHref}
+		cancelHref={addressHref}
 		question={{ as: 'label', text: 'What is your new email address?', for: fieldId }}
 		hint="We will send a link to it. Your current address keeps signing you in until you open the link."
 		error={fieldError}

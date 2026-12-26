@@ -28,10 +28,26 @@ export async function typeInto(page: Page, target: Locator, text: string, descri
 	await page.keyboard.type(text);
 }
 
-export async function choose(page: Page, target: Locator, text: string, description: string) {
-	await tabTo(page, target, description);
-	await page.keyboard.type(text);
-	await expect(target.locator('option:checked')).toHaveText(text);
+/**
+Answers a question by keyboard: typed to find and taken with Enter where it has a box, else reached with the arrows.
+*/
+export async function choose(page: Page, group: Locator, answer: string, description: string) {
+	const radio = group.getByRole('radio', { name: answer, exact: true });
+	const box = group.getByRole('searchbox');
+	await group.waitFor({ state: 'visible' });
+	if ((await box.count()) > 0) {
+		await typeInto(page, box, answer, description);
+		await page.keyboard.press('Enter');
+	} else {
+		const checked = group.getByRole('radio', { checked: true });
+		await tabTo(page, (await checked.count()) > 0 ? checked : group.getByRole('radio').first(), description);
+		await page.keyboard.press('Space');
+		const answers = await group.getByRole('radio').count();
+		for (let pressed = 1; pressed < answers && !(await radio.isChecked()); pressed += 1) {
+			await page.keyboard.press('ArrowDown');
+		}
+	}
+	await expect(radio).toBeChecked();
 }
 
 export async function pick(page: Page, target: Locator, description: string) {

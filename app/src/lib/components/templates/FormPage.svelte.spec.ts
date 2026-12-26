@@ -54,6 +54,20 @@ describe('FormPage.svelte', () => {
 		await expect.element(page.getByRole('link', { name: 'Back' })).toBeVisible();
 	});
 
+	it('puts Cancel after the button, with no link above the title', async () => {
+		await setup({ cancelHref: '/practices/p1/staff' });
+
+		const links = page.getByRole('link');
+		await expect.element(links).toHaveAccessibleName('Cancel');
+		await expect.element(links).toHaveAttribute('href', '/practices/p1/staff');
+	});
+
+	it('leads back from a read that failed, where there is nothing to cancel', async () => {
+		await setup({ cancelHref: '/practices/p1/staff', read: { status: 'failed', message: "We couldn't load it." } });
+
+		await expect.element(page.getByRole('link')).toHaveAccessibleName('Back');
+	});
+
 	it('draws no back link when none is given', async () => {
 		await setup();
 

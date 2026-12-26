@@ -10,3 +10,15 @@
 export function radioFieldId(name: string, value: string): string {
 	return `${name}-${value}`;
 }
+
+/**
+The words of a label or of what is typed, with no accents, case or marks, so "jose" finds José.
+*/
+export function wordsOf(text: string): string[] {
+	return text
+		.normalize('NFD')
+		.replaceAll(/\p{M}/gu, '')
+		.toLocaleLowerCase('en-US')
+		.split(/[^\p{L}\p{N}]+/u)
+		.filter(Boolean);
+}

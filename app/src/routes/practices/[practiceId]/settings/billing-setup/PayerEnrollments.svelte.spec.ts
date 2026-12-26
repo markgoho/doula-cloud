@@ -13,6 +13,7 @@ import PayerEnrollments from './PayerEnrollments.svelte';
 import { npiNotListed, npiUnderAnotherName, payerEnrollments } from './page.fixture.js';
 import '#lib/styles/app.css';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { question } from '#testing/question.js';
 
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
@@ -51,10 +52,10 @@ describe('Payer enrollments', () => {
 
 	it('shows what the chosen payer needs before anything is asked', async () => {
 		await setup();
-		await expect.element(testPage.getByLabelText('Payer to enroll with')).toBeVisible();
+		await expect.element(question('Payer to enroll with').group).toBeVisible();
 		expect(testPage.getByText('Enrollment needed', { exact: true }).elements()).toHaveLength(0);
 
-		await testPage.getByLabelText('Payer to enroll with').selectOptions('mmc-ny-fidelis');
+		await question('Payer to enroll with').choose('mmc-ny-fidelis');
 
 		await expect.element(testPage.getByText('Enrollment needed', { exact: true })).toBeVisible();
 	});
@@ -76,7 +77,7 @@ describe('Payer enrollments', () => {
 		await setup();
 		apiFetchWithSession.mockImplementation(async () => jsonResponse(payerEnrollments));
 
-		await testPage.getByLabelText('Payer to enroll with').selectOptions('mmc-ny-fidelis');
+		await question('Payer to enroll with').choose('mmc-ny-fidelis');
 		await testPage.getByRole('button', { name: 'Start enrollment' }).click();
 
 		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
@@ -97,7 +98,7 @@ describe('Payer enrollments', () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ code: 'BAD_GATEWAY', message: 'DoulaCloud could not reach the clearinghouse' }, 502));
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(drafted));
 
-		await testPage.getByLabelText('Payer to enroll with').selectOptions(payer.id);
+		await question('Payer to enroll with').choose(payer.id);
 		await testPage.getByRole('button', { name: 'Start enrollment' }).click();
 
 		await expect.element(testPage.getByText('DoulaCloud could not reach the clearinghouse')).toBeVisible();
@@ -127,7 +128,7 @@ describe('Payer enrollments', () => {
 			jsonResponse({ code: 'CLAIMS_AGREEMENT_REQUIRED', message: 'The business associate agreement has not been accepted. Ask an Owner to open Claims in Settings and accept it' }, 409)
 		);
 
-		await testPage.getByLabelText('Payer to enroll with').selectOptions('mmc-ny-fidelis');
+		await question('Payer to enroll with').choose('mmc-ny-fidelis');
 		await testPage.getByRole('button', { name: 'Start enrollment' }).click();
 
 		await expect.element(testPage.getByText(/The business associate agreement has not been accepted/)).toBeVisible();
@@ -138,7 +139,7 @@ describe('Payer enrollments', () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ code: 'FAILED_PRECONDITION', message: 'The entry differs' }, 409));
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ ...payerEnrollments, npiCheck: npiUnderAnotherName }));
 
-		await testPage.getByLabelText('Payer to enroll with').selectOptions('mmc-ny-fidelis');
+		await question('Payer to enroll with').choose('mmc-ny-fidelis');
 		await testPage.getByRole('button', { name: 'Start enrollment' }).click();
 
 		await expect.element(testPage.getByText(npiCheckTitle(npiUnderAnotherName))).toBeVisible();

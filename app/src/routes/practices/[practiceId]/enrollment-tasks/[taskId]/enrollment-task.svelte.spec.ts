@@ -16,6 +16,7 @@ import { asAssignedDoula, blocked, done, fixture, instructionsOnly, mixed, roste
 import '#lib/styles/app.css';
 import { pageState} from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { question } from '#testing/question.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -34,7 +35,7 @@ async function setup(loaded: Response = jsonResponse(task), hasRoster = true) {
 	await expect.element(testPage.getByText('What the clearinghouse asks')).toBeVisible();
 	// The roster is read after the task, so a later queued answer must wait for it.
 	if (hasRoster) {
-		await vi.waitFor(() => testPage.getByLabelText('Assigned to', { exact: true }).element());
+		await vi.waitFor(() => question('Assigned to').group.element());
 	}
 }
 
@@ -196,7 +197,7 @@ describe('the enrollment task screen', () => {
 			jsonResponse({ ...task, assignedTo: { staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield' } })
 		);
 
-		await testPage.getByLabelText('Assigned to', { exact: true }).selectOptions('staff-1');
+		await question('Assigned to').choose('staff-1');
 		await testPage.getByRole('button', { name: 'Move this task' }).click();
 
 		await expect.element(testPage.getByText('The task is now on Anne-Marie Ochieng-Whitfield.')).toBeVisible();

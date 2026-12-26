@@ -3,7 +3,6 @@ import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import { describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from './testResponse.js';
 import {
-	ANY_SCHEDULE_TYPE,
 	SCHEDULE_PAGE_SIZE,
 	SCHEDULE_TYPE_OPTIONS,
 	isScheduleNarrowed,
@@ -52,6 +51,7 @@ describe('scheduleViewFromParameters', () => {
 
 	it('takes a month that is not one, and a type that is not one, as none', () => {
 		expect(from('month=soon&type=other')).toMatchObject({ month: undefined, type: '' });
+		expect(from('type=birth,other,prenatal').type).toBe('birth,prenatal');
 	});
 
 	it('gives "Mine" only to a reader who is offered it', () => {
@@ -193,7 +193,7 @@ describe('the BFF read', () => {
 });
 
 describe('the type choice', () => {
-	it('opens on every type, then the three the Engagement’s words give', () => {
-		expect(SCHEDULE_TYPE_OPTIONS.map((option) => option.label)).toEqual([ANY_SCHEDULE_TYPE, 'Prenatal', 'Birth', 'Postpartum']);
+	it('is the three the Engagement’s words give', () => {
+		expect(SCHEDULE_TYPE_OPTIONS.map((option) => option.label)).toEqual(['Prenatal', 'Birth', 'Postpartum']);
 	});
 });

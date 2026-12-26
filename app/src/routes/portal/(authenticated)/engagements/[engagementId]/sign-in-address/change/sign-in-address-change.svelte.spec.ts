@@ -44,7 +44,7 @@ describe('the Client-portal sign-in address question', () => {
 			.toBeVisible();
 		await expect.element(field()).toHaveAccessibleDescription(/We will send a link to it/);
 		await expect.element(submit()).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Back' })).toHaveAttribute('href', ADDRESS_HREF);
+		await expect.element(page.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', ADDRESS_HREF);
 		// Sign out everywhere is the summary's own section, never here.
 		expect(page.getByRole('button', { name: 'Sign out of every device' }).elements()).toHaveLength(0);
 	});

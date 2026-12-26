@@ -11,6 +11,7 @@ import { pageState } from '#testing/routePage.js';
 import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
 import { defined } from '#testing/defined.js';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from '#testing/firebaseMock.js';
+import { question } from '#testing/question.js';
 
 /*
  * The `page` this screen reads comes from the route's own fixture (#596),
@@ -130,7 +131,7 @@ const passwordField = (label = 'Create a password') => testPage.getByLabelText(l
 const acceptButton = () => testPage.getByRole('button', { name: 'Accept invite' });
 const firstNameField = () => testPage.getByLabelText('First name');
 const lastNameField = () => testPage.getByLabelText('Last name');
-const stateField = () => testPage.getByRole('combobox', { name: 'Which state do you work from?' });
+const stateField = () => question('Which state do you work from?');
 const heading = () => testPage.getByRole('heading', { level: 1 });
 
 function acceptBody(call = 0): Record<string, string> {
@@ -141,7 +142,7 @@ async function answerAsNewPerson() {
 	await expect.element(firstNameField()).toBeVisible();
 	await firstNameField().fill('Priya');
 	await lastNameField().fill('Sharma');
-	await stateField().selectOptions('New Jersey');
+	await stateField().choose('New Jersey');
 	await passwordField().fill(PASSWORD);
 }
 
@@ -231,7 +232,7 @@ describe('a person who is new here', () => {
 
 		await expect.element(firstNameField()).toBeVisible();
 		await expect.element(lastNameField()).toBeVisible();
-		await expect.element(stateField()).toBeVisible();
+		await expect.element(stateField().group).toBeVisible();
 		await expect.element(passwordField()).toHaveAttribute('autocomplete', 'new-password');
 		await expect.element(passwordField()).toHaveAttribute('passwordrules');
 		await expect
@@ -325,7 +326,7 @@ describe('a person who already has an account', () => {
 		await expect.element(passwordField('Password')).toHaveAttribute('autocomplete', 'current-password');
 		await expect.element(passwordField('Password')).not.toHaveAttribute('passwordrules');
 		await expect.element(firstNameField()).not.toBeInTheDocument();
-		await expect.element(stateField()).not.toBeInTheDocument();
+		await expect.element(stateField().group).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('link', { name: /where you work/ })).not.toBeInTheDocument();
 	});
 
@@ -381,7 +382,7 @@ describe('a person who already has an account', () => {
 		expect(signOut).not.toHaveBeenCalled();
 		await firstNameField().fill('Priya');
 		await lastNameField().fill('Sharma');
-		await stateField().selectOptions('New Jersey');
+		await stateField().choose('New Jersey');
 		await acceptButton().click();
 
 		await vi.waitFor(() => expect(gotoWithOutcome).toHaveBeenCalled());

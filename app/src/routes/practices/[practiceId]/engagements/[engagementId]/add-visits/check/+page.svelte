@@ -32,17 +32,17 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
-	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import SwapEntry from '#lib/components/molecules/SwapEntry.svelte';
 	import VisitWhenFields from '#lib/components/molecules/VisitWhenFields.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../../../+layout.js';
 	import type { PageProps as PageProperties } from './$types';
@@ -177,11 +177,15 @@
 			dayInWords={whenInWords(changing!.day, changing!.time, changing!.endTime)}
 		/>
 		{#if assignee.isAsked}
-			<LabeledField id={CHANGE_IDS.staff} label="Doula" error={changeSubmission.errorFor(CHANGE_IDS.staff)}>
-				{#snippet children({ id, describedBy, invalid })}
-					<Select {id} {describedBy} {invalid} options={assignee.options} value={changing!.staffId} onChange={(value) => (changing!.staffId = value)} />
-				{/snippet}
-			</LabeledField>
+			<RadioGroup
+				legend="Doula"
+				fieldId={CHANGE_IDS.staff}
+				findLabel="Find a Doula"
+				options={assignee.options}
+				value={changing!.staffId}
+				onChange={(value) => (changing!.staffId = value)}
+				error={changeSubmission.errorFor(CHANGE_IDS.staff)}
+			/>
 		{/if}
 		<FormActions>
 			<Button type="submit" label="Save changes" variant="secondary" />
@@ -252,12 +256,15 @@
 
 {#snippet summary()}
 	<Text text="{data.clientDisplayName}, {countVisits(visits.length)}" />
+	{#if visits.length > 0}
+		<Link href={answersHref} label="Change the days" variant="secondary" />
+	{/if}
 {/snippet}
 
 {#if draft}
 	<FormPage
 		title="Check the Visits"
-		backHref={answersHref}
+		cancelHref={visitsHref}
 		intro={summary}
 		fieldsets={[{ content: list }, { content: client }]}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}

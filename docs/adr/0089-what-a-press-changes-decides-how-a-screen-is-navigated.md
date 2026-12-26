@@ -39,12 +39,16 @@ A dropdown hides every choice but one, so it is the last resort. The founder dec
 | The choice | Up to five | Past five |
 | --- | --- | --- |
 | A filter | Check boxes a person switches on (`Link` with `variant="box"`) | One dropdown (`Select` with `pill`) |
-| A question in a form | Every answer on the gray track (`RadioGroup`) | Type to find (`SearchField` over a list of rows) |
+| A question in a form | Every answer on the gray track (`RadioGroup`) | Type to find (`RadioGroup` with `findLabel`) |
 | A date or a month | Arrows, or the days typed | The same |
 
 - **Count the choices in one group.** A Practice's Doulas are one group; what a list shows is another. "Everything" is not a choice to count.
 - **No box on means everything**, so there is no "All" box. Several on in one group means any of them, and two groups together narrow by both. A box that says one thing about a row (Needs you, Owes money) is a group of its own, so it narrows whatever else is on.
 - **Clients opens on the Clients in care**, not on everyone ever cared for. Past and No care yet, a group of two, replace that when one is on.
+- **A filter that holds one answer at a time is the gray track**, as a form's question is: which days On call shows. Two ranges on at once would mean nothing, so boxes would promise something false. What shows everything is an answer on that track, so there it counts: when an Invoice was paid is six with "Any time", so it is a dropdown.
+- **Typed to find keeps every answer in the page.** The first five and the chosen one are drawn before anything is typed, then the answers with a word that starts as typed. Past twenty, nothing is drawn until a letter is. An answer that must not be missed ("No Doula") is put among the first five.
+- **A thing to add is not an answer.** "Section heading" was one of six kinds of answer; it is its own "Add a heading" link, and the kinds that are left are five.
+- **A place in a list is a number to type**, since it can run past five and nobody looks for "7 of 12" by its words.
 - **The count is the Practice's own.** Two Doulas are two boxes, and eight are a dropdown, on the same screen.
 
 ## What this changes

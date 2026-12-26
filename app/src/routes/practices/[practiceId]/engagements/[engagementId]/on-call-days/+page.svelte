@@ -31,7 +31,6 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
@@ -178,17 +177,25 @@
 		{#if filling.errors.length > 0}
 			<ErrorSummary errors={filling.errors} />
 		{/if}
-		<LabeledField id={fillIds.first} label="On call first" error={filling.errorFor(fillIds.first)}>
-			{#snippet children({ id, describedBy, invalid })}
-				<Select {id} {describedBy} {invalid} {options} placeholder="Choose a Doula" bind:value={first} required />
-			{/snippet}
-		</LabeledField>
+		<RadioGroup
+			legend="On call first"
+			fieldId={fillIds.first}
+			findLabel="Find a Doula"
+			{options}
+			value={first}
+			onChange={(value) => (first = value)}
+			error={filling.errorFor(fillIds.first)}
+		/>
 		{#if !isPair}
-			<LabeledField id={fillIds.second} label="On call next" error={filling.errorFor(fillIds.second)}>
-				{#snippet children({ id, describedBy, invalid })}
-					<Select {id} {describedBy} {invalid} {options} placeholder="Choose a Doula" bind:value={chosenSecond} required />
-				{/snippet}
-			</LabeledField>
+			<RadioGroup
+				legend="On call next"
+				fieldId={fillIds.second}
+				findLabel="Find a Doula"
+				{options}
+				value={chosenSecond}
+				onChange={(value) => (chosenSecond = value)}
+				error={filling.errorFor(fillIds.second)}
+			/>
 		{/if}
 		<RadioGroup
 			legend="Take turns"
@@ -230,7 +237,7 @@
 {:else}
 	<FormPage
 		title={TITLE}
-		{backHref}
+		cancelHref={backHref}
 		backLabel={data.clientName}
 		read={read.frame('Loading who is on call')}
 		fieldsets={[{ content: summary }, ...(doulas.length > 1 ? [{ content: fillIn }] : []), { content: days }]}

@@ -151,7 +151,7 @@ export default {
 			reader: 'run-a-team',
 			...MILLIE,
 			path: 'engagements/{engagement}#add-doula',
-			crop: { to: [{ role: 'heading', name: 'Doulas', within: { css: 'dialog[open]' } }, { role: 'combobox', within: { css: 'dialog[open]' } }, { role: 'button', name: 'Cancel', within: { css: 'dialog[open]' } }] }
+			crop: { to: [{ role: 'heading', name: 'Doulas', within: { css: 'dialog[open]' } }, { role: 'group', within: { css: 'dialog[open]' } }, { role: 'button', name: 'Cancel', within: { css: 'dialog[open]' } }] }
 		},
 		{
 			name: 'cant-do',

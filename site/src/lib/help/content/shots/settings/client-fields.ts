@@ -16,7 +16,7 @@ export default {
 			steps: [
 				{ press: { role: 'link', name: 'Add a question' } },
 				{ fill: { label: 'Question' }, with: 'How did you find this Practice?' },
-				{ choose: 'Choose one', from: { label: 'Kind of answer' } }
+				{ choose: 'Choose one', from: { role: 'group', name: 'Kind of answer' } }
 			],
 			crop: { to: [{ role: 'heading', name: 'Add a question' }, { role: 'button', name: 'Save question' }] }
 		}

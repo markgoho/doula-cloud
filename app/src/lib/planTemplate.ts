@@ -27,9 +27,8 @@ export const FIELD_TYPES = [
 
 export type FieldType = (typeof FIELD_TYPES)[number];
 
-/** What a person reads for each field type (#1252): the name the kind of
- * answer question, the question page's "Kind of answer" select and the
- * question list's rows show (#2193). The one source of these words for
+/** What a person reads for each field type (#1252): the name the
+ * question's "Kind of answer" and the question list's rows show (#2193). The one source of these words for
  * both the Plan Templates and the Client Fields, which share this
  * palette; the stored identifier never reaches the screen. */
 export const FIELD_TYPE_NAMES: Readonly<Record<FieldType, { name: string }>> = {
@@ -41,9 +40,10 @@ export const FIELD_TYPE_NAMES: Readonly<Record<FieldType, { name: string }>> = {
 	section_header: { name: 'Section heading' }
 };
 
-/** The field types as a select's options: the stored identifier as the
- * value, its human name as the label. */
-export const FIELD_TYPE_OPTIONS: readonly { value: FieldType; label: string }[] = FIELD_TYPES.map((type) => ({
+/**
+The answers to "Kind of answer". A section heading is not one: it asks nothing.
+*/
+export const ANSWER_KIND_OPTIONS: readonly { value: FieldType; label: string }[] = FIELD_TYPES.filter((type) => type !== 'section_header').map((type) => ({
 	value: type,
 	label: FIELD_TYPE_NAMES[type].name
 }));

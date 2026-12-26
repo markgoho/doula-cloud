@@ -13,6 +13,7 @@ import type { PageProps as PageProperties } from './$types';
 import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import { sentJson } from '#testing/sentRequests.js';
+import { question } from '#testing/question.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
@@ -92,11 +93,11 @@ describe('The several Visits check screen (#3936)', () => {
 		await page.getByLabelText('Day', { exact: true }).fill('2099-01-08');
 		await page.getByLabelText('Time', { exact: true }).fill('20:00');
 		await page.getByLabelText('End time (optional)').fill('05:00');
-		await page.getByRole('combobox', { name: 'Doula' }).selectOptions('staff-lena');
+		await question('Doula').choose('staff-lena');
 		await button('Save changes').click();
 		await expect.element(page.getByRole('link', { name: /^Lena Vasquez/ })).toBeVisible();
 
-		await page.getByRole('combobox', { name: 'Doula' }).selectOptions(LONG_NAME);
+		await question('Doula').choose(LONG_NAME);
 		await button('Save changes').click();
 		await expect.element(button(/^Change .*Jan 8/)).toHaveFocus();
 		expect(heldDays()).toEqual(['2099-01-07', '2099-01-08', '2099-01-09']);
@@ -176,7 +177,7 @@ describe('The several Visits check screen (#3936)', () => {
 
 		await button(/^Change .*Jan 5/).click();
 		await expect.element(page.getByLabelText('Day', { exact: true })).toBeVisible();
-		await expect.element(page.getByRole('combobox', { name: 'Doula' })).not.toBeInTheDocument();
+		await expect.element(question('Doula').group).not.toBeInTheDocument();
 		await button('Cancel').click();
 		await button('Add 3 Visits').click();
 

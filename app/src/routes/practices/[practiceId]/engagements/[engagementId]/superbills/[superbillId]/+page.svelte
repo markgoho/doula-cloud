@@ -13,7 +13,6 @@
 	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import MoneyInput from '#lib/components/atoms/MoneyInput.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
@@ -24,6 +23,7 @@
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import {
 		loadSuperbill,
@@ -332,11 +332,15 @@
 											error={dateRefusal?.message}
 											invalidField={dateRefusal?.fields}
 										/>
-										<LabeledField id="line-{index}-type" label="Care given" error={submission.errorFor(`line-${index}-type`)}>
-											{#snippet children({ id, describedBy, invalid })}
-												<Select {id} {describedBy} {invalid} options={offered.serviceTypes} bind:value={line.serviceType} />
-											{/snippet}
-										</LabeledField>
+										<RadioGroup
+											legend="Care given"
+											fieldId={`line-${index}-type`}
+											findLabel="Find a kind of care"
+											options={offered.serviceTypes}
+											value={line.serviceType}
+											onChange={(value) => (line.serviceType = value as typeof line.serviceType)}
+											error={submission.errorFor(`line-${index}-type`)}
+										/>
 										<LabeledField
 											id="line-{index}-code"
 											label="Procedure code"
@@ -365,21 +369,33 @@
 												{/snippet}
 											</LabeledField>
 										</FieldRow>
-										<LabeledField id="line-{index}-place" label="Place of service" error={submission.errorFor(`line-${index}-place`)}>
-											{#snippet children({ id, describedBy, invalid })}
-												<Select {id} {describedBy} {invalid} options={offered.placesOfService} bind:value={line.placeOfService} />
-											{/snippet}
-										</LabeledField>
-										<LabeledField id="line-{index}-diagnosis" label="Diagnosis code" error={submission.errorFor(`line-${index}-diagnosis`)}>
-											{#snippet children({ id, describedBy, invalid })}
-												<Select {id} {describedBy} {invalid} options={offered.diagnosisCodes} bind:value={line.diagnosisCode} />
-											{/snippet}
-										</LabeledField>
-										<LabeledField id="line-{index}-doula" label="Doula" error={submission.errorFor(`line-${index}-doula`)}>
-											{#snippet children({ id, describedBy, invalid })}
-												<Select {id} {describedBy} {invalid} options={doulaChoices(line)} bind:value={line.staffId} />
-											{/snippet}
-										</LabeledField>
+										<RadioGroup
+											legend="Place of service"
+											fieldId={`line-${index}-place`}
+											findLabel="Find a place"
+											options={offered.placesOfService}
+											value={line.placeOfService}
+											onChange={(value) => (line.placeOfService = value)}
+											error={submission.errorFor(`line-${index}-place`)}
+										/>
+										<RadioGroup
+											legend="Diagnosis code"
+											fieldId={`line-${index}-diagnosis`}
+											findLabel="Find a code"
+											options={offered.diagnosisCodes}
+											value={line.diagnosisCode}
+											onChange={(value) => (line.diagnosisCode = value)}
+											error={submission.errorFor(`line-${index}-diagnosis`)}
+										/>
+										<RadioGroup
+											legend="Doula"
+											fieldId={`line-${index}-doula`}
+											findLabel="Find a Doula"
+											options={doulaChoices(line)}
+											value={line.staffId}
+											onChange={(value) => (line.staffId = value)}
+											error={submission.errorFor(`line-${index}-doula`)}
+										/>
 										<LabeledField id="line-{index}-charge" label="Charge" width={10} error={submission.errorFor(`line-${index}-charge`)}>
 											{#snippet children({ id, describedBy, invalid, width })}
 												<MoneyInput {id} {describedBy} {invalid} {width} value={line.charge} onInput={(value) => (line.charge = value)} />

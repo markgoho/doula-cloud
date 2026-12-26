@@ -14,7 +14,7 @@ export default {
 			name: 'two-factor-run-a-team',
 			reader: 'run-a-team',
 			path: 'settings/mfa',
-			crop: { to: [{ role: 'heading', name: 'Two-factor authentication for all Staff' }, { css: '.scope .info' }] }
+			crop: { to: [{ role: 'heading', name: 'Two-factor authentication for all Staff' }, { css: '.setting .info' }] }
 		}
 	]
 } satisfies ShotList;

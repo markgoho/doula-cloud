@@ -1,10 +1,11 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { DOULA_RADIOS_MAX } from '#lib/engagementRequest.js';
+import { MOST_CHOICES_SHOWN } from '#lib/severalOf.js';
 import OfferSection from './OfferSection.svelte';
 import type { EngagementOffers, GetsWork, NewOffer, Offer } from '#lib/offer.js';
 import { RefusalError, SERVICE_PROBLEM } from '#lib/formErrors.js';
+import { question } from '#testing/question.js';
 
 const YEAR = new Date().getUTCFullYear();
 const contractor = { staffId: 'staff-1', name: 'Renata Alvarez', employmentType: 'contractor' };
@@ -307,15 +308,13 @@ describe('OfferSection.svelte', () => {
 			expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ staffId: 'staff-2' }));
 		});
 
-		it('is marked in the select a long roster gets', async () => {
-			const doulas = employees(DOULA_RADIOS_MAX + 1);
+		it('is marked in the list a long roster gets', async () => {
+			const doulas = employees(MOST_CHOICES_SHOWN + 1);
 			await setup({ offers: held, doulas });
 			await chooseSomeoneHere();
 
-			await expect
-				.element(page.getByRole('option', { name: 'Doula Number1 (Offer open until Aug 7)' }))
-				.toBeInTheDocument(); // an option in a closed select has no box to be visible
-			expect(page.getByRole('option', { name: 'Doula Number3', exact: true }).elements()).toHaveLength(1);
+			await expect.element(page.getByRole('radio', { name: 'Doula Number1 (Offer open until Aug 7)' })).toBeVisible();
+			expect(question('Doula').answers()).toContain('Doula Number3');
 		});
 	});
 
@@ -583,12 +582,12 @@ describe('OfferSection.svelte', () => {
 		await page.getByLabelText('Fee (USD)').fill('450');
 		await fillFactsAndSend();
 
-		await expect.element(page.getByRole('link', { name: 'That address cannot receive email.' })).toHaveAttribute('href', '#offer-doula-staff-1');
+		await expect.element(page.getByRole('link', { name: 'That address cannot receive email.' })).toHaveAttribute('href', '#offer-doula');
 		await expect.element(page.getByRole('radio', { name: 'Renata Alvarez' })).toBeChecked();
 	});
 
 	it.each([
-		['staffId', '#offer-doula-staff-1'],
+		['staffId', '#offer-doula'],
 		['amountCents', '#offer-fee'],
 		['clientFirstInitial', '#offer-initial'],
 		['clientArea', '#offer-area'],
@@ -606,23 +605,23 @@ describe('OfferSection.svelte', () => {
 		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', href);
 	});
 
-	it('puts a refusal naming the Doula on the select the summary links, and the link moves focus there', async () => {
+	it('puts a refusal naming the Doula on a roster typed to find, and the link moves focus there', async () => {
 		const message = 'Choose a Doula';
 		const onCreate = vi.fn().mockRejectedValue(new RefusalError(message, { staffId: message }, 400));
-		const { container } = await setup({ onCreate, doulas: employees(DOULA_RADIOS_MAX + 1) });
+		const { container } = await setup({ onCreate, doulas: employees(MOST_CHOICES_SHOWN + 1) });
 
 		await chooseSomeoneHere();
-		await page.getByLabelText('Doula', { exact: true }).selectOptions('staff-3');
+		await question('Doula').choose('staff-3');
 		await fillFactsAndSend();
 
 		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', '#offer-doula');
-		await expect.element(page.getByLabelText('Doula', { exact: true })).toHaveAccessibleDescription(message);
+		await expect.element(question('Doula').group).toHaveAccessibleDescription(message);
 		expect(danglingSummaryTargets(container)).toEqual([]);
 		await page.getByRole('link', { name: message }).click();
-		await expect.element(page.getByLabelText('Doula', { exact: true })).toHaveFocus();
+		await expect.element(question('Doula').group.getByRole('searchbox')).toHaveFocus();
 	});
 
-	it('puts a refusal naming the Doula on the group the summary links when radios are drawn', async () => {
+	it('puts a refusal naming the Doula on the group the summary links', async () => {
 		const message = 'Choose a Doula';
 		const onCreate = vi.fn().mockRejectedValue(new RefusalError(message, { staffId: message }, 400));
 		await setup({ onCreate });
@@ -632,7 +631,7 @@ describe('OfferSection.svelte', () => {
 		await page.getByLabelText('Fee (USD)').fill('450');
 		await fillFactsAndSend();
 
-		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', '#offer-doula-staff-1');
+		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', '#offer-doula');
 		await expect.element(page.getByRole('group', { name: 'Doula', exact: true })).toHaveTextContent(message);
 		await page.getByRole('link', { name: message }).click();
 		await expect.element(page.getByRole('radio', { name: 'Renata Alvarez' })).toHaveFocus();
@@ -641,7 +640,7 @@ describe('OfferSection.svelte', () => {
 	it('puts a refusal naming the Doula on the question when the address was typed', async () => {
 		const message = 'Choose a Doula';
 		const onCreate = vi.fn().mockRejectedValue(new RefusalError(message, { staffId: message }, 400));
-		await setup({ onCreate, doulas: employees(DOULA_RADIOS_MAX + 1) });
+		await setup({ onCreate, doulas: employees(MOST_CHOICES_SHOWN + 1) });
 
 		await page.getByLabelText('Someone new, by email').click();
 		await page.getByLabelText('Email address').fill('new.doula@example.test');
@@ -856,32 +855,31 @@ describe('OfferSection.svelte', () => {
 			}
 		});
 
-		// #2569: past DOULA_RADIOS_MAX, a select, as on Start work.
-		it('asks which Doula as a select past DOULA_RADIOS_MAX, and as radios at that number', async () => {
-			const { container, onCreate } = await setup({ doulas: employees(DOULA_RADIOS_MAX + 1) });
+		it('asks which Doula with a box to type in past MOST_CHOICES_SHOWN', async () => {
+			const { container, onCreate } = await setup({ doulas: employees(MOST_CHOICES_SHOWN + 1) });
 
 			await chooseSomeoneHere();
 
-			expect(page.getByRole('radio', { name: /Doula Number/ }).elements()).toHaveLength(0);
-			await expect.element(page.getByLabelText('Doula', { exact: true })).toBeVisible();
+			await expect.element(question('Doula').group.getByRole('searchbox', { name: 'Find a Doula' })).toBeVisible();
 			await fillFactsAndSend();
 
 			expect(onCreate).not.toHaveBeenCalled();
 			await expect.element(page.getByRole('link', { name: 'Select a Doula' })).toHaveAttribute('href', '#offer-doula');
 			expect(danglingSummaryTargets(container)).toEqual([]);
 
-			await page.getByLabelText('Doula', { exact: true }).selectOptions('staff-3');
+			await question('Doula').choose('staff-3');
 			await page.getByRole('button', { name: 'Send Offer' }).click();
 
 			expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ staffId: 'staff-3' }));
 		});
 
-		it('keeps radios at DOULA_RADIOS_MAX Doulas', async () => {
-			await setup({ doulas: employees(DOULA_RADIOS_MAX) });
+		it('shows all of MOST_CHOICES_SHOWN Doulas', async () => {
+			await setup({ doulas: employees(MOST_CHOICES_SHOWN) });
 
 			await chooseSomeoneHere();
 
 			await expect.element(page.getByRole('radio', { name: 'Doula Number0' })).toBeVisible();
+			expect(question('Doula').group.getByRole('searchbox').query()).toBeNull();
 		});
 
 		it('refuses a send with no answer, against the question and linked to its first option', async () => {

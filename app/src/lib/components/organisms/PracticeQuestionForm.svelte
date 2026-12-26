@@ -12,19 +12,18 @@
 	 * what saving does, and removing, stay with
 	 * each page.
 	 *
-	 * Reordering is the "Place in the list" select (#2193): GOV.UK has no
-	 * pattern for reordering (docs/design/govuk-alignment.md, Reorder), so it
-	 * is one more question about this question, asked on its page, rather
-	 * than a Move up and Move down pair on every row of the list, which would
-	 * add two decisions a row back to the screen #2193 rebuilt. A new
-	 * question is added at the end, so it draws no place to choose until it
-	 * is saved (ADR-0055: a question opens with nothing chosen).
+	 * Reordering is the "Place in the list" number (#2193): one more question
+	 * about this question, rather than a Move up and Move down pair on every
+	 * row of the list. A new question is added at the end, so it has no place
+	 * until it is saved. A section heading is no kind of answer, so it is
+	 * started from its own link and stays a heading (ADR-0089).
 	 */
-	import { FIELD_TYPE_OPTIONS, isSelectType, type FieldType } from '#lib/planTemplate.js';
-	import Select from '../atoms/Select.svelte';
+	import { ANSWER_KIND_OPTIONS, FIELD_TYPE_NAMES, isSelectType, type FieldType } from '#lib/planTemplate.js';
 	import Textarea from '../atoms/Textarea.svelte';
 	import TextInput from '../atoms/TextInput.svelte';
 	import LabeledField from '../molecules/LabeledField.svelte';
+	import RadioGroup from '../molecules/RadioGroup.svelte';
+	import RecordFacts from '../molecules/RecordFacts.svelte';
 	import type { Properties } from './PracticeQuestionForm.types.js';
 
 	let {
@@ -43,12 +42,17 @@
 	}: Properties = $props();
 
 	const ids = $derived(practiceQuestionIds(name));
-	const positionOptions = $derived(
-		Array.from({ length: positionCount }, (_, index) => ({
-			value: String(index + 1),
-			label: `${index + 1} of ${positionCount}`
-		}))
-	);
+	const isAsking = $derived(type !== 'section_header');
+	let placeTyped = $derived(String(position));
+
+	/*
+	 * A place past the end is the last one, and one that is no number changes nothing.
+	 */
+	function place(words: string) {
+		placeTyped = words;
+		const asked = Math.trunc(Number(words));
+		if (asked >= 1) onPositionChange?.(Math.min(asked, positionCount));
+	}
 </script>
 
 <stack-l space="var(--space-field)">
@@ -57,27 +61,18 @@
 			<TextInput {id} {describedBy} {invalid} value={label} onInput={onLabelInput} />
 		{/snippet}
 	</LabeledField>
-	<LabeledField
-		id={ids.type}
-		label="Kind of answer"
-		error={errorFor?.(ids.type)}
-		hint={isKindLocked ? "You can't change this after you save." : undefined}
-		width={20}
-	>
-		{#snippet children({ id, describedBy, invalid, width })}
-			<Select
-				{id}
-				{describedBy}
-				{invalid}
-				{width}
-				value={type ?? ''}
-				placeholder={type === undefined ? 'Choose a kind' : undefined}
-				options={FIELD_TYPE_OPTIONS}
-				disabled={isKindLocked}
-				onChange={(value) => onTypeChange(value as FieldType)}
-			/>
-		{/snippet}
-	</LabeledField>
+	{#if isKindLocked && isAsking}
+		<RecordFacts facts={[{ label: 'Kind of answer', value: FIELD_TYPE_NAMES[type!].name }]} />
+	{:else if isAsking}
+		<RadioGroup
+			legend="Kind of answer"
+			fieldId={ids.type}
+			options={ANSWER_KIND_OPTIONS}
+			value={type}
+			onChange={onTypeChange}
+			error={errorFor?.(ids.type)}
+		/>
+	{/if}
 	{#if type !== undefined && isSelectType(type)}
 		<LabeledField
 			id={ids.options}
@@ -91,17 +86,9 @@
 		</LabeledField>
 	{/if}
 	{#if position !== undefined && positionCount > 1}
-		<LabeledField id={ids.position} label="Place in the list" hint="Number 1 is at the top." width={10}>
+		<LabeledField id={ids.position} label="Place in the list" hint="From 1 at the top to {positionCount}." width={3}>
 			{#snippet children({ id, describedBy, invalid, width })}
-				<Select
-					{id}
-					{describedBy}
-					{invalid}
-					{width}
-					value={String(position)}
-					options={positionOptions}
-					onChange={(value) => onPositionChange?.(Number(value))}
-				/>
+				<TextInput {id} {describedBy} {invalid} {width} inputmode="numeric" value={placeTyped} onInput={place} />
 			{/snippet}
 		</LabeledField>
 	{/if}

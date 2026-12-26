@@ -41,12 +41,12 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../+layout.js';
 	import TaskDocument from './TaskDocument.svelte';
@@ -214,11 +214,15 @@
 
 {#snippet moveForm()}
 	{#if task && !task.isComplete && canReassign && people.length > 0}
-		<LabeledField id={reassignId} label="Assigned to" error={reassign.errorFor(reassignId)}>
-			{#snippet children({ id, describedBy, invalid })}
-				<Select {id} {describedBy} {invalid} options={people} bind:value={assignee} />
-			{/snippet}
-		</LabeledField>
+		<RadioGroup
+			legend="Assigned to"
+			fieldId={reassignId}
+			findLabel="Find a person"
+			options={people}
+			value={assignee}
+			onChange={(value) => (assignee = value)}
+			error={reassign.errorFor(reassignId)}
+		/>
 		<Button
 			type="button"
 			variant="secondary"

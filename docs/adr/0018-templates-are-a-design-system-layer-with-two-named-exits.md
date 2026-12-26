@@ -450,5 +450,16 @@ The founder, seeing a checked filter beside the `JoinedChoices` track: "it doesn
 
 [ADR-0089](0089-what-a-press-changes-decides-how-a-screen-is-navigated.md) puts the line between boxes and a dropdown at five choices, and the number of Doulas is the Practice's own ([#4789](https://github.com/markgoho/doula-cloud/issues/4789)).
 
-- **`ChoiceFilter` (molecule) is one group of a filter's choices**, a box each up to five (`MOST_BOXES`), one `Select` past that. It has two consumers that should change together: `DoulaFilter`, on Clients, Contracts, Invoices, Schedule and On call, and "Done by" on Activity.
+- **`ChoiceFilter` (molecule) is one group of a filter's choices**, a box each up to five (`MOST_CHOICES_SHOWN`), one `Select` past that. It has two consumers that should change together: `DoulaFilter`, on Clients, Contracts, Invoices, Schedule and On call, and "Done by" on Activity.
 - **`FilterRow` loses `tabs`** and `ActivityLog` loses `kinds`: a filter is boxes in the row.
+
+## Amendment, 2026-12-26: a page that saves something has Cancel at the bottom, not Back at the top
+
+The founder, on the question flow for sending an Invoice: "let's scrap <back and consider a secondary button like Cancel at the bottom", then "let's also consider the secondary cancel action in other places around the application instead of a back button where a similar situation exists".
+
+- **`FormActions` gains `cancelHref`**, the way out of a page that asks for something and saves it. It says "Cancel", is drawn as the secondary Button, stands last in the row, saves nothing, and goes to the screen the page was opened from. It is a link, because going there is all it does. Its consumers are `QuestionPage`, `CheckAnswers` and `FormPage`, which draw their actions through `FormActions`, and two-factor setup, which draws its own inside `EntryPage`.
+- **`QuestionPage` and `CheckAnswers` take `cancelHref` in place of `backHref`**, and `FormPage` takes it beside `backHref`. `EntryPage` loses `backHref`.
+- **In a run of questions Cancel leaves the whole run.** The way to an earlier answer is the step list, a Change on the check page, or the browser's Back. A duplicate check has neither a step list nor a check page, so it carries "Change what you typed", and the check page for several Visits carries "Change the days". The second page of a duplicate check, which confirms one answer, cancels to the question before it.
+- **What was typed is treated as it was for Back.** A draft that a run keeps, it still keeps.
+- **`BackLink` stays where nothing is saved, or where a page holds several things**: a record, a document, a list, a setting's own page, a refusal, and a form whose read failed.
+- **A step inside one page keeps its Back Button** (the Website setting, the first Contract, choosing a Doula while adding a Visit): the browser's Back leaves that page, so nothing else goes one step back.

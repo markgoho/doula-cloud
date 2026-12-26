@@ -33,7 +33,6 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import BackLink from '#lib/components/molecules/BackLink.svelte';
 	import PageTitle from '#lib/components/PageTitle.svelte';
 
 	interface Properties {
@@ -76,15 +75,9 @@
 		 * short line, and a string cannot grow into a paragraph.
 		 */
 		lede?: string;
-		/**
-		 * GOV.UK's Back link, above the error summary, for a page a person
-		 * reaches from another screen and could not otherwise leave (#2592).
-		 * Absent on the doors, which have nothing to go back to.
-		 */
-		backHref?: string;
 	}
 
-	let { title, errorSummary, outcome, content, lede, backHref }: Properties = $props();
+	let { title, errorSummary, outcome, content, lede }: Properties = $props();
 </script>
 
 <PageTitle page={title} isError={Boolean(errorSummary)} />
@@ -92,10 +85,6 @@
 <container-l>
 	<center-l max="var(--form-max)" gutters="var(--page-gutter)">
 		<stack-l space="var(--space-5)">
-			{#if backHref}
-				<BackLink href={backHref} />
-			{/if}
-
 			<div class="panel">
 				<stack-l space="var(--space-group)">
 					{#if errorSummary}

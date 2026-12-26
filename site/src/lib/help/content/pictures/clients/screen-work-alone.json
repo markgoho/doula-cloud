@@ -1,26 +1,31 @@
 {
 	"width": 1280,
-	"height": 1159,
+	"height": 1112,
 	"markers": [
 		{
 			"key": "find-a-client",
-			"x": 14.84,
-			"y": 11.79
+			"x": 15.28,
+			"y": 14.15
+		},
+		{
+			"key": "choose-who-you-see",
+			"x": 96.48,
+			"y": 13.41
 		},
 		{
 			"key": "the-cards",
 			"x": 15.63,
-			"y": 28.34
+			"y": 25.3
 		},
 		{
 			"key": "add-a-client",
 			"x": 48.54,
-			"y": 4.66
+			"y": 5.19
 		},
 		{
 			"key": "download-the-list",
 			"x": 42.99,
-			"y": 26.82
+			"y": 23.72
 		}
 	]
 }

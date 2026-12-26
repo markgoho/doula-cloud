@@ -11,6 +11,7 @@ import Page from './+page.svelte';
 import type { PageProps as PageProperties, RouteParams as RouteParameters } from './$types';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { question } from '#testing/question.js';
 
 const gotoWithOutcome = vi.hoisted(() => vi.fn());
 vi.mock('#lib/outcome.js', () => ({ gotoWithOutcome }));
@@ -71,8 +72,8 @@ describe('The on-call days screen (#4242)', () => {
 		await expect.element(page.getByRole('link', { name: 'Select who is on call next' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Select every other night or every other week' })).toBeVisible();
 
-		await page.getByLabelText('On call first').selectOptions('Bo Ng');
-		await page.getByLabelText('On call next').selectOptions('Jordan Reyes');
+		await question('On call first').choose('Bo Ng');
+		await question('On call next').choose('Jordan Reyes');
 		await page.getByRole('radio', { name: 'Every other night' }).click();
 		await press('Fill in days');
 
@@ -93,8 +94,8 @@ describe('The on-call days screen (#4242)', () => {
 		await setup();
 
 		await expect.element(page.getByLabelText('Starting')).toHaveValue('2099-10-20');
-		expect(page.getByLabelText('On call next').query()).toBeNull();
-		await page.getByLabelText('On call first').selectOptions('Bo Ng');
+		expect(question('On call next').group.query()).toBeNull();
+		await question('On call first').choose('Bo Ng');
 		await page.getByRole('radio', { name: 'Every other week' }).click();
 		await page.getByLabelText('Starting').fill('2099-11-20');
 		await press('Fill in days');

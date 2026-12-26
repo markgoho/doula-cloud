@@ -30,7 +30,6 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
@@ -308,19 +307,15 @@
 						error={submission.errorFor(ids.kind)}
 					/>
 					{#if kind && requiresJurisdiction(kind)}
-						<LabeledField id={ids.jurisdiction} label="State" error={submission.errorFor(ids.jurisdiction)}> <!-- contact:ignore -- an editable field, not a drawn address -->
-							{#snippet children({ id, describedBy, invalid })}
-								<Select
-									{id}
-									{describedBy}
-									{invalid}
-									bind:value={jurisdiction}
-									placeholder="Choose a state"
-									options={WORK_STATES.map((state) => ({ value: state.code, label: state.name }))}
-									width={20}
-								/>
-							{/snippet}
-						</LabeledField>
+						<RadioGroup
+							legend="State"
+							fieldId={ids.jurisdiction}
+							findLabel="Find a state"
+							options={WORK_STATES.map((state) => ({ value: state.code, label: state.name }))}
+							value={jurisdiction}
+							onChange={(code) => (jurisdiction = code)}
+							error={submission.errorFor(ids.jurisdiction)}
+						/>
 					{/if}
 					{#if kind && requiresMemberId(kind)}
 						<LabeledField

@@ -56,7 +56,7 @@ describe('changing a pending invitation', () => {
 		await expect.element(testPage.getByRole('checkbox', { name: 'Doula' })).toBeChecked();
 		await expect.element(testPage.getByRole('checkbox', { name: 'Admin' })).not.toBeChecked();
 		await expect.element(testPage.getByRole('radio', { name: 'Contractor' })).toBeChecked();
-		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/practices/practice-1/staff');
+		await expect.element(testPage.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/practices/practice-1/staff');
 	});
 
 	it('saves both halves and says what the invitation is now on the Staff page', async () => {

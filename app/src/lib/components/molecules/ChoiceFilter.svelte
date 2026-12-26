@@ -7,12 +7,12 @@
 	 */
 	import Link from '../atoms/Link.svelte';
 	import Select from '../atoms/Select.svelte';
-	import { MOST_BOXES, severalOf, toggled } from '../../severalOf.js';
+	import { MOST_CHOICES_SHOWN, severalOf, toggled } from '../../severalOf.js';
 	import type { Properties } from './ChoiceFilter.types.js';
 
 	let { name, label, choices, chosen, everyLabel, severalLabel, isAwaited = false, hrefOf, onChoose }: Properties = $props();
 
-	const isDropdown = $derived(isAwaited || choices.length > MOST_BOXES);
+	const isDropdown = $derived(isAwaited || choices.length > MOST_CHOICES_SHOWN);
 	const joined = $derived(chosen.join(','));
 	const options = $derived([
 		{ value: '', label: everyLabel },

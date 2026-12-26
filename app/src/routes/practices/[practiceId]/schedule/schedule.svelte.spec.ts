@@ -407,18 +407,18 @@ describe('narrowing', () => {
 		await expect.element(testPage.getByRole('checkbox', { name: 'You', exact: true })).not.toBeInTheDocument();
 	});
 
-	it('offers the Type select where the month holds more than one, and narrows by it', async () => {
+	it('offers the types as boxes where the month holds more than one, and narrows by it', async () => {
 		await setup();
 
-		await testPage.getByRole('combobox', { name: 'Type' }).selectOptions('birth');
+		await testPage.getByRole('checkbox', { name: 'Birth', exact: true }).click();
 
 		expect(goto).toHaveBeenCalledWith(`${schedulePath}?type=birth`, expect.anything());
 	});
 
-	it('leaves the Type select out where every Visit is of one kind', async () => {
+	it('leaves the types out where every Visit is of one kind', async () => {
 		await setup({ data: withVisits([anneToday, millie]) });
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Type' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('checkbox', { name: 'Birth', exact: true })).not.toBeInTheDocument();
 	});
 
 	it('narrows to the reader through the "You" box', async () => {

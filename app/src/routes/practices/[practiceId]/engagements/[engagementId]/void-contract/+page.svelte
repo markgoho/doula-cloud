@@ -133,7 +133,7 @@
 	<form onsubmit={submit} novalidate {@attach keepsTyped(() => `void-contract:${engagementId}`)}>
 		<FormPage
 			title={TITLE}
-			backHref={contractHref}
+			cancelHref={contractHref}
 			backLabel={data.clientName}
 			read={read.frame('Loading the Contract')}
 			fieldsets={[{ content: invoices }]}

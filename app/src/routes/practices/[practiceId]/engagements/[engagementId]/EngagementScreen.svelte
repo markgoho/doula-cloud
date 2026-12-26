@@ -28,7 +28,7 @@
 		type BirthOutcomeRequest,
 		type EngagementSummary
 	} from '#lib/engagementDetail.js';
-	import { isDoulaSelect, kindLabel, NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
+	import { kindLabel, NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
 	import {
 		attachableDoulaOptions,
 		loadVisitAssigneesOrNone,
@@ -167,7 +167,6 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import { RefusalError } from '#lib/formErrors.js';
@@ -759,11 +758,6 @@
 	const hasUnlistedContractor = $derived(doulas?.some((doula) => !doula.nameable) ?? false);
 	const ATTACH_GROUP = 'attach-doula';
 	const attachWords = $derived(attachDoulaWords(attachedDoulas));
-	// #2569: past DOULA_RADIOS_MAX the question is a select, as on Start work.
-	const isAttachSelect = $derived(isDoulaSelect(attachOptions));
-	function attachFieldId(): string {
-		return isAttachSelect ? ATTACH_GROUP : radioFieldId(ATTACH_GROUP, attachOptions[0]?.value ?? ATTACH_GROUP);
-	}
 	let attachChoice = $state<string | undefined>();
 	const attachSubmission = new FormSubmission();
 
@@ -774,7 +768,7 @@
 		await attachSubmission.run(async () => {
 			const chosen = attachOptions.find((option) => option.value === attachChoice);
 			if (!chosen) {
-				return [{ message: 'Select who the Doula is', targetId: attachFieldId() }];
+				return [{ message: 'Select who the Doula is', targetId: ATTACH_GROUP }];
 			}
 			// Named before the write, which takes this Doula off the options.
 			const name = doulas!.find((doula) => doula.staffId === chosen.value)!.name;
@@ -1624,40 +1618,18 @@
 						{#if attachSubmission.errors.length > 0}
 							<ErrorSummary errors={attachSubmission.errors} />
 						{/if}
-						{#if isAttachSelect}
-							<LabeledField
-								id={ATTACH_GROUP}
-								label={attachWords.question}
-								hint={hasUnlistedContractor
-									? "A contractor isn't listed: a contractor takes on work by accepting an Offer."
-									: undefined}
-								error={attachSubmission.errorFor(ATTACH_GROUP)}
-							>
-								{#snippet children({ id, describedBy, invalid })}
-									<Select
-										{id}
-										{describedBy}
-										{invalid}
-										options={attachOptions}
-										placeholder="Choose a Doula"
-										value={attachChoice}
-										onChange={(value: string) => (attachChoice = value)}
-									/>
-								{/snippet}
-							</LabeledField>
-						{:else}
-							<RadioGroup
-								legend={attachWords.question}
-								hint={hasUnlistedContractor
-									? "A contractor isn't listed: a contractor takes on work by accepting an Offer."
-									: undefined}
-								name={ATTACH_GROUP}
-								options={attachOptions}
-								value={attachChoice}
-								onChange={(value) => (attachChoice = value)}
-								error={attachSubmission.errorFor(attachFieldId())}
-							/>
-						{/if}
+						<RadioGroup
+							legend={attachWords.question}
+							findLabel="Find a Doula"
+							hint={hasUnlistedContractor
+								? "A contractor isn't listed: a contractor takes on work by accepting an Offer."
+								: undefined}
+							fieldId={ATTACH_GROUP}
+							options={attachOptions}
+							value={attachChoice}
+							onChange={(value) => (attachChoice = value)}
+							error={attachSubmission.errorFor(ATTACH_GROUP)}
+						/>
 						<FormActions>
 							<Button label={attachWords.button} type="submit" size="sm" loading={attachSubmission.isSubmitting} />
 							<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('doula')} />

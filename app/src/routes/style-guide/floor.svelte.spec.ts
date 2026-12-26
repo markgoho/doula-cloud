@@ -305,6 +305,12 @@ const UNDERIVABLE: Readonly<Record<string, string>> = {
 		'display:none, which no intrinsic mechanism does. The panel is a flexible track, so nothing overflows, wraps ' +
 		'or loses a cap just under it, and no criterion kind has a failure to find there. Permanent.'
 	),
+	'molecules/FormActions.svelte#1': (
+		"38rem is atoms/Button.svelte#1's own floor, read here by the one act in the row that is a link: a page's " +
+		'Cancel goes to a screen, so it is an <a>, and it has to widen and narrow with the Button beside it. The ' +
+		"reasons a query makes that choice are Button's, and so is the measure it is judged by. Permanent, for as " +
+		'long as Button holds that floor.'
+	),
 	'organisms/Drawer.svelte#1': (
 		'28rem is a decided panel width (#1502), not a content-derived floor: the drawer renders the ' +
 		'same markup and the same content on both sides of it, and what changes is which browser API ' +

@@ -126,8 +126,15 @@ export class PracticeQuestion<F extends Listed> {
 		return this.read.isLoaded;
 	}
 
+	/**
+	What it is called on its own page: a heading asks nothing.
+	*/
+	get noun() {
+		return this.type === 'section_header' ? 'heading' : 'question';
+	}
+
 	get title() {
-		return this.isNew ? 'Add a question' : 'Change a question';
+		return `${this.isNew ? 'Add' : 'Change'} a ${this.noun}`;
 	}
 
 	get shownLabel() {

@@ -5,6 +5,7 @@ import { bffUrl } from './bffUrl';
 import { enterPractice, signIn } from './auth';
 import { readStaffInviteToken } from './stack';
 import { seedFoundingOwner, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
+import { findAnswer } from './typeToFind';
 
 // Every other spec that signs in does so as the Owner signup itself creates,
 // who holds owner + admin + doula at once. This is the one spec
@@ -58,7 +59,7 @@ test('A Doula invited via the Staff invite route is refused an Owner or Admin ac
 	await expect(page.getByText(`Your invite to join as a Doula was sent to ${doulaEmail}.`)).toBeVisible();
 	await page.getByLabel('First name').fill('Robin');
 	await page.getByLabel('Last name').fill('Doula');
-	await page.getByLabel('Which state do you work from?').selectOption('New York');
+	await findAnswer(page, 'Find a state', 'New York');
 	await page.getByLabel('Create a password').fill(password);
 	await page.getByRole('button', { name: 'Accept invite' }).click();
 

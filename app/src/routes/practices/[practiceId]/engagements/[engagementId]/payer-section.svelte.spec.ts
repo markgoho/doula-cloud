@@ -8,6 +8,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import type { PayerOffer, PayerPeriod } from '#lib/engagementPayer.js';
 import PayerSection from './PayerSection.svelte';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { question } from '#testing/question.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
@@ -99,7 +100,7 @@ describe('The Payer section of an Engagement (#3466)', () => {
 		expect(onChanged).not.toHaveBeenCalled();
 		await page.getByRole('button', { name: 'Record who pays' }).click();
 		await page.getByRole('radio', { name: 'Medicaid', exact: true }).click();
-		await page.getByLabelText('State').selectOptions('NY');
+		await question('State').choose('NY');
 		await page.getByLabelText('Member ID').fill('AB12345C');
 		await page.getByRole('radio', { name: 'Female' }).click();
 		await enterDate('4', '23', '2027');

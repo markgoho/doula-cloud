@@ -1,11 +1,11 @@
 <script lang="ts">
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import { placeOfServiceOptions, saveClaimLine, type ClaimDraft, type ClaimLine, type ClaimReference } from '../claim.js';
 
 	interface Properties {
@@ -60,16 +60,20 @@
 			<TextInput {...control} type="number" inputmode="numeric" value={units} onInput={(value) => (units = value)} />
 		{/snippet}
 	</LabeledField>
-	<LabeledField label="Place of service">
-		{#snippet children(control)}
-			<Select {...control} options={placeOfServiceOptions(placesOfService)} bind:value={place} />
-		{/snippet}
-	</LabeledField>
-	<LabeledField label="Diagnosis">
-		{#snippet children(control)}
-			<Select {...control} options={diagnoses} bind:value={diagnosis} />
-		{/snippet}
-	</LabeledField>
+	<RadioGroup
+		legend="Place of service"
+		findLabel="Find a place"
+		options={placeOfServiceOptions(placesOfService)}
+		value={place}
+		onChange={(value) => (place = value)}
+	/>
+	<RadioGroup
+		legend="Diagnosis"
+		findLabel="Find a code"
+		options={diagnoses.map((code) => ({ value: code, label: code }))}
+		value={diagnosis}
+		onChange={(value) => (diagnosis = value)}
+	/>
 	<LabeledField label="Modifiers" hint="Two letters or digits each, with a space between.">
 		{#snippet children(control)}
 			<TextInput {...control} value={modifiers} onInput={(value) => (modifiers = value)} />

@@ -11,6 +11,7 @@ import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
 import { goto } from '$app/navigation';
 import { data, fixture, roster } from './page.fixture.js';
+import { question } from '#testing/question.js';
 
 // jscpd:ignore-start -- the route spec header every route spec repeats over its own fixture
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -39,7 +40,7 @@ async function setup(reader: Reader, query = '', read: 'landed' | 'pending' | 'f
 	const landed = { data: { ...data, roster: { ...roster, doulas } } };
 	const properties = { landed, pending: {}, failed: { hasReadFailed: true } };
 	await render(Page, properties[read]);
-	await expect.element(testPage.getByRole('combobox', { name: 'Days', exact: true })).toBeVisible();
+	await expect.element(question('Days').group).toBeVisible();
 }
 
 // jscpd:ignore-start -- the same questions of three lists, each with its own answers, so a change to one list cannot edit what another promises

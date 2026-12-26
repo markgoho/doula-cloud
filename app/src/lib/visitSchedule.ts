@@ -25,6 +25,7 @@ import { apiErrorMessage } from './apiErrorMessage.js';
 import { visitTypeLabel } from './engagementDetail.js';
 import { addDays, isCalendarDay, rangeErrors, type RangeErrors } from './dayRange.js';
 import { isMonth, monthAt, monthDays, weekOf } from './scheduleMonth.js';
+import { severalOf } from './severalOf.js';
 import { dayIn, startOfDayIn } from './zonedTime.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 
@@ -53,23 +54,14 @@ How many Visits a page of the month's read holds: the most the BFF gives (`maxSc
 */
 export const SCHEDULE_PAGE_SIZE = 100;
 
-/**
-The Visit types the Schedule narrows to (#2888): the empty one is every type.
-*/
-export type ScheduleType = '' | 'prenatal' | 'birth' | 'postpartum';
-
-export const ANY_SCHEDULE_TYPE = 'Any type';
-
 const SCHEDULE_TYPES = ['prenatal', 'birth', 'postpartum'] as const;
 
-export const SCHEDULE_TYPE_OPTIONS: readonly { value: ScheduleType; label: string }[] = [
-	{ value: '', label: ANY_SCHEDULE_TYPE },
-	...SCHEDULE_TYPES.map((type) => ({ value: type, label: visitTypeLabel(type) }))
-];
+/**
+The Visit types the Schedule narrows to (#2888).
+*/
+export const SCHEDULE_TYPE_OPTIONS: readonly { value: string; label: string }[] = SCHEDULE_TYPES.map((type) => ({ value: type, label: visitTypeLabel(type) }));
 
-function scheduleTypeOf(value: string | null): ScheduleType {
-	return SCHEDULE_TYPES.find((type) => type === value) ?? '';
-}
+const scheduleTypesOf = (value: string) => severalOf(value).filter((named) => SCHEDULE_TYPES.some((type) => type === named)).join(',');
 
 export type ScheduleMode = 'month' | 'week' | 'list';
 
@@ -104,9 +96,9 @@ export interface ScheduleView {
 	*/
 	needsDoula: boolean;
 	/**
-	One kind of Visit, or empty for every kind.
+	The kinds of Visit, joined by commas, or empty for every kind.
 	*/
-	type: ScheduleType;
+	type: string;
 }
 
 export type ScheduleRangeErrors = RangeErrors;
@@ -134,7 +126,7 @@ export function scheduleViewFromParameters(
 		isMine: canMine && (parameters.get('mine') === 'true' || isOwnDoula),
 		doula: withoutPicker ? '' : doula,
 		needsDoula: !withoutPicker && parameters.get('needsDoula') === 'true',
-		type: scheduleTypeOf(parameters.get('type'))
+		type: scheduleTypesOf(parameters.get('type') ?? '')
 	};
 }
 
@@ -194,9 +186,9 @@ export interface ResolvedScheduleFilters {
 	*/
 	needsDoula?: boolean;
 	/**
-	Only one kind of Visit (#2888).
+	Only these kinds of Visit, joined by commas (#2888).
 	*/
-	type?: ScheduleType;
+	type?: string;
 }
 
 /**

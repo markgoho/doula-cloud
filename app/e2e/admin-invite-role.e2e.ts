@@ -5,6 +5,7 @@ import { bffUrl } from './bffUrl';
 import { enterPractice, signIn } from './auth';
 import { readStaffInviteToken } from './stack';
 import { seedFoundingOwner, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
+import { findAnswer } from './typeToFind';
 
 // The Admin bundle -- `admin` without `owner` and without `doula` -- is
 // the one role set no other spec reaches the app as (#965). Every spec that
@@ -57,7 +58,7 @@ test('An Admin invited via the Staff invite route invites a Doula and an Admin, 
 	await page.goto(`/accept-invite#token=${inviteToken}`);
 	await page.getByLabel('First name').fill('Avery');
 	await page.getByLabel('Last name').fill('Admin');
-	await page.getByLabel('Which state do you work from?').selectOption('New York');
+	await findAnswer(page, 'Find a state', 'New York');
 	await page.getByLabel('Create a password').fill(password);
 	await page.getByRole('button', { name: 'Accept invite' }).click();
 

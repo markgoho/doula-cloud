@@ -27,6 +27,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import BackLink from '#lib/components/molecules/BackLink.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import { LOADED_PAGE, type PageReadState } from '#lib/pageRead.svelte.js';
@@ -126,6 +127,14 @@
 		 */
 		backLabel?: string;
 		/**
+		 * The screen the page was opened from, on a page that is one form
+		 * with one save: its Cancel, beside that button, goes there. A read
+		 * that failed has no button to stand beside, so there it is the Back
+		 * link. A page with nothing to save, or with several, takes
+		 * `backHref`.
+		 */
+		cancelHref?: string;
+		/**
 		 * Drops the `--form-max` cap for a screen that is a summary of
 		 * settings, not a form to fill in: its rows spend the room a window
 		 * gives them (#3437). Getting paid and the Two-factor
@@ -148,8 +157,11 @@
 		isTitleFocused = false,
 		backHref,
 		backLabel,
+		cancelHref,
 		isWide = false
 	}: Properties = $props();
+
+	const linkBackHref = $derived(backHref ?? (read.status === 'failed' ? cancelHref : undefined));
 </script>
 
 <PageTitle page={title} {serviceName} isError={Boolean(errorSummary)} isPending={read.status === 'loading'} />
@@ -165,8 +177,8 @@
 
 <container-l>
 	<center-l max={isWide ? 'none' : 'var(--form-max)'} gutters="var(--page-gutter)">
-		{#if backHref}
-			<div class="back"><BackLink href={backHref} label={backLabel} /></div>
+		{#if linkBackHref}
+			<div class="back"><BackLink href={linkBackHref} label={backLabel} /></div>
 		{/if}
 		{#if read.status === 'failed'}
 			<!-- data-load-error: a fact this Template already has about its
@@ -225,7 +237,7 @@
 					{/if}
 				{/each}
 
-				<cluster-l space="var(--space-3)" align="center">{@render actions?.()}</cluster-l>
+				<FormActions {cancelHref}>{@render actions?.()}</FormActions>
 
 				{@render help?.()}
 			</stack-l>
@@ -299,7 +311,7 @@
 		 */
 		.intro:not(:has(:global(*))),
 		stack-l:not(:has(:global(*))),
-		cluster-l:not(:has(:global(*))) {
+		center-l :global(cluster-l:not(:has(*))) {
 			display: none;
 		}
 

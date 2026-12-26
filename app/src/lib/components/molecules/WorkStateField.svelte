@@ -1,7 +1,6 @@
 <script lang="ts">
-	import Select from '#lib/components/atoms/Select.svelte';
-	import LabeledField from './LabeledField.svelte';
 	import { WORK_STATE_NAMES } from '#lib/workStates.js';
+	import RadioGroup from './RadioGroup.svelte';
 
 	interface Properties {
 		/**
@@ -28,33 +27,14 @@
 	is stated because we are asking a personal question for a reason that
 	is not obvious, and the hint closes off the question it
 	invites -- no, we do not want your address.
-
-	A native <select> over 51 fixed options: the Rule of Least Power answer,
-	and it needs no JavaScript to be usable.
-
-	Composed on `LabeledField` since #467 rather than hand-rolling a label,
-	a hint and their aria wiring: this field has to be able to say what is
-	wrong with it like every other, and rebuilding the error message here
-	would have made the second place that markup lives.
 -->
-<LabeledField
-	{id}
+<RadioGroup
+	fieldId={id}
 	{error}
-	label="Which state do you work from?"
+	legend="Which state do you work from?"
 	hint="For sales tax on your Practice's Credits. We don't need your address."
-	width={20}
->
-	<!-- 20 characters: the longest of the 51 names, "District of Columbia", and the placeholder (#1216). -->
-	{#snippet children({ id: controlId, describedBy, invalid, width })}
-		<Select
-			id={controlId}
-			{describedBy}
-			{invalid}
-			{width}
-			options={[...WORK_STATE_NAMES]}
-			placeholder="Choose a state"
-			bind:value
-			required
-		/>
-	{/snippet}
-</LabeledField>
+	findLabel="Find a state"
+	options={WORK_STATE_NAMES.map((name) => ({ value: name, label: name }))}
+	{value}
+	onChange={(chosen) => (value = chosen)}
+/>

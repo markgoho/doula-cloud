@@ -45,7 +45,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		FIELD_IDS,
 		JOURNEY_CAPTION,
 		JOURNEY_LABEL,
-		SIGNUP_STEPS,
+		CANCEL_HREF,
 		changeHref,
 		linkedToSteps,
 		railSteps,
@@ -426,7 +426,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	<CheckAnswers
 		journey={JOURNEY_LABEL}
 		{steps}
-		backHref={SIGNUP_STEPS.at(-1)!.href}
+		cancelHref={CANCEL_HREF}
 		isPaneled
 		caption={JOURNEY_CAPTION}
 		title="Check your answers"
