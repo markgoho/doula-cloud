@@ -23,7 +23,7 @@ func (e *env) stateException(v claim.View, want int, exception string) {
 
 func (e *env) birthAt(place visit.Place) (string, claim.View) {
 	e.T.Helper()
-	e.consent(visitDay)
+	e.consent(visitDay, visitDay)
 	e.endPregnancy(visitDay)
 	id := e.visit(visitDay, 300)
 	e.setPlace(id, place)

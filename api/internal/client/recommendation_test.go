@@ -71,7 +71,7 @@ func TestWrittenRecommendation_RefusesWhatIsMissingAndAnErasedRecord(t *testing.
 		client.MsgLicenseNumberNeeded:    func(r *client.WrittenRecommendationRequest) { r.LicenseNumber = "" },
 		client.MsgLicenseNumberLong:      func(r *client.WrittenRecommendationRequest) { r.LicenseNumber = strings.Repeat("1", 41) },
 		client.MsgSignedDayNeeded:        func(r *client.WrittenRecommendationRequest) { r.SignedOn = "June" },
-		client.MsgSignedDayFuture:        func(r *client.WrittenRecommendationRequest) { r.SignedOn = "2999-01-01" },
+		client.MsgSignedDayFuture:        func(r *client.WrittenRecommendationRequest) { r.SignedOn = farFuture },
 	} {
 		req := sound
 		change(&req)

@@ -40,8 +40,8 @@ var seedStatements = []string{
 	 VALUES ({practice}, {client}, {client}, {staff}, '{"m":"zz:client_notes.body"}', {time})`,
 	`INSERT INTO sealed_reads (practice_id, client_id, staff_id, read_at, source, fields)
 	 VALUES ({practice}, {client}, {staff}, {time}, 'payer', ARRAY['member_id'])`,
-	`INSERT INTO telehealth_consents (practice_id, client_id, agreed_on, given, recorded_by, recorded_at)
-	 VALUES ({practice}, {client}, '2026-01-02', 'spoken', {staff}, {time})`,
+	`INSERT INTO telehealth_consents (practice_id, client_id, agreed_on, noted_on, given, recorded_by, recorded_at)
+	 VALUES ({practice}, {client}, '2026-01-02', '2026-01-02', 'spoken', {staff}, {time})`,
 	`INSERT INTO written_recommendations (id, practice_id, client_id, practitioner_name, license_number, signed_on, recorded_by, recorded_at)
 	 VALUES ({id21}, {practice}, {client}, 'zz:written_recommendations.practitioner_name', 'zz:written_recommendations.license_number', '2026-01-02', {staff}, {time})`,
 	`INSERT INTO portal_accounts (identifier, sign_in_address) VALUES ('{login}', 'zz:portal_accounts.sign_in_address')`,

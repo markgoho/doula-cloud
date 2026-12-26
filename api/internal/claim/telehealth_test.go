@@ -9,10 +9,10 @@ import (
 	"doula-cloud/api/internal/visit"
 )
 
-func (e *env) consent(day string) {
+func (e *env) consent(agreed, noted string) {
 	e.T.Helper()
-	e.Exec(`INSERT INTO telehealth_consents (practice_id, client_id, agreed_on, given, recorded_by, recorded_at)
-	        VALUES ($1, $2, $3, 'spoken', $4, clock_timestamp())`, e.Practice.ID, e.Engagement.Client.ID, day, e.Staff.ID)
+	e.Exec(`INSERT INTO telehealth_consents (practice_id, client_id, agreed_on, noted_on, given, recorded_by, recorded_at)
+	        VALUES ($1, $2, $3, $4, 'spoken', $5, clock_timestamp())`, e.Practice.ID, e.Engagement.Client.ID, agreed, noted, e.Staff.ID)
 }
 
 func (e *env) visitAt(day string, at visit.Place) string {
@@ -34,14 +34,14 @@ func TestSend_AVisitByVideoWaitsForTheClientsConsentToTelehealth(t *testing.T) {
 	}
 	e.send(v.ClaimID, http.StatusConflict, claim.SendRequest{})
 
-	e.consent("2027-03-11")
+	e.consent(visitDay, "2027-03-11")
 	late := e.read(v.ClaimID)
 	e.wantCodes(late, claim.CodeTelehealthConsentNeeded)
-	if !strings.HasPrefix(late.Problems[0].Text, "Telehealth consent was given Mar 11, 2027. ") {
+	if late.Problems[0].Text != "Telehealth consent was first written down Mar 11, 2027. New York Medicaid asks for it by the first Visit by video or phone, Mar 10, 2027" {
 		t.Errorf("text = %q", late.Problems[0].Text)
 	}
 
-	e.consent(visitDay)
+	e.consent(visitDay, visitDay)
 	e.wantCodes(e.read(v.ClaimID))
 	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
 }
@@ -49,7 +49,7 @@ func TestSend_AVisitByVideoWaitsForTheClientsConsentToTelehealth(t *testing.T) {
 func TestDraft_ConsentIsHeldToTheClientsFirstVisitByPhoneOrVideo(t *testing.T) {
 	e := newEnv(t)
 	e.visitAt("2027-02-03", visit.PlacePhoneAway)
-	e.consent("2027-02-20")
+	e.consent("2027-02-20", "2027-02-20")
 
 	v := e.draft(e.visitAt(visitDay, visit.PlaceVideoHome))
 
@@ -63,7 +63,7 @@ func TestDraft_AVisitByVideoAnotherPayerCoveredDoesNotCount(t *testing.T) {
 	e := newEnv(t)
 	e.Exec(`UPDATE payer_periods SET effective_from = '2027-03-01' WHERE engagement_id = $1`, e.Engagement.ID)
 	e.visitAt("2027-02-03", visit.PlacePhoneAway)
-	e.consent("2027-02-20")
+	e.consent("2027-02-20", "2027-02-20")
 
 	e.wantCodes(e.draft(e.visitAt(visitDay, visit.PlaceVideoHome)))
 }

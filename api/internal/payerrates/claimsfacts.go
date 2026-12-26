@@ -162,7 +162,7 @@ type ClaimDays struct {
 type TelehealthConsent struct {
 	Places []string `json:"places"`
 	Tell   []string `json:"tell"`
-	// By is the last day consent counts from, and Minors who consents for a
+	// By is the last day consent can be first written down, and Minors who consents for a
 	// Client under 18.
 	By     NeededBy     `json:"by"`
 	Minors MinorConsent `json:"minors"`

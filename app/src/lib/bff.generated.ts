@@ -1595,6 +1595,7 @@ export interface ClientRecordActivityEntry {
 	addedQuestions?: string[];
 	removedQuestions?: string[];
 	moved?: ClientmovedCounts;
+	notedOn?: string;
 	unreadable?: boolean;
 	fromMergedRecord?: string;
 	request?: ClientRecordActivityRequest;
@@ -1719,6 +1720,7 @@ export interface ClientStandingOrderDay {
 
 export interface ClientTelehealthConsent {
 	agreedOn: string;
+	notedOn: string;
 	given: ClientConsentGiven;
 	recordedByName: string;
 	recordedAt: string;

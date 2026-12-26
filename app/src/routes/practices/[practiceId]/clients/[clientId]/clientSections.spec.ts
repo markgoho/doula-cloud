@@ -221,6 +221,8 @@ describe('activityWords', () => {
 			}),
 			'Joined with another record'
 		],
+		[entry({ event: 'telehealth_consent_recorded', notedOn: '2026-11-20' }), 'Telehealth consent added, first written down Nov 20, 2026'],
+		[entry({ event: 'telehealth_consent_recorded', unreadable: true }), 'Telehealth consent added'],
 		[entry({ event: 'absorbed', fromMergedRecord: 'x' }), 'Closed as a duplicate when the two records were joined'],
 		[entry({ fromMergedRecord: 'x', event: 'created' }), 'Record added (on the record that was closed)']
 	])('words %j', (row, words) => {
