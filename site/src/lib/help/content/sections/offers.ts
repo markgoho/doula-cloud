@@ -68,7 +68,7 @@ export default {
 				'Press **Offer to a Doula**.',
 				'Choose a Doula at your Practice, or enter the email address of someone new.',
 				'Choose how the Doula is chosen: **First Doula to say yes**, or **The Doula the family picks**.',
-				'Enter the fee, if you ask a contractor or someone new. Then enter the area and the due date. You can add terms, such as which days to cover.',
+				'Enter the fee, if you ask a contractor or someone new. Then enter the area and the due date. You can add terms, such as how many visits to make.',
 				'Press **Send Offer**.'
 			],
 			pictures: [
