@@ -549,19 +549,15 @@ jobs:
           echo "$RUNNER_TEMP/pdf-readers/bin" >> "$GITHUB_PATH"
 
       # Every test package is its own process and would otherwise pull
-      # these from Docker Hub itself, several at once, through a client
+      # this from Docker Hub itself, several at once, through a client
       # that reports a failed pull as "No such image" (#3223). With the
-      # images already here, testcontainers pulls nothing. The refs are
-      # read from testdb and from the testcontainers-go in go.mod, so a
-      # bump cannot bring the Hub pull back.
-      - name: Pull the test images from the Docker Hub mirror
+      # image already here, testcontainers pulls nothing. The ref is
+      # read from testdb, so a bump cannot bring the Hub pull back.
+      - name: Pull the test image from the Docker Hub mirror
         working-directory: api
         run: |
           postgres=$(grep -oP '"\Kdocker\.io/library/postgres:[^"]+' internal/testdb/setup.go)
-          go mod download github.com/testcontainers/testcontainers-go
-          module=$(go list -m -f '{{.Dir}}' github.com/testcontainers/testcontainers-go)
-          ryuk=$(grep -oP 'ReaperDefaultImage = "\K[^"]+' "$module/internal/config/config.go")
-          bash ../scripts/pull-hub-images.sh "$postgres" "$ryuk"
+          bash ../scripts/pull-hub-images.sh "$postgres"
 
       # The testdb harness (internal/testdb) starts a real Postgres
       # container and applies the goose migrations against it — this is
@@ -582,6 +578,11 @@ jobs:
         working-directory: api
         env:
           PACKAGES: ${{ steps.shard.outputs.packages }}
+          # Ryuk removes containers that a killed run leaves behind, and this
+          # machine is thrown away after the job. Every package waits on the
+          # one Ryuk container before its own Postgres starts, so when it is
+          # slow to answer, whole packages fail with "wait for reaper".
+          TESTCONTAINERS_RYUK_DISABLED: 'true'
         run: |
           set -o pipefail
           # shellcheck disable=SC2086 # a list of packages

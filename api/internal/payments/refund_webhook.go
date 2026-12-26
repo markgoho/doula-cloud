@@ -29,9 +29,10 @@ const eventTypeRefundCreated = string(stripe.EventTypeRefundCreated)
 
 // The two event types that report a Refund failing after Stripe made it
 // (#1410). refund.failed fires when the bank sends the money back.
-// refund.updated fires for that too, for a Refund the Practice canceled from
-// her Dashboard while it could still be, and for changes that say nothing
-// about the money (a new description), so only its status decides.
+// refund.updated fires for a Refund the Practice canceled from her Dashboard
+// while it could still be, and for changes that say nothing about the money
+// (a new description, or the bank reference the Sandbox sends one for while
+// the Refund still reads succeeded), so only its status decides.
 const (
 	eventTypeRefundFailed  = string(stripe.EventTypeRefundFailed)
 	eventTypeRefundUpdated = string(stripe.EventTypeRefundUpdated)
@@ -184,7 +185,7 @@ func handleRefundFailed(w http.ResponseWriter, r *http.Request, db *sql.DB, even
 // the order its events arrive in, so a failure that arrives before its own
 // refund.created records the Refund first, and that later event then finds it
 // already recorded. errRefundAlreadyRecorded when the failure is recorded
-// too: one failure sends both refund.failed and refund.updated.
+// too, when Stripe reports one failure in more than one event.
 func recordRefundFailed(ctx context.Context, tx *sql.Tx, practiceID, invoiceID, paymentID string, refund refundObject) error {
 	if err := recordStripeRefund(ctx, tx, practiceID, invoiceID, paymentID, refund.Amount, refund.ID); err != nil && !errors.Is(err, errRefundAlreadyRecorded) {
 		return err

@@ -153,6 +153,14 @@ MO-G5 to MO-G9 are experience-layer or infrastructure findings; they are observe
 
 ## Run log
 
+### 2026-12-26 — the return from Stripe walked again ([#2565](https://github.com/markgoho/doula-cloud/issues/2565))
+
+Step 7.1's end only: **the return passed**. The founder filled in Stripe's hosted form in an Incognito window of the founder's own Chrome, for `acct_1Uqwro1rKoIZjkjB`. The local stack ran in a cloud container that Chrome can't reach, so a browser there opened `?connect=return` 3 seconds after **Agree and submit**, in place of Stripe's redirect. Stripe was still behind: the first three reads said `onboarding_incomplete` with nothing left for the Owner to give.
+
+- From the first read, the screen said "Stripe is checking your details. This can take a minute or two." with the status **Checking with Stripe**. **Onboarding incomplete** and the red notice never showed.
+- 19 seconds after it opened, it changed by itself to **Awaiting Stripe review**, "Stripe is reviewing the details already submitted. Nothing more is needed right now."
+- Stripe made card payments `active` 1 minute 49 seconds after the form was submitted. Opened again after that, the screen said **Taking payments**.
+
 ### 2026-12-25 — Offline step added and walked ([#1937](https://github.com/markgoho/doula-cloud/issues/1937))
 
 6.O-offline is the plan's one step with no signal ([The Offline step](README.md#the-offline-step)). Walked by script in Chromium on the local stack, with a Practice made for it and the browser's own offline switch: **6.O-offline passed**. The app opened on the Clients list, and the Client, the Visit and the Messages were there. A Message, a new Visit and its notes read "3 not sent yet", **Invoices** said the connection was lost, and with the signal back the service held each once. No other step was walked.
