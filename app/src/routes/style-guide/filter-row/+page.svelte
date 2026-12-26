@@ -4,6 +4,7 @@
 	import Select from '#lib/components/atoms/Select.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
+	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
 	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 
@@ -42,15 +43,17 @@
 	</LabeledField>
 {/snippet}
 
-{#snippet which(isOn: boolean)}
-	{#each ['Needs you', 'No care yet', 'Past'] as label (label)}
-		<Link href={action} {label} variant="box" pressed={isOn} onClick={(event) => event.preventDefault()} />
-	{/each}
+{#snippet which()}
+	<JoinedChoices isRow label="Where care stands">
+		{#each ['Everyone 42', 'In care 12', 'Not yet 4', 'Past 26'] as label, index (label)}
+			<Link href={action} {label} variant="part" current={index === 0} onClick={(event) => event.preventDefault()} />
+		{/each}
+	</JoinedChoices>
 {/snippet}
 
 {#snippet switchesOff()}
 	<Link href={action} label="Owes money" variant="box" pressed={false} onClick={(event) => event.preventDefault()} />
-	<Link href={action} label="No Contract" variant="box" pressed={false} onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="Contract unsigned" variant="box" pressed={false} onClick={(event) => event.preventDefault()} />
 	<Link href={action} label="Mine" variant="box" pressed={false} onClick={(event) => event.preventDefault()} />
 	<Select pill ariaLabel="Doula" name="doula" options={doulas} value="" />
 	<Select pill ariaLabel="Due" name="due" options={dueOptions} value="" />
@@ -58,14 +61,14 @@
 
 {#snippet switchesOn()}
 	<Link href={action} label="Owes money" variant="box" pressed onClick={(event) => event.preventDefault()} />
-	<Link href={action} label="No Contract" variant="box" pressed onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="Contract unsigned" variant="box" pressed onClick={(event) => event.preventDefault()} />
 	<Link href={action} label="Mine" variant="box" pressed onClick={(event) => event.preventDefault()} />
 	<Select pill ariaLabel="Doula" name="doula" options={doulas} value="staff-2" />
 	<Select pill ariaLabel="Due" name="due" options={dueOptions} value="2027-03" />
 {/snippet}
 
 {#snippet slots()}
-	{#each ['Owes money', 'No Contract', 'Mine', 'Doula', 'Due'] as name (name)}
+	{#each ['Owes money', 'Contract unsigned', 'Mine', 'Doula', 'Due'] as name (name)}
 		<span style:inline-size="8.1rem"><Link href={action} label={name} variant="box" pressed={false} onClick={(event) => event.preventDefault()} /></span>
 	{/each}
 {/snippet}
@@ -98,8 +101,7 @@
 	<section>
 		<h2>A search, a filter on and the fold open</h2>
 		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} {more} moreCount={1} clearHref={action}>
-			<Link href={action} label="Current" variant="part" current onClick={(event) => event.preventDefault()} />
-			<Link href={action} label="Needs you" variant="part" current={false} onClick={(event) => event.preventDefault()} />
+			<Link href={action} label="In care" variant="part" current onClick={(event) => event.preventDefault()} />
 			<Link href={action} label="Past" variant="part" current={false} onClick={(event) => event.preventDefault()} />
 		</FilterRow>
 	</section>
@@ -111,8 +113,8 @@
 			place do not change, and it is announced as a pressed button. From 43rem of the row's width the switches sit in the row; under that
 			they fold behind "Filters", which counts the ones that are on.
 		</p>
-		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} narrow={switchesOff}>{@render which(false)}</FilterRow>
-		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} narrow={switchesOn} narrowCount={5}>{@render which(true)}</FilterRow>
+		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} narrow={switchesOff}>{@render which()}</FilterRow>
+		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} narrow={switchesOn} narrowCount={5}>{@render which()}</FilterRow>
 	</section>
 
 	<section>

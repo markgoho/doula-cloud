@@ -2,7 +2,9 @@ package client_test
 
 import (
 	"encoding/json/v2"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -80,63 +82,83 @@ func TestListHandler_OwesNarrowsToClientsWithAnOpenInvoiceNotOnItsWay(t *testing
 	wantExactly(t, "owes narrows the current list", listWith(t, srv.URL, session, practiceID, "?owes=true"), open, overdue, voided)
 	wantExactly(t, "owes narrows the past list", listWith(t, srv.URL, session, practiceID, "?owes=true&care=past"), completed)
 	wantExactly(t, "owes narrows everyone", listWith(t, srv.URL, session, practiceID, "?owes=true&all=true"), open, overdue, completed, voided)
-	wantExactly(t, "owes of no work yet is nobody", listWith(t, srv.URL, session, practiceID, "?owes=true&care=nowork"))
+	wantExactly(t, "owes of not yet is nobody", listWith(t, srv.URL, session, practiceID, "?owes=true&care=notYet"))
 }
 
-func TestListHandler_NoWorkYetHoldsClientsWithNoEngagementAndNoRequest(t *testing.T) {
+func TestListHandler_NotYetHoldsClientsWithNoCareAndARequestWaiting(t *testing.T) {
 	db := testdb.New(t)
-	practiceID := testdb.SeedPractice(t, db, "No Work Practice")
-	const ownerUID = "staff-no-work-owner"
+	practiceID := testdb.SeedPractice(t, db, "Not Yet Practice")
+	const ownerUID = "staff-not-yet-owner"
 	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, ownerUID, []string{ownerRole}, "employee")
 
 	bare := testdb.SeedNamedClient(t, db, practiceID, "Bare One", "bare-one@example.com")
-	bareToo := testdb.SeedNamedClient(t, db, practiceID, "Bare Two", "bare-two@example.com")
 	waiting := testdb.SeedNamedClient(t, db, practiceID, "Waiting Request", "waiting@example.com")
 	seedPendingRequest(t, db, practiceID, waiting, ownerID, "birth")
-	testdb.SeedEngagementInStatus(t, db, practiceID, "In Care", "in-care@example.com", "active")
+	returning, _ := testdb.SeedEngagementInStatus(t, db, practiceID, "Returning Request", "returning@example.com", "completed")
+	seedPendingRequest(t, db, practiceID, returning, ownerID, "birth")
+	open, _ := testdb.SeedEngagementInStatus(t, db, practiceID, "In Care", "in-care@example.com", "active")
+	seedPendingRequest(t, db, practiceID, open, ownerID, "postpartum")
 	ended, _ := testdb.SeedEngagementInStatus(t, db, practiceID, "Care Ended", "ended@example.com", "completed")
 
 	srv, session := newServer(t, db, ownerUID)
 	defer srv.Close()
 
-	wantExactly(t, "past and no work yet", listWith(t, srv.URL, session, practiceID, "?care=past,nowork"), bare, bareToo, ended)
-	wantExactly(t, "no work yet", listWith(t, srv.URL, session, practiceID, "?care=nowork"), bare, bareToo)
-	wantExactly(t, "no work yet by body", listByName(t, srv.URL, session, practiceID, client.ListRequest{Care: "nowork"}), bare, bareToo)
-	wantExactly(t, "no work yet, narrowed by a Doula who holds nobody", listWith(t, srv.URL, session, practiceID, "?care=nowork&doula=00000000-0000-0000-0000-000000000000"))
+	wantExactly(t, "in care", listWith(t, srv.URL, session, practiceID, "?care=inCare"), open)
+	wantExactly(t, "past", listWith(t, srv.URL, session, practiceID, "?care=past"), ended)
+	wantExactly(t, "not yet by body", listByName(t, srv.URL, session, practiceID, client.ListRequest{Care: notYet}), bare, waiting, returning)
+	wantExactly(t, "not yet, narrowed by a Doula who holds nobody", listWith(t, srv.URL, session, practiceID, "?care=notYet&doula=00000000-0000-0000-0000-000000000000"))
 
-	resp := readClients(t, srv.URL, session, practiceID, "?care=nowork")
-	if resp.ClientCount == nil || *resp.ClientCount != 2 {
-		t.Fatalf("count = %v, want 2", resp.ClientCount)
-	}
+	resp := readClients(t, srv.URL, session, practiceID, "?care=notYet")
+	wantExactly(t, "not yet", resp.Items, bare, waiting, returning)
+	wantClientCount(t, resp, 3)
 	for _, item := range resp.Items {
-		if item.CareGroup != "notYet" {
+		if item.CareGroup != notYet {
 			t.Fatalf("%s group = %q, want notYet", item.Name, item.CareGroup)
 		}
 	}
 }
 
-func TestListHandler_NoContractNarrowsToEngagementsPastIntakeWithNoContractRow(t *testing.T) {
+func TestListHandler_UnsignedNarrowsToOpenCareWithNoSignedContract(t *testing.T) {
 	db := testdb.New(t)
-	practiceID := testdb.SeedPractice(t, db, "No Contract Filter Practice")
-	const ownerUID = "staff-no-contract-filter-owner"
+	practiceID := testdb.SeedPractice(t, db, "Unsigned Filter Practice")
+	const ownerUID = "staff-unsigned-filter-owner"
 	testdb.SeedStaffAtPractice(t, db, practiceID, ownerUID, []string{ownerRole}, "employee")
 
-	active, _ := testdb.SeedEngagementInStatus(t, db, practiceID, "Active No Contract", "active-none@example.com", "active")
-	testdb.SeedEngagementInStatus(t, db, practiceID, "Intake No Contract", "intake-none@example.com", "intake")
-	testdb.SeedEngagementInStatus(t, db, practiceID, "Completed No Contract", "completed-none@example.com", "completed")
-	_, voidedEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Voided Only", "voided-only@example.com", "active")
-	seedClientContract(t, db, voidedEngagement, "voided")
-	_, signedEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Signed", "signed-none@example.com", "active")
-	seedClientContract(t, db, signedEngagement, "signed")
+	const intake = "intake"
+	want := map[string]bool{}
+	for _, c := range []struct {
+		status, contract string
+		isListed         bool
+	}{
+		{stateActive, "", true},
+		{stateActive, "draft", true},
+		{stateActive, contractSent, true},
+		{stateActive, contractVoided, true},
+		{stateActive, contractSigned, false},
+		{intake, "", false},
+		{intake, contractVoided, false},
+		{intake, contractSent, true},
+		{stateCompleted, "", false},
+		{stateCompleted, contractSent, false},
+	} {
+		id, engagementID := testdb.SeedEngagementInStatus(t, db, practiceID, c.status+" "+c.contract, "", c.status)
+		if c.contract != "" {
+			seedClientContract(t, db, engagementID, c.contract)
+		}
+		if c.isListed {
+			want[id] = true
+		}
+	}
 
 	srv, session := newServer(t, db, ownerUID)
 	defer srv.Close()
 
-	wantExactly(t, "noContract", listWith(t, srv.URL, session, practiceID, "?noContract=true"), active)
-	wantExactly(t, "noContract ignores all", listWith(t, srv.URL, session, practiceID, "?noContract=true&all=true"), active)
+	ids := slices.Collect(maps.Keys(want))
+	wantExactly(t, "unsigned", listWith(t, srv.URL, session, practiceID, "?unsigned=true"), ids...)
+	wantExactly(t, "unsigned of everyone", listWith(t, srv.URL, session, practiceID, "?unsigned=true&all=true"), ids...)
 }
 
-func TestListHandler_OwesAndNoContractCombineWithEachOtherAndMine(t *testing.T) {
+func TestListHandler_OwesAndUnsignedCombineWithEachOtherAndMine(t *testing.T) {
 	db := testdb.New(t)
 	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, "staff-owner-filter-combo", []string{ownerRole}, "employee")
 	const doulaUID = "employee-doula-filter-combo"
@@ -160,14 +182,14 @@ func TestListHandler_OwesAndNoContractCombineWithEachOtherAndMine(t *testing.T) 
 	defer srv.Close()
 
 	wantExactly(t, "mine+owes", listWith(t, srv.URL, session, practiceID, "?mine=true&owes=true"), mineOwes)
-	wantExactly(t, "mine+noContract", listWith(t, srv.URL, session, practiceID, "?mine=true&noContract=true"), mineNone)
+	wantExactly(t, "mine+unsigned", listWith(t, srv.URL, session, practiceID, "?mine=true&unsigned=true"), mineNone)
 	if got := listWith(t, srv.URL, session, practiceID, "?owes=true"); len(got) != 3 {
 		t.Fatalf("owes without mine = %d Clients, want 3", len(got))
 	}
-	wantExactly(t, "owes+noContract", listWith(t, srv.URL, session, practiceID, "?owes=true&noContract=true"), both)
+	wantExactly(t, "owes+unsigned", listWith(t, srv.URL, session, practiceID, "?owes=true&unsigned=true"), both)
 }
 
-func TestListHandler_OwesRefusesAnAmbientContractorButNoContractIsAllowed(t *testing.T) {
+func TestListHandler_OwesRefusesAnAmbientContractorButUnsignedIsAllowed(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "Owes Contractor Practice")
 	const contractorUID = "contractor-owes-filter"
@@ -190,5 +212,5 @@ func TestListHandler_OwesRefusesAnAmbientContractorButNoContractIsAllowed(t *tes
 		t.Fatalf("owes body = %+v, err = %v, want a plain-English refusal", body, err)
 	}
 
-	wantExactly(t, "noContract", listWith(t, srv.URL, session, practiceID, "?noContract=true"), mine)
+	wantExactly(t, "unsigned", listWith(t, srv.URL, session, practiceID, "?unsigned=true"), mine)
 }

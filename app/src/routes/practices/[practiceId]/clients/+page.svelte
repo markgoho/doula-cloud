@@ -3,10 +3,10 @@
 	import { afterNavigate, beforeNavigate, goto, invalidate, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { clientsCareOf, loadClients, UNKNOWN_DOULA, type ClientListItem, type ClientsCare } from '#lib/client.js';
-	import { showFilterLabel } from '#lib/emptyFilter.js';
+	import { CLIENTS_A_PAGE, clientsCareOf, loadClients, UNKNOWN_DOULA, type CareCounts, type ClientListItem, type ClientRecords, type ClientsCare } from '#lib/client.js';
+	import { showAllLabel } from '#lib/emptyFilter.js';
 	import { clientPageHref } from '#lib/findClient.js';
-	import { careLine, careRuns, cardDoulas, feeFact, nextVisitLine, owedLine, statusOf } from '#lib/clientCard.js';
+	import { careLine, careRuns, cardDoulas, type CareRun, feeFact, nextVisitLine, owedLine, statusOf } from '#lib/clientCard.js';
 	import {
 		ANY_DUE,
 		CHOOSE_DAYS,
@@ -58,7 +58,8 @@
 	import DownloadCsvButton from '#lib/components/molecules/DownloadCsvButton.svelte';
 	import DownloadCsvNotices from '#lib/components/molecules/DownloadCsvNotices.svelte';
 	import SecondFactorNeeded from '#lib/components/molecules/SecondFactorNeeded.svelte';
-	import { severalOf, toggled } from '#lib/severalOf.js';
+	import { severalOf } from '#lib/severalOf.js';
+	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
 	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 	import EmptyState, { type EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
@@ -72,7 +73,7 @@
 	// and only once she holds a live Client, or it could never match.
 	interface ClientsGates {
 		hasMine?: boolean;
-		hasAnyClient?: boolean;
+		records?: ClientRecords;
 		doulas?: LabeledValue[];
 		everyDoula?: LabeledValue[];
 	}
@@ -109,15 +110,15 @@
 	});
 	const isOnMineByDefault = $derived(data?.opensOnMine ?? false);
 	const canNarrowToMine = $derived(!isContractor && (data?.isDoula ?? false) && (data?.hasOtherDoulas ?? true));
-	// Whether the Practice holds any Client record; for a contractor, any she is attached to.
-	let hasAnyClient = $state<boolean | undefined>(heldGates.hasAnyClient);
+	// How many Client records the Practice holds; for a contractor, how many that Doula is attached to.
+	let records = $state<ClientRecords | undefined>(heldGates.records);
 	$effect(() => {
-		const gate = data?.hasAnyClient ?? Promise.resolve(true);
+		const gate = data?.records ?? Promise.resolve('unknown' as const);
 		let isCurrent = true;
 		void gate.then((answer) => {
 			if (!isCurrent) return;
-			hasAnyClient = answer;
-			holdGates({ hasAnyClient: answer });
+			records = answer;
+			holdGates({ records: answer });
 		});
 		return () => {
 			isCurrent = false;
@@ -169,65 +170,60 @@
 	let isDoulaUnknown = $state(false);
 
 	// Every view is in the address (#499): shareable, it survives a reload, and Back works.
-	let isShowingEveryone = $derived(page.url.searchParams.get('all') === 'true');
 	let isShowingMine = $derived(canNarrowToMine && page.url.searchParams.get('mine') === 'true');
 	let isShowingOwing = $derived(!isContractor && page.url.searchParams.get('owes') === 'true');
-	let isShowingNoContract = $derived(page.url.searchParams.get('noContract') === 'true');
-	let isShowingNeeds = $derived(page.url.searchParams.get('needs') === 'true');
-	const appliedCare = $derived(clientsCareOf(page.url.searchParams.get('care')));
-	const isShowingPast = $derived(severalOf(appliedCare).includes('past'));
-	const isShowingNoWork = $derived(severalOf(appliedCare).includes('nowork'));
+	let isShowingUnsigned = $derived(!isContractor && page.url.searchParams.get('unsigned') === 'true');
+	const appliedCare = $derived(isContractor ? '' : clientsCareOf(page.url.searchParams.get('care')));
 	let appliedDoula = $derived(page.url.searchParams.get('doula') ?? '');
-	// Where a filter could match nothing in the chosen list, it is not drawn unless it is on:
-	// "No care yet" holds no Engagement to owe on, hold or be due, and "Past" holds none still open.
-	const isInCare = $derived(appliedCare === '');
-	const isOnlyNoWork = $derived(appliedCare === 'nowork');
-	const isYouOffered = $derived(canNarrowToMine && (hasMine || isShowingMine) && (!isOnlyNoWork || isShowingMine));
+	const isYouOffered = $derived(canNarrowToMine && (hasMine || isShowingMine));
 	let appliedDue = $derived(isContractor ? ANY_DUE : clientsDueFrom(page.url.searchParams));
 	const refusedDays = $derived(dueErrors(appliedDue));
 	const isDueRefused = $derived(Boolean(refusedDays.from ?? refusedDays.to));
 
 	// The narrowing filters that are on, which "Filters" says under 43rem.
 	const narrowApplied = $derived(
-		[isShowingOwing, isShowingNoContract, isShowingMine || appliedDoula !== '', isDueApplied(appliedDue)].filter(Boolean).length
+		[isShowingOwing, isShowingUnsigned, isShowingMine || appliedDoula !== '', isDueApplied(appliedDue)].filter(Boolean).length
 	);
 
+	// A list a person can read whole needs no filter, and one page needs no switch to reach its end.
+	// One in the address is always drawn, so it can be turned off, and so are the boxes for a Doula
+	// whose way in turns "You" on. A contractor's list is short and all open care, so it has neither.
+	const BOXES_FROM = 10;
+	const isAtLeast = (count: number) => records === 'unknown' || (records ?? 0) >= count;
+	const hasBoxes = $derived(!isContractor && (narrowApplied > 0 || isOnMineByDefault || isAtLeast(BOXES_FROM)));
+	const hasSwitch = $derived(!isContractor && (appliedCare !== '' || isAtLeast(CLIENTS_A_PAGE + 1)));
+
 	type ClientsView = {
-		needs?: boolean;
 		care?: ClientsCare;
-		all?: boolean;
 		mine?: boolean;
 		owing?: boolean;
-		noContract?: boolean;
+		unsigned?: boolean;
 		doula?: string;
 		due?: ClientsDue;
 	};
 
-	function clientsPath({ needs, care, all, mine, owing, noContract, doula, due = ANY_DUE }: ClientsView): string {
+	function clientsPath({ care, mine, owing, unsigned, doula, due = ANY_DUE }: ClientsView): string {
 		const base = resolve('/practices/[practiceId]/clients', {
 			practiceId: page.params.practiceId!
 		});
 		const parts = [
-			needs && 'needs=true',
 			care && `care=${care}`,
 			mine && 'mine=true',
 			owing && 'owes=true',
-			noContract && 'noContract=true',
+			unsigned && 'unsigned=true',
 			doula && `doula=${encodeURIComponent(doula)}`,
-			...dueAddressParts(due),
-			all && 'all=true'
+			...dueAddressParts(due)
 		].filter(Boolean);
 		return parts.length > 0 ? `${base}?${parts.join('&')}` : base;
 	}
 
 	function appliedView() {
 		return {
-			needs: isShowingNeeds,
 			care: appliedCare,
-			showAll: isShowingEveryone,
+			showAll: appliedCare === '',
 			showMine: isShowingMine,
 			showOwing: isShowingOwing,
-			showNoContract: isShowingNoContract,
+			showUnsigned: isShowingUnsigned,
 			doula: appliedDoula,
 			due: appliedDue.month,
 			dueFrom: appliedDue.from,
@@ -237,12 +233,10 @@
 
 	function appliedAsPath(without: ClientsView = {}): string {
 		return clientsPath({
-			needs: isShowingNeeds,
 			care: appliedCare,
-			all: isShowingEveryone,
 			mine: isShowingMine,
 			owing: isShowingOwing,
-			noContract: isShowingNoContract,
+			unsigned: isShowingUnsigned,
 			doula: appliedDoula,
 			due: appliedDue,
 			...without
@@ -372,12 +366,10 @@
 	function applyDrawn(doula = appliedDoula, change?: { replace: boolean }, isMine = isShowingMine) {
 		return go(
 			clientsPath({
-				needs: isShowingNeeds,
 				care: appliedCare,
-				all: isShowingEveryone,
 				mine: isMine,
 				owing: isShowingOwing,
-				noContract: isShowingNoContract,
+				unsigned: isShowingUnsigned,
 				doula,
 				due: draftDueView
 			}),
@@ -414,33 +406,25 @@
 		return go(href);
 	}
 
-	const clearPath = $derived(clientsPath({ needs: isShowingNeeds, care: appliedCare }));
+	const clearPath = $derived(clientsPath({ care: appliedCare }));
 
-	const CURRENT = 'Current';
-	// Turning on a list of Clients who are not in care drops what that list could never match.
-	const withCare = (care: ClientsCare): string => {
-		if (care === '' || !isInCare) return appliedAsPath({ care });
-		const past = { care, noContract: false, doula: '', due: ANY_DUE };
-		return appliedAsPath(care === 'nowork' ? { ...past, needs: false, owing: false, mine: false } : past);
-	};
-	const careWith = (value: string): ClientsCare => {
-		const care = toggled(severalOf(appliedCare), value);
-		return clientsCareOf(care.join(','));
-	};
-	const boxes = $derived(
-		[
-			{ label: 'Needs you', isOn: isShowingNeeds, isDrawn: !isOnlyNoWork || isShowingNeeds, href: appliedAsPath({ needs: !isShowingNeeds }) },
-			{ label: 'No care yet', isOn: isShowingNoWork, isDrawn: !isContractor, href: withCare(careWith('nowork')) },
-			{ label: 'Past', isOn: isShowingPast, isDrawn: !isContractor, href: withCare(careWith('past')) }
-		].filter((item) => item.isDrawn)
-	);
+	// Each count is of the boxes that are on, so what they hide under one care shows on the others.
+	const stages = $derived.by(() => {
+		const { onCall, dueLater, ongoing, notYet, past } = shownCounts ?? { onCall: 0, dueLater: 0, ongoing: 0, notYet: 0, past: 0 };
+		const inCare = onCall + dueLater + ongoing;
+		const each: { care: ClientsCare; label: string; count: number }[] = [
+			{ care: '', label: 'Everyone', count: inCare + notYet + past },
+			{ care: 'inCare', label: 'In care', count: inCare },
+			{ care: 'notYet', label: 'Not yet', count: notYet },
+			{ care: 'past', label: 'Past', count: past }
+		];
+		return each.map(({ care, label, count }) => ({ care, label: shownCounts ? `${label} ${count}` : label, href: appliedAsPath({ care }) }));
+	});
 
-	const switches = $derived(
-		[
-			{ label: 'Owes money', isOn: isShowingOwing, isDrawn: !isContractor && (!isOnlyNoWork || isShowingOwing), href: appliedAsPath({ owing: !isShowingOwing }) },
-			{ label: 'No Contract', isOn: isShowingNoContract, isDrawn: isInCare || isShowingNoContract, href: appliedAsPath({ noContract: !isShowingNoContract }) }
-		].filter((item) => item.isDrawn)
-	);
+	const boxes = $derived([
+		{ label: 'Owes money', isOn: isShowingOwing, href: appliedAsPath({ owing: !isShowingOwing }) },
+		{ label: 'Contract unsigned', isOn: isShowingUnsigned, href: appliedAsPath({ unsigned: !isShowingUnsigned }) }
+	]);
 
 	// The Doulas who hold a Client, then the one the address names where that Doula holds none.
 	const doulaChoices = $derived([
@@ -462,8 +446,9 @@
 	// What the rows on screen were asked for: they answer to the last view while a newer one loads.
 	let shown = $state.raw(appliedView());
 	let shownTotal = $state<number>();
+	let shownCounts = $state.raw<CareCounts>();
 	const isShownDoulaPending = $derived(!isRosterLanded && shown.doula !== '');
-	const isReady = $derived(isLoaded && drafts !== undefined && (clients.items.length > 0 || (hasAnyClient !== undefined && !isShownDoulaPending)));
+	const isReady = $derived(isLoaded && drafts !== undefined && (records !== undefined || (isContractor && clients.items.length > 0)) && (clients.items.length > 0 || !isShownDoulaPending));
 
 	const runs = $derived(careRuns(clients.items));
 	const timeZone = $derived(practiceTimeZone());
@@ -475,12 +460,15 @@
 	);
 	const hasManyDoulas = $derived((data?.hasDoulaChoice ?? true) || isOtherDoulaHeld);
 
-	// The box already names a list that is all one care group, so no heading repeats it.
-	const isOneList = $derived(severalOf(shown.care).length === 1);
-	const listName = $derived(shown.care === 'past' ? 'Past Clients' : 'Clients with no care yet');
+	// The switch already names a list that is all one care group, so no heading repeats it.
+	const isOneList = $derived(shown.care === 'past' || shown.care === 'notYet');
+	const listName = $derived(shown.care === 'past' ? 'Past Clients' : 'Clients not yet in care');
+	const headingOf = (run: CareRun) => (shownCounts ? `${run.heading} ${shownCounts[run.group]}` : run.heading);
 
+	const isShownNarrowed = $derived(shown.showMine || shown.showOwing || shown.showUnsigned || shown.doula !== '' || shown.due !== '' || shown.dueFrom !== '');
 	const resultText = $derived.by(() => {
 		const count = shownTotal !== undefined && clients.hasMore ? shownTotal : clients.items.length;
+		if (typeof records === 'number' && isShownNarrowed && signalState.savedAt === undefined && records > count) return `${count} of ${records} Clients`;
 		const words = `${count} ${count === 1 ? 'Client' : 'Clients'}`;
 		return signalState.savedAt === undefined ? words : `${words} on this device`;
 	});
@@ -507,14 +495,13 @@
 					all: shown.showAll,
 					mine: shown.showMine,
 					owes: shown.showOwing,
-					noContract: shown.showNoContract,
+					unsigned: shown.showUnsigned,
 					doula: shown.doula,
 					name: '',
 					due: shown.due,
 					dueFrom: shown.dueFrom,
 					dueTo: shown.dueTo,
 					order: '',
-					needs: shown.needs,
 					care: shown.care
 				}),
 			clientsDownloadedWords
@@ -549,6 +536,7 @@
 		first: CursorPage<ClientListItem>;
 		pages: number;
 		total?: number;
+		counts?: CareCounts;
 	}
 
 	// The writes count the rows on screen were read at; a page more is held only with rows no write has overtaken.
@@ -560,6 +548,7 @@
 		pagesLoaded = read.pages;
 		loadedKey = JSON.stringify(view);
 		shownTotal = read.total;
+		shownCounts = read.counts;
 		isDoulaUnknown = false;
 		isLoaded = true;
 		isRefreshing = false;
@@ -578,7 +567,7 @@
 		try {
 			const wanted = held ? held.value.pages : pagesToRestore(untrack(() => page.state.clientsPages));
 			let first = await loadClients(apiFetchWithSession, page.params.practiceId!, view);
-			const total = first.clientCount;
+			const { clientCount: total, careCounts: counts } = first;
 			let pages = 1;
 			while (pages < wanted && first.hasMore && first.nextCursor) {
 				const next = await loadClients(apiFetchWithSession, page.params.practiceId!, { ...view, cursor: first.nextCursor });
@@ -590,7 +579,7 @@
 				endRefresh?.('gone');
 				return;
 			}
-			const read: HeldClients = { first, pages, total };
+			const read: HeldClients = { first, pages, total, counts };
 			hold(key, read, writes);
 			endRefresh?.('fresh');
 			if (held) {
@@ -619,6 +608,7 @@
 				pagesLoaded = 1;
 				loadedKey = JSON.stringify(view);
 				shownTotal = undefined;
+				shownCounts = undefined;
 				isDoulaUnknown = true;
 				isLoaded = true;
 				isRefreshing = false;
@@ -638,7 +628,7 @@
 		await clients.loadMore();
 		if (clients.items.length === before) return;
 		pagesLoaded += 1;
-		hold(holdKey(`clients ${JSON.stringify(shown)}`), { first: clients.page, pages: pagesLoaded, total: shownTotal } satisfies HeldClients, shownAtWrites);
+		hold(holdKey(`clients ${JSON.stringify(shown)}`), { first: clients.page, pages: pagesLoaded, total: shownTotal, counts: shownCounts } satisfies HeldClients, shownAtWrites);
 		if (!isLeaving) replaceState('', { clientsPages: pagesLoaded });
 	}
 
@@ -647,27 +637,18 @@
 	}
 
 	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
-		const { needs, care, showMine } = shown;
-		const isNarrowed = shown.showMine || shown.showOwing || shown.showNoContract || shown.doula !== '' || shown.due !== '' || shown.dueFrom !== '';
-		if (isNarrowed || needs || care) {
-			return !needs && !care && showMine && isOnMineByDefault && !shown.showOwing && !shown.showNoContract && shown.doula === ''
-				? undefined
-				: { label: showFilterLabel(CURRENT, 'Clients'), href: clientsPath({}) };
+		if (isShownNarrowed || shown.care) {
+			const isOnlyMine = shown.showMine && !shown.care && !shown.showOwing && !shown.showUnsigned && shown.doula === '';
+			return isOnlyMine && isOnMineByDefault ? undefined : { label: showAllLabel('Clients'), href: clientsPath({}) };
 		}
-		if (isContractor) {
-			return { label: 'How to add Clients of your own', href: addHref() };
-		}
-		return hasAnyClient ? { label: 'Show Clients with no care yet', href: clientsPath({ care: 'nowork' }) } : undefined;
+		return isContractor ? { label: 'How to add Clients of your own', href: addHref() } : undefined;
 	});
 
+	const EMPTY_CARE: Record<ClientsCare, string> = { '': 'No Clients yet', inCare: 'No Client is in care', notYet: 'No Client is waiting for care', past: 'No past Clients' };
 	const emptyMessage = $derived.by(() => {
 		if (isDoulaUnknown) return UNKNOWN_DOULA;
-		if (shown.needs) return 'Nothing needs you';
-		if (shown.care === 'past') return 'No past Clients';
-		if (shown.care === 'nowork') return 'Every Client has care';
-		if (shown.care || shown.showMine || shown.showOwing || shown.showNoContract || shown.doula || shown.due || shown.dueFrom) return 'No Clients match';
-		if (hasAnyClient && !shown.showAll) return 'No Client is in care';
-		return isContractor ? 'Work reaches you as an Offer, so there are no Clients here yet.' : 'No Clients yet';
+		if (isShownNarrowed) return 'No Clients match';
+		return isContractor ? 'Work reaches you as an Offer, so there are no Clients here yet.' : EMPTY_CARE[shown.care];
 	});
 </script>
 
@@ -675,29 +656,22 @@
 	<Link href={addHref()} label="Add a Client" variant="start" />
 {/snippet}
 
-{#snippet boxed(items: { label: string; isOn: boolean; href: string }[])}
-	{#each items as item (item.label)}
-		<Link href={item.href} label={item.label} variant="box" pressed={item.isOn} onClick={(event) => pickPill(event, item.href)} />
-	{/each}
-{/snippet}
-
 {#snippet narrowing()}
-	{@render boxed(switches)}
+	{#each boxes as box (box.label)}
+		<Link href={box.href} label={box.label} variant="box" pressed={box.isOn} onClick={(event) => pickPill(event, box.href)} />
+	{/each}
 	{#if session}
 		<DoulaFilter
 			{session}
 			doulas={doulaChoices}
 			{isRosterLanded}
 			narrowing={{ isMine: isShowingMine, doula: appliedDoula }}
-			canPickMatch={isInCare}
 			{isYouOffered}
 			hrefOf={({ isMine, doula }) => appliedAsPath({ mine: isMine, doula })}
 			onChoose={({ isMine, doula }) => void applyDrawn(doula, { replace: false }, isMine)}
 		/>
 	{/if}
-	{#if isInCare || isDueApplied(appliedDue)}
-		<Select pill ariaLabel="Due" name="due" options={dueOptions} value={draftDue} onChange={chooseDue} />
-	{/if}
+	<Select pill ariaLabel="Due" name="due" options={dueOptions} value={draftDue} onChange={chooseDue} />
 {/snippet}
 
 {#snippet typedDays()}
@@ -708,20 +682,36 @@
 	<stack-l space="var(--space-group)">
 		<UnsavedClients practiceId={page.params.practiceId ?? ''} drafts={drafts ?? []} {timeZone} />
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={downloadedWords} />
-		<!-- A contractor comes off a Client's care when it ends, so neither list could hold anyone. -->
-		<FilterRow
-			action={clientsPath({})}
-			onSubmit={applyFilters}
-			label="Which Clients"
-			narrowCount={narrowApplied}
-			isBusy={isApplying}
-			clearHref={appliedDoula !== '' || narrowApplied > 0 ? clearPath : undefined}
-			onClear={(event) => pickPill(event, clearPath)}
-			narrow={isContractor ? undefined : narrowing}
-			typed={isChoosingDays && !isContractor ? typedDays : undefined}
-		>
-			{@render boxed(boxes)}
-		</FilterRow>
+		{#if hasSwitch || hasBoxes}
+			<stack-l space="var(--space-related)">
+				{#if hasSwitch}
+					<JoinedChoices isRow label="Which Clients">
+						{#each stages as stage (stage.care)}
+							<Link
+								href={stage.href}
+								label={stage.label}
+								variant="part"
+								current={stage.care === appliedCare ? 'true' : false}
+								onClick={(event) => pickPill(event, stage.href)}
+							/>
+						{/each}
+					</JoinedChoices>
+				{/if}
+				{#if hasBoxes}
+					<FilterRow
+						action={clientsPath({})}
+						onSubmit={applyFilters}
+						label="Narrow the Clients"
+						narrowCount={narrowApplied}
+						isBusy={isApplying}
+						clearHref={narrowApplied > 0 ? clearPath : undefined}
+						onClear={(event) => pickPill(event, clearPath)}
+						narrow={narrowing}
+						typed={isChoosingDays ? typedDays : undefined}
+					/>
+				{/if}
+			</stack-l>
+		{/if}
 
 		{#if error}
 			<stack-l space="var(--space-related)">
@@ -743,7 +733,7 @@
 					{#each runs as run (`${run.group}-${run.clients[0].clientId}`)}
 						<section class="group" aria-labelledby={isOneList ? undefined : `group-${run.clients[0].clientId}`} aria-label={isOneList ? listName : undefined}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 							{#if !isOneList}
-								<Heading level={2} variant="section" id="group-{run.clients[0].clientId}" text={run.heading} />
+								<Heading level={2} variant="section" id="group-{run.clients[0].clientId}" text={headingOf(run)} />
 							{/if}
 							<ul class="cards">
 								{#each run.clients as client (client.clientId)}

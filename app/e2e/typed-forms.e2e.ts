@@ -55,7 +55,7 @@ test('A half-typed Client survives a closed tab, on another device', async ({ pa
 	await there.getByLabel('Phone number (optional)').fill('585 555 0142');
 	await there.getByRole('button', { name: 'Save and continue' }).click();
 	await expect(there).toHaveURL(/engagement-requests\/new$/);
-	await there.goto(`/practices/${owner.practiceId}/clients?care=nowork`);
+	await there.goto(`/practices/${owner.practiceId}/clients?care=notYet`);
 	await expect(there.getByRole('link', { name: 'Quillfeather' })).toHaveCount(1);
 	await expect(there.getByRole('heading', { name: 'Not saved yet' })).toBeHidden();
 	await phone.close();

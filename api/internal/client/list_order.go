@@ -42,7 +42,7 @@ const NameKeyExpr = `lower(concat_ws(' ', COALESCE(NULLIF(c.preferred_name, ''),
 // all (#2874, #3155, #4323): every open Invoice with no payment on its way, on
 // any Contract of any of her Engagements, ended care and voided Contracts
 // included, because voiding a Contract does not touch its Invoices (#212). The
-// Owes filter, the owed and overdue orders, Needs you, the card's total and the
+// Owes filter, the owed and overdue orders, the card's total and the
 // Client record's Owed fact all read this one definition. The Contract is a
 // LATERAL that OFFSET 0 keeps the planner from flattening, so it probes
 // contracts by engagement_id once per Engagement; as a plain join it planned an

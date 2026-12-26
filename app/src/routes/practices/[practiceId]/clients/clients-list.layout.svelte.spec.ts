@@ -63,7 +63,7 @@ async function renderListScreen(width: number, respond: NonNullable<typeof typic
 			hasOtherDoulas: hasDoulaChoice,
 			hasDoulaChoice,
 			hasMine: Promise.resolve(true),
-			hasAnyClient: Promise.resolve(true),
+			records: Promise.resolve(42),
 			doulas: Promise.resolve(doulas),
 			everyDoula: Promise.resolve(doulas),
 			opensOnMine: false,
@@ -75,7 +75,7 @@ async function renderListScreen(width: number, respond: NonNullable<typeof typic
 }
 
 const datasets = [
-	['the fixture’s hostile rows', () => jsonResponse({ items: clients, hasMore: false })],
+	['the fixture’s hostile rows', fixture.respond!],
 	['typical 14-doula agency data', typical.respond!],
 	['the demo Practice’s busiest rows', () => jsonResponse({ items: seedLikeClients, hasMore: false })]
 ] as const;
@@ -109,7 +109,7 @@ describe('the cards at every width', () => {
 	});
 
 	it('wrap a long name inside the card', async () => {
-		await renderListScreen(320, () => jsonResponse({ items: clients, hasMore: false }));
+		await renderListScreen(320, fixture.respond!);
 		const link = testPage.getByRole('link', { name: defined(clients[0]).name, exact: true }).element();
 
 		expect(link.getBoundingClientRect().right).toBeLessThanOrEqual(link.closest('li')!.getBoundingClientRect().right);

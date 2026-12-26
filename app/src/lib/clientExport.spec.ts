@@ -6,7 +6,7 @@ const scope = {
 	all: false,
 	mine: false,
 	owes: true,
-	noContract: false,
+	unsigned: false,
 	doula: 'staff-2',
 	name: 'Anne',
 	due: '2027-03',
@@ -65,12 +65,11 @@ describe('requestClientsExport', () => {
 describe('clientsExportedDetail', () => {
 	it.each([
 		[{ owes: true, doulaId: 'd', rows: 16, searched: true }, "16 Clients: who owe money, one Doula's, with a search"],
-		[{ care: 'past,nowork', doulaId: 'd,e', rows: 9, searched: false }, "9 Clients: past care or with no care yet, 2 Doulas'"],
+		[{ care: 'inCare', doulaId: 'd,e', rows: 9, searched: false }, "9 Clients: in care, 2 Doulas'"],
 		[{ rows: 1, searched: false }, '1 Client'],
-		[{ noContract: true, mine: true, due: '2027-03', all: true, order: 'overdue', rows: 4 }, "4 Clients: with no Contract, the downloader's own, due in March 2027, including anyone not yet in care, most overdue first"],
-		[{ needs: true, rows: 3 }, '3 Clients: who need you'],
+		[{ unsigned: true, mine: true, due: '2027-03', all: true, order: 'overdue', rows: 4 }, "4 Clients: with a Contract unsigned, the downloader's own, due in March 2027, most overdue first"],
 		[{ care: 'past', rows: 5 }, '5 Clients: past care'],
-		[{ care: 'nowork', rows: 2 }, '2 Clients: with no care yet'],
+		[{ care: 'notYet', rows: 2 }, '2 Clients: not yet in care'],
 		[{ dueFrom: '2027-03-01', dueTo: '2027-03-15', rows: 2 }, '2 Clients: due Mar 1 to Mar 15, 2027']
 	])('says %j', (diff, line) => {
 		expect(clientsExportedDetail(diff)).toBe(line);

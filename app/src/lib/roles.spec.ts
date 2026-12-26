@@ -156,9 +156,7 @@ describe('doulaFilterOptions and isDoulaFilterOffered (#3680)', () => {
 
 	it('takes a list\'s own word for what it can match (#4120)', () => {
 		const owner = session(['owner', 'doula']);
-		expect(isDoulaFilterOffered(owner, true, false, { canPickMatch: false, isYouOffered: false })).toBe(false);
-		expect(isDoulaFilterOffered(owner, true, true, { canPickMatch: false, isYouOffered: false })).toBe(true);
-		expect(isDoulaFilterOffered(owner, true, false, { canPickMatch: false })).toBe(true);
+		expect(isDoulaFilterOffered(owner, true, false, { isYouOffered: false })).toBe(true);
 		expect(isDoulaFilterOffered(session(['doula']), false, false, { isYouOffered: false })).toBe(false);
 		expect(doulaFilterOptions({ ...owner, staffId: 'new' }, doulas, true, false).map((option) => option.label)).not.toContain('You');
 	});

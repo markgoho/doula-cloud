@@ -130,3 +130,29 @@ func TestDoulaCountsHandler_NoLiveClientsIsEmpty(t *testing.T) {
 		t.Errorf("counts = %+v, want zero mine and an empty map", got)
 	}
 }
+
+// TestDoulaCountsHandler_CountsPastCareForWhoeverWasOnItWhenItEnded: the
+// Clients list holds past Clients too, so a Doula whose Clients are all past is
+// still offered. A contractor's reach ended with the care.
+func TestDoulaCountsHandler_CountsPastCareForWhoeverWasOnItWhenItEnded(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, ownerID := testdb.SeedStaffAtNewPractice(t, db, "owner-counts-past", []string{ownerRole, doulaRole}, "employee")
+	contractorID := testdb.SeedContractorAtPractice(t, db, practiceID, "contractor-counts-past")
+	_, engagementID := testdb.SeedEngagementInStatus(t, db, practiceID, "Past", "", "completed")
+	for _, staffID := range []string{ownerID, contractorID} {
+		testdb.SeedGrantedAttachment(t, db, engagementID, staffID)
+	}
+	execAdmin(t, db, `UPDATE engagement_attachments SET ended_at = now(), ended_by = staff_id, ended_reason = 'engagement_completed' WHERE engagement_id = $1`, engagementID)
+
+	for uid, want := range map[string]client.DoulaCountsResponse{
+		"owner-counts-past":      {Mine: 1, Doulas: map[string]int{ownerID: 1, contractorID: 1}},
+		"contractor-counts-past": {Mine: 0, Doulas: map[string]int{}},
+	} {
+		srv, session := newServer(t, db, uid)
+		defer srv.Close()
+		got := getDoulaCounts(t, session, srv.URL+"/api/practices/"+practiceID+"/clients/doula-counts")
+		if got.Mine != want.Mine || !maps.Equal(got.Doulas, want.Doulas) {
+			t.Errorf("%s: counts = %+v, want %+v", uid, got, want)
+		}
+	}
+}

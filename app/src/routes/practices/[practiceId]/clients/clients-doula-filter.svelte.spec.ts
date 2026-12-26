@@ -49,7 +49,7 @@ function answer({ counts = { mine: 2, doulas: { 'staff-1': 2, 'staff-2': 4 } }, 
 			return Promise.resolve(jsonResponse({ members: reader === 'solo' ? agency.slice(0, 1) : agency, invitations: [] }));
 		}
 		if (path.endsWith('/client-drafts')) return Promise.resolve(jsonResponse({ items: [] }));
-		return Promise.resolve(jsonResponse(path.includes('doula-counts') ? counts : { items: [{ clientId: 'client-1' }], hasMore: false, records: 1 }));
+		return Promise.resolve(jsonResponse(path.includes('doula-counts') ? counts : { items: [{ clientId: 'client-1' }], hasMore: false, records: 12 }));
 	};
 }
 
@@ -86,8 +86,8 @@ describe('the Doula filter on Clients (#4120)', () => {
 		['every Doula with a Client by name', 'admin', '', {}, ['Renata Alvarez', 'Priya Raman']],
 		['the two', 'employed', '', {}, ['You']],
 		['the two', 'employed', '?mine=true', { counts: noClients }, ['You']],
-		['the two under Past', 'employed', '?care=past', {}, ['You']],
-		['the same under Past', 'ownerDoula', '?care=past', {}, ['You', 'Priya Raman']]
+		['the same under Past', 'ownerDoula', '?care=past', {}, ['You', 'Priya Raman']],
+		['the same under Not yet', 'ownerDoula', '?care=notYet', {}, ['You', 'Priya Raman']]
 	])('offers %s: %s at "%s"', async (_what, reader, query, answers, options) => {
 		await setup(reader, query, answers);
 
@@ -101,11 +101,7 @@ describe('the Doula filter on Clients (#4120)', () => {
 		['solo', '', {}],
 		['solo', '?mine=true', {}],
 		['employed', '', { counts: noClients }],
-		['employed', '?doula=staff-2', { counts: noClients }],
-		['employed', '?care=nowork', {}],
-		['ownerDoula', '?care=nowork', {}],
-		['admin', '?care=past', {}],
-		['admin', '?care=nowork', {}]
+		['employed', '?doula=staff-2', { counts: noClients }]
 	])('is not drawn for %s at "%s"', async (reader, query, answers) => {
 		await setup(reader, query, answers);
 
@@ -125,7 +121,7 @@ describe('the Doula filter on Clients (#4120)', () => {
 		['employed', '?mine=true', 'You'],
 		['employed', '?doula=staff-1', 'You'],
 		['employed', '?doula=staff-2', 'Another Doula'],
-		['employed', '?care=nowork&mine=true', 'You'],
+		['employed', '?care=notYet&mine=true', 'You'],
 		['solo', '?doula=staff-gone', 'Another Doula']
 	])('says for %s at "%s": "%s"', async (reader, query, said) => {
 		await setup(reader, query);
@@ -140,9 +136,9 @@ describe('the Doula filter on Clients (#4120)', () => {
 		['ownerDoula', '?doula=staff-2', 'Priya Raman', ''],
 		[
 			'ownerDoula',
-			'?needs=true&owes=true&noContract=true&due=2027-03&all=true&cursor=abc',
+			'?owes=true&unsigned=true&due=2027-03&care=inCare&cursor=abc',
 			'Priya Raman',
-			'?needs=true&owes=true&noContract=true&doula=staff-2&due=2027-03&all=true'
+			'?care=inCare&owes=true&unsigned=true&doula=staff-2&due=2027-03'
 		],
 		['ownerDoula', '?care=past&doula=staff-2', 'You', '?care=past&doula=staff-2%2Cstaff-1'],
 		['admin', '', 'Renata Alvarez', '?doula=staff-1'],

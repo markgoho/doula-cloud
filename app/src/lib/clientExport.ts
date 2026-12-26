@@ -1,4 +1,4 @@
-import { clientOrderPhrase, NO_CARE_YET, type ClientOrder, type ClientsCare } from './client.js';
+import { clientOrderPhrase, type ClientOrder, type ClientsCare } from './client.js';
 import { dueWhen, type ClientsDue } from './clientsDue.js';
 import { doulasPhrase, downloadedWordsOf, requestCsvExport, type CsvExportKind, type CsvExportResult } from './csvExport.js';
 import type { Fetcher } from './fetcher.js';
@@ -12,14 +12,13 @@ export interface ClientsExportScope {
 	all: boolean;
 	mine: boolean;
 	owes: boolean;
-	noContract: boolean;
+	unsigned: boolean;
 	doula: string;
 	name: string;
 	due: string;
 	dueFrom: string;
 	dueTo: string;
 	order: ClientOrder;
-	needs?: boolean;
 	care?: ClientsCare;
 }
 
@@ -57,20 +56,18 @@ function dueOf(month: unknown, from: unknown, to: unknown): ClientsDue | undefin
  * applied is said, never its text.
  */
 export function clientsExportedDetail(diff: Record<string, unknown>): string | undefined {
-	const { rows, all, mine, owes, noContract, needs, care, doulaId, due, dueFrom, dueTo, order, searched } = diff;
+	const { rows, mine, owes, unsigned, care, doulaId, due, dueFrom, dueTo, order, searched } = diff;
 	if (typeof rows !== 'number') return undefined;
 	const days = dueOf(due, dueFrom, dueTo);
 	const parts = [
-		needs === true && 'who need you',
 		care === 'past' && 'past care',
-		care === 'nowork' && 'with no care yet',
-		care === 'past,nowork' && 'past care or with no care yet',
+		care === 'inCare' && 'in care',
+		care === 'notYet' && 'not yet in care',
 		owes === true && 'who owe money',
-		noContract === true && 'with no Contract',
+		unsigned === true && 'with a Contract unsigned',
 		mine === true && "the downloader's own",
 		typeof doulaId === 'string' && doulasPhrase(doulaId),
 		days && `due ${dueWhen(days)}`,
-		all === true && `including ${NO_CARE_YET}`,
 		typeof order === 'string' && clientOrderPhrase(order),
 		searched === true && 'with a search'
 	].filter(Boolean);

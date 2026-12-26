@@ -24,7 +24,7 @@ test('Back from a Client on the second page restores the rows, the scroll and fo
 	}
 	await enterPractice(context, page, staffHeaders, practiceId);
 
-	const list = `/practices/${practiceId}/clients?all=true`;
+	const list = `/practices/${practiceId}/clients`;
 	const rows = page.locator('ul.cards > li');
 
 	await page.goto(list);
@@ -44,5 +44,5 @@ test('Back from a Client on the second page restores the rows, the scroll and fo
 	await expect(rows).toHaveCount(BOOK);
 	await expect(page.getByRole('link', { name: label })).toBeFocused();
 	await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBeCloseTo(scrollY, -1);
-	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/clients[?]all=true$`));
+	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/clients$`));
 });

@@ -186,7 +186,7 @@ func TestListHandler_DoulaAndNameCombineWithOwesMineAndAContractorsReach(t *test
 	defer srv.Close()
 	wantExactly(t, "doula+name", listByName(t, srv.URL, ownerSession, practiceID, client.ListRequest{Doula: doula, Name: camilleName}), both, paid)
 	wantExactly(t, "doula+name+owes", listByName(t, srv.URL, ownerSession, practiceID, client.ListRequest{Doula: doula, Name: camilleName, Owes: true}), both)
-	wantExactly(t, "doula+noContract", listWith(t, srv.URL, ownerSession, practiceID, "?doula="+doula+"&noContract=true"))
+	wantExactly(t, "doula+unsigned", listWith(t, srv.URL, ownerSession, practiceID, "?doula="+doula+"&unsigned=true"))
 
 	contractorSession := authntest.SeedSession(t, db.App, contractorUID)
 	wantExactly(t, "contractor sees only her own", listByName(t, srv.URL, contractorSession, practiceID, client.ListRequest{Name: camilleName}), both, other)

@@ -44,23 +44,16 @@ func (f careFixture) attention(t *testing.T, session string) string {
 	return string(list.Items[0].Attention)
 }
 
-func (f careFixture) needsYou(t *testing.T) int {
-	t.Helper()
-	var list client.ListResponse
-	decode(t, do(t, http.MethodGet, f.care+"/clients?needs=true", f.ownerSession, nil), http.StatusOK, &list)
-	return len(list.Items)
-}
-
 // requireNoDoula is the one definition as a person meets it: the Overview's
-// line, the Clients list's flag and "Needs you" say the same.
+// line and the Clients list's flag say the same.
 func (f careFixture) requireNoDoula(t *testing.T, reason offer.NoDoulaReason, name string) {
 	t.Helper()
 	got := f.declined(t, f.ownerSession).Items
 	if len(got) != 1 || got[0].EngagementID != f.engagementID || got[0].Reason != reason || got[0].Name != name || got[0].At.IsZero() {
 		t.Fatalf("items = %+v, want one: %s %q", got, reason, name)
 	}
-	if a, n := f.attention(t, f.ownerSession), f.needsYou(t); a != string(client.AttentionNoDoula) || n != 1 {
-		t.Fatalf("attention = %q and needs you = %d, want no-doula and 1", a, n)
+	if a := f.attention(t, f.ownerSession); a != string(client.AttentionNoDoula) {
+		t.Fatalf("attention = %q, want no-doula", a)
 	}
 }
 
@@ -69,8 +62,8 @@ func (f careFixture) requireHeld(t *testing.T) {
 	if got := f.declined(t, f.ownerSession).Items; len(got) != 0 {
 		t.Fatalf("items = %+v, want none", got)
 	}
-	if a, n := f.attention(t, f.ownerSession), f.needsYou(t); a != "" || n != 0 {
-		t.Fatalf("attention = %q and needs you = %d, want neither", a, n)
+	if a := f.attention(t, f.ownerSession); a != "" {
+		t.Fatalf("attention = %q, want none", a)
 	}
 }
 
