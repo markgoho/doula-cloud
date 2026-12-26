@@ -185,6 +185,10 @@ describe('hours added to a signed Contract (#4284)', () => {
 		expect(named(action, { minutes: 600 })).toEqual({ fact: '10 more hours' });
 		expect(named(action, { minutes: 600, overnightMinutes: 480 })).toEqual({ fact: '10 more hours, daytime, and 8 hours overnight' });
 	});
+
+	it('names no hours for care added at one price', () => {
+		expect(named('contract_hours_added', { amountCents: 90_000 })).toBeUndefined();
+	});
 });
 
 describe('AI assistants (#4636)', () => {

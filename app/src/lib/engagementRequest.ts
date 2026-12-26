@@ -8,6 +8,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { refusalError } from './formErrors.js';
+import type { FormError } from './formErrors.js';
 import type {
 	BffRoutes,
 	EngagementrequestApproveResponse,
@@ -17,9 +18,10 @@ import type {
 	EngagementrequestMineItem,
 	EngagementrequestMineResponse,
 	EngagementrequestRequestDoula,
-	EngagementrequestRequestResponse
+	EngagementrequestRequestResponse,
+	EngagementrequestSameBirthResponse
 } from './bff.generated.js';
-import { readRoute, routePath, routeRequest } from './bffRoute.js';
+import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
 import { MOST_CHOICES_SHOWN } from './severalOf.js';
 
 const DOULAS = 'GET /api/practices/{practiceId}/engagement-request-doulas' as const;
@@ -45,6 +47,10 @@ export interface NewEngagementRequest {
 	dueDate: string;
 	note: string;
 	doulaStaffId?: string;
+	/**
+	This care is for another birth than the one the Client already has care for, so it is its own Credit (ADR-0090).
+	*/
+	differentBirth?: boolean;
 }
 
 /** One answer the Start work form offers to "Who is the Doula?",
@@ -114,20 +120,38 @@ export type EngagementRequestOutcome = EngagementrequestRequestResponse;
  * -- is not a thrown error: it is an expected outcome this screen has a
  * real next step for (an inline Buy Credits path), the same discriminated-
  * union treatment client.ts's `EditClientResult` gives a 409 match
- * conflict. */
-export type RequestEngagementResult =
-	| { noCredits: false; outcome: EngagementRequestOutcome }
+ * conflict. A 409 for a birth the Client already has care for is another:
+ * its next step is the care that is there (ADR-0090). */
+export type RequestEngagementResult = Settled<EngagementRequestOutcome>;
+
+type Settled<Outcome> =
+	| { noCredits: false; sameBirth?: undefined; outcome: Outcome }
+	| { noCredits: false; sameBirth: SameBirth }
 	| { noCredits: true };
+
+export type SameBirth = EngagementrequestSameBirthResponse;
+
+const SAME_BIRTH = 'SAME_BIRTH';
+
+/**
+The refusal of care for a birth that has care, as an entry that leads to it.
+*/
+export function sameBirthRefusal(care: SameBirth, name: string, href: string): FormError {
+	const act = care.status === 'completed' ? 'Reopen it and add to it' : 'Add to it';
+	return { message: `${name} already has care for this birth. ${act}, with no Credit.`, href };
+}
 
 async function outcomeOrNoCredits<R extends typeof REQUEST | typeof APPROVE>(
 	route: R,
 	response: Response
-): Promise<{ noCredits: false; outcome: BffRoutes[R] } | { noCredits: true }> {
+): Promise<Settled<BffRoutes[R]>> {
 	if (response.status === 402) {
 		return { noCredits: true };
 	}
 	if (!response.ok) {
-		throw await refusalError(response);
+		const refusal = await refusalError(response.clone());
+		if (refusal.code === SAME_BIRTH) return { noCredits: false, sameBirth: await readRouteAlso(route, response) };
+		throw refusal;
 	}
 	return { noCredits: false, outcome: await readRoute(route, response) };
 }
@@ -165,7 +189,7 @@ export type ApprovalOutcome = EngagementrequestApproveResponse;
 /** The two shapes `approveRequest` can settle to, the same discriminated
  * union `requestEngagement` gives a 402: an empty balance is an expected
  * outcome with a real next step (Buy Credits), not a thrown error. */
-export type ApproveRequestResult = { noCredits: false; outcome: ApprovalOutcome } | { noCredits: true };
+export type ApproveRequestResult = Settled<ApprovalOutcome>;
 
 /** Loads one pending Request's full approval context
  * (engagementrequest.DetailHandler). Throws with the response body text

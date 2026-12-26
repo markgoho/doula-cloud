@@ -1791,11 +1791,6 @@ async function seedClientRecordStates(
 	await completeWork(request, roster, nadineBirth, dayAfter(today, -500));
 	backdateEngagementEnd(nadineBirth, at(490, '14:00'));
 	backdateDoulaAttached(nadineBirth, at(560, '10:50'));
-	const nadinePostpartum = startWork(nadine, 'postpartum', 'active', at(485, '09:30'));
-	await putOn(nadinePostpartum, staffNamed(staff, 'kimiko'));
-	await completeWork(request, roster, nadinePostpartum, dayAfter(today, -500));
-	backdateEngagementEnd(nadinePostpartum, at(440, '16:10'));
-	backdateDoulaAttached(nadinePostpartum, at(485, '09:50'));
 	backdateClients([{ clientId: nadine, addedAt: at(570, '09:00'), activity: [at(570, '09:00')] }]);
 	const nadineAgain = await createClient(
 		request,

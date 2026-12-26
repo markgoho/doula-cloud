@@ -97,7 +97,7 @@ func TestTransitions_TableIsComplete(t *testing.T) {
 		"void it":                  contracts.StatusSigned,
 		"create an Invoice for it": contracts.StatusSigned,
 		"change its amount":        contracts.StatusDraft,
-		"add hours to it":          contracts.StatusSigned,
+		"add care to it":           contracts.StatusSigned,
 	}
 	if len(contracts.Transitions) != len(want) {
 		t.Fatalf("len(Transitions) = %d, want %d", len(contracts.Transitions), len(want))

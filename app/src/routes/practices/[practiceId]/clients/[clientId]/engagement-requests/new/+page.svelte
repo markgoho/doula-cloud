@@ -65,6 +65,7 @@
 		kindLabel,
 		loadRequestDoulas,
 		requestEngagement,
+		sameBirthRefusal,
 		type NewEngagementRequest,
 		type RequestDoulas
 	} from '#lib/engagementRequest.js';
@@ -115,6 +116,8 @@
 	const submission = new FormSubmission();
 	// The last press was refused for an unverified address (#4319).
 	let isUnverified = $state(false);
+	// The last press was refused because this birth has care already (ADR-0090).
+	let isSameBirth = $state(false);
 
 	const isApprover = $derived(isOwnerOrAdmin(session));
 	const doulaChoices = $derived(doulas ? doulaOptions(doulas.items, session.staffId) : []);
@@ -141,9 +144,7 @@
 	// ADR-0017's second-live-Engagement warning, read from the Client detail
 	// already loaded rather than a separate call -- "warns, never refuses"
 	// at request time so the requester can reconsider before submitting.
-	const hasLiveEngagement = $derived(
-		detail !== undefined && detail.engagements.some((engagement) => engagement.status !== 'completed')
-	);
+	const liveEngagement = $derived(detail?.engagements.find((engagement) => engagement.status !== 'completed'));
 	// AC1's two button labels: an Owner or Admin reads as the purchase she
 	// is making (ADR-0017's solo-Practice collapse), a Doula reads as the
 	// ask she is sending. The heading says the same words with the Client's
@@ -170,7 +171,7 @@
 			: ''
 	);
 	const hasIntroContent = $derived(
-		Boolean(caption) || hasLiveEngagement || isBalanceNoticeShown || (isApprover && balance !== undefined && !isBalanceEmpty)
+		Boolean(caption) || Boolean(liveEngagement) || isBalanceNoticeShown || (isApprover && balance !== undefined && !isBalanceEmpty)
 	);
 
 	function detailHref(): string {
@@ -186,6 +187,10 @@
 
 	function draftKey(): string {
 		return `engagement-request:${page.params.clientId}`;
+	}
+
+	function engagementHref(engagementId: string): string {
+		return resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId: page.params.practiceId!, engagementId });
 	}
 
 	interface Draft {
@@ -288,8 +293,12 @@
 
 	async function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
+		await send();
+	}
 
+	async function send(isDifferentBirth?: true) {
 		isUnverified = false;
+		isSameBirth = false;
 
 		await submission.run(async () => {
 			const refusals = findRefusals();
@@ -303,7 +312,8 @@
 				kind: kind as 'birth' | 'postpartum',
 				dueDate,
 				note,
-				doulaStaffId: doula === NO_DOULA_YET ? undefined : doula
+				doulaStaffId: doula === NO_DOULA_YET ? undefined : doula,
+				differentBirth: isDifferentBirth
 			};
 
 			let result;
@@ -325,6 +335,10 @@
 				saveDraft();
 				return [creditRefusal()];
 			}
+			if (result.sameBirth) {
+				isSameBirth = true;
+				return [sameBirthRefusal(result.sameBirth, firstName(detail!), engagementHref(result.sameBirth.engagementId))];
+			}
 			forgetTyped(draftKey());
 			// #1611: an approved start has an Engagement, and the flow ends
 			// on it with a message that the work started. A request that
@@ -337,10 +351,7 @@
 			const name = knownAsFrom(detail!);
 			await (engagementId
 				? gotoWithOutcome(
-						resolve('/practices/[practiceId]/engagements/[engagementId]', {
-							practiceId: page.params.practiceId!,
-							engagementId
-						}),
+						engagementHref(engagementId),
 						`${kindLabel(request.kind)} care for ${name} added.`
 					)
 				: gotoWithOutcome(`${detailHref()}#care`, requestSent(request.kind)));
@@ -354,6 +365,11 @@
 		{#if isUnverified}
 			<VerificationLink />
 		{/if}
+		{#if isSameBirth}
+			<cluster-l space="var(--space-3)">
+				<Button label="It's a different birth" variant="secondary" onClick={() => send(true)} loading={submission.isSubmitting} />
+			</cluster-l>
+		{/if}
 	</stack-l>
 {/snippet}
 
@@ -362,10 +378,11 @@
 		{#if caption}
 			<Text tone="muted" text={caption} />
 		{/if}
-		{#if hasLiveEngagement}
+		{#if liveEngagement}
 			<Notice
 				variant="info"
-				message="{detail ? firstName(detail) : 'This Client'} is already a Client in your care. {isApprover ? 'You can still add another birth or postpartum care.' : 'You can still ask to add another birth or postpartum care.'}"
+				message="{firstName(detail!)} is already a Client in your care. More care for the same birth is added there, with no Credit."
+				link={{ href: engagementHref(liveEngagement.engagementId), label: `${kindLabel(liveEngagement.kind)} care` }}
 			/>
 		{/if}
 

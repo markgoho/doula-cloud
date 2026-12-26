@@ -15,6 +15,10 @@ const (
 	Postpartum Kind = "postpartum"
 )
 
+// CareDaysAfterBirth is how long after a birth more care for it is still the
+// same Engagement, on the one Credit (ADR-0090): a year.
+const CareDaysAfterBirth = 365
+
 // Title is the kind as a spreadsheet column names it: "Birth" or "Postpartum".
 func (k Kind) Title() string {
 	if k == Postpartum {

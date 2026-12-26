@@ -1,4 +1,5 @@
 import type { Contract } from '#lib/contract.js';
+import { addedCareStart } from '#lib/contractTerms.js';
 import type { Properties } from '../routes/practices/[practiceId]/engagements/[engagementId]/ContractPane.types.js';
 import type { ContractScreen } from '../routes/practices/[practiceId]/engagements/[engagementId]/contractSection.svelte.js';
 import { contract, session } from '../routes/practices/[practiceId]/engagements/[engagementId]/page.fixture.js';
@@ -63,6 +64,9 @@ export function contractPaneSection(section: Partial<Properties['section']> = {}
 		requestVoid: async () => {},
 		declineVoidRequest: async () => {},
 		downloadSignedPdf: async () => {},
+		startAddedCare: async () => addedCareStart(),
+		addHours: async () => {},
+		withdrawHours: async () => {},
 		fetchAddedHoursPdf: async () => new Blob(),
 		...section
 	};

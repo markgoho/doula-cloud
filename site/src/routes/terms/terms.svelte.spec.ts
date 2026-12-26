@@ -40,7 +40,7 @@ describe('the Terms of Service at /terms (#1556)', () => {
 		expect(
 			[...section('Version history').querySelectorAll('li')].map((item) => normalized(item.textContent))
 		).toEqual([
-			'December 26, 2026. A material change. Adds a business associate agreement for a practice that is a covered entity under HIPAA, says a practice is covered from its first electronic eligibility check or claim, and says a covered practice does not use Stripe Invoicing, Billing or Tax for its clients. Says what happens to Credits when a purchase of them is disputed. Says which of a deleted practice\'s records are erased and which stay, and that more is erased once an Owner has agreed to the business associate agreement.',
+			'December 26, 2026. A material change. Adds a business associate agreement for a practice that is a covered entity under HIPAA, says a practice is covered from its first electronic eligibility check or claim, and says a covered practice does not use Stripe Invoicing, Billing or Tax for its clients. Says that care added for the same birth, up to one year after it, uses no other Credit. Says what happens to Credits when a purchase of them is disputed. Says which of a deleted practice\'s records are erased and which stay, and that more is erased once an Owner has agreed to the business associate agreement.',
 			'October 3, 2026. Not a material change. Writes the name of the product as one word, DoulaCloud.',
 			'September 29, 2026. Not a material change. First version.'
 		]);

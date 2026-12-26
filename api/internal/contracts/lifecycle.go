@@ -86,7 +86,7 @@ var TransitionOverrideAmount = Transition{Act: "change its amount", Requires: St
 
 // TransitionAddHours is PostAddedHoursHandler's precondition (#4284): only a
 // Signed Contract takes more hours. A Draft is changed instead.
-var TransitionAddHours = Transition{Act: "add hours to it", Requires: StatusSigned}
+var TransitionAddHours = Transition{Act: "add care to it", Requires: StatusSigned}
 
 // Transitions is every declared Contract lifecycle precondition, walked
 // by lifecycle_test.go's guardrail.

@@ -377,17 +377,36 @@ describe('the Engagement Request screen', () => {
 		expect(postedBody()).toStrictEqual({ kind: 'postpartum', dueDate: '', note: '' });
 	});
 
-	it('does not call starting a second piece of work a request when the reader approves it herself', async () => {
-		await setup({ roles: ['admin'], balance: 5, detail: { ...baseDetail, engagements: [liveEngagement] } });
+	// ADR-0090: one birth is one Credit, so the way on is the care that is there.
+	it.each([
+		['active', 'Add to it, with no Credit.'],
+		['completed', 'Reopen it and add to it, with no Credit.']
+	])('leads to the %s care this birth has, or sends it as a different birth', async (status, act) => {
+		await setup({
+			roles: ['admin'],
+			requestOutcome: { code: 'SAME_BIRTH', message: 'This Client already has care for this birth.', engagementId: 'engagement-0', kind: 'birth', status },
+			requestStatus: 409
+		});
+		await testPage.getByLabelText('Postpartum').click();
+		await testPage.getByLabelText(selfLabel).click();
+		await testPage.getByRole('button', { name: 'Add care' }).click();
 
-		await expect.element(testPage.getByText('You can still add another birth or postpartum care.')).toBeVisible();
-		await expect.element(testPage.getByText('this request', { exact: false })).not.toBeInTheDocument();
+		await expect
+			.element(testPage.getByRole('link', { name: `${clientName} already has care for this birth. ${act}` }))
+			.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-0`);
+
+		mockFetches({ roles: ['admin'], requestOutcome: { requestId: 'request-1', state: 'approved', engagementId: 'engagement-9' } });
+		await testPage.getByRole('button', { name: "It's a different birth" }).click();
+
+		await expect.poll(() => goto.mock.calls.length).toBeGreaterThan(0);
+		expect(sentJson(apiFetchWithSession.mock.calls.at(-1)?.[1])).toMatchObject({ kind: 'postpartum', differentBirth: true });
 	});
 
 	it('warns on a second live piece of work without blocking the submit', async () => {
 		await setup({ detail: { ...baseDetail, engagements: [liveEngagement] } });
 
 		await expect.element(testPage.getByText('is already a Client in your care', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Postpartum care' })).toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-0`);
 
 		await testPage.getByLabelText('Birth').click();
 		await testPage.getByLabelText('Due date').fill('2027-03-01');

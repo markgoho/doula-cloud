@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { actStatus } from '#lib/actStatus.svelte.js';
+	import { agreedHours } from '#lib/addedHours.js';
 	import { formatScheduledVisit } from '#lib/dates.js';
 	import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import { balanceLine, hoursKindLabel, lengthWords, type EngagementHours } from '#lib/hours.js';
@@ -58,6 +59,10 @@
 			pictureOf: visit.staffId
 		}))
 	);
+
+	// Hours that came with the birth and hours bought since are one count.
+	const isMoreBought = $derived(agreedHours(adding?.section.contract).some((added) => added.minutes !== undefined));
+	const boughtWord = (isIncluded: boolean) => (isIncluded ? (isMoreBought ? 'in all' : 'included') : 'bought');
 
 	function endedFacts({ balances, money }: EngagementHours): RecordFact[] {
 		return [
@@ -118,7 +123,7 @@
 </script>
 
 {#snippet cards({ balances, included }: EngagementHours)}
-	<HourCards {balances} boughtWord={included ? 'included' : 'bought'} />
+	<HourCards {balances} boughtWord={boughtWord(included)} />
 {/snippet}
 
 {#snippet dots()}

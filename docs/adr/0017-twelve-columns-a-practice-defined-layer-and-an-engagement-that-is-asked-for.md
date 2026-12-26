@@ -23,6 +23,7 @@ _A summary of the decision as amended, added on [#1680](https://github.com/markg
 - [#2754](https://github.com/markgoho/doula-cloud/issues/2754): [Staff-only notes on a Client](#amendment-staff-only-notes-on-a-client).
 - [#3231](https://github.com/markgoho/doula-cloud/issues/3231), 2026-12-12: an employed Doula reads every Client's notes, on her care or not. In [Staff-only notes on a Client](#amendment-staff-only-notes-on-a-client).
 - [#3597](https://github.com/markgoho/doula-cloud/issues/3597) and [#3618](https://github.com/markgoho/doula-cloud/issues/3618), 2026-12-16: [Add a Client opens the add form, and the check at the save is the guard](#amendment-add-a-client-opens-the-add-form-and-the-check-at-the-save-is-the-guard). Supersedes "Search is the first screen of intake, and the only door to it" and the first paragraph of the #1516 amendment.
+- [ADR-0090](0090-one-birth-is-one-engagement-and-later-care-for-it-is-added-to-the-contract.md), 2026-12-25: care asked for a birth that already has care is refused, and leads to that care. It replaces "A second live Engagement warns, never refuses" for the same birth; for a different one, that stands.
 
 A Client had a name and an email. This document gives her a record, gives a Practice a way to add the facts we did not think of, gives a returning Client a way to be found rather than retyped, and splits the one act that created her from the act that starts paid work.
 
@@ -127,7 +128,7 @@ The match query runs on **name, date of birth, email and phone, within `clients.
 
 The prompt prints **name and history unrestricted** inside the Practice. There is nothing to protect here: the Clients list already names everyone, so the lookup leaks nothing a staff member could not read one click away.
 
-**A second live Engagement warns, never refuses.** A birth package's few postpartum visits do not stop the same woman buying a whole postpartum package.
+**A second live Engagement warns, never refuses.** (For the same birth, replaced by [ADR-0090](0090-one-birth-is-one-engagement-and-later-care-for-it-is-added-to-the-contract.md).) A birth package's few postpartum visits do not stop the same woman buying a whole postpartum package.
 
 ## What an edit records, and what an edit may not do
 

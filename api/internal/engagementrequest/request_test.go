@@ -76,7 +76,7 @@ func TestRequestHandler_LiveEngagementWarns(t *testing.T) {
 			e := newEnv(t, tc.opts...)
 			e.AnotherEngagement(fixture.ForClient(e.Client), fixture.Status(fixture.StatusActive))
 
-			out := e.ask(engagementrequest.RequestBody{Kind: testKindPostpartum, DueDate: testDueDate})
+			out := e.ask(engagementrequest.RequestBody{Kind: testKindPostpartum, DueDate: testDueDate, DifferentBirth: true})
 			if out.Warning == "" {
 				t.Fatal("expected a live-engagement warning, got none")
 			}

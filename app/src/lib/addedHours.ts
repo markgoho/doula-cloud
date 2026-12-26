@@ -1,6 +1,7 @@
 /**
- * Hours added to a signed Contract (#4284): Staff add them, the Client agrees
- * to them in the portal, and each agreed set has its own signed PDF.
+ * Care added to a signed Contract: hours (#4284), or care at one price
+ * (ADR-0090). Staff add it, the Client agrees to it in the portal, and each
+ * agreed part has its own signed PDF.
  */
 import type { ContractsAddedHours } from './bff.generated.js';
 import { fetchBlob } from './blobDownload.js';
@@ -28,6 +29,16 @@ export interface AskedHours {
 }
 
 /**
+What is sent to be added: hours at the Contract's own rates, hours at rates of their own, or a description at one price.
+*/
+export interface AskedCare extends AskedHours {
+	description?: string;
+	amountCents?: number;
+	hourlyCents?: number;
+	overnightHourlyCents?: number;
+}
+
+/**
 Refused because the Contract moved under the form. It carries the Contract as it is now.
 */
 export class ContractMoved extends RefusalError {
@@ -40,9 +51,10 @@ export class ContractMoved extends RefusalError {
 }
 
 /**
-Hours as a person says them: "10 more hours", and where there are two rates "10 more hours, daytime" and "8 hours overnight".
+What was added, as a person says it: its description, or its hours, "10 more hours", and where there are two rates "10 more hours, daytime" and "8 hours overnight".
 */
-export function moreHoursWords({ minutes, overnightMinutes }: Pick<AddedHours, 'minutes' | 'overnightMinutes'>): string {
+export function addedCareWords({ description, minutes = 0, overnightMinutes }: Pick<AddedHours, 'description' | 'minutes' | 'overnightMinutes'>): string {
+	if (description) return description;
 	const more = `${minutesToHours(minutes)} more ${minutes === 60 ? 'hour' : 'hours'}`;
 	if (overnightMinutes === undefined) return more;
 	const overnight = minutes === 0 ? 'more ' : '';
@@ -97,7 +109,7 @@ export function askedHours(typed: { hours: string; overnightHours: string }, has
 	return errors.length > 0 ? errors : asked;
 }
 
-export async function addHours(fetcher: Fetcher, reference: EngagementReference, asked: AskedHours, contractAmountCents: number): Promise<Contract> {
+export async function addHours(fetcher: Fetcher, reference: EngagementReference, asked: AskedCare, contractAmountCents: number): Promise<Contract> {
 	const response = await fetcher(
 		...routeRequest(ADD, reference, {
 			headers: { 'Content-Type': 'application/json' },

@@ -22,6 +22,7 @@ export type SoldBy = 'price' | 'hour';
 
 export interface ContractTerms {
 	soldBy: SoldBy;
+	description?: string;
 	amountCents?: number;
 	minutes?: number;
 	overnightMinutes?: number;
@@ -47,6 +48,10 @@ export interface TermsDraft {
 	The hours included with this Client's birth.
 	*/
 	includedHours?: string;
+	/**
+	What care added to a signed Contract at one price is.
+	*/
+	description?: string;
 }
 
 /**
@@ -63,6 +68,10 @@ export interface TermsOffer {
 	A birth's Draft, whose included hours can be this Client's own.
 	*/
 	hasIncluded?: boolean;
+	/**
+	Care added to a signed Contract, which says what it is where it has one price.
+	*/
+	isAdded?: boolean;
 }
 
 export const hasTermsToAsk = ({ soldBy, hasIncluded }: TermsOffer) => soldBy.length > 0 || hasIncluded === true;
@@ -71,6 +80,7 @@ export const SOLD_BY_NAME = 'contract-sold-by';
 
 export const TERMS_FIELD_IDS = {
 	soldBy: `${SOLD_BY_NAME}-price`,
+	description: 'contract-description',
 	amountCents: 'contract-price',
 	minutes: 'contract-hours',
 	hourlyCents: 'contract-hourly-rate',
@@ -113,6 +123,17 @@ export function termsOffer(kind: EngagementKind, contract: Contract | undefined,
 		canAddOvernight: isHeldByTheHour && !isHeldOvernight,
 		hasIncluded: false
 	};
+}
+
+/**
+What can be added to a signed Contract that is not sold by the hour, and what
+the form opens holding (ADR-0090). One price is always offered: a package can
+be made up for this Client.
+*/
+export function addedCareStart(card?: RatesResponse): { offer: TermsOffer; draft: TermsDraft } {
+	const { hour, overnight } = soldOf('postpartum', card);
+	const offer: TermsOffer = { soldBy: hour ? ['price', 'hour'] : ['price'], hasOvernight: overnight, isAdded: true };
+	return { offer, draft: { ...startingTerms(offer, 'postpartum', undefined, card), description: '' } };
 }
 
 const dollarsOf = (cents: number | undefined) => (cents === undefined ? '' : centsToDollars(cents));
@@ -198,8 +219,10 @@ export function askedTerms(draft: TermsDraft, offer: TermsOffer, canPrice: boole
 
 	if (draft.soldBy === 'price') {
 		const amountCents = canPrice ? dollarsToCents(draft.price) : undefined;
+		const description = offer.isAdded ? draft.description?.trim() : undefined;
+		refuse(offer.isAdded === true && !description, 'description', "Enter what you're adding");
 		refuse(canPrice && amountCents === undefined, 'amountCents', 'Enter a price greater than $0');
-		return errors.length > 0 ? errors : { soldBy: 'price', amountCents };
+		return errors.length > 0 ? errors : { soldBy: 'price', description, amountCents };
 	}
 
 	const { hasOvernight } = offer;

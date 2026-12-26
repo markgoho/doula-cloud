@@ -206,6 +206,19 @@ describe('the approval screen', () => {
 		await expect.element(approveRadio()).toBeEnabled();
 	});
 
+	it('leads to the care this birth has already (ADR-0090)', async () => {
+		await setup({
+			approveStatus: 409,
+			approveBody: { code: 'SAME_BIRTH', message: 'This Client already has care for this birth.', engagementId: 'engagement-3', kind: 'birth', status: 'active' }
+		});
+		await approve();
+
+		await expect
+			.element(testPage.getByRole('link', { name: `${clientFirstName} already has care for this birth. Add to it, with no Credit.` }))
+			.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-3`);
+		expect(goto).not.toHaveBeenCalled();
+	});
+
 	it('approves and lands on the Engagement the approval created', async () => {
 		await setup();
 

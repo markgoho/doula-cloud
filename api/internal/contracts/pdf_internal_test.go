@@ -15,7 +15,7 @@ func TestConsentLines_AreTheFormsCheckboxes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read clientRegister.ts: %v", err)
 	}
-	for name, line := range map[string]string{"SIGN_CONSENT_LABEL": signConsentLine, "ADDED_HOURS_CONSENT_LABEL": addedHoursConsentLine} {
+	for name, line := range map[string]string{"SIGN_CONSENT_LABEL": signConsentLine, "ADDED_HOURS_CONSENT_LABEL": addedHoursConsentLine, "ADDED_CARE_CONSENT_LABEL": addedCareConsentLine} {
 		if want := "export const " + name + " = '" + line + "';"; !strings.Contains(string(src), want) {
 			t.Errorf("clientRegister.ts does not declare %s", want)
 		}

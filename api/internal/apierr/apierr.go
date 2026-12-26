@@ -110,6 +110,9 @@ const (
 	// rather than a field of that form. The code exists so a caller can
 	// branch, the same reasoning CodePracticePendingDeletion records.
 	CodeBirthOutcomeRequired Code = "BIRTH_OUTCOME_REQUIRED"
+	// CodeSameBirth is an ask for new care for a birth the Client already has
+	// care for (ADR-0090). The body names that Engagement.
+	CodeSameBirth Code = "SAME_BIRTH"
 	// CodeDueDateTooFar is a due date more than 56 days from the first the
 	// Engagement held (#4318). An Owner or Admin sends it again with
 	// override set.

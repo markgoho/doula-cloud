@@ -68,14 +68,16 @@ func read(ctx context.Context, tx *sql.Tx, engagementID, unnamed string, onlyIfB
 	var holdsHours bool
 	var endedOn *string
 	var bought, boughtOvernight int64
+	var since sql.NullTime
 	err := tx.QueryRowContext(ctx,
 		`SELECT e.practice_id, e.kind::text, e.status = 'completed', e.pregnancy_ended_on::text,
 		        b.minutes IS NOT NULL, COALESCE(b.minutes, 0), COALESCE(b.overnight_minutes, 0),
-		        COALESCE(b.tells_overnight, false), COALESCE(b.included, false)
+		        COALESCE(b.tells_overnight, false), COALESCE(b.included, false),
+		        engagement_hours_count_since(e.id)
 		   FROM engagements e
 		   LEFT JOIN LATERAL engagement_hours_bought(e.id) b ON true
 		  WHERE e.id = $1`, engagementID,
-	).Scan(&practiceID, &kind, &hours.Ended, &endedOn, &holdsHours, &bought, &boughtOvernight, &hours.TellsOvernight, &hours.Included)
+	).Scan(&practiceID, &kind, &hours.Ended, &endedOn, &holdsHours, &bought, &boughtOvernight, &hours.TellsOvernight, &hours.Included, &since)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && onlyIfBought && !holdsHours) {
 		return nil, nil //nolint:nilnil // no hours is an answer, not a failure
 	}
@@ -88,7 +90,16 @@ func read(ctx context.Context, tx *sql.Tx, engagementID, unnamed string, onlyIfB
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("visithours: %w", err)
 	}
+	// Hours added to a Contract that held none count from the day they were
+	// added. An earlier Visit came with the Contract's one price.
+	firstDay := ""
+	if since.Valid && onlyIfBought {
+		firstDay = string(practicetimezone.DayOf(since.Time, zone))
+	}
 	counts := func(m visit.Moment) bool {
+		if m.StartDay(zone) < firstDay {
+			return false
+		}
 		return kind == engagementkind.Postpartum || visit.DeriveType(m, kind, endedOn, zone) == visit.TypePostpartum
 	}
 	if err := hours.readVisits(ctx, tx, engagementID, unnamed, zone, counts); err != nil {

@@ -1,6 +1,6 @@
 # Postpartum care is sold with a birth, at one price, or by the hour
 
-Status: accepted, 2026-12-23. Decided on [#3937](https://github.com/markgoho/doula-cloud/issues/3937). Rates and the Contract built on [#4282](https://github.com/markgoho/doula-cloud/issues/4282). Amended 2026-12-23: hours used and left built on [#4283](https://github.com/markgoho/doula-cloud/issues/4283), which settled what counts as overnight. Amended 2026-12-23: hours added to a signed Contract, and one Client's own included hours, built on [#4284](https://github.com/markgoho/doula-cloud/issues/4284). Amended 2026-12-23: an Invoice filled in from the hours worked, built on [#4285](https://github.com/markgoho/doula-cloud/issues/4285). Amended 2026-12-25: the Contract sections a Practice starts from, on [#4625](https://github.com/markgoho/doula-cloud/issues/4625).
+Status: accepted, 2026-12-23. Decided on [#3937](https://github.com/markgoho/doula-cloud/issues/3937). Rates and the Contract built on [#4282](https://github.com/markgoho/doula-cloud/issues/4282). Amended 2026-12-23: hours used and left built on [#4283](https://github.com/markgoho/doula-cloud/issues/4283), which settled what counts as overnight. Amended 2026-12-23: hours added to a signed Contract, and one Client's own included hours, built on [#4284](https://github.com/markgoho/doula-cloud/issues/4284). Amended 2026-12-23: an Invoice filled in from the hours worked, built on [#4285](https://github.com/markgoho/doula-cloud/issues/4285). Amended 2026-12-25: the Contract sections a Practice starts from, on [#4625](https://github.com/markgoho/doula-cloud/issues/4625). Amended 2026-12-25: care can be added to any signed Contract, included hours or not, by [ADR-0090](0090-one-birth-is-one-engagement-and-later-care-for-it-is-added-to-the-contract.md).
 
 Until now a Practice had two rates, one for a birth and one for postpartum care, and a Contract had one price. A Practice that sells 40 hours at $45 an hour, or that includes 12 hours after a birth, had to keep the hours somewhere else.
 
@@ -15,7 +15,7 @@ On 2026-12-23, on #3937:
 - Hours used come from the lengths of Visits, and Staff and the Client both see the hours left (#4283).
 - Hours are added by Staff, and the Client signs for them in the portal before the price rises (#4284).
 - Unused hours do nothing by themselves. Nothing refunds, expires or carries them over; the Practice and the Client settle it between them.
-- Hours included with a birth have no rate, so none can be added to them.
+- Hours included with a birth have no rate, so none can be added to them. (Changed by [ADR-0090](0090-one-birth-is-one-engagement-and-later-care-for-it-is-added-to-the-contract.md): hours are added to them at a rate of their own.)
 - Hours are written the way people say them: "Daytime rate, per hour", "24 hours", never "day hours" or "night hours". A Practice with one hourly rate reads neither "daytime" nor "overnight".
 
 Everything below is the build's position.

@@ -63,6 +63,7 @@ func TestApproveHandler_WarnsOnLiveEngagement(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Admin()), funded)
 	e.AnotherEngagement(fixture.ForClient(e.Client), fixture.Status(fixture.StatusActive))
 	requestID := e.pendingFor(e.Client, testKindPostpartum, e.Colleague())
+	e.Exec(`UPDATE engagement_requests SET different_birth = true WHERE id = $1`, requestID)
 
 	if out := e.approve(requestID); out.Warning == "" {
 		t.Fatal("expected a live-engagement warning, got none")

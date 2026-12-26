@@ -97,9 +97,13 @@ export const SIGN_CONSENT_LABEL = 'I have read this contract and I am signing it
  * own signed PDF (`addedHoursConsentLine` in the BFF). */
 export const ADDED_HOURS_CONSENT_LABEL = 'I agree to these hours and this price, and I am signing electronically';
 
-export const ADDED_HOURS_CHANGED_NOTICE = 'These hours changed since you opened this page. Read them again before you agree.';
+/** The same checkbox where care was added at one price (ADR-0090), quoted by its
+ * signed PDF (`addedCareConsentLine` in the BFF). */
+export const ADDED_CARE_CONSENT_LABEL = 'I agree to this care and this price, and I am signing electronically';
 
-export const NO_ADDED_HOURS_MESSAGE = 'No hours to agree to.';
+export const ADDED_HOURS_CHANGED_NOTICE = 'This changed since you opened the page. Read it again before you agree.';
+
+export const NO_ADDED_HOURS_MESSAGE = 'Nothing to agree to.';
 
 /**
 Tells her the Practice sees her first open of a Sent Contract.
@@ -236,9 +240,9 @@ const CLIENT_ACTIVITY_PHRASES = {
 	contract_taken_back: 'Your contract was taken back to be changed.',
 	contract_signed: 'Your contract was signed.',
 	contract_voided: 'Your contract is no longer active.',
-	contract_hours_added: 'More hours were sent to you to agree to.',
-	contract_hours_withdrawn: 'The hours sent to you were withdrawn.',
-	contract_hours_agreed: 'More hours were added to your contract.',
+	contract_hours_added: 'More care was sent to you to agree to.',
+	contract_hours_withdrawn: 'The care sent to you to agree to was withdrawn.',
+	contract_hours_agreed: 'More care was added to your contract.',
 
 	// Its price. `contract_amount_overridden` (a person chose a different
 	// figure) and `contract_amount_repriced` (the Practice's rate card

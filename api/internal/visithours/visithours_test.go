@@ -149,6 +149,27 @@ func TestHandler_OnABirthOnlyPostpartumVisitsUseTheHours(t *testing.T) {
 	}
 }
 
+// Hours added to a Contract that held none count from the day they were added:
+// an earlier Visit came with the Contract's one price (ADR-0090).
+func TestHandler_AddedHoursCountFromTheDayTheyWereAdded(t *testing.T) {
+	e := newEnv(t, fixture.KindPostpartum)
+	contractID := testdb.Scalar[string](t, e.DB.Admin, `INSERT INTO contracts (engagement_id, status, prose, amount_cents, sent_at, signed_at)
+		 VALUES ($1, 'signed', 'Agreement.', 90000, now(), now()) RETURNING id`, e.Engagement.ID)
+	e.Exec(`INSERT INTO contract_added_hours (practice_id, engagement_id, contract_id, minutes, hourly_cents, amount_cents,
+		     contract_amount_before_cents, contract_amount_after_cents, added_by, added_at)
+		 VALUES ($1, $2, $3, 600, 4500, 45000, 90000, 135000, $4, '2026-12-10T17:00:00Z')`, e.Practice.ID, e.Engagement.ID, contractID, e.Staff.ID)
+	e.Exec(`UPDATE contract_added_hours SET state = 'agreed', signed_at = now(), signer_full_name = 'Ada Client', signer_attestation = true,
+		     signer_ip = '203.0.113.9', signed_pdf_object_path = 'contracts/x'`)
+	e.visited(e.Staff, "2026-12-09T15:00:00Z", "", 120)
+	counted := e.visited(e.Staff, "2026-12-10T15:00:00Z", "", 180)
+
+	got := e.hours(e.SignedIn)
+
+	if len(got.Visits) != 1 || got.Visits[0].VisitID != counted || got.Balances[0].LeftMinutes != 420 {
+		t.Errorf("hours = %+v, want only the Visit of the day they were added", got)
+	}
+}
+
 func TestHandler_NoSignedHoursIsEmpty(t *testing.T) {
 	e := newEnv(t, fixture.KindPostpartum)
 	testdb.SeedSignedHours(t, e.DB, e.Engagement.ID, 600, nil, hourly, nil)

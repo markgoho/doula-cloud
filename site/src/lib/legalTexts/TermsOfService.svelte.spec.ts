@@ -37,6 +37,13 @@ describe('the Terms of 2026-12-26 (#3409)', () => {
 		expect(text).not.toContain('Tell us before');
 	});
 
+	it('keep care added for the same birth, up to a year after it, on the one Credit (ADR-0090)', async () => {
+		const { container } = await render(TermsOfService20261226, { effective: '2026-12-26' });
+		expect(normalized(container.textContent)).toContain(
+			'Care you add for the same client and the same birth, up to one year after that birth, is part of the same engagement and uses no other Credit. Care for another birth is another engagement.'
+		);
+	});
+
 	it('say a disputed purchase loses its unspent Credits and pauses new engagements only (#4320)', async () => {
 		const { container } = await render(TermsOfService20261226, { effective: '2026-12-26' });
 		const text = normalized(container.textContent);

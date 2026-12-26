@@ -3,7 +3,9 @@ package engagementrequest
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"net/http"
+	"reflect"
 	"strings"
 	"time"
 
@@ -29,6 +31,10 @@ type RequestBody struct {
 	DueDate      string  `json:"dueDate"`
 	Note         string  `json:"note"`
 	DoulaStaffID *string `json:"doulaStaffId"`
+	// DifferentBirth says this care is for another birth than the one the
+	// Client already has care for, so it is its own Engagement and its own
+	// Credit (ADR-0090). Without it, such an ask is answered SAME_BIRTH.
+	DifferentBirth bool `json:"differentBirth,omitzero"`
 }
 
 // RequestResponse reports the Request created. State is "pending" for
@@ -74,6 +80,17 @@ func RequestHandler(db *sql.DB, accounts authn.AccountManager, enq tasknudge.Enq
 			return
 		}
 		note := sql.NullString{String: strings.TrimSpace(body.Note), Valid: strings.TrimSpace(body.Note) != ""}
+		if !body.DifferentBirth {
+			var same sameBirthError
+			if err := refuseSameBirth(r.Context(), tx, practiceID, clientID, dueDate); errors.As(err, &same) {
+				writeSameBirth(w, same)
+				return
+			} else if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+		}
 		doula, ok := requireNameableDoula(w, r, tx, practiceID, staffID, reader, body.DoulaStaffID)
 		if !ok {
 			return
@@ -87,9 +104,9 @@ func RequestHandler(db *sql.DB, accounts authn.AccountManager, enq tasknudge.Enq
 
 		var requestID string
 		if err := tx.QueryRowContext(r.Context(),
-			`INSERT INTO engagement_requests (practice_id, client_id, kind, due_date, note, requested_by, doula_staff_id)
-			 VALUES ($1, $2, $3::engagement_kind, $4, $5, $6, $7) RETURNING id`,
-			practiceID, clientID, kind, dueDate, note, staffID, doula,
+			`INSERT INTO engagement_requests (practice_id, client_id, kind, due_date, note, requested_by, doula_staff_id, different_birth)
+			 VALUES ($1, $2, $3::engagement_kind, $4, $5, $6, $7, $8) RETURNING id`,
+			practiceID, clientID, kind, dueDate, note, staffID, doula, body.DifferentBirth,
 		).Scan(&requestID); err != nil {
 			if pgerr.IsUniqueViolation(err) {
 				// Named on the kind field, the same shape the staff
@@ -127,7 +144,7 @@ func RequestHandler(db *sql.DB, accounts authn.AccountManager, enq tasknudge.Enq
 			resp.Warning = liveEngagementWarning
 		}
 		w.JSON(http.StatusCreated, resp)
-	}, staffauth.PathID("Client", "clientId"))
+	}, staffauth.PathID("Client", "clientId")).Also(reflect.TypeFor[SameBirthResponse]())
 }
 
 // collapse finishes the pending row RequestHandler just inserted with an

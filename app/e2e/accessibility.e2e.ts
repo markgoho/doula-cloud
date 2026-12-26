@@ -1830,7 +1830,7 @@ test.describe('Archetype G -- hours waiting for the Client', () => {
 			key: 'portal/engagements/[engagementId]/more-hours',
 			archetype: 'G',
 			url: `/portal/engagements/${engagementId}/more-hours`,
-			h1: 'More hours',
+			h1: 'More care',
 			reach: async (p) => {
 				await p.getByRole('button', { name: 'I agree to sign electronically' }).click();
 				await expect(p.getByRole('button', { name: 'Agree', exact: true })).toBeVisible();

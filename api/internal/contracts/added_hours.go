@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"reflect"
 	"slices"
+	"strings"
+	"unicode/utf8"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/activitypage"
@@ -16,8 +18,10 @@ import (
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/contractnotice"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/engagementstatus"
 	"doula-cloud/api/internal/portalinvite"
+	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
 
 	"github.com/google/uuid"
@@ -33,15 +37,17 @@ const (
 	AddedHoursWithdrawn AddedHoursState = "withdrawn"
 )
 
-// AddedHours are hours added to a signed Contract sold by the hour (#4284),
-// as they were stored when Staff added them: the hours, the Contract's own
-// rates, their price, and the Contract's price before and after. The money is
-// absent for a contractor (ADR-0008). A Client is not told who added them,
-// and is given none that were withdrawn.
+// AddedHours are care added to a signed Contract, as it was stored when Staff
+// added it: hours at their rates (#4284), or, on a Contract not sold by the
+// hour, a Description of care at one price (ADR-0090), which has no Minutes.
+// Beside either are its price and the Contract's price before and after. The
+// money is absent for a contractor (ADR-0008). A Client is not told who added
+// it, and is given none that was withdrawn.
 type AddedHours struct {
 	ID                        string              `json:"id"`
 	State                     AddedHoursState     `json:"state"`
-	Minutes                   int64               `json:"minutes"`
+	Description               string              `json:"description,omitzero"`
+	Minutes                   *int64              `json:"minutes,omitzero"`
 	OvernightMinutes          *int64              `json:"overnightMinutes,omitzero"`
 	HourlyCents               *int64              `json:"hourlyCents,omitzero"`
 	OvernightHourlyCents      *int64              `json:"overnightHourlyCents,omitzero"`
@@ -58,14 +64,14 @@ type AddedHours struct {
 }
 
 func (a AddedHours) hours() carehours.Hours {
-	return carehours.Hours{Minutes: &a.Minutes, OvernightMinutes: a.OvernightMinutes, HourlyCents: a.HourlyCents, OvernightHourlyCents: a.OvernightHourlyCents}
+	return carehours.Hours{Minutes: a.Minutes, OvernightMinutes: a.OvernightMinutes, HourlyCents: a.HourlyCents, OvernightHourlyCents: a.OvernightHourlyCents}
 }
 
 func withoutMoney(added []AddedHours) []AddedHours {
 	added = slices.Clone(added)
 	for i := range added {
 		a := &added[i]
-		a.Terms = a.hours().AddedTerms(false)
+		a.Terms = whatIsAdded(*a, false)
 		a.HourlyCents, a.OvernightHourlyCents, a.AmountCents = nil, nil, nil
 		a.ContractAmountBeforeCents, a.ContractAmountAfterCents = nil, nil
 	}
@@ -76,7 +82,7 @@ func withoutMoney(added []AddedHours) []AddedHours {
 // oldest first.
 func listAddedHours(ctx context.Context, tx *sql.Tx, engagementID string, forClient bool) ([]AddedHours, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT h.id, h.state, h.minutes, h.overnight_minutes, h.hourly_cents, h.overnight_hourly_cents, h.amount_cents,
+		`SELECT h.id, h.state, COALESCE(h.description, ''), h.minutes, h.overnight_minutes, h.hourly_cents, h.overnight_hourly_cents, h.amount_cents,
 		        h.contract_amount_before_cents, h.contract_amount_after_cents,
 		        h.added_at, CASE WHEN $2 THEN '' ELSE COALESCE(a.name, $3) END,
 		        h.withdrawn_at, CASE WHEN h.withdrawn_by IS NULL THEN '' ELSE COALESCE(w.name, $3) END, h.withdrawn_by_erasure, h.signed_at, COALESCE(h.signer_full_name, '')
@@ -98,7 +104,7 @@ func listAddedHours(ctx context.Context, tx *sql.Tx, engagementID string, forCli
 			withdrawnAt, signedAt sql.NullTime
 			withdrawnBy, signer   string
 		)
-		if err := rows.Scan(&a.ID, &a.State, &a.Minutes, &a.OvernightMinutes, &a.HourlyCents, &a.OvernightHourlyCents, &a.AmountCents,
+		if err := rows.Scan(&a.ID, &a.State, &a.Description, &a.Minutes, &a.OvernightMinutes, &a.HourlyCents, &a.OvernightHourlyCents, &a.AmountCents,
 			&a.ContractAmountBeforeCents, &a.ContractAmountAfterCents,
 			&a.Added.At, &a.Added.By, &withdrawnAt, &withdrawnBy, &a.WithdrawnByErasure, &signedAt, &signer); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
@@ -133,26 +139,39 @@ func waitingHours(ctx context.Context, tx *sql.Tx, engagementID string, forClien
 	return nil, nil //nolint:nilnil // nothing waiting is an answer, not a failure
 }
 
-// PostAddedHoursRequest is the hours to add. ContractAmountCents is the
-// Contract's price the form worked its new total from: when it is no longer
-// that, nothing is added.
+// PostAddedHoursRequest is the care to add. With AmountCents it is care at
+// one price, and Description says what it is. Without, it is hours, at the
+// rates given, or at the Contract's own where it is sold by the hour.
+// ContractAmountCents is the Contract's price the form worked its new total
+// from: when it is no longer that, nothing is added.
 type PostAddedHoursRequest struct {
-	Minutes             *int64 `json:"minutes,omitzero"`
-	OvernightMinutes    *int64 `json:"overnightMinutes,omitzero"`
-	ContractAmountCents int64  `json:"contractAmountCents"`
+	Description          string `json:"description,omitzero"`
+	AmountCents          *int64 `json:"amountCents,omitzero"`
+	Minutes              *int64 `json:"minutes,omitzero"`
+	OvernightMinutes     *int64 `json:"overnightMinutes,omitzero"`
+	HourlyCents          *int64 `json:"hourlyCents,omitzero"`
+	OvernightHourlyCents *int64 `json:"overnightHourlyCents,omitzero"`
+	ContractAmountCents  int64  `json:"contractAmountCents"`
 }
+
+// maxDescription is contract_added_hours_shape's own limit.
+const maxDescription = 200
+
+const fieldDescription = "description"
 
 // The refusals for adding hours and for withdrawing them.
 const (
-	msgHoursNotByTheHour = "This Contract isn't sold by the hour, so you can't add hours to it."
-	msgHoursCareEnded    = "This care has ended, so you can't add hours to the Contract."
-	msgHoursPriceMoved   = "The price of this Contract changed while you had it open. Check the new price and add the hours again."
-	msgHoursAlreadyWait  = "Hours added to this Contract are already waiting for the Client. Withdraw them first to add others."
-	msgHoursNotWaiting   = "These hours aren't waiting for the Client, so you can't withdraw them."
-	msgNoSuchHours       = "No such hours on this Contract"
+	msgHoursCareEnded   = "This care has ended. An Owner or Admin can reopen it, then add to the Contract."
+	msgHoursPriceMoved  = "The price of this Contract changed while you had it open. Check the new price and try again."
+	msgHoursAlreadyWait = "Care added to this Contract is already waiting for the Client. Withdraw it first to add more."
+	msgHoursNotWaiting  = "This isn't waiting for the Client, so you can't withdraw it."
+	msgNoSuchHours      = "Nothing like that was added to this Contract"
+	msgPastTheYear      = "It's more than a year since the birth. Add new care for this Client instead."
+	msgSayWhatIsAdded   = "Say what you're adding, such as Postpartum package, 5 visits"
+	msgDescriptionLong  = "Use 200 characters or fewer"
 
-	msgHoursNotInvited     = "This Client hasn't been invited to the portal yet, so can't agree to more hours. Send a portal invite first."
-	msgHoursNoPortalAccess = "This Client can't open the portal, so can't agree to more hours. Check the portal invite first."
+	msgHoursNotInvited     = "This Client hasn't been invited to the portal yet, so can't agree to more care. Send a portal invite first."
+	msgHoursNoPortalAccess = "This Client can't open the portal, so can't agree to more care. Check the portal invite first."
 )
 
 func addedHoursPortalRefusal(access *portalinvite.Access) string {
@@ -163,7 +182,8 @@ func addedHoursPortalRefusal(access *portalinvite.Access) string {
 }
 
 // requireCareForHours holds the Engagement against a completion for the rest
-// of tx, and refuses one that has ended. It comes between the Client and the
+// of tx, and refuses one that has ended, or whose birth is more than a year
+// past (engagementkind.CareDaysAfterBirth). It comes between the Client and the
 // Contract in lockContractRow's order.
 func requireCareForHours(w http.ResponseWriter, r *http.Request, c staffauth.Call) bool {
 	if err := holdPracticeAndClient(r.Context(), c.Tx, c.EngagementID); err != nil {
@@ -175,7 +195,17 @@ func requireCareForHours(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 		return false
 	}
 	var status engagementstatus.Status
-	if err := c.Tx.QueryRowContext(r.Context(), `SELECT status FROM engagements WHERE id = $1 FOR SHARE`, c.EngagementID).Scan(&status); err != nil {
+	var isPastTheYear bool
+	today, err := practicetimezone.Today(r.Context(), c.Tx, c.PracticeID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return false
+	}
+	if err := c.Tx.QueryRowContext(r.Context(),
+		`SELECT status, COALESCE(pregnancy_ended_on + $2::int < $3::date, false) FROM engagements WHERE id = $1 FOR SHARE`,
+		c.EngagementID, engagementkind.CareDaysAfterBirth, string(today),
+	).Scan(&status, &isPastTheYear); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests -- staffauth.Engagement already proved the Engagement exists
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false
@@ -184,13 +214,52 @@ func requireCareForHours(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 		apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, msgHoursCareEnded, nil)
 		return false
 	}
+	if isPastTheYear {
+		apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, msgPastTheYear, nil)
+		return false
+	}
 	return true
 }
 
-// PostAddedHoursHandler adds hours to :engagementId's signed Contract, for the
-// Client to agree to in the portal (#4284). They are priced at the Contract's
-// own rates, whatever the rate card says today, as the difference between two
-// totals (ADR-0084), and stored with that price: nothing works them out again.
+// askedAddition reads what req adds to ct. Hours added to a Contract sold by
+// the hour take its own rates, whatever the rate card says today. Any other
+// Contract takes the rates the request gives, or one price.
+func askedAddition(req PostAddedHoursRequest, ct contractRow) (AddedHours, *termsRefusal) {
+	rates := ct.Hours
+	if !ct.Hours.ByTheHour() {
+		if req.AmountCents != nil {
+			return askedAtOnePrice(req)
+		}
+		rates = carehours.Hours{HourlyCents: req.HourlyCents, OvernightHourlyCents: req.OvernightHourlyCents}
+		switch {
+		case rates.HourlyCents == nil || !carehours.ValidRate(*rates.HourlyCents):
+			return AddedHours{}, badTerm(fieldHourlyCents, carehours.MsgRate)
+		case rates.OvernightHourlyCents != nil && !carehours.ValidRate(*rates.OvernightHourlyCents):
+			return AddedHours{}, badTerm(fieldOvernightCents, carehours.MsgRate)
+		}
+	}
+	hours, refusal := askedMinutes(&ContractTerms{Minutes: req.Minutes, OvernightMinutes: req.OvernightMinutes}, rates)
+	return AddedHours{Minutes: hours.Minutes, OvernightMinutes: hours.OvernightMinutes, HourlyCents: hours.HourlyCents, OvernightHourlyCents: hours.OvernightHourlyCents}, refusal
+}
+
+func askedAtOnePrice(req PostAddedHoursRequest) (AddedHours, *termsRefusal) {
+	description := strings.TrimSpace(req.Description)
+	switch {
+	case description == "":
+		return AddedHours{}, badTerm(fieldDescription, msgSayWhatIsAdded)
+	case utf8.RuneCountInString(description) > maxDescription:
+		return AddedHours{}, badTerm(fieldDescription, msgDescriptionLong)
+	case *req.AmountCents <= 0:
+		return AddedHours{}, badTerm(fieldAmountCents, msgPriceAmount)
+	}
+	return AddedHours{Description: description, AmountCents: req.AmountCents}, nil
+}
+
+// PostAddedHoursHandler adds care to :engagementId's signed Contract, for the
+// Client to agree to in the portal (#4284, ADR-0090). It spends no Credit: it
+// is more care for the one birth. Hours are priced as the difference between
+// two totals on a Contract sold by the hour (ADR-0084), and what is added is
+// stored with its price: nothing works it out again.
 // The Contract does not change until the Client signs. One addition waits at a
 // time. Owner and Admin only, declared at the mount.
 func PostAddedHoursHandler() apierr.Endpoint[ContractResponse] {
@@ -210,11 +279,7 @@ func PostAddedHoursHandler() apierr.Endpoint[ContractResponse] {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
 		}
-		if !ct.Hours.ByTheHour() {
-			apierr.WriteError(w, msgHoursNotByTheHour, http.StatusConflict)
-			return
-		}
-		added, refusal := askedMinutes(&ContractTerms{Minutes: req.Minutes, OvernightMinutes: req.OvernightMinutes}, ct.Hours)
+		added, refusal := askedAddition(req, ct)
 		if refusal != nil {
 			refusal.write(w)
 			return
@@ -236,17 +301,17 @@ func PostAddedHoursHandler() apierr.Endpoint[ContractResponse] {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, msgHoursAlreadyWait, nil)
 			return
 		}
-		amountCents, err := priceOfMore(r.Context(), c.Tx, c.EngagementID, added)
+		amountCents, err := priceOfAddition(r.Context(), c.Tx, c.EngagementID, ct, added)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 		if _, err := c.Tx.ExecContext(r.Context(),
-			`INSERT INTO contract_added_hours (practice_id, engagement_id, contract_id, minutes, overnight_minutes, hourly_cents, overnight_hourly_cents,
+			`INSERT INTO contract_added_hours (practice_id, engagement_id, contract_id, description, minutes, overnight_minutes, hourly_cents, overnight_hourly_cents,
 			     amount_cents, contract_amount_before_cents, contract_amount_after_cents, added_by, added_at)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-			c.PracticeID, c.EngagementID, ct.ID, added.Minutes, added.OvernightMinutes, added.HourlyCents, added.OvernightHourlyCents,
+			 VALUES ($1, $2, $3, NULLIF($4, ''), $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+			c.PracticeID, c.EngagementID, ct.ID, added.Description, added.Minutes, added.OvernightMinutes, added.HourlyCents, added.OvernightHourlyCents,
 			amountCents, ct.AmountCents, ct.AmountCents+amountCents, c.StaffID, clock.Now(r.Context()),
 		); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -254,7 +319,7 @@ func PostAddedHoursHandler() apierr.Endpoint[ContractResponse] {
 			return
 		}
 		if err := errors.Join(
-			recordAddedHours(r.Context(), c.Tx, c.PracticeID, c.EngagementID, ct.ID, activity.StaffActor(c.StaffID), activity.ActionContractHoursAdded, added),
+			recordAddedHours(r.Context(), c.Tx, c.PracticeID, c.EngagementID, ct.ID, activity.StaffActor(c.StaffID), activity.ActionContractHoursAdded, added.hours()),
 			contractnotice.Queue(r.Context(), c.Tx, c.PracticeID, ct.ID, contractnotice.KindHoursAdded, c.StaffID),
 		); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -269,6 +334,17 @@ func refuseChangedContract(w http.ResponseWriter, c staffauth.Call, ct contractR
 	apierr.WriteJSON(w, http.StatusConflict, ContractChangedResponse{
 		Code: apierr.CodeContractChanged, Message: message, Conflict: shapeForReader(c.Reader, contractBody(c.EngagementID, ct)),
 	})
+}
+
+// priceOfAddition is what added adds to the price of ct.
+func priceOfAddition(ctx context.Context, tx *sql.Tx, engagementID string, ct contractRow, added AddedHours) (int64, error) {
+	switch {
+	case added.AmountCents != nil:
+		return *added.AmountCents, nil
+	case !ct.Hours.ByTheHour():
+		return added.hours().Price(), nil
+	}
+	return priceOfMore(ctx, tx, engagementID, added.hours())
 }
 
 // priceOfMore is what more adds to the price of everything bought so far, so
@@ -291,7 +367,7 @@ func priceOfMore(ctx context.Context, tx *sql.Tx, engagementID string, more care
 
 func recordAddedHours(ctx context.Context, tx *sql.Tx, practiceID, engagementID, contractID string, by activity.Actor, action activity.EngagementAction, added carehours.Hours) error {
 	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, by, action,
-		activity.AddedHoursDiff{Minutes: *added.Minutes, OvernightMinutes: added.OvernightMinutes},
+		activity.AddedHoursDiff{Minutes: added.Minutes, OvernightMinutes: added.OvernightMinutes},
 		activity.ScopedTo(practiceID), activity.About(activity.DiffKeyContractID, contractID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("contracts: record added hours: %w", err)

@@ -17,11 +17,16 @@
 
 <stack-l space="var(--space-6)">
 	<h1>Agreed hours</h1>
-	<p>Hours a Client agreed to after the Contract was signed, each with its own signed PDF.</p>
+	<p>Care a Client agreed to after the Contract was signed, each part with its own signed PDF.</p>
 
 	<section>
 		<h2>Two sets</h2>
 		<AgreedHours hours={[agreed('one', 600, 480, 89_000), agreed('two', 60, 0, 4500)]} timeZone="America/New_York" {fetchPdf} />
+	</section>
+
+	<section>
+		<h2>Care at one price</h2>
+		<AgreedHours hours={[{ ...agreed('four', 0, undefined, 90_000), minutes: undefined, description: '5 more visits, 3 hours each' }]} timeZone="America/New_York" {fetchPdf} />
 	</section>
 
 	<section>

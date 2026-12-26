@@ -288,11 +288,11 @@ func entities() []entity {
 		{
 			file:        "engagement_request.csv",
 			description: "Every Client's request to add care, decided or still pending.",
-			header:      []string{"id", colClientID, colKind, colDueDate, colNote, colState, colRequestedByStaffID, "requested_at", colDecidedBy, colDecidedAt, colReason, colEngagementID, "doula_staff_id"},
+			header:      []string{"id", colClientID, colKind, colDueDate, colNote, colState, colRequestedByStaffID, "requested_at", colDecidedBy, colDecidedAt, colReason, colEngagementID, "doula_staff_id", "different_birth"},
 			query: `SELECT id::text, client_id::text, kind::text, due_date::text, note, state::text,
 			               requested_by::text, requested_at::text, decided_by::text, decided_at::text,
 			               reason, engagement_id::text,
-			               doula_staff_id::text
+			               doula_staff_id::text, different_birth::text
 			          FROM engagement_requests WHERE practice_id = $1
 			         ORDER BY requested_at`,
 		},
@@ -477,11 +477,11 @@ func entities() []entity {
 		},
 		{
 			file:        "contract_added_hours.csv",
-			description: "Every set of hours added to a signed Contract, their price, how and when the Client agreed to them, and the file of the signed PDF.",
-			header: []string{"id", colContractID, colEngagementID, colState, colMinutes, "overnight_minutes", colHourlyCents, colNightHourlyCents,
+			description: "All care added to a signed Contract, by the hour or at one price, what it costs, how and when the Client agreed to it, and the file of the signed PDF.",
+			header: []string{"id", colContractID, colEngagementID, colState, "description", colMinutes, "overnight_minutes", colHourlyCents, colNightHourlyCents,
 				colAmountCents, "contract_amount_before_cents", "contract_amount_after_cents", "added_by_staff_id", "added_at",
 				"withdrawn_by_staff_id", "withdrawn_at", "withdrawn_by_erasure", "signer_full_name", "signer_attestation", "signed_at", "signer_ip", colSignedPDFFile},
-			query: `SELECT h.id::text, h.contract_id::text, h.engagement_id::text, h.state::text, h.minutes::text, h.overnight_minutes::text,
+			query: `SELECT h.id::text, h.contract_id::text, h.engagement_id::text, h.state::text, h.description, h.minutes::text, h.overnight_minutes::text,
 			               h.hourly_cents::text, h.overnight_hourly_cents::text, h.amount_cents::text,
 			               h.contract_amount_before_cents::text, h.contract_amount_after_cents::text, h.added_by::text, h.added_at::text,
 			               h.withdrawn_by::text, h.withdrawn_at::text, h.withdrawn_by_erasure::text,

@@ -358,6 +358,7 @@ export type ApierrCode =
 	| 'PRACTICE_PENDING_DELETION'
 	| 'BIRTH_OUTCOME_FROZEN'
 	| 'BIRTH_OUTCOME_REQUIRED'
+	| 'SAME_BIRTH'
 	| 'DUE_DATE_TOO_FAR'
 	| 'PORTAL_ACCESS_WOULD_END'
 	| 'OFFER_CODE_EXHAUSTED'
@@ -1936,7 +1937,8 @@ export interface ContractSoldAs {
 export interface ContractsAddedHours {
 	id: string;
 	state: ContractsAddedHoursState;
-	minutes: number;
+	description?: string;
+	minutes?: number;
 	overnightMinutes?: number;
 	hourlyCents?: number;
 	overnightHourlyCents?: number;
@@ -2329,6 +2331,14 @@ export interface EngagementrequestRequestResponse {
 	state: EngagementrequestState;
 	engagementId?: string;
 	warning?: string;
+}
+
+export interface EngagementrequestSameBirthResponse {
+	code: ApierrCode;
+	message: string;
+	engagementId: string;
+	kind: EngagementkindKind;
+	status: EngagementstatusStatus;
 }
 
 export type EngagementrequestState = 'pending' | 'approved' | 'refused' | 'withdrawn';
@@ -4418,6 +4428,8 @@ export interface BffAlsoBodies {
 	'POST /api/portal/engagements/{engagementId}/contract/added-hours/sign': ContractChangedResponse;
 	'POST /api/portal/engagements/{engagementId}/contract/sign': ContractChangedResponse;
 	'POST /api/practices/{practiceId}/clients': ClientCreateResponse;
+	'POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests': EngagementrequestSameBirthResponse;
+	'POST /api/practices/{practiceId}/engagement-requests/{requestId}/approve': EngagementrequestSameBirthResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/added-hours': ContractChangedResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsRaisedInvoice;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void': ContractsInvoicesChangedResponse;

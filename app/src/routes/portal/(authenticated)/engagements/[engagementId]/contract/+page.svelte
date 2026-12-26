@@ -54,7 +54,7 @@
 		return [
 			...terms,
 			...(isPriced ? [{ label: 'Price', value: formatAmount(agreed[0]?.contractAmountBeforeCents ?? amountCents) }] : []),
-			...(amountCents !== undefined && agreed.length > 0 ? [{ label: 'Price with added hours', value: formatAmount(amountCents) }] : [])
+			...(amountCents !== undefined && agreed.length > 0 ? [{ label: 'Price with added care', value: formatAmount(amountCents) }] : [])
 		];
 	});
 	// Set only by a signature made on this visit, so the Notice is news
@@ -175,7 +175,7 @@
 				{/if}
 			{/if}
 			{#if agreedHours(contract).length > 0}
-				<Heading level={2} text="Added hours" />
+				<Heading level={2} text="Added care" />
 				<AgreedHours
 					hours={agreedHours(contract)}
 					timeZone={page.data.practiceTimezone}
