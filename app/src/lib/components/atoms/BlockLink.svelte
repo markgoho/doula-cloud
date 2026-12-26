@@ -36,6 +36,7 @@
 	 * A name that is an address breaks after its slashes, dots and hyphens
 	 * rather than in the middle of a word.
 	 */
+	import Badge from './Badge.svelte';
 	import Icon from './Icon.svelte';
 
 	interface Properties {
@@ -44,6 +45,10 @@
 		description: string;
 		variant?: 'primary' | 'secondary' | 'menu' | 'row';
 		current?: boolean;
+		/**
+		A short mark beside the name, on the one door in a list most likely to be the right one. It is part of the description, so it is heard after the name.
+		*/
+		badge?: string;
 		onClick?: (event: MouseEvent) => void;
 	}
 
@@ -53,18 +58,23 @@
 		description,
 		variant = 'secondary',
 		current = false,
+		badge,
 		onClick
 	}: Properties = $props();
 
 	const id = $props.id();
 	const nameId = `${id}-name`;
 	const descriptionId = `${id}-description`;
+	const badgeId = `${id}-badge`;
 	const labelParts = $derived(label.split(/(?<=[/.?&=-])/));
 </script>
 
-<a {href} class={variant} aria-current={current ? 'page' : undefined} aria-labelledby={nameId} aria-describedby={descriptionId} onclick={onClick}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+<a {href} class={variant} aria-current={current ? 'page' : undefined} aria-labelledby={nameId} aria-describedby={badge ? `${badgeId} ${descriptionId}` : descriptionId} onclick={onClick}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 	<span class="text">
-		<span id={nameId} class="name">{#each labelParts as part, index (index)}{part}{#if index < labelParts.length - 1}<wbr />{/if}{/each}</span>
+		<span class="heading">
+			<span id={nameId} class="name">{#each labelParts as part, index (index)}{part}{#if index < labelParts.length - 1}<wbr />{/if}{/each}</span>
+			{#if badge}<span id={badgeId}><Badge label={badge} variant="accent" icon="clock-counter-clockwise" /></span>{/if}
+		</span>
 		<span id={descriptionId} class="description">{description}</span>
 	</span>
 	{#if variant === 'primary'}
@@ -110,7 +120,16 @@
 			min-inline-size: 0;
 		}
 
+		.heading {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-1) var(--space-related);
+			min-inline-size: 0;
+		}
+
 		.name {
+			min-inline-size: 0;
 			overflow-wrap: anywhere;
 		}
 

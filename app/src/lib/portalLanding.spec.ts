@@ -6,6 +6,7 @@ const engagementA: Engagement = {
 	practiceName: 'Practice A',
 	status: 'intake',
 	createdAt: '2026-01-15T00:00:00Z',
+	isLastOpened: false,
 	practiceTimezone: 'America/New_York'
 };
 const engagementB: Engagement = {
@@ -13,6 +14,7 @@ const engagementB: Engagement = {
 	practiceName: 'Practice B',
 	status: 'active',
 	createdAt: '2026-03-12T00:00:00Z',
+	isLastOpened: false,
 	practiceTimezone: 'America/New_York'
 };
 

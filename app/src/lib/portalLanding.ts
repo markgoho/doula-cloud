@@ -20,6 +20,10 @@ export interface Engagement {
 	Whose care this is, when it is shared with the person signed in and not their own (ADR-0083).
 	*/
 	careOf?: string;
+	/**
+	The one care this account opened last, unless it has ended. The BFF puts it first.
+	*/
+	isLastOpened: boolean;
 }
 
 export interface PortalSessionInfo {
@@ -38,8 +42,8 @@ export type PortalLanding =
  * Decides where a Client-portal user lands after login: straight to their
  * only Engagement, or a picker otherwise (a Client can, in principle,
  * have Engagements at more than one Practice over time, or none yet).
- * Unlike decideLanding for Staff, there is no last-used tracking here --
- * nothing persists it, and v1 doesn't ask for it.
+ * Unlike decideLanding for Staff, the one opened last is only marked in the
+ * picker, never opened for her: a Client has no switcher once inside.
  */
 export function decidePortalLanding(session: Pick<PortalSessionInfo, 'engagements'>): PortalLanding {
 	const only = soleOf(session.engagements);

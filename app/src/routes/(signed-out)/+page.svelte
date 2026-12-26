@@ -68,6 +68,7 @@
 	import { readLastDoor, rememberDoor } from '#lib/lastDoor.js';
 	import {
 		CARE_HEADING,
+		LAST_OPENED_LABEL,
 		NO_CARE_HEADING,
 		NO_CARE_MESSAGE,
 		NO_CARE_WRONG_ADDRESS_MESSAGE,
@@ -202,8 +203,12 @@
 			(#310, #3586): `engagementWhen` gives the kind of care and the due
 			date she knows, or when it began where the BFF sends neither (never
 			after a loss).
+
+			The one opened last comes first from the BFF, and is marked so the
+			eye goes to it. No door loads ahead of the click, as in
+			`PracticeChooser`: a door's load is what the BFF records as opened.
 		-->
-		<ul class="doors">
+		<ul class="doors" data-sveltekit-preload-data="false">
 			{#each data.engagements as engagement (engagement.engagementId)}
 				<li>
 					<BlockLink
@@ -213,6 +218,7 @@
 						label={engagement.careOf ? `${engagement.careOf}'s care` : engagement.practiceName}
 						description={`${engagement.careOf ? `${engagement.practiceName}, ` : ''}${engagementWhen(engagement, engagement.practiceTimezone)}, ${engagementStatusLabel(engagement.status)}`}
 						variant="row"
+						badge={engagement.isLastOpened ? LAST_OPENED_LABEL : undefined}
 					/>
 				</li>
 			{/each}

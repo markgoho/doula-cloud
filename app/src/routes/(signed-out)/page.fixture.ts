@@ -40,7 +40,8 @@ export const data: Extract<RootLanding, { type: 'staff-picker' }> = {
  * tree the sweep never mounted. Two Engagements, since `+page.ts` goes
  * straight through with one: a hostile Practice name on an ongoing one,
  * beside a short one whose care has ended, so both status lines show, and one
- * that is somebody else's care, shared (#4243).
+ * that is somebody else's care, shared (#4243). The hostile name carries the
+ * "Last opened" mark, so the sweep sees the two wrap together.
  */
 export const portalPickerData: Extract<RootLanding, { type: 'portal-picker' }> = {
 	type: 'portal-picker',
@@ -53,14 +54,16 @@ export const portalPickerData: Extract<RootLanding, { type: 'portal-picker' }> =
 			createdAt: '2026-01-15T20:00:00Z',
 			practiceTimezone: 'America/New_York',
 			dueDate: '2027-03-04',
-			kind: 'birth'
+			kind: 'birth',
+			isLastOpened: true
 		},
 		{
 			engagementId: 'engagement-2',
 			practiceName: 'Hilltop Doulas',
 			status: 'completed',
 			createdAt: '2026-03-12T20:00:00Z',
-			practiceTimezone: 'America/New_York'
+			practiceTimezone: 'America/New_York',
+			isLastOpened: false
 		},
 		{
 			engagementId: 'engagement-3',
@@ -68,7 +71,8 @@ export const portalPickerData: Extract<RootLanding, { type: 'portal-picker' }> =
 			status: 'active',
 			createdAt: '2026-05-12T20:00:00Z',
 			practiceTimezone: 'America/New_York',
-			careOf: 'Anne-Marie Ochieng-Whitfield'
+			careOf: 'Anne-Marie Ochieng-Whitfield',
+			isLastOpened: false
 		}
 	]
 };

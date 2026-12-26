@@ -60,6 +60,7 @@ const session: PortalSessionInfo = {
 			practiceName: 'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake',
 			status: 'active',
 			createdAt: '2026-01-15T20:00:00Z',
+			isLastOpened: false,
 			practiceTimezone: 'America/New_York'
 		},
 		{
@@ -67,6 +68,7 @@ const session: PortalSessionInfo = {
 			practiceName: 'Anne-Marie Ochieng-Whitfield Doula Care',
 			status: 'active',
 			createdAt: '2026-03-12T20:00:00Z',
+			isLastOpened: false,
 			practiceTimezone: 'America/New_York'
 		}
 	]

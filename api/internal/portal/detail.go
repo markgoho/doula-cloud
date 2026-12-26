@@ -220,6 +220,12 @@ func DetailHandler() apierr.Endpoint[Detail] {
 			d.Doulas = append(d.Doulas, doula.Doula)
 		}
 
+		if err := clientauth.RememberOpened(r.Context(), tx, engagementID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
 		w.JSON(http.StatusOK, d)
 	})
 }

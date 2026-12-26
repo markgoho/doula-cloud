@@ -133,6 +133,7 @@ export function contractSignedNotice(practiceName: string): string {
  * says what has happened -- which leaves the paragraph below it free to
  * say what to do next rather than repeating the heading. */
 export const CARE_HEADING = 'Your care';
+export const LAST_OPENED_LABEL = 'Last opened';
 export const NO_CARE_HEADING = "You don't have care set up yet";
 export const NO_CARE_MESSAGE = "Ask your doula to set it up. You'll see it here once it's ready.";
 

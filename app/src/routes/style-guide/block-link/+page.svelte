@@ -8,7 +8,7 @@
 <stack-l space="var(--space-6)">
 	<Heading level={2} variant="section" text="Block link" />
 	<Text
-		text="One link whose whole area is the target, with the door's name and one short line under it. The name alone is the link's accessible name; the line is its description. The signed-out landing has two tinted doors, the one this device used last first."
+		text="One link whose whole area is the target, with the door's name and one short line under it. The name alone is the link's accessible name; the line is its description. The signed-out landing has two tinted doors, the one this device used last first. A list of doors can mark the one most likely to be right."
 		tone="variant"
 	/>
 
@@ -38,6 +38,13 @@
 			label="https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake"
 			description="Owner, Admin and Doula"
 			variant="row"
+		/>
+		<BlockLink
+			href="/style-guide/block-link"
+			label="Hilltop Doulas"
+			description="Birth care, due Mar 4, 2027, Ongoing"
+			variant="row"
+			badge="Last opened"
 		/>
 		<BlockLink
 			href="/style-guide/block-link"

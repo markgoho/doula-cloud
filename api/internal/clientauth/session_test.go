@@ -227,10 +227,54 @@ func TestSessionHandler_NoStaffOnlyFact(t *testing.T) {
 	if !ok {
 		t.Fatalf("engagement entry = %+v, want an object", engagements[0])
 	}
-	wantKeys := map[string]bool{"engagementId": true, "practiceName": true, "status": true, "createdAt": true, "practiceTimezone": true, "kind": true}
+	wantKeys := map[string]bool{"engagementId": true, "practiceName": true, "status": true, "createdAt": true, "practiceTimezone": true, "kind": true, "isLastOpened": true}
 	for key := range entry {
 		if !wantKeys[key] {
 			t.Fatalf("engagement entry carries %q -- staff-only facts (birthOutcome, endingReason) must never reach the portal root read", key)
 		}
+	}
+}
+
+// The list draws the eye to the likely choice: the care opened last is marked
+// and comes first, care that has ended comes last and is never marked.
+func TestSessionHandler_LastOpenedCareComesFirst(t *testing.T) {
+	db := testdb.New(t)
+	const identityUID = portalaccount.Prefix + "last-opened-client"
+	practiceID := testdb.SeedPractice(t, db, "Test Practice")
+	clientID, ended := testdb.SeedEngagementInStatus(t, db, practiceID, "Test Client", "client@example.com", "completed")
+	testdb.SeedPortalUser(t, db, identityUID, clientID)
+	second := testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO engagements (client_id, practice_id, status, kind, created_at)
+		 VALUES ($1, $2, 'active', 'birth', now() + interval '1 hour') RETURNING id`, clientID, practiceID)
+	third := testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO engagements (client_id, practice_id, status, kind, created_at)
+		 VALUES ($1, $2, 'intake', 'postpartum', now() + interval '2 hours') RETURNING id`, clientID, practiceID)
+
+	for _, tc := range []struct {
+		name   string
+		opened *string
+		want   []string
+		marked string
+	}{
+		{"none opened yet", nil, []string{second, third, ended}, ""},
+		{"the newest", &third, []string{third, second, ended}, third},
+		{"one that has ended", &ended, []string{second, third, ended}, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := db.Admin.ExecContext(t.Context(),
+				`UPDATE portal_accounts SET last_engagement_id = $1 WHERE identifier = $2`, tc.opened, identityUID); err != nil {
+				t.Fatalf("set last opened: %v", err)
+			}
+			var got []string
+			for _, e := range readSession(t, db, identityUID).Engagements {
+				got = append(got, e.EngagementID)
+				if e.IsLastOpened != (e.EngagementID == tc.marked) {
+					t.Fatalf("engagement %q isLastOpened = %v, want only %q marked", e.EngagementID, e.IsLastOpened, tc.marked)
+				}
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("order = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }

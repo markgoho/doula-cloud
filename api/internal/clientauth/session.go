@@ -44,6 +44,10 @@ type EngagementSummary struct {
 	// Client's Support Person on this Engagement (ADR-0083), and absent on
 	// their own care.
 	CareOf string `json:"careOf,omitempty"`
+	// IsLastOpened marks the one care this Portal Account opened last, on any
+	// device, and is never set on care that has ended: the list draws the eye
+	// to it as the likely choice.
+	IsLastOpened bool `json:"isLastOpened"`
 }
 
 // SessionResponse is what the frontend needs to decide where to land a
@@ -98,7 +102,7 @@ func ResolveSession(ctx context.Context, tx *sql.Tx, identityUID string) (resp S
 	// that variable is unset, and it is what makes this list span every
 	// Client her Portal Account reaches -- one per Practice (ADR-0015) --
 	// rather than whichever single row a resolver picked first.
-	engagements, err := listEngagementsForIdentity(ctx, tx)
+	engagements, err := listEngagementsForIdentity(ctx, tx, identityUID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return SessionResponse{}, false, err
@@ -144,15 +148,22 @@ func setIdentityAndCheckClient(ctx context.Context, tx *sql.Tx, identityUID stri
 // engagements_identity_visibility (00082), and for a Support Person
 // engagements_support_person_identity_visibility, to scope the rows -- there
 // is no WHERE clause of its own to get wrong.
-func listEngagementsForIdentity(ctx context.Context, tx *sql.Tx) ([]EngagementSummary, error) {
+//
+// The likely choice comes first: the care opened last, then the rest that is
+// not over, then care that has ended.
+func listEngagementsForIdentity(ctx context.Context, tx *sql.Tx, identityUID string) ([]EngagementSummary, error) {
 	rows, err := tx.QueryContext(ctx,
 		`SELECT e.id, p.name, e.status, e.created_at, p.timezone, e.due_date::text, e.birth_outcome::text, e.kind,
-		        co.given_name, co.preferred_name, co.family_name
+		        co.given_name, co.preferred_name, co.family_name,
+		        e.status <> 'completed' AND EXISTS (
+		            SELECT 1 FROM portal_accounts pa
+		             WHERE pa.identifier = $1 AND pa.last_engagement_id = e.id) AS is_last_opened
 		 FROM engagements e
 		 JOIN practices p ON p.id = e.practice_id
 		 LEFT JOIN LATERAL support_person_care_of(e.id) co ON NOT EXISTS (
 		     SELECT 1 FROM client_portal_users pu WHERE pu.client_id = e.client_id)
-		 ORDER BY e.created_at`,
+		 ORDER BY is_last_opened DESC, e.status = 'completed', e.created_at`,
+		identityUID,
 	)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
@@ -167,7 +178,7 @@ func listEngagementsForIdentity(ctx context.Context, tx *sql.Tx) ([]EngagementSu
 		var kind engagementkind.Kind
 		var givenName, preferredName, familyName sql.NullString
 		if err := rows.Scan(&e.EngagementID, &e.PracticeName, &e.Status, &e.CreatedAt, &e.PracticeTimezone, &dueDate, &birthOutcome, &kind,
-			&givenName, &preferredName, &familyName); err != nil {
+			&givenName, &preferredName, &familyName, &e.IsLastOpened); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("clientauth: scan engagement row: %w", err)
 		}
@@ -187,4 +198,20 @@ func listEngagementsForIdentity(ctx context.Context, tx *sql.Tx) ([]EngagementSu
 		return nil, fmt.Errorf("clientauth: iterate engagement rows: %w", err)
 	}
 	return engagements, nil
+}
+
+// RememberOpened records engagementID as the care the caller's Portal Account
+// opened last, the one SessionHandler marks. It writes nothing when that is
+// already so, which is nearly every request.
+func RememberOpened(ctx context.Context, tx *sql.Tx, engagementID string) error {
+	identityUID, _ := IdentityUID(ctx)
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE portal_accounts SET last_engagement_id = $2
+		  WHERE identifier = $1 AND last_engagement_id IS DISTINCT FROM $2`,
+		identityUID, engagementID,
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("clientauth: remember opened care: %w", err)
+	}
+	return nil
 }

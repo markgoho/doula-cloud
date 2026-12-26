@@ -7,6 +7,7 @@ import (
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/portal"
 	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/testdb"
 )
 
 func TestDetailHandler_Success(t *testing.T) {
@@ -145,5 +146,20 @@ func TestDetailHandler_IsOneOfSeveral(t *testing.T) {
 		if !read(id) {
 			t.Fatalf("isOneOfSeveral = false on %s with two Engagements, want true", id)
 		}
+	}
+}
+
+// Opening her care is what the list of care marks as opened last.
+func TestDetailHandler_RemembersTheCareOpenedLast(t *testing.T) {
+	e := newEnv(t)
+	const lastOpened = `SELECT coalesce(last_engagement_id::text, '') FROM portal_accounts`
+	if got := testdb.Scalar[string](t, e.DB.Admin, lastOpened); got != "" {
+		t.Fatalf("last_engagement_id = %q before any care is opened, want none", got)
+	}
+
+	e.detail()
+
+	if got := testdb.Scalar[string](t, e.DB.Admin, lastOpened); got != e.Engagement.ID {
+		t.Fatalf("last_engagement_id = %q, want %q", got, e.Engagement.ID)
 	}
 }
