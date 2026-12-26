@@ -1,6 +1,6 @@
 import type { SessionInfo } from './landing.js';
 
-export type AccountSessionResult = { ok: true; session: SessionInfo } | { ok: false; message: string };
+export type AccountSessionResult = { ok: true; session: SessionInfo } | { ok: false; message: string; isSignedOut: boolean };
 
 /**
  * The one read of who is signed in that the account screens share

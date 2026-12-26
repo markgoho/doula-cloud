@@ -31,6 +31,13 @@ export function sessionHeldFor<Session extends { practiceId: string }>(practiceI
 	return lastRead.session?.practiceId === practiceId ? (lastRead.session as Session) : undefined;
 }
 
+/**
+The Practice this document was last in, for a screen that has none in its address.
+*/
+export function lastSessionHeld<Session extends { practiceId: string }>(): Session | undefined {
+	return lastRead.session as Session | undefined;
+}
+
 export function forgetSessionRead(): void {
 	lastRead.session = undefined;
 }

@@ -6,11 +6,11 @@ const routesRoot = new URL('.', import.meta.url);
 /*
  * Archetype A -- the screens a person reaches with no session -- gets
  * its own route group so it can carry the reduced signed-out bar (#431).
- * Three screens a session can reach sit here too, because the reduced
- * bar is the true one for each: `/no-practice` (#745), the wayfinding
- * root `/` (#678), and TOTP enrollment `mfa/enroll` (#1114), whose
- * person holds a session that has not cleared MFA and so has no
- * reachable Practice-scoped destination for a Staff bar to offer.
+ * Two screens a session can reach sit here too, because the reduced
+ * bar is the true one for each: `/no-practice` (#745) and the wayfinding
+ * root `/` (#678), whose person has no Practice chosen for a Staff nav to
+ * offer. TOTP enrollment is in `(person)`: most people open it from inside
+ * their Practice, and keep its nav.
  *
  * It cannot live in the root layout: SvelteKit layouts nest rather than
  * replace, so a bar there would render above the Staff bar as well. That
@@ -27,8 +27,7 @@ describe('the signed-out route group', () => {
 		['signup', '(signed-out)/signup/+page.svelte'],
 		['accept-invite', '(signed-out)/accept-invite/+page.svelte'],
 		['the pre-account Offer read', '(signed-out)/offers/[offerId]/+page.svelte'],
-		['the wayfinding root', '(signed-out)/+page.svelte'],
-		['TOTP enrollment', '(signed-out)/mfa/enroll/+page.svelte']
+		['the wayfinding root', '(signed-out)/+page.svelte']
 	])('holds %s', (_name, path) => {
 		expect(existsSync(new URL(path, routesRoot))).toBe(true);
 	});
@@ -42,6 +41,15 @@ describe('the signed-out route group', () => {
 		['TOTP enrollment', 'mfa/enroll/+page.svelte']
 	])('leaves %s behind at no ungrouped path', (_name, path) => {
 		expect(existsSync(new URL(path, routesRoot))).toBe(false);
+	});
+});
+
+describe('the route group of the signed-in person', () => {
+	it.each([
+		['Your account', '(person)/account/+page.svelte'],
+		['TOTP enrollment', '(person)/mfa/enroll/+page.svelte']
+	])('holds %s', (_name, path) => {
+		expect(existsSync(new URL(path, routesRoot))).toBe(true);
 	});
 });
 

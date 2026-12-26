@@ -64,7 +64,7 @@ function didGive(control: Control, answer: Answer): boolean {
 }
 
 const isGoingToSignIn = () =>
-	location.pathname === resolve('/(signed-out)/login') || location.pathname === resolve('/(signed-out)/mfa/enroll');
+	location.pathname === resolve('/(signed-out)/login') || location.pathname === resolve('/(person)/mfa/enroll');
 
 /**
  * `name` says which form it is, and which record's where a page shows more than

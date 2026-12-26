@@ -14,12 +14,14 @@ import { resetAccountSession } from './session.svelte.js';
 // computes to none, and an unfocused skip link sits over the top bar --
 // where it swallows a click meant for the hamburger.
 import '#lib/styles/tokens.css';
-import { apiFetchWithSession } from '#testing/apiMock.js';
+import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
+import { forgetSessionRead, noteSessionRead } from '#lib/practiceSession.js';
+import type { PracticeSession } from '../practices/[practiceId]/+layout.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const goto = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', () => ({ goto, beforeNavigate: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto, beforeNavigate: vi.fn(), afterNavigate: vi.fn() }));
 vi.mock('$app/state', () => ({
 	page: { route: { id: '/(person)/account' }, params: {}, url: new URL('http://localhost/account'), data: {} }
 }));
@@ -36,8 +38,22 @@ const session = {
 	workState: 'NY',
 	workStateReportedAt: '2026-08-28T14:02:11Z',
 	lastPracticeId: 'practice-1',
-	memberships: [{ practiceId: 'practice-1', practiceName: 'Rochester Doulas', roles: ['doula'] }]
+	memberships: [{ practiceId: 'practice-1', practiceName: 'Rochester Doulas', roles: ['doula'], employmentType: 'employee' }]
 };
+
+const practice: PracticeSession = {
+	practiceId: 'practice-1',
+	staffId: 'staff-1',
+	practiceName: 'Rochester Doulas',
+	roles: ['doula'],
+	isContractor: false,
+	timezone: 'America/New_York',
+	onCallChangesAt: '08:00'
+};
+
+const second = { practiceId: 'practice-2', practiceName: 'Finger Lakes Births', roles: ['owner'], employmentType: 'employee' };
+
+const nav = () => testPage.getByRole('navigation', { name: 'Practice', exact: true });
 
 /*
  * The two sides of StaffShell's 48rem floor, named the way StaffShell's
@@ -50,11 +66,21 @@ const NARROW = [390, 844] as const;
 interface RenderOptions {
 	sessionResponse?: Response;
 	viewport?: readonly [number, number];
+	/**
+	What the Practice's own session read answers, or the failure it throws.
+	*/
+	practiceAnswer?: Response | Error;
+	/**
+	The Practice this tab was in before it came here.
+	*/
+	held?: PracticeSession;
 }
 
 async function renderLayout({
 	sessionResponse = jsonResponse(session),
-	viewport = WIDE
+	viewport = WIDE,
+	practiceAnswer = jsonResponse(practice),
+	held
 }: RenderOptions = {}) {
 	// StaffShell keeps both its navs in the document with
 	// StaffTopBar keeps both its wide and narrow trees in the document with
@@ -65,6 +91,11 @@ async function renderLayout({
 	await testPage.viewport(...viewport);
 	apiFetchWithSession.mockReset();
 	apiFetchWithSession.mockImplementation(() => Promise.resolve(sessionResponse));
+	apiFetch.mockReset();
+	if (practiceAnswer instanceof Error) apiFetch.mockRejectedValue(practiceAnswer);
+	else apiFetch.mockResolvedValue(practiceAnswer);
+	forgetSessionRead();
+	if (held) noteSessionRead(held);
 	goto.mockReset();
 	signOutTo.mockReset();
 	signOutTo.mockResolvedValue({ ok: true });
@@ -99,42 +130,93 @@ describe('the account route layout', () => {
 			.toHaveAttribute('href', '#main');
 	});
 
-	// #1837: an empty landmark announces a section with nothing in it.
-	it('offers no Practice nav at all -- there is no Practice on this route', async () => {
-		await renderLayout();
+	it('keeps the nav of the Practice this tab was in, with no read of its own', async () => {
+		const memberships = [...session.memberships, second];
+		await renderLayout({
+			sessionResponse: jsonResponse({ ...session, memberships }),
+			held: { ...practice, practiceId: 'practice-2', practiceName: 'Finger Lakes Births', roles: ['owner'] }
+		});
 
-		await expect
-			.element(testPage.getByRole('navigation', { name: 'Practice', exact: true }))
-			.not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'Your account, Priya Sharma' })).toBeVisible();
+		await expect.element(nav().getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/practices/practice-2');
+		await expect.element(nav().getByRole('link', { name: 'Staff' })).toBeVisible();
+		await expect.element(nav().getByRole('button', { name: 'Finger Lakes Births' })).toBeVisible();
+		expect(apiFetch).not.toHaveBeenCalled();
 	});
 
-	/*
-	 * #673, then #1837. /account is scoped to the person, so it hands the
-	 * shell no Practice and no section. Under the floor a More button would
-	 * open a drawer with nothing in it, so the shell draws none,
-	 * and the avatar stays the way back to the account and to sign-out.
-	 */
-	it('draws no More button under the narrow floor', async () => {
-		await renderLayout({ viewport: NARROW });
+	it('draws the held Practice before the person has been read', async () => {
+		await renderLayout({ sessionResponse: jsonResponse('Try again', 503), held: practice });
 
-		await expect
-			.element(testPage.getByRole('button', { name: 'Your account, Priya Sharma' }))
-			.toBeVisible();
+		await expect.element(nav().getByRole('link', { name: 'Clients' })).toBeVisible();
+		await expect.element(nav().getByText('Rochester Doulas')).toBeVisible();
+	});
+
+	it('marks no place in the nav as the current one', async () => {
+		await renderLayout({ held: practice });
+
+		await expect.element(nav().getByRole('link', { name: 'Overview' })).toBeVisible();
+		expect(nav().element().querySelector('[aria-current]')).toBeNull();
+	});
+
+	it('draws the nav of the last-used Practice on an address opened directly', async () => {
+		await renderLayout({
+			sessionResponse: jsonResponse({ ...session, memberships: [second, ...session.memberships] }),
+			practiceAnswer: jsonResponse({ ...practice, hasClients: false })
+		});
+
+		await expect.element(nav().getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/practices/practice-1/settings');
+		// The Practice's own answer, which a Membership does not carry.
+		await expect.element(nav().getByRole('link', { name: 'Schedule' })).not.toBeInTheDocument();
+		expect(apiFetch).toHaveBeenCalledExactlyOnceWith('/api/practices/practice-1/session');
+	});
+
+	it('leaves a held Practice the person is no longer in', async () => {
+		await renderLayout({ held: { ...practice, practiceId: 'practice-9', practiceName: 'Left Behind' } });
+
+		await expect.element(nav().getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/practices/practice-1');
+	});
+
+	it.each([
+		['no connection', new TypeError('lost')],
+		['a service problem', jsonResponse('Try again', 503)]
+	])('draws the nav from the Membership through %s', async (_name, practiceAnswer) => {
+		await renderLayout({ practiceAnswer });
+
+		await expect.element(nav().getByRole('link', { name: 'Clients' })).toBeVisible();
+	});
+
+	it.each([
+		['is in no Practice', { sessionResponse: () => jsonResponse({ ...session, memberships: [] }) }],
+		[
+			'has several and none chosen',
+			{ sessionResponse: () => jsonResponse({ ...session, lastPracticeId: undefined, memberships: [...session.memberships, second] }) }
+		],
+		['is refused until two-factor is on', { practiceAnswer: () => jsonResponse({ code: 'MFA_REQUIRED' }, 403) }]
+	])('draws no nav for a person who %s', async (_name, answers: { sessionResponse?: () => Response; practiceAnswer?: () => Response }) => {
+		await renderLayout({
+			...(answers.sessionResponse && { sessionResponse: answers.sessionResponse() }),
+			...(answers.practiceAnswer && { practiceAnswer: answers.practiceAnswer() }),
+			viewport: WIDE
+		});
+
+		await expect.element(testPage.getByRole('button', { name: 'Your account, Priya Sharma' })).toBeVisible();
+		await expect.element(nav()).not.toBeInTheDocument();
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('draws the places at the bottom of a phone', async () => {
+		await renderLayout({ viewport: NARROW, held: practice });
+
+		await expect.element(testPage.getByRole('button', { name: 'More' })).toBeVisible();
+		await expect.element(nav().getByRole('link', { name: 'Clients' })).toBeVisible();
+	});
+
+	it('draws no More button on a phone where there is no nav', async () => {
+		await renderLayout({ viewport: NARROW, sessionResponse: jsonResponse({ ...session, memberships: [] }) });
+
+		await expect.element(testPage.getByRole('button', { name: 'Your account, Priya Sharma' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'More' })).not.toBeInTheDocument();
-		// The lockup takes the room the Menu button left, as on every other
-		// Staff screen's bar. `.last()`: the wide tree's lockup comes first in
-		// the document and is display:none here.
 		await expect.element(testPage.getByRole('banner').getByText('DoulaCloud').last()).toBeVisible();
-	});
-
-	// #2044: the way back is Your account's own Back link, at the top of
-	// its column, so the shell draws none at its foot.
-	it('draws no way back of its own', async () => {
-		await renderLayout();
-
-		await expect.element(testPage.getByText('account page content')).toBeVisible();
-		expect(testPage.getByRole('navigation', { name: 'Your practices' }).elements()).toHaveLength(0);
-		expect(testPage.getByRole('link', { name: 'Rochester Doulas' }).elements()).toHaveLength(0);
 	});
 
 	// A save on one of the account's question pages forgets the memoized

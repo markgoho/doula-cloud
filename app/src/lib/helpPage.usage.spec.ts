@@ -24,7 +24,7 @@ const screens = globFiles('src/routes/**/+page.svelte', { cwd: appRoot })
 	.filter((route) => !NOT_STAFF.test(route));
 
 const slug = (label: string) => label.toLowerCase().replaceAll(' ', '-');
-const nav = readFileSync(`${appRoot}src/routes/practices/+layout.svelte`, 'utf8')
+const nav = readFileSync(`${appRoot}src/routes/StaffFrame.svelte`, 'utf8')
 	.matchAll(/\b(?:daily|practiceOwn)\('([^']+)'/g)
 	.map(([, label = '']) => slug(label))
 	.toArray();

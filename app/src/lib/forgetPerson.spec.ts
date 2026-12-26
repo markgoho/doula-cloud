@@ -35,7 +35,7 @@ Every read this tab can hold of one person, each in its own store.
 function holdEverything() {
 	holdScope('staff s-1 practice-1');
 	hold('overview', 'held', writesSoFar());
-	accountRead.latest = Promise.resolve({ ok: false, message: 'held' });
+	accountRead.latest = Promise.resolve({ ok: false, message: 'held', isSignedOut: false });
 	doulaRoster.latest = { practiceId: PRACTICE, readAt: 0, read: Promise.resolve({ doulas: [], isRosterUnavailable: false }) };
 	noteSessionRead({ practiceId: PRACTICE });
 	rememberRecordNames([{ engagementId: 'e-1', name: 'Millie Boyd' }]);

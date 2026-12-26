@@ -619,7 +619,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 					brings her back here once enrollment finishes.
 				-->
 				<Link
-					href={`${resolve('/(signed-out)/mfa/enroll')}?returnTo=${encodeURIComponent(resolve('/(person)/account'))}`}
+					href={`${resolve('/(person)/mfa/enroll')}?returnTo=${encodeURIComponent(resolve('/(person)/account'))}`}
 					label="Set up"
 					{describedBy}
 				/>
