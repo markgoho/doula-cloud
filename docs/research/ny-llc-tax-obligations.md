@@ -10,7 +10,7 @@ Sources are first-party throughout: the NY Department of Taxation and Finance (t
 
 ## The three findings that matter
 
-1. **Form IT-204-LL applies.** A single-member LLC that is a disregarded entity **must file** it if the LLC has any income, gain, loss, **or deduction** from New York sources. The word "deduction" is the sting: a pre-revenue LLC with nothing but expenses still owes the filing. The fee is **$25** and it is due the **15th day of the third month** after the tax year closes — **15 March 2027 for tax year 2026**, with no extension available. Nobody sends a bill for it.
+1. **Form IT-204-LL applies.** A single-member LLC that is a disregarded entity **must file** it if the LLC has any income, gain, loss, **or deduction** from New York sources. The word "deduction" is the sting: a pre-revenue LLC with nothing but expenses still owes the filing. The fee is **$25** and it is due the **15th day of the third month** after the tax year closes — **15 March 2027 for tax year 2026**, with no extension available. Nobody sends a bill for it. **Added 26 December 2026:** costs from before the business began are start-up costs, not deductions of that year, so whether 2026 has any deduction at all turns on when the business began. See §1.
 2. **New York taxes this product's sales.** Prewritten software is taxable as tangible personal property "regardless of how the software is conveyed", **including by remote access**. Doula Cloud is prewritten software delivered by remote access. That makes a New York Practice's subscription a taxable sale, requires a **Certificate of Authority before the first sale**, and makes the published price a tax-exclusive-or-tax-inclusive decision. Raised against [#285](https://github.com/markgoho/doula-cloud/issues/285).
 3. **NYC UBT does not reach Monroe County**, and neither does the MCTMT. Both are geographic, both are settled below, and neither needs re-raising.
 
@@ -28,6 +28,15 @@ Sources are first-party throughout: the NY Department of Taxation and Finance (t
 > **Do not file** Form IT-204-LL if you are: [...] a partnership, LLC, or LLP with **no** income, gain, loss, or deduction from New York sources regardless of whether or not you are formed under the laws of New York State or are **dormant**; or [...] an LLC or LLP that has elected to be treated as a corporation for federal income tax purposes.
 
 So a genuinely dormant LLC — formed, and then nothing at all — does not file. An LLC that pays for a domain, a Stripe account and a bank account in the same year it was formed has **deductions from New York sources** and does. Treat the first return as due, not as optional.
+
+**A cost is not always a deduction in the year it is paid.** Added 26 December 2026 for [#3784](https://github.com/markgoho/doula-cloud/issues/3784). What is spent before a business begins is a start-up cost, and it is deducted from the year the business begins: up to $5,000 that year, less any amount by which the total passes $50,000, and the rest over 180 months ([26 CFR 1.195-1](https://www.law.cornell.edu/cfr/text/26/1.195-1); [Instructions for Schedule C, 2026](https://www.irs.gov/pub/irs-pdf/i1040sc.pdf), "Business startup costs"). The election is automatic. DoulaCloud had no customers in 2026 and signup opens on 1 January 2027.
+
+| If the business began in | 2026 deductions | Line 1 of the 2026 IT-204-LL | Fee for 2026 |
+| --- | --- | --- | --- |
+| January 2027 | none | "No": the form says to stop and not to file | $0 |
+| 2026 | yes | "Yes" | $25 |
+
+Any 2026 income in the LLC, bank interest included, makes the answer "Yes" either way. The form asks about the whole LLC, so another venture inside it counts too. If the date is not settled by 1 March 2027, file and pay the $25: the form cannot be extended. The 2026 form is posted; on 26 December 2026 the instructions beside it were still the 2025 ones.
 
 The same instructions define what makes the source New York:
 
@@ -196,10 +205,10 @@ Charging a New York Practice $X means either the Practice pays $X plus 8%-ish sa
 
 - **Fee: $9.** Filed online through the [e-Statement Filing Service](https://filing.dos.ny.gov/eBiennialWeb/), which needs the exact entity name and the DOS ID number.
 - **Due month: the anniversary month of formation**, every second year. Elephantine LLC was formed 22 September 2026, so the first statement is due in **September 2028** — two years after formation, not one, which is exactly why it is easy to forget.
-- **The reminder is conditional.** The Department "will send an email notice at the beginning of the calendar month in which the Biennial Statement is due" — *if an email address has been provided*. Provide one at formation, and do not rely on it.
+- **The reminder is conditional.** The Department "will send an email notice at the beginning of the calendar month in which the Biennial Statement is due" — *if an email address has been provided*. Provide one on the Department's [email address page](https://filing.dos.ny.gov/eBiennialWeb/emailUpdateHome), and do not rely on it. The State's filing receipt for the Certificate of Publication shows the first statement due by 30 September 2028. It cannot be filed online before the first business day of that month.
 - **Missing it does not dissolve the LLC**, but the entity shows as **past due** in DOS records, and "any Certificate of Status or status letter obtained from the New York Department of State will reflect that the corporation or LLC is past due" — which is the document a bank, an insurer or an enterprise customer asks for.
 
-**Publication is separate and one-time**, already settled on the map: LLC Law §206 notice in two Monroe County newspapers for six consecutive weeks within 120 days of formation, then a $50 Certificate of Publication. It is in the calendar below as a deadline, but it is not a recurring obligation and is not re-researched here.
+**Publication is separate and one-time**, already settled on the map: LLC Law §206 notice in two Monroe County newspapers for six consecutive weeks within 120 days of formation, then a $50 Certificate of Publication. It is in the calendar below, but it is not a recurring obligation and is not re-researched here. **Done:** the certificate was filed on 3 December 2026, 48 days inside the deadline, for $421.92 in all: $371.92 for the two papers and $50 for the State ([#379](https://github.com/markgoho/doula-cloud/issues/379)).
 
 ## 7. The calendar
 
@@ -214,15 +223,15 @@ Every date below shifts to the next business day when it lands on a Saturday, Su
 | **22 September 2026** (done) | Articles of Organization | NY Department of State | $200 |
 | 23 September 2026 (done) | EIN — not required by the IRS at this stage, but required by the bank and by Stripe | IRS | free |
 | **by ~mid-December 2026** (done: validated **29 November 2026**) | Apply for a **Certificate of Authority** — at least **20 days** before the first taxable sale. For a January 2027 launch, applying by **15 December 2026** leaves no margin; earlier is better, since the certificate arrives by post | NY Tax Department | free |
-| **within 120 days of formation — by 20 January 2027** | LLC Law §206 publication: two Monroe County newspapers, six consecutive weeks | county-designated newspapers | ~$250–650 (map) |
-| after publication (submitted 10 December 2026) | Certificate of Publication | NY Department of State | $50 |
+| **within 120 days of formation — by 20 January 2027** (done: 8 October to 13 November 2026) | LLC Law §206 publication: two Monroe County newspapers, six consecutive weeks | county-designated newspapers | $371.92 |
+| **3 December 2026** (done) | Certificate of Publication | NY Department of State | $50 |
 
 ### Recurring, in order of first occurrence
 
 | Date | Obligation | Form | Amount | Notes |
 | --- | --- | --- | --- | --- |
 | **Fri 15 Jan 2027** | Q4-2026 federal + NY estimated tax | 1040-ES / IT-2105 | as computed | **Conditional.** Only if 2026 produced enough net self-employment income to cross $1,000 federal or $300 New York. In a formation-only year, expect nil |
-| **Mon 15 Mar 2027** | **LLC filing fee, tax year 2026** | **IT-204-LL** | **$25** | **Almost certainly due.** 2026 deductions alone trigger it. No extension exists |
+| **Mon 15 Mar 2027** | **LLC filing fee, tax year 2026** | **IT-204-LL** | **$25** | Due if 2026 has any income or deduction. If the business began in January 2027 and the LLC had no 2026 income, line 1 is "No" and nothing is filed or paid. See §1. No extension exists |
 | Sat 20 Mar 2027 → **Mon 22 Mar 2027** | Sales tax, quarter 1 Dec 2026 – 28 Feb 2027 | ST-100 | tax collected | **The first return.** On 20 December 2026 Sales Tax Web File reported no return due, so none was owed for September–November 2026. **File even if zero.** $50 minimum late penalty |
 | **Thu 15 Apr 2027** | 2026 personal returns carrying the LLC's 2026 activity | 1040 + Sch. C + Sch. SE; IT-201 | as computed | |
 | Thu 15 Apr 2027 | Q1-2027 federal + NY estimated tax | 1040-ES / IT-2105 | as computed | First payment that is realistically due, once January revenue starts |
@@ -234,8 +243,30 @@ Every date below shifts to the next business day when it lands on a Saturday, Su
 | Sat 15 Jan 2028 → **Tue 18 Jan 2028** | Q4-2027 estimated tax | 1040-ES / IT-2105 | | 17 Jan 2028 is a federal holiday |
 | **Wed 15 Mar 2028** | LLC filing fee, tax year 2027 | IT-204-LL | $25 | |
 | Mon 20 Mar 2028 | Sales tax, 1 Dec 2027 – 29 Feb 2028 | ST-100 | | |
-| Sat 15 Apr 2028 → **next business day** | 2027 personal returns; Q1-2028 estimated tax | 1040 + Sch. C/SE; IT-201; 1040-ES / IT-2105 | | Check the exact day nearer the time: Emancipation Day (16 April, a District of Columbia holiday) can push the federal deadline past the following Monday |
+| Sat 15 Apr 2028 → **next business day** | 2027 personal returns; Q1-2028 estimated tax | 1040 + Sch. C/SE; IT-201; 1040-ES / IT-2105 | | Likely **Tue 18 Apr 2028**: Emancipation Day (16 April, a District of Columbia holiday) falls on a Sunday and is observed on Monday the 17th. Check nearer the time |
 | **September 2028** | **First Biennial Statement** | DOS e-Statement | **$9** | Anniversary month of formation, every two years. Email reminder only if an address is on file |
+
+### Renewals and other dates that are not returns
+
+Added 26 December 2026 for [#3788](https://github.com/markgoho/doula-cloud/issues/3788). Each renewal with a date to act on has a calendar reminder.
+
+| Date | What | Amount | Notes |
+| --- | --- | --- | --- |
+| Fri 22 Jan 2027 | Stripe's new Radar pricing starts | $1.00 a month per active connected account, $0.05 per screened payment, on Standard | Lite is free ([#456](https://github.com/markgoho/doula-cloud/issues/456)) |
+| about Thu 15 Apr 2027 | `doula.cloud` renews | read from the registrar | Expires 1 May 2027, 00:06 UTC |
+| Fri 23 Apr 2027 | USPTO search for `doulacloud` | $0 | [#1793](https://github.com/markgoho/doula-cloud/issues/1793) |
+| about Sat 15 May 2027 | `doulacloud.com` renews | read from the registrar | Expires 30 May 2027 |
+| Mon 20 Sep 2027 | Registered agent | $125 | Yearly |
+| Sun 31 Oct 2027 | PO Box | read from the receipt | The first payment bought twelve months and one free |
+
+### Where the ST-100's numbers come from
+
+Added 26 December 2026 for [#414](https://github.com/markgoho/doula-cloud/issues/414).
+
+- **Taxable sales by county:** in the Stripe Dashboard, Tax, then Locations, "Collecting and filing", New York, "View report". For a United States registration it groups the sales by jurisdiction ([Stripe, Tax reports](https://docs.stripe.com/tax/reports)). A payment can take up to three days to appear.
+- **Gross sales:** the export of all transactions, since the form's first figure includes sales outside New York.
+- **Purchases subject to tax (Column D):** what the business bought for use in New York with no New York tax on the receipt. Software used over the internet counts, so a subscription billed without the tax goes here.
+- **Arithmetic:** for each jurisdiction, (taxable sales + purchases) × rate. A return filed and paid on time earns a credit of 5% of the tax, at most $200 ([Instructions for Form ST-100](https://www.tax.ny.gov/pdf/current_forms/st/st100i.pdf)).
 
 ### The steady-state year, once it is running
 
@@ -247,19 +278,20 @@ Every date below shifts to the next business day when it lands on a Saturday, Su
 
 ### The ones nobody sends a bill for
 
-Worth naming, since that is the class of obligation this ticket exists to surface. **IT-204-LL** — $25, no bill, no extension, and it is due in the very first spring after formation whether or not a dollar came in. **The zero-dollar ST-100** — no revenue does not mean no return, and the minimum late penalty is $50 a quarter. **The Biennial Statement** — $9, two years after formation, with a reminder email that only arrives if an address was supplied at formation.
+Worth naming, since that is the class of obligation this ticket exists to surface. **IT-204-LL** — $25, no bill, no extension, and it is due in the first spring after a year with any income or deduction, whether or not a dollar came in. **The zero-dollar ST-100** — no revenue does not mean no return, and the minimum late penalty is $50 a quarter. **The Biennial Statement** — $9, two years after formation, with a reminder email that only arrives if an address was supplied at formation.
 
 ## 8. What this does not answer
 
 - **Multi-state sales tax.** Every state decides SaaS for itself and economic-nexus thresholds turn on where Practices actually are. Already parked on the map under "Not yet specified", and the finding here — that the home state taxes the product — makes it more likely to matter, not less.
-- **Whether Stripe Tax should compute and collect the sales tax**, and what that means for Stripe Connect. This is a real, ticketable question that this research surfaced and did not resolve: someone must calculate a destination-based rate per Practice, apportion a receipt where a Practice's doulas straddle the state line, and remit. Doing it by hand does not scale past a handful of Practices.
+- ~~Whether Stripe Tax should compute and collect the sales tax.~~ Settled since: Stripe Tax computes and collects it, and the return is filed by hand ([#388](https://github.com/markgoho/doula-cloud/issues/388), [#414](https://github.com/markgoho/doula-cloud/issues/414)). Stripe's filing plan, [Tax Complete](https://stripe.com/tax/pricing), was $90 a month on a one-year contract on 26 December 2026, $1,080 a year with four filings in it. It is worth that when a second state needs returns, or when filing by hand takes more time than the price is worth.
+- **When the business began**, for §1. It is a question of fact about 2026, and this document gives both outcomes without choosing.
 - **Whether the S-corp election ever pays.** Map-settled as a later-year CPA question.
 - **What switches on at the first hire.** Payroll withholding, the LLC's own employment-tax identity, workers' compensation, unemployment insurance. Map-settled as out of scope while it is one person.
 - **The Stripe Connect platform's own information-reporting position** — 1099-K issuance for connected accounts. Not part of this question, and not researched.
 
 ## Sources
 
-All retrieved 25 August 2026.
+All retrieved 25 August 2026, except those marked in the text as added on a later day.
 
 **NY Department of Taxation and Finance**
 - [Instructions for Form IT-204-LL (IT-204-LL-I), 2025](https://www.tax.ny.gov/pdf/current_forms/it/it204lli.pdf) — who must file, $25 disregarded-entity fee, due date, no extension

@@ -6,6 +6,30 @@ Facts held fixed, from the map and CLAUDE.md: the business is a **single-member 
 
 **This is not insurance or legal advice.** It is a record of what insurers, New York statute, and HHS themselves publish, with each claim traced to its source. Researched **19 September 2026**. Insurer starting prices are marketing-page figures, not underwritten quotes, and are the kind of number that moves; treat them as a floor, not an estimate for this business specifically. Several first-party pages (Hiscox, Thimble, HHS.gov) returned HTTP 403 to direct fetch; where that happened, the figure is corroborated by a live search snippet of that same page rather than a secondary write-up, and this is flagged inline.
 
+## Checked again on 26 December 2026, and the pick
+
+**Get the first quote from Hiscox, on its own site, with cyber on the same policy.** It follows [ADR-0049](../adr/0049-doula-cloud-is-one-person-by-design-and-no-night-needs-him.md)'s ninth position: one policy, no general liability, no broker, bought at the first real Client record. Nothing has been applied for.
+
+| Option | Published price, 26 December 2026 | Why, or why not |
+| --- | --- | --- |
+| **Hiscox**, first quote | E&O from $22.50 a month, cyber from $30 a month | Sold direct. Its site still refuses automated reading (403), so both figures come from search results and other sites |
+| **ERGO NEXT** (Next Insurance's new name), second quote | E&O from $19 a month, cyber added to it from $15 | Cheapest and sold direct. Reviews put its cyber add-on at $250,000 at most ([Hardened Review](https://hardenedreview.com/cyber-insurance/cyber-insurance-for-small-business)), which is thin for health records |
+| **Insureon**, only if both refuse health records | Average for SaaS companies $126 a month, $1,516 a year, at $1 million with a $2,500 deductible | A broker, which ADR-0049 rejected, so using it reopens that line. The bundle covers harm to clients; its page sells a business's own breach costs as cyber, $130 a month |
+| Vouch | Medians $3,700 and $2,900 a year | Over ADR-0049's $4,000 cap for everything |
+| Embroker, Coalition | Quote only | Sold through a broker, or aimed at funded companies |
+
+An estimate, not a quote: $1,000 to $1,600 a year, between the "from" prices and Insureon's average.
+
+What the quote has to show before anyone pays:
+
+- Elephantine LLC as the named insured, with the DoulaCloud name on it.
+- $1 million for E&O, and the cyber limit stated as its own number. A cyber add-on often carries a smaller one.
+- The business's own breach costs (notice, investigation, data recovery), not only claims by a Practice.
+- A written yes to software that holds pregnancy and birth records under a business associate agreement. No insurer's public page answers this. One broker warns that generic tech E&O leaves out HIPAA and bodily injury ([Iconn](https://iconninsurancesolutions.com/blogs/healthtech-eo-vs-med-mal-vs-cyber)).
+- A professional-services definition that reaches hosted software used in perinatal care, and the bodily-injury exclusion, both read as §6 says.
+
+The rest of this file is as it was on 19 September 2026.
+
 ## Summary table
 
 | Insurer | Product | Starting price (as published) | Source URL |
