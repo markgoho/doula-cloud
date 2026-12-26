@@ -31,6 +31,14 @@ export const session: SessionInfo = {
 	soleOwner: false
 };
 
+/**
+The page's reads: who is signed in, and whether the address is verified.
+*/
+const answering =
+	(held: SessionInfo, isEmailVerified = true) =>
+	(path: string) =>
+		jsonResponse(path.includes('/identity') ? { email: held.email, firstName: held.firstName, lastName: held.lastName, emailVerified: isEmailVerified } : held);
+
 /*
  * The other screen this route renders (#694). Two of its sections branch
  * on facts the session carries, and the base fixture above realizes
@@ -44,12 +52,12 @@ export const soleOwnerSession: SessionInfo = { ...session, secondFactor: true, s
 
 export const asSoleOwnerWithSecondFactor: RouteVariant = {
 	name: 'Your account, as a sole Owner who has a second factor',
-	respond: () => jsonResponse(soleOwnerSession)
+	respond: answering(soleOwnerSession)
 };
 
 export const asWithoutNPI: RouteVariant = {
-	name: 'Your account, with no NPI, certification or phone number given',
-	respond: () => jsonResponse({ ...session, npi: '', certification: '', phone: '' })
+	name: 'Your account, with no NPI, certification or phone number given, and the address not verified',
+	respond: answering({ ...session, npi: '', certification: '', phone: '' }, false)
 };
 
 export const fixture: RouteFixture = {
@@ -61,6 +69,6 @@ export const fixture: RouteFixture = {
 	// The session read is memoized across mounts, so each mount forgets it
 	// and asks this fixture's own `respond` (#2050).
 	beforeMount: resetAccountSession,
-	respond: () => jsonResponse(session),
+	respond: answering(session),
 	readyText: 'Your account'
 };

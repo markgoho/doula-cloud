@@ -42,17 +42,13 @@ test('a doula deletes her own login from /account, and cannot get back in', asyn
 
 	await page.goto('/account');
 
-	// What it destroys and what it keeps, stated before she presses
-	// anything -- the AC's own requirement, on the real page.
-	await expect(page.getByText(/ends your access to DoulaCloud everywhere/)).toBeVisible();
-	await expect(page.getByText(/membership of every Practice you work at/).first()).toBeVisible();
-	await expect(page.getByText(/Everything you did stays with the Practices/).first()).toBeVisible();
-
 	await page.getByRole('button', { name: 'Delete your account' }).first().click();
 
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByRole('heading', { name: 'Delete your account' })).toBeVisible();
-	await expect(dialog.getByText(/You can't sign in again/)).toBeVisible();
+	// What goes and what stays, said before the act.
+	await expect(dialog.getByText(/leave every Practice you work at/)).toBeVisible();
+	await expect(dialog.getByText(/stay with those Practices/)).toBeVisible();
 	await dialog.getByRole('button', { name: 'Delete your account' }).click();
 
 	// She lands signed out. The cookie she arrived with is a dead token

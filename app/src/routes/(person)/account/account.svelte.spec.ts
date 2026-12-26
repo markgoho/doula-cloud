@@ -7,14 +7,13 @@ import { inReaderZone } from '#lib/testZone.js';
 import { jsonResponse as buildResponse } from '#lib/testResponse.js';
 import { expectFieldError, fieldErrorOf } from '#lib/components/molecules/LabeledField.testing.js';
 import { DELETE_LOGIN } from '#lib/loginDeletion.js';
-import { gotoWithOutcome } from '#lib/outcome.js';
 import type { SignOutOutcome } from '#lib/signOut.js';
 import { billsMedicaid, toApiResponder, toPageState, toSweptFixtures } from '../../routeFixture.js';
 import Page from './+page.svelte';
 import { resetAccountSession } from '../session.svelte.js';
 import { fixture, session, soleOwnerSession } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
-import { signInWithEmailAndPassword, signOut, getMultiFactorResolver, assertionForSignIn } from '#testing/firebaseMock.js';
+import { signInWithEmailAndPassword, signOut, getMultiFactorResolver, assertionForSignIn, multiFactor, TotpMultiFactorGenerator } from '#testing/firebaseMock.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import { installPushDevice, removePushDevice } from '#testing/pushDevice.js';
 
@@ -48,12 +47,14 @@ function refusal(status: number, message: string): Response {
 
 interface MockOptions {
 	sessionResponse?: Response;
+	identityResponse?: Response | Error;
 	resendResponse?: Response;
 	resendThrows?: boolean;
 }
 
 function mockApi({
 	sessionResponse = jsonResponse(session),
+	identityResponse = jsonResponse({ email: session.email, firstName: '', lastName: '', emailVerified: true }),
 	resendResponse = new Response(undefined, { status: 202 }),
 	resendThrows = false
 }: MockOptions = {}) {
@@ -62,9 +63,13 @@ function mockApi({
 			if (resendThrows) return Promise.reject(new Error('The network dropped'));
 			return Promise.resolve(resendResponse);
 		}
+		if (path === '/api/staff/identity')
+			return identityResponse instanceof Error ? Promise.reject(identityResponse) : Promise.resolve(identityResponse);
 		return Promise.resolve(sessionResponse);
 	});
 }
+
+const unverified = () => jsonResponse({ email: session.email, firstName: '', lastName: '', emailVerified: false });
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
@@ -83,15 +88,16 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-const resendButton = () => testPage.getByRole('button', { name: 'Send a new verification link' });
+const resendButton = () => testPage.getByRole('button', { name: 'Send a new link' });
 
 async function setup(options: MockOptions = {}) {
 	mockApi(options);
 	await render(Page, {});
 }
 
-const turnOn = () => testPage.getByRole('button', { name: 'Turn on' });
-const turnOff = () => testPage.getByRole('button', { name: 'Turn off' });
+const notifications = () => testPage.getByRole('group', { name: 'Notifications on this device' });
+const turnOn = () => notifications().getByRole('radio', { name: 'On' });
+const turnOff = () => notifications().getByRole('radio', { name: 'Off' });
 const paths = () => apiFetchWithSession.mock.calls.map(([path]) => path);
 
 describe('notifications on this device', () => {
@@ -102,12 +108,13 @@ describe('notifications on this device', () => {
 		await setup();
 
 		await expect.element(testPage.getByText('Your browser asks you to allow them.')).toBeVisible();
+		await expect.element(turnOff()).toBeChecked();
 		expect(notification.requestPermission).not.toHaveBeenCalled();
 
 		await turnOn().click();
 
-		await expect.element(testPage.getByText('Notifications turned on')).toBeVisible();
-		await expect.element(turnOff()).toHaveFocus();
+		await expect.element(testPage.getByText('Your browser asks you to allow them.')).not.toBeInTheDocument();
+		await expect.element(turnOn()).toBeChecked();
 		expect(notification.requestPermission).toHaveBeenCalledOnce();
 		expect(paths()).toContain('/api/practices/practice-1/push-subscriptions');
 	});
@@ -115,17 +122,18 @@ describe('notifications on this device', () => {
 	it('turns off and on again from the keyboard', async () => {
 		installPushDevice();
 		await setup();
+		await expect.element(turnOn()).toBeChecked();
 
-		await expect.element(turnOff()).toBeVisible();
-		(turnOff().element() as HTMLElement).focus();
-		await userEvent.keyboard('{Enter}');
+		(turnOn().element() as HTMLElement).focus();
+		await userEvent.keyboard('{ArrowRight}');
 
-		await expect.element(testPage.getByText('Notifications turned off')).toBeVisible();
-		expect(paths()).toContain('/api/practices/practice-1/push-subscriptions/unregister');
-		await expect.element(turnOn()).toHaveFocus();
+		await vi.waitFor(() => expect(paths()).toContain('/api/practices/practice-1/push-subscriptions/unregister'));
+		await expect.element(turnOff()).toBeChecked();
+		await expect.element(turnOff()).toHaveFocus();
+		await expect.element(turnOff()).not.toHaveAttribute('aria-disabled');
 
-		await userEvent.keyboard('{Enter}');
-		await expect.element(testPage.getByText('Notifications turned on')).toBeVisible();
+		await userEvent.keyboard('{ArrowLeft}');
+		await expect.element(turnOn()).toBeChecked();
 	});
 
 	it('says how to allow them where the browser has blocked them, with no control', async () => {
@@ -143,7 +151,7 @@ describe('notifications on this device', () => {
 
 		await turnOn().click();
 
-		await expect.element(testPage.getByRole('status').filter({ hasText: 'Your browser blocked notifications' })).toHaveFocus();
+		await expect.element(testPage.getByRole('alert').filter({ hasText: 'Your browser blocked notifications' })).toHaveFocus();
 	});
 
 	it('leaves the question open where the prompt is dismissed', async () => {
@@ -152,8 +160,8 @@ describe('notifications on this device', () => {
 
 		await turnOn().click();
 
+		await expect.element(turnOff()).toBeChecked();
 		await expect.element(testPage.getByText('Your browser asks you to allow them.')).toBeVisible();
-		await expect.element(turnOn()).toBeVisible();
 	});
 
 	it.each([
@@ -173,7 +181,7 @@ describe('notifications on this device', () => {
 		await control().click();
 
 		await expect.element(testPage.getByText(`Notifications ${words}. Try again.`)).toBeVisible();
-		await expect.element(control()).toBeVisible();
+		await expect.element(control()).not.toBeChecked();
 	});
 
 	it('draws no row for a person who works at no Practice', async () => {
@@ -181,121 +189,112 @@ describe('notifications on this device', () => {
 		await setup({ sessionResponse: jsonResponse({ ...session, memberships: [] }) });
 
 		await expect.element(testPage.getByText('New York')).toBeVisible();
-		await expect.element(testPage.getByText('Notifications on this device')).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('heading', { name: 'This device' })).not.toBeInTheDocument();
 	});
 
-	it('registers through the Practice she was last at', async () => {
+	it('registers through the Practice last used', async () => {
 		installPushDevice();
 		const [first] = session.memberships;
 		await setup({
 			sessionResponse: jsonResponse({ ...session, memberships: [first, { ...first, practiceId: 'practice-2' }], lastPracticeId: 'practice-2' })
 		});
 
-		await expect.element(turnOff()).toBeVisible();
+		await expect.element(turnOn()).toBeChecked();
 		expect(paths()).toContain('/api/practices/practice-2/push-subscriptions');
 	});
 });
 
+const change = (what: string, label = 'Change') => {
+	const row = testPage.getByRole('button', { name: label, exact: true }).elements().find((button) => {
+		const described = button.getAttribute('aria-describedby');
+		return described !== null && document.querySelector(`#${CSS.escape(described)}`)?.textContent === what;
+	});
+	return testPage.elementLocator(defined(row));
+};
+
 /*
- * #2044: the page is the facts about her, and each row says how it
- * changes. It asks no question itself, so there is no form here to
- * submit: the name and the work state each have a question page of
- * their own (name/, work-state/).
+ * The page is the facts about the person, and each row says how it changes.
+ * It asks no question itself: a press opens the one form that changes it.
  */
 describe('the account summary', () => {
-	// A person's own account reads dates in her own zone; the spec names it rather than trusting the runner's.
+	// A person's own account reads dates in their own zone; the spec names it rather than trusting the runner's.
 	inReaderZone('America/New_York');
 
-	it('shows her name, where she works and since when, her email address and her second factor', async () => {
-		await setup();
-
-		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Your account' })).toBeVisible();
-		await expect.element(testPage.getByText(`${session.firstName} ${session.lastName}`)).toBeVisible();
-		await expect.element(testPage.getByText('New York')).toBeVisible();
-		await expect
-			.element(testPage.getByText(`Last confirmed ${workStateReportedOn(session.workStateReportedAt, 'America/New_York')}.`))
-			.toBeVisible();
-		await expect.element(testPage.getByText(session.email)).toBeVisible();
-		await expect.element(testPage.getByText('Off', { exact: true })).toBeVisible();
-	});
-
-	it('asks nothing on the page itself: no field and no save button', async () => {
-		await setup();
-
-		await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
-		expect(testPage.getByRole('textbox').elements()).toHaveLength(0);
-		expect(testPage.getByRole('combobox').elements()).toHaveLength(0);
-		expect(testPage.getByRole('button', { name: /^Save/ }).elements()).toHaveLength(0);
-	});
-
-	// Each Change names what it changes through SummaryList's hidden text,
-	// so a list of the page's links does not read "Change, Change".
-	it('opens a question page for the name and for where she works', async () => {
-		await setup();
-
-		const changes = testPage.getByRole('link', { name: 'Change' });
-		await expect.element(changes.first()).toHaveAttribute('href', '/account/name');
-		await expect.element(changes.first()).toHaveAccessibleDescription('name');
-		await expect.element(changes.nth(1)).toHaveAttribute('href', '/account/work-state');
-		await expect.element(changes.nth(1)).toHaveAccessibleDescription('where you work');
-	});
-
-	it('shows her NPI and certification, each opening the one question page that changes them', async () => {
-		await setup();
-
-		await expect.element(testPage.getByText(session.npi)).toBeVisible();
-		await expect.element(testPage.getByText(session.certification)).toBeVisible();
-		const changes = testPage.getByRole('link', { name: 'Change' });
-		await expect.element(changes.nth(2)).toHaveAttribute('href', '/account/credentials');
-		await expect.element(changes.nth(2)).toHaveAccessibleDescription('NPI');
-		await expect.element(changes.nth(3)).toHaveAttribute('href', '/account/credentials');
-		await expect.element(changes.nth(3)).toHaveAccessibleDescription('certification');
-		expect(testPage.getByText(/refuse a Superbill/).elements()).toHaveLength(0);
-	});
-
-	it('opens the email address question, and says when the address last changed (#1650)', async () => {
+	it('shows who you are, where you work and since when, how you sign in and what an insurer asks for', async () => {
 		await setup({ sessionResponse: jsonResponse({ ...session, emailChangedAt: '2026-12-25T15:00:00Z' }) });
 
-		await expect.element(testPage.getByText('Changed Dec 25, 2026.')).toBeVisible();
-		const change = testPage.getByRole('link', { name: 'Change' }).nth(5);
-		await expect.element(change).toHaveAttribute('href', '/account/email');
-		await expect.element(change).toHaveAccessibleDescription('your email address');
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Your account' })).toBeVisible();
+		for (const fact of [
+			`${session.firstName} ${session.lastName}`,
+			'(585) 555-0142',
+			'New York',
+			`Last confirmed ${workStateReportedOn(session.workStateReportedAt, 'America/New_York')}`,
+			session.email,
+			'Changed Dec 25, 2026',
+			session.npi,
+			session.certification
+		])
+			await expect.element(testPage.getByText(fact).first()).toBeVisible();
+		expect(testPage.getByRole('textbox').elements()).toHaveLength(0);
 	});
 
-	it('shows the phone number and opens the question page that changes it', async () => {
+	it.each([
+		['name', 'Your name'],
+		['phone number', 'Your phone number'],
+		['email address', 'Your email address'],
+		['where you work', 'Where you work'],
+		['NPI', 'NPI and certification'],
+		['certification', 'NPI and certification']
+	])('opens what changes the %s over the page, and Cancel and Escape close it', async (what, heading) => {
 		await setup();
+		await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
+		const button = change(what);
+		const dialog = testPage.getByRole('dialog', { name: heading });
 
-		await expect.element(testPage.getByText('(585) 555-0142')).toBeVisible();
-		const change = testPage.getByRole('link', { name: 'Change' }).nth(4);
-		await expect.element(change).toHaveAttribute('href', '/account/phone');
-		await expect.element(change).toHaveAccessibleDescription('phone number');
+		await button.click();
+		await expect.element(dialog.getByRole('heading', { name: heading })).toBeVisible();
+		await dialog.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(dialog).not.toBeInTheDocument();
+		await expect.element(button).toHaveFocus();
+
+		await button.click();
+		await expect.element(dialog).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(dialog).not.toBeInTheDocument();
 	});
 
-	it('offers to Add a phone number that is not given yet', async () => {
-		await setup({ sessionResponse: jsonResponse({ ...session, phone: '' }) });
+	it('shows the new name and says "Saved" on its row, until the next press', async () => {
+		await setup();
+		await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
+		await change('name').click();
+		await testPage.getByLabelText('First name').fill('Mary Anne');
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ firstName: 'Mary Anne', lastName: 'Smith' }));
 
-		const add = testPage.getByRole('link', { name: 'Add', exact: true });
-		await expect.element(add).toHaveAttribute('href', '/account/phone');
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await expect.element(testPage.getByText('Mary Anne Smith')).toBeVisible();
+		await expect.element(testPage.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+		await expect.element(testPage.getByRole('dialog')).not.toBeInTheDocument();
+
+		await change('phone number').click();
+		await expect.element(testPage.getByText('Saved', { exact: true })).not.toBeInTheDocument();
 	});
 
-	it('says what having no NPI means', async () => {
-		await setup({ sessionResponse: jsonResponse({ ...session, npi: '', certification: '' }) });
+	it('offers to add what is not given yet, with nothing else on the row', async () => {
+		await setup({
+			sessionResponse: jsonResponse({ ...session, npi: '', certification: '', phone: '', workState: '', workStateReportedAt: '' })
+		});
+		await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
 
-		await expect
-			.element(testPage.getByText('An insurer is likely to refuse a Superbill without an NPI.'))
-			.toBeVisible();
+		for (const what of ['NPI', 'certification', 'phone number', 'where you work']) {
+			const button = change(what, 'Add').element();
+			const value = defined(button.closest('.row')?.querySelector('.value'));
+			expect(getComputedStyle(value).display).toBe('none');
+		}
+		expect(testPage.getByText(/Last confirmed/).elements()).toHaveLength(0);
 	});
 
-	it('offers to Add an NPI and a certification that are not given yet', async () => {
-		await setup({ sessionResponse: jsonResponse({ ...session, npi: '', certification: '' }) });
-
-		const adds = testPage.getByRole('link', { name: 'Add', exact: true });
-		await expect.element(adds.first()).toHaveAccessibleDescription('NPI');
-		await expect.element(adds.nth(1)).toHaveAccessibleDescription('certification');
-		await expect.element(adds.nth(1)).toHaveAttribute('href', '/account/credentials');
-	});
-
-	it('links a doula to her Program enrollments at each Practice she works at as one (#3468)', async () => {
+	it('links a doula to Program enrollments at each Practice where they work as one (#3468)', async () => {
 		await setup({
 			sessionResponse: jsonResponse({
 				...session,
@@ -303,141 +302,93 @@ describe('the account summary', () => {
 			})
 		});
 
+		await expect.element(testPage.getByText('Program enrollments')).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: 'Program enrollments at Riverside Doula Collective' }))
+			.element(testPage.getByRole('link', { name: 'Riverside Doula Collective' }))
 			.toHaveAttribute('href', '/practices/practice-1/staff/staff-1/program-enrollments');
 	});
 
-	it('offers a doula no Program enrollments at a Practice with Medicaid billing off (#4608)', async () => {
-		await setup({
-			sessionResponse: jsonResponse({ ...session, memberships: [{ ...session.memberships[0], roles: ['doula'] }] })
-		});
+	it.each([
+		['a doula at a Practice with Medicaid billing off (#4608)', { roles: ['doula'] }],
+		['someone who is not a doula', { roles: ['owner'], flags: ['medicaid-billing'] }]
+	])('offers no Program enrollments to %s', async (_who, membership) => {
+		await setup({ sessionResponse: jsonResponse({ ...session, memberships: [{ ...session.memberships[0], ...membership }] }) });
 
-		await expect.element(testPage.getByRole('heading', { name: 'Your account' }).first()).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
 		expect(testPage.getByText('Program enrollments').elements()).toHaveLength(0);
 	});
 
-	it('offers no Program enrollments to someone who is not a doula', async () => {
-		await setup();
-
-		expect(testPage.getByRole('link', { name: /Program enrollments at/ }).elements()).toHaveLength(0);
-	});
-
-	it('says when no work state has been given yet', async () => {
-		await setup({ sessionResponse: jsonResponse({ ...session, workState: '', workStateReportedAt: '' }) });
-
-		await expect.element(testPage.getByText('Not given yet')).toBeVisible();
-		expect(testPage.getByText(/Last confirmed/).elements()).toHaveLength(0);
-	});
-
-	// The way back is one Back link at the top of the column (#2044), not a
-	// heading at the foot of the shell listing every Practice.
-	it('goes back to the Practice she was last in, by name', async () => {
-		await setup();
-
-		await expect
-			.element(testPage.getByRole('link', { name: 'Back to Riverside Doula Collective' }))
-			.toHaveAttribute('href', '/practices/practice-1');
-	});
-
-	it('goes back to the Practice she was last in when she works at several', async () => {
-		const memberships = [
-			{ practiceId: 'practice-2', practiceName: 'Lakeshore Birth Partners', roles: ['doula'] },
-			...session.memberships
-		];
-		await setup({ sessionResponse: jsonResponse({ ...session, memberships }) });
-
-		await expect
-			.element(testPage.getByRole('link', { name: 'Back to Riverside Doula Collective' }))
-			.toHaveAttribute('href', '/practices/practice-1');
-	});
-
-	it('goes back to the chooser when she works at several and none was the last', async () => {
-		const memberships = [
-			{ practiceId: 'practice-2', practiceName: 'Lakeshore Birth Partners', roles: ['doula'] },
-			...session.memberships
-		];
+	// The nav is the way back (ADR-0077), except for a person who has none.
+	it('goes back to the chooser only for a person in several Practices with none chosen', async () => {
+		const memberships = [{ ...session.memberships[0], practiceId: 'practice-2' }, ...session.memberships];
 		await setup({ sessionResponse: jsonResponse({ ...session, memberships, lastPracticeId: undefined }) });
 
-		await expect
-			.element(testPage.getByRole('link', { name: 'Back to your practices' }))
-			.toHaveAttribute('href', '/');
+		await expect.element(testPage.getByRole('link', { name: 'Back to your practices' })).toHaveAttribute('href', '/');
 	});
 
-	it('goes back to her one Practice when none is recorded as the last', async () => {
-		await setup({ sessionResponse: jsonResponse({ ...session, lastPracticeId: undefined }) });
-
-		await expect
-			.element(testPage.getByRole('link', { name: 'Back to Riverside Doula Collective' }))
-			.toBeVisible();
-	});
-
-	// #1526: the founder holds no Membership, and a way back to nowhere is
-	// no way back.
-	it('offers no way back to a person who belongs to no Practice', async () => {
-		await setup({ sessionResponse: jsonResponse({ ...session, memberships: [], lastPracticeId: undefined }) });
+	it('offers no way back beside a nav', async () => {
+		await setup();
 
 		await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
 		expect(testPage.getByRole('link', { name: /^Back/ }).elements()).toHaveLength(0);
 	});
-
-	// #613's re-request AC: a signed-in Staff member can ask for a fresh
-	// verification link without knowing whether her address is already
-	// verified. The answer is under the row it was asked from.
-	it('sends a fresh verification link on request', async () => {
-		await setup();
-
-		await resendButton().click();
-
-		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/staff/verify-email/request', {
-			method: 'POST'
-		});
-		await expect
-			.element(testPage.getByRole('status').filter({ hasText: "If your email address isn't verified yet" }))
-			.toHaveTextContent("If your email address isn't verified yet, we've sent a new link to it.");
-	});
-
-	it("shows the server's own words when a resend is refused", async () => {
-		await setup({ resendResponse: refusal(429, 'too many requests -- try again later') });
-
-		await resendButton().click();
-
-		await expect
-			.element(testPage.getByRole('alert'))
-			.toHaveTextContent('too many requests -- try again later');
-	});
-
-	it('owns a resend that never reached the server at all', async () => {
-		await setup({ resendThrows: true });
-
-		await resendButton().click();
-
-		await expect
-			.element(testPage.getByRole('alert'))
-			.toHaveTextContent('There is a problem with the service. Try again in a few minutes.');
-	});
 });
 
-// #1710: a question page saves and comes back here, and this page says
-// what it did.
-describe('the status message after a change (#2044)', () => {
-	it('says what the save did, as a status before the title, and takes focus once the account loads', async () => {
-		goto.mockImplementationOnce(async () => {
-			await setup();
-		});
+describe('an email address that is not verified (#613)', () => {
+	it('says so, and sends a new link on request', async () => {
+		await setup({ identityResponse: unverified() });
+		await expect.element(testPage.getByText('Not verified')).toBeVisible();
 
-		await gotoWithOutcome('/account', 'Your name is Mary Anne Smith.');
+		await resendButton().click();
 
-		const message = testPage.getByRole('status').filter({ hasText: 'Your name is Mary Anne Smith.' });
-		await expect.element(message).toBeVisible();
-		await expect.element(message).toHaveFocus();
+		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/staff/verify-email/request', { method: 'POST' });
+		await expect.element(testPage.getByRole('status').filter({ hasText: 'Link sent' })).toBeVisible();
 	});
 
-	it('says nothing on a visit no save sent', async () => {
-		await setup();
+	it.each([
+		['one that is verified', undefined],
+		['one the service did not answer for', refusal(500, 'no')],
+		['one the network dropped', new Error('The network dropped')]
+	])('says nothing about %s', async (_what, identityResponse) => {
+		await setup({ identityResponse });
 
-		await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
-		expect(testPage.getByText(/^Your name is/).elements()).toHaveLength(0);
+		await vi.waitFor(() => expect(paths()).toContain('/api/staff/identity'));
+		await expect.element(testPage.getByText(session.email)).toBeVisible();
+		await expect.element(testPage.getByText('Not verified')).not.toBeInTheDocument();
+		await expect.element(resendButton()).not.toBeInTheDocument();
+	});
+
+	it("shows the service's own words when the link is refused", async () => {
+		await setup({ identityResponse: unverified(), resendResponse: refusal(429, 'too many requests -- try again later') });
+
+		await resendButton().click();
+
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent('too many requests -- try again later');
+	});
+
+	it('owns a link request that never reached the service', async () => {
+		await setup({ identityResponse: unverified(), resendThrows: true });
+
+		await resendButton().click();
+
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent('There is a problem with the service. Try again in a few minutes.');
+	});
+
+	it('is what a changed address becomes, with the link on its way', async () => {
+		signInWithEmailAndPassword.mockResolvedValue({ user: { getIdToken: async () => 'fresh-id-token' } });
+		globalFetch.mockResolvedValue(new Response(undefined, { status: 204 }));
+		await setup();
+		await expect.element(testPage.getByText(session.email)).toBeVisible();
+
+		await change('email address').click();
+		await testPage.getByLabelText('New email address').fill('maya@example.test');
+		await testPage.getByLabelText('Password').fill('correct horse');
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await expect.element(testPage.getByText('maya@example.test')).toBeVisible();
+		await expect.element(testPage.getByText('Not verified')).toBeVisible();
+		await expect.element(testPage.getByText(/^Changed /)).toBeVisible();
+		await expect.element(testPage.getByRole('status').filter({ hasText: 'Link sent' })).toBeVisible();
 	});
 });
 
@@ -450,7 +401,7 @@ describe('when the account screen cannot do its job', () => {
 		await expect
 			.element(testPage.getByRole('alert'))
 			.toHaveTextContent('No account at a Practice matches this sign-in');
-		expect(testPage.getByRole('link', { name: 'Change' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: 'Change' }).elements()).toHaveLength(0);
 	});
 });
 
@@ -461,23 +412,37 @@ describe('when the account screen cannot do its job', () => {
  * SessionInfo's own doc comment), so these tests set it on the session
  * response rather than modeling a fresh enrollment check.
  */
-describe('two-factor authentication status (#606)', () => {
-	it('shows it is on and offers to remove it', async () => {
-		await setup({ sessionResponse: jsonResponse({ ...session, secondFactor: true }) });
+describe('setting up two-factor authentication (#606)', () => {
+	it('opens the steps in a drawer, and the row then says it is on', async () => {
+		const user = { emailVerified: true, getIdToken: async () => 'fresh-id-token' };
+		signInWithEmailAndPassword.mockResolvedValue({ user });
+		multiFactor.mockReturnValue({ getSession: async () => ({}), enroll: async () => {} });
+		TotpMultiFactorGenerator.generateSecret.mockResolvedValue({ secretKey: 'JBSWY3DP', generateQrCodeUrl: () => 'otpauth://totp/x' });
+		globalFetch.mockResolvedValue(new Response(undefined, { status: 204 }));
+		await setup({ sessionResponse: jsonResponse({ ...session, soleOwner: true }) });
+		await expect.element(recoveryCodesRow()).not.toBeInTheDocument();
 
-		await expect.element(testPage.getByText('On', { exact: true })).toBeVisible();
-		const remove = testPage.getByRole('button', { name: 'Remove' });
-		await expect.element(remove).toHaveAccessibleDescription('two-factor authentication');
-		await expect.element(remove).toHaveAttribute('aria-expanded', 'false');
+		await change('two-factor authentication', 'Set up').click();
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+		await expect.element(testPage.getByRole('link', { name: 'Enter your password' })).toBeVisible();
+		await testPage.getByLabelText('Password').fill('correct horse');
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+		await testPage.getByLabelText('Authenticator app code').fill('123456');
+		await testPage.getByRole('button', { name: 'Confirm and turn on' }).click();
+
+		await expect.element(testPage.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+		await expect.element(change('two-factor authentication', 'Turn off')).toBeVisible();
+		await expect.element(recoveryCodesRow()).toBeVisible();
 	});
 
-	it('offers to set it up voluntarily when it is off, returning here afterward', async () => {
-		await setup({ sessionResponse: jsonResponse({ ...session, secondFactor: false }) });
+	it('closes on Cancel, with nothing set up', async () => {
+		await setup();
+		await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
 
-		await expect.element(testPage.getByText('Off', { exact: true })).toBeVisible();
-		const setUp = testPage.getByRole('link', { name: 'Set up' });
-		await expect.element(setUp).toHaveAttribute('href', '/mfa/enroll?returnTo=%2Faccount');
-		await expect.element(setUp).toHaveAccessibleDescription('two-factor authentication');
+		await change('two-factor authentication', 'Set up').click();
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(testPage.getByRole('dialog')).not.toBeInTheDocument();
 	});
 });
 
@@ -489,7 +454,7 @@ describe('two-factor authentication status (#606)', () => {
  * always re-authenticates, and Identity Platform itself challenges the
  * second factor on that reauth, since one is already enrolled.
  */
-describe('removing a second factor (#606)', () => {
+describe('turning two-factor authentication off (#606)', () => {
 	const resolver = { hints: [{ uid: 'enrollment-1' }], resolveSignIn: vi.fn() };
 
 	interface SetupOptions {
@@ -500,7 +465,7 @@ describe('removing a second factor (#606)', () => {
 		mockApi({ sessionResponse: jsonResponse({ ...session, secondFactor: true }) });
 		globalFetch.mockResolvedValue(deleteResponse);
 		await render(Page, {});
-		await testPage.getByRole('button', { name: 'Remove' }).last().click();
+		await testPage.getByRole('button', { name: 'Turn off' }).click();
 		await expect.element(testPage.getByLabelText('Password')).toBeVisible();
 	}
 
@@ -538,24 +503,12 @@ describe('removing a second factor (#606)', () => {
 		expect(await fieldErrorOf('account-mfa-password')).toBe("Password isn't correct");
 	});
 
-	it('lets her cancel out of the step-up back to the row', async () => {
+	it('closes on Cancel, with it still on', async () => {
 		await setupRemoval();
 
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 
 		await expect.element(testPage.getByText('On', { exact: true })).toBeVisible();
-		expect(testPage.getByLabelText('Password').elements()).toHaveLength(0);
-	});
-
-	// The row's own Remove closes the step-up it opened, the way a Change
-	// on a record page closes its in-place form.
-	it('closes the step-up from the row that opened it', async () => {
-		await setupRemoval();
-
-		const rowRemove = testPage.getByRole('button', { name: 'Remove' }).first();
-		await expect.element(rowRemove).toHaveAttribute('aria-expanded', 'true');
-		await rowRemove.click();
-
 		expect(testPage.getByLabelText('Password').elements()).toHaveLength(0);
 	});
 
@@ -568,7 +521,7 @@ describe('removing a second factor (#606)', () => {
 	it('refuses an empty code without resolving sign-in', async () => {
 		await reachCodeStep();
 
-		await testPage.getByRole('button', { name: 'Remove' }).last().click();
+		await testPage.getByRole('dialog').getByRole('button', { name: 'Turn off' }).click();
 
 		await expectFieldError('account-mfa-code', 'Enter the 6-digit code from your authenticator app');
 		expect(resolver.resolveSignIn).not.toHaveBeenCalled();
@@ -579,7 +532,7 @@ describe('removing a second factor (#606)', () => {
 		await reachCodeStep();
 
 		await testPage.getByLabelText('Authenticator app code').fill('000000');
-		await testPage.getByRole('button', { name: 'Remove' }).last().click();
+		await testPage.getByRole('dialog').getByRole('button', { name: 'Turn off' }).click();
 
 		expect(await fieldErrorOf('account-mfa-code')).toBe(
 			"The code isn't correct. Enter the 6-digit code from your authenticator app."
@@ -594,7 +547,7 @@ describe('removing a second factor (#606)', () => {
 		await reachCodeStep();
 
 		await testPage.getByLabelText('Authenticator app code').fill('123456');
-		await testPage.getByRole('button', { name: 'Remove' }).last().click();
+		await testPage.getByRole('dialog').getByRole('button', { name: 'Turn off' }).click();
 
 		expect(assertionForSignIn).toHaveBeenCalledWith('enrollment-1', '123456');
 		await vi.waitFor(() =>
@@ -642,16 +595,15 @@ async function setupDeleteLogin(outcome: SignOutOutcome) {
 }
 
 describe('deleting your own login', () => {
-	it('names what deletion destroys and what it keeps, before she presses anything', async () => {
+	it('is last, in the Danger Zone, and says what goes and what stays before the act', async () => {
 		await setupDeleteLogin({ ok: true });
+		await expect.element(testPage.getByRole('heading', { level: 2 }).last()).toHaveTextContent('Danger Zone');
 
-		await expect.element(testPage.getByText(/ends your access to DoulaCloud everywhere/)).toBeVisible();
-		await expect.element(testPage.getByText(/membership of every Practice you work at/).first()).toBeVisible();
-		await expect.element(testPage.getByText(/Everything you did stays with the Practices/).first()).toBeVisible();
-		await expect
-			.element(testPage.getByText(/the Practices you did it for: the Messages you sent, .* Superbills already issued keep your name\./))
-			.toBeVisible();
-		expect(testPage.getByText(/Claims already sent/).elements()).toHaveLength(0);
+		await deleteButton().click();
+
+		const dialog = testPage.getByRole('dialog');
+		await expect.element(dialog.getByText(/signed out everywhere and leave every Practice you work at/)).toBeVisible();
+		await expect.element(dialog.getByText(/stay with those Practices\. Superbills already issued keep your name\./)).toBeVisible();
 	});
 
 	it('names Claims too where a Practice has Medicaid billing on', async () => {
@@ -659,6 +611,8 @@ describe('deleting your own login', () => {
 		await setup({
 			sessionResponse: jsonResponse({ ...session, memberships: session.memberships.map((membership) => ({ ...membership, ...billsMedicaid })) })
 		});
+
+		await deleteButton().click();
 
 		await expect.element(testPage.getByText(/Claims already sent to a payer and Superbills already issued keep your name\./)).toBeVisible();
 	});
@@ -694,13 +648,13 @@ describe('deleting your own login', () => {
 		const dialog = testPage.getByRole('dialog');
 		await expect.element(dialog).toBeVisible();
 		await expect.element(dialog.getByText(/only Owner of Riverside Doula Collective/)).toBeVisible();
-		await expect.element(dialog.getByText(/are deleted immediately/)).not.toBeInTheDocument();
+		await expect.element(dialog.getByText(/signed out everywhere/)).not.toBeInTheDocument();
 		expect(signOut).not.toHaveBeenCalled();
 
 		await dialog.getByRole('button', { name: 'Cancel' }).click();
 		await deleteButton().first().click();
 
-		await expect.element(dialog.getByText(/are deleted immediately/)).toBeVisible();
+		await expect.element(dialog.getByText(/signed out everywhere/)).toBeVisible();
 		await expect.element(dialog.getByText(/only Owner of Riverside Doula Collective/)).not.toBeInTheDocument();
 	});
 });
@@ -718,13 +672,15 @@ const CODES = ['AAAA1111BBBB2222', 'CCCC3333DDDD4444'];
 
 // Press through the offer and its confirmation to the codes themselves.
 async function revealSavedCodes() {
-	await testPage.getByRole('button', { name: 'Show my recovery codes' }).click();
+	await testPage.getByRole('button', { name: 'Get a new set' }).click();
 	await testPage.getByRole('button', { name: 'Show a new set' }).click();
 }
 
+const recoveryCodesRow = () => testPage.getByRole('term').filter({ hasText: 'Recovery codes' });
+
 function expectNoCodes() {
-	expect(testPage.getByRole('button', { name: 'Show my recovery codes' }).elements()).toHaveLength(0);
-	expect(testPage.getByText('Recovery codes').elements()).toHaveLength(0);
+	expect(testPage.getByRole('button', { name: 'Get a new set' }).elements()).toHaveLength(0);
+	expect(recoveryCodesRow().elements()).toHaveLength(0);
 }
 
 describe('recovery codes for a sole Owner (#615)', () => {
@@ -776,7 +732,7 @@ describe('recovery codes for a sole Owner (#615)', () => {
 	it('says what pressing it costs before it mints anything', async () => {
 		await setupCodes();
 
-		await testPage.getByRole('button', { name: 'Show my recovery codes' }).click();
+		await testPage.getByRole('button', { name: 'Get a new set' }).click();
 
 		await expect
 			.element(testPage.getByText('Showing a new set replaces the one you have.', { exact: false }))
@@ -823,6 +779,18 @@ describe('recovery codes for a sole Owner (#615)', () => {
 			.element(testPage.getByText("Saved recovery codes are only for a Practice's only Owner"))
 			.toBeVisible();
 	});
+
+	it('closes on Cancel and on Done', async () => {
+		await setupCodes();
+		await testPage.getByRole('button', { name: 'Get a new set' }).click();
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(testPage.getByRole('dialog')).not.toBeInTheDocument();
+
+		await revealSavedCodes();
+		await testPage.getByRole('button', { name: 'Done' }).click();
+		await expect.element(testPage.getByRole('dialog')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(CODES[0]!)).not.toBeInTheDocument();
+	});
 });
 
 /*
@@ -845,7 +813,7 @@ describe('the account fixture, as the sweep mounts it', () => {
 			if (subject === base) await unmount();
 		}
 
-		await expect.element(testPage.getByText('Recovery codes', { exact: true })).toBeVisible();
+		await expect.element(recoveryCodesRow()).toBeVisible();
 	});
 });
 

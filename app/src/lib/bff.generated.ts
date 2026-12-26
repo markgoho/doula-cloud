@@ -3702,6 +3702,7 @@ export interface StaffauthFeedbackResponse {
 
 export interface StaffauthIdentityResponse {
 	email: string;
+	emailVerified: boolean;
 	firstName: string;
 	lastName: string;
 }

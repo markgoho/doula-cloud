@@ -338,3 +338,23 @@ describe('SummaryList.svelte, compact (#2746)', () => {
 		expect(owed.left).toBe(overdue.left);
 	});
 });
+
+describe('SummaryList.svelte, wide', () => {
+	const facts: SummaryListRow[] = [
+		{ label: 'Email address', value: 'maya@example.test' },
+		{ label: 'NPI', value: '1234567893' }
+	];
+
+	it.each([
+		[900, true],
+		[320, false]
+	])('at %ipx, has a key beside its value: %s', async (width, isBeside) => {
+		await page.viewport(width, 700);
+		await render(SummaryList, { props: { rows: facts, isWide: true } });
+
+		const key = page.getByRole('term').nth(0).element().getBoundingClientRect();
+		const values = [0, 1].map((at) => page.getByRole('definition').nth(at).element().getBoundingClientRect());
+		expect(values[0]!.left > key.right - 1).toBe(isBeside);
+		expect(values[0]!.left).toBe(values[1]!.left);
+	});
+});

@@ -1,7 +1,7 @@
 <script lang="ts">
 	/*
 	 * The shell for a signed-in Staff screen that belongs to the person and
-	 * has no Practice in its address: Your account and its question pages, and
+	 * has no Practice in its address: Your account and
 	 * two-factor enrollment. The address having no Practice (#437) says what
 	 * the page's facts reach, not where the person is: they came from a
 	 * Practice, and its nav stays beside the page.
@@ -33,8 +33,7 @@
 
 	/*
 	 * An effect, not onMount (#2044): it follows `accountSaves`, so a save on
-	 * one of Your account's question pages (see `resetAccountSession`) runs
-	 * this again, and the nav names the person by the name just saved.
+	 * Your account (see `resetAccountSession`) runs this again, and the nav names the person by the name just saved.
 	 */
 	$effect(() => {
 		void readPerson(loadAccountSession());

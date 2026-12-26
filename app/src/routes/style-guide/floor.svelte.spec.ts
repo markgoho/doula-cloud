@@ -265,6 +265,13 @@ const UNDERIVABLE: Readonly<Record<string, string>> = {
 		'words sit in both, in one tree, and wrap in either, so no criterion kind has a failure to find just under it. ' +
 		'Permanent.'
 	),
+	'molecules/SummaryList.svelte#1': (
+		"34rem is a decided floor (the founder's choice of wide rows on Your account, 2026-12-26), a 14rem column of keys " +
+		'and about 20rem for a value and its action. From it every key stands beside its value, and below it over its ' +
+		'value. The keys share one column, so a flex row that wraps by itself can not draw it: each row would wrap at a ' +
+		'width of its own. The same words sit in both, in one tree, and wrap in either, so no criterion kind has a ' +
+		'failure to find just under it. Permanent.'
+	),
 	'molecules/RecordFacts.svelte#1': (
 		"34rem is a decided floor (#3040, the founder's choice on #3026): from it the facts are cells that wrap " +
 		"onto further rows, and below it each labeled fact is a row, label beside value, so a phone's first " +

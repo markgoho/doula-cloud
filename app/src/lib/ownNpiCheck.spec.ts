@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ownNpiCheckRows, savedNpiOutcome, type OwnNpiCheck } from './ownNpiCheck.js';
+import { ownNpiCheckRows, savedNpiWords, type OwnNpiCheck } from './ownNpiCheck.js';
 
 const check: OwnNpiCheck = {
 	id: 'check-1',
@@ -28,12 +28,10 @@ describe('ownNpiCheckRows', () => {
 	});
 });
 
-describe('savedNpiOutcome', () => {
-	it('says what is kept, and that it was not checked where the registry gave no answer', () => {
-		expect(savedNpiOutcome({ npi: '' })).toBe("Your NPI isn't given.");
-		expect(savedNpiOutcome({ npi: '1234567893', npiStatus: 'active' })).toBe('Your NPI is 1234567893.');
-		expect(savedNpiOutcome({ npi: '1234567893', npiStatus: 'unavailable' })).toBe(
-			'Your NPI is 1234567893. Not checked: no answer from the NPI Registry.'
-		);
+describe('savedNpiWords', () => {
+	it('says that it was not checked where the registry gave no answer, and nothing more otherwise', () => {
+		expect(savedNpiWords({})).toBeUndefined();
+		expect(savedNpiWords({ npiStatus: 'active' })).toBeUndefined();
+		expect(savedNpiWords({ npiStatus: 'unavailable' })).toBe('Saved. Not checked: no answer from the NPI Registry.');
 	});
 });

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { globFiles } from '#lib/globFiles.js';
@@ -10,7 +10,9 @@ import { defined } from '#testing/defined.js';
  * `Dialog.svelte.spec.ts`; this reads the call sites and refuses the shapes
  * that grow past a window: a pick list, a choice group, a form component, a
  * long text box, or more than two fields. Those belong in a `Drawer`, which
- * may scroll, or on a page.
+ * may scroll, or on a page. A form in a file beside the page is read as if it
+ * were written inside the dialog; one from anywhere else can't be, and is
+ * refused.
  */
 
 const SRC = new URL('../../../', import.meta.url).pathname;
@@ -36,6 +38,13 @@ function dialogBlocks(source: string): string[] {
 	return source.matchAll(/<Dialog\b[\s\S]*?<\/Dialog>/g).map((match) => match[0]).toArray();
 }
 
+function withFormsBeside(file: string, block: string): string {
+	return block.replaceAll(/<([A-Z]\w*Form)\b[^>]*\/>/g, (tag, name: string) => {
+		const beside = path.join(SRC, path.dirname(file), `${name}.svelte`);
+		return existsSync(beside) ? readFileSync(beside, 'utf8').replace(/<script[\s\S]*?<\/script>/, '') : tag;
+	});
+}
+
 function fieldCount(block: string): number {
 	return block.matchAll(/<(LabeledField|DateFields|DateRangeFields)\b/g).toArray().length;
 }
@@ -47,7 +56,7 @@ function sources(): { file: string; source: string }[] {
 }
 
 describe('every Dialog in the app', () => {
-	const blocks = sources().flatMap(({ file, source }) => dialogBlocks(source).map((block) => ({ file, block })));
+	const blocks = sources().flatMap(({ file, source }) => dialogBlocks(source).map((block) => ({ file, block: withFormsBeside(file, block) })));
 
 	it('finds the dialogs there are', () => {
 		expect(blocks.length).toBeGreaterThan(0);
@@ -66,6 +75,12 @@ describe('every Dialog in the app', () => {
 describe('the shapes it refuses', () => {
 	it('counts a Dialog written across lines', () => {
 		expect(dialogBlocks('<Dialog\n\tlabel="x"\n>\n<p>a</p>\n</Dialog>')).toHaveLength(1);
+	});
+
+	it('reads a form that sits beside the page, and leaves one that does not', () => {
+		const page = path.join('routes', '(person)', 'account', '+page.svelte');
+		expect(withFormsBeside(page, '<PhoneForm session={person} />')).toContain('<LabeledField');
+		expect(withFormsBeside(page, '<ElsewhereForm />')).toBe('<ElsewhereForm />');
 	});
 
 	it('counts the fields in a block', () => {

@@ -18,10 +18,8 @@ export function ownNpiCheckRows(check: OwnNpiCheck): { label: string; value: str
 }
 
 /**
-What Your account says once an NPI is saved.
+What Your account's row says once an NPI is saved, where that isn't "Saved".
 */
-export function savedNpiOutcome(saved: { npi: string; npiStatus?: OwnNpiCheck['status'] }): string {
-	if (saved.npi === '') return "Your NPI isn't given.";
-	const kept = `Your NPI is ${saved.npi}.`;
-	return saved.npiStatus === 'unavailable' ? `${kept} Not checked: no answer from the NPI Registry.` : kept;
+export function savedNpiWords(saved: { npiStatus?: OwnNpiCheck['status'] }): string | undefined {
+	return saved.npiStatus === 'unavailable' ? 'Saved. Not checked: no answer from the NPI Registry.' : undefined;
 }

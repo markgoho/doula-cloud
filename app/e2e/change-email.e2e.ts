@@ -20,14 +20,13 @@ test('An Owner changes the email address on /account and signs in with the new o
 
 	await page.goto('/account');
 	const row = page.locator('dl > div').filter({ hasText: 'Email address' });
-	await row.getByRole('link', { name: 'Change' }).click();
-	await page.getByLabel('What is your new email address?').fill(newEmail);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Confirm your password' })).toBeFocused();
+	await row.getByRole('button', { name: 'Change' }).click();
+	await page.getByLabel('New email address').fill(newEmail);
 	await page.getByLabel('Password').fill(password);
-	await page.getByRole('button', { name: 'Continue' }).click();
+	await page.getByRole('button', { name: 'Save' }).click();
 
-	await expect(page.getByRole('status').filter({ hasText: `Your email address is now ${newEmail}.` })).toBeFocused();
+	await expect(row.getByRole('status')).toHaveText('Link sent');
+	await expect(row.getByText('Not verified')).toBeVisible();
 	await expect(row.getByText(newEmail)).toBeVisible();
 	await expect(row.getByText(/^Changed /)).toBeVisible();
 

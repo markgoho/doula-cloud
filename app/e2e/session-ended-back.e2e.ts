@@ -44,7 +44,7 @@ test('Back to the account screen names nobody once a session ended by itself, an
 	const { email, headers } = await setupStaff(page, request);
 	await openAccount(page, email);
 	await endSession(request, headers);
-	await page.getByRole('link', { name: `Back to ${PRACTICE}` }).click();
+	await page.getByRole('link', { name: 'Overview', exact: true }).click();
 	await expect(page).toHaveURL(SESSION_ENDED);
 	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 
