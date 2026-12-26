@@ -218,7 +218,7 @@ type ListResponse struct {
 	// CareCounts is that narrowing in every care group, the ones Care leaves
 	// out included, so a reader looking at one is told what the others hold.
 	// Carried as ClientCount is.
-	CareCounts *CareCounts `json:"careCounts,omitempty"`
+	CareCounts *CareCounts `json:"careCounts,omitzero"`
 }
 
 // ListHandler lists Clients at the current Practice, Client-shaped,
