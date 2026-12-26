@@ -366,9 +366,13 @@ export default {
 			key: 'end-care',
 			heading: 'End care',
 			words: [
+				{ readers: ['work-alone', 'run-a-team'], text: "**Care until** says when care should be over. Care doesn't end by itself on that day. To change it for this Client, press the pencil next to it. For everyone, go to [Length of care](settings/care-length).", builtLabels: { 'Care until': 'the words Care until, then a number of weeks after the birth or a day' } },
+				{ readers: ['on-a-team', 'contractor'], text: "**Care until** says when care should be over. Care doesn't end by itself on that day. An Owner or an Admin can change it.", builtLabels: { 'Care until': 'the words Care until, then a number of weeks after the birth or a day' } },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'When your care for the Client is over, press **End care** and choose why. You have to record the birth outcome first, for postpartum care too.' },
-				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'If the Client left before the end and you never heard, choose **Not known how the pregnancy ended**.' },
-				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'The Client can still sign in, and sees **Care ended**. Any Offer still open is closed.' },
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'If the Client left before the end and you never heard, press **Birth outcome**. Choose **Not known how the pregnancy ended**.' },
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'Before you choose why, you see any booked Visits, unused hours and money still to come. Ending care leaves those as they are, so press one to deal with it first.' },
+				{ readers: ['work-alone', 'run-a-team'], text: "The Client can still sign in, and sees **Care ended**. Any Offer still open is closed. [Added care](contracts#add-care-to-a-contract) the Client hasn't signed for is taken back." },
+				{ readers: ['on-a-team'], text: "The Client can still sign in, and sees **Care ended**. Any Offer still open is closed. If more care was added to the Contract and isn't signed yet, that's taken back too." },
 				{ readers: ['contractor'], text: 'An Owner, an Admin or an employed Doula ends care. This Client then leaves your list, and you can no longer open the care. Your fee and what you were paid stay on [Offers](offers#your-work).' }
 			],
 			notes: [
@@ -379,10 +383,10 @@ export default {
 				},
 				{
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
-					question: 'Ended it too soon?',
+					question: 'Ended it too soon, or does the Client want more?',
 					answer: [
-						{ readers: ['work-alone'], text: 'Press **Reopen care**. You then have to put yourself back on it as the Doula.' },
-						{ readers: ['run-a-team'], text: 'Press **Reopen care**, then add your employees again. A contractor comes back only with a new [Offer](offers#send-an-offer).' },
+						{ readers: ['work-alone'], text: 'Press **Reopen care**, which uses no Credit. You then have to put yourself back on it as the Doula. To sell more care, [add it to the Contract](contracts#add-care-to-a-contract).' },
+						{ readers: ['run-a-team'], text: 'Press **Reopen care**, which uses no Credit. Then add your employees again. A contractor comes back only with a new [Offer](offers#send-an-offer). To sell more care, [add it to the Contract](contracts#add-care-to-a-contract).' },
 						{ readers: ['on-a-team'], text: 'Ask an Owner or an Admin to reopen it.' }
 					]
 				}

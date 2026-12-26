@@ -83,13 +83,21 @@ export default {
 			isOnScreen: false,
 			words: [
 				"If an Invoice isn't paid yet, press it in the list, then **Send a reminder**. You can do it before the due date or after.",
-				"The Client gets an email with a link to sign in and see the Invoice. It doesn't say how much is owed, or that it's late. The Invoice then shows who sent the reminder, and when."
+				"The Client gets an email with a link to sign in and see the Invoice. It doesn't say how much is owed, or that it's late. The Invoice then shows who sent the reminder, and when.",
+				'A reminder can also go by itself, 3 days before the due date. Another can go 3 days after, if the Invoice is still unpaid. Press **Open record** to see the days on the Invoice. Press a reminder there to turn it on or off.'
+			],
+			pictures: [
+				{ name: 'days', alt: 'Invoice INV-0004, $900, due March 14, with its days in a line. Sent February 21 by Maya Okonkwo. Reminder March 11, due March 14, and a reminder March 17, if unpaid. Neither reminder is on.' }
 			],
 			notes: [
 				{
 					question: 'No reminder button?',
 					answer:
-						"A Client gets one email a day about paying, and a new Invoice counts as one. There's also no button while a payment is on its way."
+						"A Client gets one email a day about paying, and a new Invoice counts as one. There's no button while a payment is on its way. A Client who hasn't set up a sign-in can't get one either."
+				},
+				{
+					question: 'Does it say **Reminder stopped**?',
+					answer: 'Reminders that go by themselves stop when you record how the pregnancy ended. You can press one to turn it on again.'
 				}
 			]
 		},
@@ -100,32 +108,60 @@ export default {
 			words: [
 				{
 					readers: ['work-alone', 'run-a-team'],
-					text: "Once the Client has signed the [Contract](contracts), press **New Invoice** and pick that Client. That opens **Invoices** on the [Client's care](a-clients-care), with the amount and the due day ready to change."
-				},
-				{
-					readers: ['work-alone', 'run-a-team'],
-					text: 'When both are right, press **Send Invoice**.',
-					builtLabels: { 'Send Invoice': 'the word Send or Create, then the word Invoice, on one button' }
+					text: 'Once the Client has signed the [Contract](contracts), press **New Invoice** and pick that Client. It asks one question at a time.'
 				},
 				{
 					readers: ['on-a-team'],
-					text: "You do this on [A Client's care](a-clients-care), once the Client has signed the [Contract](contracts). Go to **Invoices**, and you see what's left to bill."
-				},
-				{
-					readers: ['on-a-team'],
-					text: '**Send Invoice** sends one for all of it, right away. To bill less, or pick the day it is due, press **Change** first.',
-					builtLabels: { 'Send Invoice': 'the word Send or Create, then the word Invoice, on one button' }
-				},
-				'For care sold by the hour, **Bill hours worked** adds up the hours for you. To pick other days, press **Change**, then **Show hours**.',
-				'The Client gets an email, and signs in to see the Invoice.'
+					text: "You do this on [A Client's care](a-clients-care), once the Client has signed the [Contract](contracts). Go to **Invoices** and press **Send an Invoice**. It asks one question at a time.",
+					builtLabels: { 'Send an Invoice': 'the word Send, then an Invoice or another Invoice, on one button' }
+				}
+			],
+			steps: [
+				{ readers: ['work-alone', 'run-a-team'], text: 'Choose how the Client should pay what is left. It can be all at once, in 2 or 3 equal payments, or part of it now.' },
+				{ readers: ['on-a-team'], text: 'Choose **All at once**, or **Part of it now** and how much.' },
+				{ readers: ['work-alone', 'run-a-team'], text: 'Choose when it is due. If the Client pays in parts, it asks about each one.' },
+				{ readers: ['on-a-team'], text: 'Choose when it is due.' },
+				"Choose if the Client gets a reminder 3 days before it's due, or 3 days after if it's still unpaid.",
+				'Check your answers, then press the button that says **Send**, with the amount.'
 			],
 			pictures: [
 				{
-					name: 'create',
-					alt: 'Invoices for one Client. Owed $600.00, overdue since February 18. Billed $600.00 of the $950.00 fee. Left to bill $350.00, with a Send Invoice button. Change is open: amount to bill $350.00, due 30 days from today or on a date.'
+					name: 'how-to-pay-run-a-team',
+					readers: ['work-alone', 'run-a-team'],
+					alt: 'How should Imani pay the $350? The answers are All at once, 2 payments of $175, 3 payments of about $117, and Part of it now. The buttons are Continue and Cancel.'
+				},
+				{
+					name: 'how-to-pay-on-a-team',
+					readers: ['on-a-team'],
+					alt: 'How should Imani pay the $350? The answers are All at once and Part of it now. The buttons are Continue and Cancel.'
 				}
 			],
 			notes: [
+				{
+					question: 'What does the Client get?',
+					answer: [
+						{ readers: ['work-alone', 'run-a-team'], text: 'An email, with a link to sign in and see the Invoice. If you send several at once, there is still one email. To read it before you send, press **See the email**. If you chose a reminder, it says **See the emails** and has both.' },
+						{ readers: ['on-a-team'], text: 'An email, with a link to sign in and see the Invoice. To read it before you send, press **See the email**. If you chose a reminder, it says **See the emails** and has both.' }
+					]
+				},
+				{
+					readers: ['work-alone', 'run-a-team'],
+					question: 'Is the Client paying in parts?',
+					answer: 'Each part is its own Invoice, with its own due date. If you choose **Part of it now**, it also asks when the rest is due. Choose **Not now** to send that one later.'
+				},
+				{
+					question: 'Is the care sold by the hour?',
+					answer: [
+						{
+							readers: ['work-alone', 'run-a-team'],
+							text: 'Then it starts with the hours worked, already added up. To pick other days, press **Change** next to the dates, then **Show hours**. After that, choose **All at once** or **Another amount**.'
+						},
+						{
+							readers: ['on-a-team'],
+							text: 'Press **Bill hours worked**, and the app adds up the hours for you. To pick other days, press **Change** next to the dates, then **Show hours**. After that, choose **All at once** or **Another amount**.'
+						}
+					]
+				},
 				{
 					question: 'Is this the first Invoice?',
 					answer: [
@@ -144,26 +180,10 @@ export default {
 					]
 				},
 				{
-					question: 'Does it say **Create Invoice** instead?',
-					answer: "The very first Invoice can, because it asks how Clients pay. After that, it means the Client won't get an email, and the line under it says why."
+					question: 'Does the button say **Create** instead?',
+					answer: "Then the Client won't get an email, and the line above the button says why."
 				},
 				{ question: 'No button to send one?', answer: "If there's nothing left to bill, you won't see one. Otherwise, the line in its place says why, such as a Contract that isn't signed." }
-			]
-		},
-		{
-			key: 'payment-schedule',
-			readers: ['work-alone', 'run-a-team'],
-			heading: 'Set up a payment schedule',
-			isOnScreen: false,
-			words: [
-				"If a Client is paying in parts, you can make all the Invoices at once. Each has its own due day. Press **Set up a payment schedule**, under what's left to bill.",
-				'Say how many, and **Fill in equal amounts** does the math. Then press **Review the schedule**, check it, and create the Invoices. The Client gets one email for the whole set, not one for each.'
-			],
-			pictures: [
-				{
-					name: 'schedule',
-					alt: 'Set up a payment schedule. Left to bill $350.00, in this schedule $350.00. Two equal Invoices are filled in, and Invoice 1 is $175.00, with a box for the day it is due.'
-				}
 			]
 		},
 		{
@@ -178,7 +198,7 @@ export default {
 				'On a paid one, **Refund payment** is for money you are giving back. **Reverse payment** is for a check that bounced, and the Client owes it again.'
 			],
 			pictures: [
-				{ name: 'one-invoice', alt: 'Invoice INV-0004, Owed, $900.00, with its menu open. The choices are Void and Write off.' }
+				{ name: 'one-invoice', alt: 'Invoice INV-0004, $900, due March 14, with its menu open. The choices are Void and Write off.' }
 			]
 		}
 	],

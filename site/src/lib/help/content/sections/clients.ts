@@ -117,7 +117,7 @@ export default {
 				{ readers: ['work-alone'], text: 'Choose birth or postpartum, and enter the due date.' },
 				{ readers: ['run-a-team'], text: "Choose birth or postpartum, enter the due date, and choose the Doula. If you don't know yet, choose **No Doula**." },
 				{ readers: ['on-a-team'], text: "Choose birth or postpartum, enter the due date, and choose yourself as the Doula. If it's for someone else, choose **No Doula**." },
-				{ readers: ['work-alone', 'run-a-team'], text: "Press **Add care**. That's when the Client's care begins." },
+				{ readers: ['work-alone', 'run-a-team'], text: 'Press **Add care**. It uses 1 [Credit](settings/credits).' },
 				{ readers: ['on-a-team'], text: 'Press **Ask to add care**.' }
 			],
 			pictures: [
