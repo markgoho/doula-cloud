@@ -29,8 +29,7 @@
 	 *
 	 * ## The error summary is a region and never markup
 	 *
-	 * This Template owns *where* the summary goes -- below the back link,
-	 * above the <h1>, which is GOV.UK's position and is page-level
+	 * This Template owns *where* the summary goes -- above the <h1>, which is GOV.UK's position and is page-level
 	 * arrangement. It owns none of what goes in it. #467 builds the
 	 * component; rendering a `Notice` or an inline error box here would
 	 * make this the second place that pattern lives, which is the
@@ -38,7 +37,7 @@
 	 */
 	import type { Snippet } from 'svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import BackLink from '#lib/components/molecules/BackLink.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import StepRail, { type JourneyStep } from '#lib/components/organisms/StepRail.svelte';
 
@@ -53,7 +52,11 @@
 		 */
 		serviceName?: string;
 		steps: JourneyStep[];
-		backHref: string;
+		/**
+		 * The screen the page was opened from, which its Cancel goes to.
+		 * Absent on a page whose own words are its way out.
+		 */
+		cancelHref?: string;
 		/**
 		 * GOV.UK's error summary, positioned by this Template and built by
 		 * the route (#467). Nothing renders here when it is absent -- not an
@@ -104,8 +107,7 @@
 		isPaneled?: boolean;
 		/**
 		 * Sets the page in the Staff frame: the heading in the row-height
-		 * box every Staff page's heading sits in, and the Back link after
-		 * the button, so nothing stands above the heading.
+		 * box every Staff page's heading sits in.
 		 */
 		isInFrame?: boolean;
 	}
@@ -114,7 +116,7 @@
 		journey,
 		serviceName,
 		steps,
-		backHref,
+		cancelHref,
 		errorSummary,
 		outcome,
 		caption,
@@ -169,17 +171,11 @@
 			width and the reader opens it when they want it.
 		-->
 		<div class="column">
-			<stack-l space="var(--space-field)">
-				{#if !isInFrame}
-					<BackLink href={backHref} />
-				{/if}
-
 				<div class:panel={isPaneled} class:in-frame={isInFrame}>
 				<stack-l space="var(--space-field)">
-				<!-- After the back link and before the question: the back link
-				     is where the reader came from, the journey is where they
-				     are, and the question is what is being asked. Inside the
-				     stack, so it takes the same rhythm as everything else in
+				<!-- Before the question: the journey is where the reader is,
+				     and its list is the way to a question already answered.
+				     Inside the stack, so it takes the same rhythm as everything else in
 				     the column rather than needing spacing of its own. -->
 				<!-- #1611: a journey of one question draws no rail. It
 				     would only say "Step 1 of 1", which locates nobody. -->
@@ -243,15 +239,9 @@
 						</stack-l>
 					{/if}
 
-					<cluster-l space="var(--space-4)" align="center">
-						{@render actions()}
-						{#if isInFrame}
-							<BackLink href={backHref} />
-						{/if}
-					</cluster-l>
+					<FormActions {cancelHref}>{@render actions()}</FormActions>
 				</stack-l>
 				</div>
-				</stack-l>
 		</div>
 	</center-l>
 </container-l>

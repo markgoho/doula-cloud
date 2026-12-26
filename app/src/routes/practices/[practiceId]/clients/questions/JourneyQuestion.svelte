@@ -4,7 +4,7 @@
 	 *
 	 * Every shared question in this folder composes this. What they share
 	 * is everything except the question and the controls under it: where
-	 * the rail's data comes from, where Back and Continue go, the Change
+	 * the rail's data comes from, where Cancel and Continue go, the Change
 	 * round trip, and the error summary's position. The journey comes in
 	 * as `journey`, so the page reads no module state of its own. Intake
 	 * for a new Client is one question with its own save (#1611), so it
@@ -33,7 +33,7 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import QuestionPage, { type Question } from '#lib/components/templates/QuestionPage.svelte';
 	import { fieldOrigin } from '#lib/clientDetailsJourney.js';
-	import { journeySteps, nextStepHref, previousStepHref, sectionSlug, type StepId } from '#lib/intakeJourney.js';
+	import { journeySteps, nextStepHref, sectionSlug, type StepId } from '#lib/intakeJourney.js';
 	import { FormSubmission, type FormError } from '#lib/formSubmission.svelte.js';
 	import { checkOr, isFromRecord, type QuestionJourney } from './questionJourney.js';
 	import { refusedSave } from './refusedSave.js';
@@ -70,7 +70,7 @@
 	/*
 	 * A Change on her record opened this one question (#2048): the reader
 	 * came to change one thing, so the page is a journey of one -- no rail
-	 * (`QuestionPage` draws none for one step) -- Back goes to the record,
+	 * (`QuestionPage` draws none for one step), Cancel goes to the record,
 	 * and the button saves, landing on the record with a status Notice.
 	 */
 	const isRecordChange = $derived(isFromRecord(page.url.searchParams));
@@ -98,7 +98,7 @@
 	const slug = $derived(stepId.startsWith('section-') ? sectionSlug(sectionIndex) : stepId);
 
 	/*
-	 * Whatever way the reader leaves a question a Change opened -- Back, the
+	 * Whatever way the reader leaves a question a Change opened -- Cancel, the
 	 * browser's Back, or the save landing -- the record puts focus on the
 	 * row's Change (T9). The slug is a question's name, held in module
 	 * memory, never in the address.
@@ -160,13 +160,7 @@
 	<QuestionPage
 		journey={journey.label}
 		{steps}
-		backHref={isRecordChange
-			? journey.exitHref
-			: checkOr(
-					page.url.searchParams,
-					journey.basePath,
-					previousStepHref(journey.steps, journey.basePath, stepId, journey.exitHref)
-				)}
+		cancelHref={journey.exitHref}
 		caption={journey.caption}
 		{question}
 		{hint}

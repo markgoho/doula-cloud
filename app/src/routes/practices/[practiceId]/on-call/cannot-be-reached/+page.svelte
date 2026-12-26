@@ -75,7 +75,7 @@
 	<QuestionPage
 		journey={JOURNEY_NAME}
 		steps={journey.steps('doula')}
-		backHref={journey.rosterHref}
+		cancelHref={journey.rosterHref}
 		question={{ as: 'label', text: 'Who is away?', for: SELECT_ID }}
 		error={errors[0]?.message}
 		errorSummary={errors.length > 0 ? errorSummary : undefined}

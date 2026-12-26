@@ -108,7 +108,7 @@
 	<QuestionPage
 		journey={JOURNEY_NAME}
 		steps={journey.steps('cover')}
-		backHref={journey.backFrom('cover')}
+		cancelHref={journey.rosterHref}
 		question={{ as: 'legend', text: isNothingToAdd ? NOTHING_TO_ADD : 'Who is covering?' }}
 		hint={isNothingToAdd ? undefined : coverHint(journey.isTold)}
 		errorSummary={errors.length > 0 ? errorSummary : undefined}

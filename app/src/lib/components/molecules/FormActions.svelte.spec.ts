@@ -23,5 +23,13 @@ describe('FormActions', () => {
 
 		const row = view.container.querySelector('cluster-l') as HTMLElement;
 		expect(row.querySelectorAll('button')).toHaveLength(2);
+		await expect.element(page.getByRole('link')).not.toBeInTheDocument();
+	});
+
+	it('ends with a Cancel to the screen the page was opened from', async () => {
+		const view = await render(FormActions, { children: ACTS, cancelHref: '/account' });
+
+		await expect.element(page.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/account');
+		expect(view.container.querySelector('cluster-l')!.lastElementChild).toHaveTextContent('Cancel');
 	});
 });

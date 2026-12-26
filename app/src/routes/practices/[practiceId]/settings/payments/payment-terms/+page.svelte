@@ -110,7 +110,7 @@
 		<QuestionPage
 			journey="Getting paid"
 			steps={[]}
-			backHref={gettingPaidHref}
+			cancelHref={gettingPaidHref}
 			caption="Getting paid"
 			question={{ as: 'label', text: QUESTION, for: NET_DAYS_ID }}
 			hint="This starts with your next Invoice. Invoices you've already sent won't change."

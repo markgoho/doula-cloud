@@ -18,6 +18,7 @@ const RECORD = 'routes/practices/[practiceId]/engagements/[engagementId]/Engagem
  */
 const NOT_A_FORM = new Map<string, string>([
 	['lib/components/molecules/VisitSaveActs.svelte', 'the Buttons at the foot of a form its caller draws and gives onCancel'],
+	['lib/components/molecules/FormActions.svelte', 'the link that leaves a page of its own; a form that opens in place gives the row its own Cancel Button'],
 	[RECORD, 'End care with no birth outcome yet asks nothing: a link to the outcome, and Cancel, in a Drawer that closes itself']
 ]);
 

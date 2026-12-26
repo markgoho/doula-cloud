@@ -80,7 +80,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	<QuestionPage
 		journey="Changing your name"
 		steps={[]}
-		backHref={accountHref}
+		cancelHref={accountHref}
 		question={{ as: 'legend', text: 'What is your name?' }}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	>

@@ -31,4 +31,12 @@
 			<Button label="Cancel" variant="secondary" />
 		</FormActions>
 	</section>
+
+	<section>
+		<h2>Cancel on a page of its own</h2>
+		<p>A link to the screen the page was opened from, drawn as the secondary Button.</p>
+		<FormActions cancelHref="/style-guide">
+			<Button label="Save payment terms" />
+		</FormActions>
+	</section>
 </stack-l>

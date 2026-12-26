@@ -71,7 +71,7 @@ describe('the NPI and certification question', () => {
 		await expect
 			.element(testPage.getByRole('heading', { level: 1, name: 'What are your NPI and certification?' }))
 			.toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/account');
+		await expect.element(testPage.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/account');
 		await expect
 			.element(testPage.getByText('Without an NPI, an insurer is likely to refuse a Superbill.'))
 			.toBeVisible();

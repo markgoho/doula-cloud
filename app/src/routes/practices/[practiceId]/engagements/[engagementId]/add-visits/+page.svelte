@@ -164,7 +164,7 @@
 	<form onsubmit={check} novalidate>
 		<FormPage
 			title={TITLE}
-			backHref={visitsHref}
+			cancelHref={visitsHref}
 			backLabel={data.clientName}
 			read={read.frame('Loading who can go')}
 			fieldsets={[{ content: days }, ...(assignee.isAsked && answers.weekdays.length > 0 ? [{ legend: 'Doula', content: doulas }] : [])]}
