@@ -4,9 +4,6 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { contentSecurityPolicy } from './contentSecurityPolicy.ts';
-import { shellLeftOut } from './shellLeftOut.ts';
-import { VERSION_POLL_MS } from './src/lib/versionSkew.ts';
 import { SECTIONS } from '../site/src/lib/help/content/pages.ts';
 import { E2E_API_HOST, E2E_API_PORT, DEV_SERVER_PORT, PREVIEW_SERVER_PORT } from './e2e/ports.ts';
 
@@ -43,10 +40,9 @@ export default defineConfig({
 	},
 	// Keeps `light-dark()` as written: below these, lightningcss rewrites it into
 	// custom-property toggles that a `color-scheme` on a subtree cannot flip.
-	build: { cssTarget: ['chrome123', 'firefox120', 'safari17.5'] },
+	build: { cssTarget: ['chrome123', 'firefox120', 'safari17.5'], assetsInlineLimit: 50_000_000 },
 	plugins: [
 		{ name: 'referrer-policy', configureServer: sendNoReferrer, configurePreviewServer: sendNoReferrer },
-		shellLeftOut(),
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
@@ -62,13 +58,11 @@ export default defineConfig({
 			// Its own folder: a spec run writes the build variables it saw where a
 			// dev server beside it reads them, and that has no emulator (#4628).
 			outDir: process.env.VITEST ? '.svelte-kit/vitest' : '.svelte-kit',
-			csp: contentSecurityPolicy({ takesCards: true, emulatorHost: process.env.FIREBASE_AUTH_EMULATOR_HOST }),
 			// One shell answers every address (#1929), so `vite preview`'s must name
 			// its files from the root, as the fallback page already does.
-			paths: { relative: false },
 			// The root layout registers it: `#lib/startServiceWorker.ts` says why.
 			serviceWorker: { register: false },
-			version: { pollInterval: VERSION_POLL_MS }
+			version: { pollInterval: 0 }, output: { bundleStrategy: 'inline' }, router: { type: 'hash' }
 		})
 	],
 	// `vite dev` (server) and Playwright's webServer (`vite preview`) each
