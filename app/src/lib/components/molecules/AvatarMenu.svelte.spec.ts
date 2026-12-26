@@ -13,6 +13,7 @@ interface SetupOptions {
 	hasEmail?: boolean;
 	hasAccountScreen?: boolean;
 	outcome?: SignOutOutcome;
+	pages?: { label: string; href: string }[];
 	helpHref?: string;
 	onOpenFeedback?: () => void;
 	isInline?: boolean;
@@ -24,6 +25,7 @@ async function setup({
 	hasEmail = true,
 	hasAccountScreen = true,
 	outcome = { ok: true },
+	pages,
 	helpHref,
 	onOpenFeedback,
 	isInline = false
@@ -31,7 +33,7 @@ async function setup({
 	const email = hasEmail ? 'mark@example.test' : undefined;
 	const accountHref = hasAccountScreen ? '/account' : undefined;
 	const signOut = vi.fn<() => Promise<SignOutOutcome>>().mockResolvedValue(outcome);
-	await render(AvatarMenu, { firstName, lastName, email, accountHref, helpHref, onOpenFeedback, signOut, inline: isInline });
+	await render(AvatarMenu, { firstName, lastName, email, pages, accountHref, helpHref, onOpenFeedback, signOut, inline: isInline });
 	const name = [firstName, lastName].filter(Boolean).join(' ');
 	return { signOut, trigger: page.getByRole('button', { name: `Your account, ${name}` }) };
 }
@@ -114,6 +116,22 @@ describe('AvatarMenu', () => {
 			await expect.element(help).toHaveAttribute('rel', 'noopener noreferrer');
 			const rows = [...document.querySelectorAll('a, [popover] button, .rows button')].map((row) => row.textContent.trim());
 			expect(rows).toEqual(['Account', 'Help (opens in new tab)', 'Tell us what you think', 'Sign out']);
+		}
+	);
+
+	it.each([{ isInline: false }, { isInline: true }])(
+		'puts the person’s own pages first, where there are several (inline: $isInline)',
+		async ({ isInline }) => {
+			const pages = [
+				{ label: 'Passkeys', href: '/passkeys' },
+				{ label: 'Claude connector', href: '/connector' }
+			];
+			const { trigger } = await setup({ hasAccountScreen: false, pages, isInline });
+			if (!isInline) await trigger.click();
+
+			await expect.element(page.getByRole('link', { name: 'Passkeys' })).toHaveAttribute('href', '/passkeys');
+			const rows = [...document.querySelectorAll('a, [popover] button, .rows button')].map((row) => row.textContent.trim());
+			expect(rows).toEqual(['Passkeys', 'Claude connector', 'Sign out']);
 		}
 	);
 

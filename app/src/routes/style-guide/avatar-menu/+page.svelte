@@ -45,6 +45,21 @@
 	</section>
 
 	<section>
+		<h2>Ops's</h2>
+		<p>Several pages of the operator's own, and no Account page.</p>
+		<AvatarMenu
+			firstName="Mark"
+			lastName="Goho"
+			email="operator@example.com"
+			pages={[
+				{ label: 'Passkeys', href: '#passkeys' },
+				{ label: 'Claude connector', href: '#connector' }
+			]}
+			{signOut}
+		/>
+	</section>
+
+	<section>
 		<h2>Inline, inside a drawer</h2>
 		<p>
 			A popover has no room to open inside the phone's More drawer, so the person and the acts are

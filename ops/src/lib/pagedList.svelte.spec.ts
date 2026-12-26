@@ -114,4 +114,41 @@ describe('PagedList', () => {
 		expect(later.state).toEqual({ status: 'signed-out' });
 		expect(onsignedout).toHaveBeenCalledTimes(2);
 	});
+
+	it('opens once, and again after its first page failed', async () => {
+		const read = reading(new TypeError('Failed to fetch'), page(['a']));
+		const list = new PagedList(read, vi.fn());
+
+		await Promise.all([list.open(), list.open()]);
+		expect(read).toHaveBeenCalledTimes(1);
+		expect(list.items).toEqual([]);
+
+		await list.open();
+		await list.open();
+		expect(read).toHaveBeenCalledTimes(2);
+		expect(list.items).toEqual(['a']);
+	});
+
+	it('reads on until it holds the row sought, and no further', async () => {
+		const read = reading(page(['a'], 'c-2'), page(['b'], 'c-3'), page(['c']));
+		const list = new PagedList(read, vi.fn());
+
+		await list.seek((item) => item === 'b');
+		expect(list.items).toEqual(['a', 'b']);
+		expect(list.hasMore).toBe(true);
+
+		await list.seek((item) => item === 'z');
+		expect(list.items).toEqual(['a', 'b', 'c']);
+		expect(list.hasMore).toBe(false);
+	});
+
+	it('stops seeking when a page fails', async () => {
+		const read = reading(page(['a'], 'c-2'), new TypeError('Failed to fetch'));
+		const list = new PagedList(read, vi.fn());
+
+		await list.seek((item) => item === 'b');
+
+		expect(read).toHaveBeenCalledTimes(2);
+		expect(list.errors).toEqual([{ message: SERVICE_PROBLEM }]);
+	});
 });

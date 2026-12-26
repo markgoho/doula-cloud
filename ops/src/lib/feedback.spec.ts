@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+	feedbackHref,
+	feedbackListOf,
 	issueBadge,
 	issueLabel,
 	kindLabel,
-	pieceFacts,
+	pieceGroups,
+	pieceRowFacts,
 	readFeedback,
 	readFeedbackPiece,
+	screenName,
 	sentAt,
 	type FeedbackPiece,
 	type FeedbackSummary
@@ -31,11 +35,12 @@ const piece: FeedbackPiece = {
 	text: 'Line one.\nLine two.',
 	pageUrl: '/practices/x/invoices',
 	routeId: '/practices/[practiceId]/invoices',
-	appBuild: 'abc1234',
+	appBuild: 'abc1234567',
 	screenWidth: 1280,
 	browser: 'Firefox 131',
 	sentAt: '2026-09-20T14:30:00Z',
 	role: 'owner, doula',
+	practiceId: 'p-1',
 	practiceName: 'Rooted Birth Collective',
 	sender: { kind: 'staff', name: 'Renata Alvarez', email: 'renata@example.com' },
 	issue: { state: 'opened', number: 17, url: 'https://github.com/acme/feedback/issues/17', attempts: 0 }
@@ -63,9 +68,9 @@ describe('issueLabel', () => {
 describe('issueBadge', () => {
 	it('says nothing of an issue that opened and flags one that has not', () => {
 		expect(issueBadge({ state: 'opened', number: 17, attempts: 0 })).toBeUndefined();
-		expect(issueBadge({ state: 'pending', attempts: 0 })).toEqual({ label: 'Waiting to open', variant: 'neutral' });
-		expect(issueBadge({ state: 'retrying', attempts: 2 })).toEqual({ label: 'Not opened yet', variant: 'warning' });
-		expect(issueBadge(deadLettered.issue)).toEqual({ label: 'Not opened', variant: 'error' });
+		expect(issueBadge({ state: 'pending', attempts: 0 })).toEqual({ label: 'No GitHub issue yet', variant: 'neutral' });
+		expect(issueBadge({ state: 'retrying', attempts: 2 })).toEqual({ label: 'No GitHub issue yet', variant: 'warning' });
+		expect(issueBadge(deadLettered.issue)).toEqual({ label: 'No GitHub issue', variant: 'error' });
 	});
 });
 
@@ -77,57 +82,84 @@ describe('kindLabel', () => {
 	});
 });
 
-describe('pieceFacts', () => {
-	it('states the sender, the issue and every stored field but the words and the kind', () => {
-		expect(pieceFacts(piece)).toEqual([
-			{ label: 'Sender', avatar: { name: 'Renata Alvarez' }, value: 'Renata Alvarez' },
-			{ label: 'Email address', icon: 'envelope-simple', value: 'renata@example.com' },
-			{ label: 'Role', value: 'Owner, Doula' },
-			{ label: 'Practice', value: 'Rooted Birth Collective' },
-			{ label: 'GitHub issue', value: 'Issue #17', href: 'https://github.com/acme/feedback/issues/17', tone: undefined },
-			{ label: 'Page', value: '/practices/x/invoices' },
-			{ label: 'Route', value: '/practices/[practiceId]/invoices' },
-			{ label: 'App build', value: 'abc1234' },
-			{ label: 'Screen width', value: '1280px' },
-			{ label: 'Browser', value: 'Firefox 131' }
+describe('screenName', () => {
+	it.each([
+		['/practices/[practiceId]/invoices', 'Invoices'],
+		['/practices/[practiceId]/engagements/[engagementId]/void-contract', 'Void contract'],
+		['/practices/[practiceId]', 'Home'],
+		['/practices', 'Home'],
+		['/(person)/account', 'Account'],
+		['/', 'Home'],
+		['/portal/[clientId]', 'Client portal, Home'],
+		['/portal/[clientId]/invoices', 'Client portal, Invoices']
+	])('says %s as %s', (routeId, name) => {
+		expect(screenName(routeId)).toBe(name);
+	});
+});
+
+describe('pieceRowFacts', () => {
+	it('says the screen and the time, and the issue once there is one', () => {
+		expect(pieceRowFacts(piece)).toEqual(['Invoices', 'September 20, 2026 at 10:30 AM EDT', 'Issue #17']);
+		expect(pieceRowFacts(deadLettered)).toEqual(['Client portal, Home', 'September 20, 2026 at 11:30 AM EDT']);
+	});
+});
+
+describe('pieceGroups', () => {
+	it('states the issue, the sender and where it was sent from', () => {
+		expect(pieceGroups(piece)).toEqual([
+			{ heading: 'Follow-up', rows: [{ label: 'GitHub', value: 'Issue #17', href: 'https://github.com/acme/feedback/issues/17' }] },
+			{
+				heading: 'Sent by',
+				rows: [
+					{ label: 'Name', value: 'Renata Alvarez' },
+					{ label: 'Role', value: 'Owner, Doula' },
+					{ label: 'Practice', value: 'Rooted Birth Collective', href: '/practices/p-1' },
+					{ label: 'Email', value: 'renata@example.com' }
+				]
+			},
+			{
+				heading: 'Sent from',
+				rows: [
+					{ label: 'Screen', value: 'Invoices' },
+					{ label: 'Address', value: '/practices/x/invoices' },
+					{ label: 'Browser', value: 'Firefox 131' },
+					{ label: 'Window', value: '1280px wide' },
+					{ label: 'App build', value: 'abc12345' }
+				]
+			}
 		]);
 	});
 
-	it('says so in words where a field holds nothing', () => {
-		const facts = pieceFacts({
+	it('says so where a field holds nothing', () => {
+		const [, sentBy] = pieceGroups({
 			...piece,
 			role: '',
+			practiceId: undefined,
 			practiceName: undefined,
 			sender: { kind: 'client', name: '', email: '' }
 		});
-		expect(facts.slice(0, 4)).toEqual([
-			{ label: 'Sender', avatar: undefined, value: 'A Client with no name on record' },
-			{ label: 'Email address', icon: 'envelope-simple', value: 'No address on record' },
+		expect(sentBy?.rows).toEqual([
+			{ label: 'Name', value: 'No name on record' },
 			{ label: 'Role', value: 'No role' },
-			{ label: 'Practice', value: 'None: sent from a screen outside any Practice' }
+			{ label: 'Practice', value: 'None', href: undefined },
+			{ label: 'Email', value: 'No address on record' }
 		]);
 	});
 
-	it('names a Client sender by her name, and her role as Client', () => {
-		const facts = pieceFacts({ ...piece, role: 'Client', sender: { kind: 'client', name: 'Nadia Haddad', email: 'n@example.com' } });
-		expect(facts[0]).toMatchObject({ label: 'Sender', value: 'Nadia Haddad, a Client' });
-		expect(facts[2]).toEqual({ label: 'Role', value: 'Client' });
+	it('gives the reason under an issue that failed', () => {
+		expect(pieceGroups({ ...piece, issue: deadLettered.issue })[0]?.rows).toEqual([
+			{ label: 'GitHub', value: 'Not opened: all 8 attempts failed, and nothing will try again', href: undefined },
+			{ label: 'Last error', value: '401 Bad credentials' }
+		]);
 	});
+});
 
-	it('names a Staff sender with no name on record', () => {
-		expect(pieceFacts({ ...piece, sender: { kind: 'staff', name: '', email: 'x@example.com' } })[0]).toMatchObject({
-			label: 'Sender',
-			value: 'No name on record'
-		});
-	});
-
-	it('tones a failed issue and states its last error', () => {
-		const dead = pieceFacts({ ...piece, issue: deadLettered.issue });
-		const retrying = pieceFacts({ ...piece, issue: { state: 'retrying', attempts: 1 } });
-
-		expect(dead).toContainEqual({ label: 'Last error', value: '401 Bad credentials' });
-		expect(dead[4]).toMatchObject({ tone: 'overdue', href: undefined });
-		expect(retrying[4]).toMatchObject({ tone: 'attention' });
+describe('the list in the address', () => {
+	it('reads and writes it', () => {
+		expect(feedbackListOf(new URL('https://ops.doula.cloud/feedback'))).toBe('all');
+		expect(feedbackListOf(new URL('https://ops.doula.cloud/feedback?show=unopened'))).toBe('unopened');
+		expect(feedbackHref('all')).toBe('/feedback');
+		expect(feedbackHref('unopened')).toBe('/feedback?show=unopened');
 	});
 });
 

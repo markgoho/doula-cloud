@@ -30,6 +30,10 @@
 		email?: string;
 		accountHref?: string;
 		/**
+		The person's own pages where there are several, before Account. Only Ops passes them.
+		*/
+		pages?: readonly { label: string; href: string }[];
+		/**
 		Adds "Help" after Account, in a new tab (#4676). Only the Staff shell passes it.
 		*/
 		helpHref?: string;
@@ -64,6 +68,7 @@
 		lastName = '',
 		pictureOf,
 		email,
+		pages = [],
 		accountHref,
 		helpHref,
 		onOpenFeedback,
@@ -98,6 +103,16 @@
 	{#each emailParts(value) as part, index (index)}{#if index > 0}<wbr />{/if}{part}{/each}
 {/snippet}
 
+{#snippet places()}
+	{#each pages as { label, href } (href)}<Link {href} {label} variant="menu" />{/each}
+	{#if accountHref}
+		<Link href={accountHref} label="Account" variant="menu" />
+	{/if}
+	{#if helpHref}
+		<Link href={helpHref} label="Help" variant="menu" />
+	{/if}
+{/snippet}
+
 {#snippet face()}
 	<Avatar {pictureOf} />
 	{#if named}<span class="shown-name" aria-hidden="true">{fullName()}</span>{/if}
@@ -122,12 +137,7 @@
 				{#if email}<span class="email">{@render address(email)}</span>{/if}
 			</div>
 		</div>
-		{#if accountHref}
-			<Link href={accountHref} label="Account" variant="menu" />
-		{/if}
-		{#if helpHref}
-			<Link href={helpHref} label="Help" variant="menu" />
-		{/if}
+		{@render places()}
 		{#if onOpenFeedback}
 			<Button label="Tell us what you think" variant="menu" onClick={() => onOpenFeedback()} />
 		{/if}
@@ -152,16 +162,11 @@
 			identity's own rule is the divider.
 		-->
 		<div class="items">
-			{#if accountHref}
-				<Link href={accountHref} label="Account" variant="menu" />
-			{/if}
-			{#if helpHref}
-				<Link href={helpHref} label="Help" variant="menu" />
-			{/if}
+			{@render places()}
 			{#if onOpenFeedback}
 				<Button label="Tell us what you think" variant="menu" onClick={handleFeedback} />
 			{/if}
-			<div class="sign-out" class:divided={Boolean(accountHref || helpHref || onOpenFeedback)}>
+			<div class="sign-out" class:divided={Boolean(pages.length > 0 || accountHref || helpHref || onOpenFeedback)}>
 				<SignOutButton {signOut} variant="menu" />
 			</div>
 		</div>

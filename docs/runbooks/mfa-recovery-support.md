@@ -24,7 +24,7 @@ That match is the whole authorization. There is no lesser standard, and no subst
 Since [#2483](https://github.com/markgoho/doula-cloud/issues/2483) the reset is taken only in ops ([ADR-0062](../adr/0062-the-platform-operator-works-in-a-separate-app-at-ops-doula-cloud-with-its-own-service-and-database-role.md)). `doula-api` no longer serves it, and there is no token to mint and no name to type: who ran it comes from your operator sign-in.
 
 1. Sign in at `https://ops.doula.cloud`.
-2. Choose **Reset two-factor authentication** on the ops home page, and enter the email address the person tells you she signs in with. The lookup lists each live Staff member with that sign-in email, her email and her Practices. Showing that contact is recorded as a `staff_lookup` row in the Operator log, with the email you asked for. If no one is found, check the spelling with her; a deleted Staff member is not found.
+2. Open **Practices**, choose **Reset two-factor authentication** beside its title, and enter the email address the person tells you she signs in with. The lookup lists each live Staff member with that sign-in email, her email and her Practices. Showing that contact is recorded as a `staff_lookup` row in the Operator log, with the email you asked for. If no one is found, check the spelling with her; a deleted Staff member is not found.
 3. Choose her name. The check page names the Staff member and every Practice she belongs to, and restates the two conditions above. Check the name against the person on the call before you go on.
 4. Enter your password and a new authenticator-app code, then press **Reset two-factor authentication**. The code admits this one act.
 

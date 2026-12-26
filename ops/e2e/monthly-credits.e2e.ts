@@ -4,8 +4,8 @@ import { signedInOperator, openSection } from './operator';
 
 /*
  * The monthly Credits read against the local stack: it opens on the last
- * closed month with a Practice's purchase in it, offers no month still in
- * progress, and reads an earlier month when one is chosen.
+ * closed month with a Practice's purchase in it, steps no later than that
+ * month, and reads the one before on a press.
  */
 
 function monthParts(month: string): [number, number] {
@@ -22,12 +22,6 @@ function monthBefore(month: string): string {
 	const [year, number] = monthParts(month);
 	const before = new Date(Date.UTC(year, number - 2, 1));
 	return `${before.getUTCFullYear()}-${String(before.getUTCMonth() + 1).padStart(2, '0')}`;
-}
-
-function monthAfter(month: string): string {
-	const [year, number] = monthParts(month);
-	const after = new Date(Date.UTC(year, number, 1));
-	return `${after.getUTCFullYear()}-${String(after.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
 test('An operator reads the last closed month and then an earlier one', async ({ page, request }) => {
@@ -47,15 +41,14 @@ test('An operator reads the last closed month and then an earlier one', async ({
 	await expect(
 		page.getByText('A Practice for testing is listed but left out of the Total and of this count.')
 	).toBeVisible();
-	const picker = page.getByRole('combobox', { name: 'Month' });
-	await expect(picker).toHaveValue(lastClosed);
-	const inProgress = monthName(monthAfter(lastClosed));
-	await expect(picker.getByRole('option', { name: inProgress })).toHaveCount(0);
+	const months = page.getByRole('group', { name: 'Month' });
+	await expect(months).toContainText(monthName(lastClosed));
+	await expect(months.getByRole('link', { name: 'Month after' })).toHaveAttribute('aria-disabled', 'true');
 
-	await picker.selectOption(earlier);
-	await page.getByRole('button', { name: 'Show month' }).click();
+	await months.getByRole('link', { name: 'Month before' }).click();
 
 	await expect(page).toHaveURL((url) => url.pathname === '/credits' && url.searchParams.get('month') === earlier);
 	const earlierTable = page.getByRole('table', { name: `Credits in ${monthName(earlier)}` });
 	await expect(earlierTable.getByRole('row', { name: `${name} 0 0` })).toBeVisible();
+	await expect(months.getByRole('link', { name: 'Month before' })).toBeFocused();
 });

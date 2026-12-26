@@ -2,7 +2,8 @@
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import QuestionBrowser from '#lib/components/QuestionBrowser.svelte';
-	import { listHref, SHOW } from '#lib/questions.js';
+	import { SHOW } from '#lib/listAddress.js';
+	import { listHref } from '#lib/questions.js';
 	import { questionList } from './heldList.js';
 
 	const questions = questionList();

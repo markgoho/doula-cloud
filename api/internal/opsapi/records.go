@@ -47,6 +47,7 @@ type FeedbackPiece struct {
 	Browser      string               `json:"browser"`
 	SentAt       time.Time            `json:"sentAt"`
 	Role         string               `json:"role"`
+	PracticeID   string               `json:"practiceId,omitempty"`
 	PracticeName string               `json:"practiceName,omitempty"`
 	Sender       FeedbackSender       `json:"sender"`
 	Issue        feedback.IssueStatus `json:"issue"`

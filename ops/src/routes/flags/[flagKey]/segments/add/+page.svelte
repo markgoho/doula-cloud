@@ -4,8 +4,7 @@
 	import ReadScreen from '#lib/components/ReadScreen.svelte';
 	import StepUpChange from '#lib/components/StepUpChange.svelte';
 	import { countOf, readFlag, requiredField, SEGMENT_FIELD, sendFlagSegment, type FlagView } from '#lib/flags.js';
-	import Select from '$ui/atoms/Select.svelte';
-	import LabeledField from '$ui/molecules/LabeledField.svelte';
+	import RadioGroup from '$ui/molecules/RadioGroup.svelte';
 
 	const flagKey = $derived(page.params.flagKey ?? '');
 	let segmentId = $state('');
@@ -29,21 +28,18 @@
 				{:else}
 					<p>{flagKey} will be on for every Practice in the Segment, including any added to it later.</p>
 				{/if}
-				<LabeledField id={SEGMENT_FIELD} label="Segment" error={errorFor(SEGMENT_FIELD)}>
-					{#snippet children({ id, describedBy, invalid })}
-						<Select
-							{id}
-							{describedBy}
-							{invalid}
-							placeholder="Choose a Segment"
-							options={flag.otherSegments.map((segment) => ({
-								value: segment.id,
-								label: `${segment.name}, ${countOf(segment.practiceCount, 'Practice')}`
-							}))}
-							bind:value={segmentId}
-						/>
-					{/snippet}
-				</LabeledField>
+				<RadioGroup
+					legend="Segment"
+					findLabel="Find a Segment"
+					fieldId={SEGMENT_FIELD}
+					options={flag.otherSegments.map((segment) => ({
+						value: segment.id,
+						label: `${segment.name}, ${countOf(segment.practiceCount, 'Practice')}`
+					}))}
+					value={segmentId}
+					onChange={(next) => (segmentId = next)}
+					error={errorFor(SEGMENT_FIELD)}
+				/>
 			{/snippet}
 		</StepUpChange>
 	{/snippet}

@@ -1,24 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
-	import PracticeBrowser from '#lib/components/PracticeBrowser.svelte';
-	import type { PracticeListKind } from '#lib/practices.js';
+	import { PracticeLists } from '#lib/practiceLists.js';
+	import { keepPracticeLists } from './heldLists.js';
 
 	let { children } = $props();
 
-	const kind = $derived.by((): PracticeListKind => {
-		if (page.route.id?.includes('/dormant')) return 'dormant';
-		if (page.route.id?.includes('/deleted')) return 'deleted';
-		return 'live';
-	});
-
-	async function signedOut() {
-		await goto(resolve('/sign-in'));
-	}
+	// Held here, so an opened Practice's way back finds the list as it was left.
+	keepPracticeLists(new PracticeLists(() => goto(resolve('/sign-in')), fetch));
 </script>
 
-{#key kind}
-	<PracticeBrowser list={kind} selectedId={page.params.practiceId} onsignedout={signedOut} />
-{/key}
 {@render children()}

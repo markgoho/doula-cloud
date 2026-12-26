@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+	deletionDates,
 	practiceBadge,
-	practiceFacts,
+	practiceGroups,
 	practiceLabel,
-	practiceNeeds,
+	practiceListOf,
 	practiceOwnerLine,
-	practiceRowStatus,
-	readPracticeListings,
+	practiceRowFacts,
+	practicesHref,
 	readPractices,
 	type PracticeRow
 } from './practices.ts';
@@ -59,29 +60,6 @@ describe('practiceLabel', () => {
 	});
 });
 
-describe('practiceNeeds', () => {
-	const asked = { requestedAt: '2026-12-01T10:00:00Z', finalizesAt: '2026-12-31T10:00:00Z' } as const;
-
-	it('names nothing for a Practice that needs nobody', () => {
-		expect(practiceNeeds({ ...rooted, openFeedback: 0 })).toEqual([]);
-	});
-
-	it('names a deletion asked for and open Feedback', () => {
-		const needy = { ...brandNew, openFeedback: 3, deletion: { standing: 'pending_deletion', ...asked } } as const;
-
-		expect(practiceNeeds(needy)).toEqual([
-			{ label: 'Deletion asked for', variant: 'warning' },
-			{ label: '3 open Feedback', variant: 'accent' }
-		]);
-	});
-
-	it('marks a deletion past its finalize date as an error', () => {
-		const overdue = { ...rooted, openFeedback: 0, deletion: { standing: 'finalize_overdue', ...asked } } as const;
-
-		expect(practiceNeeds(overdue)).toEqual([{ label: 'Deletion asked for', variant: 'error' }]);
-	});
-});
-
 describe('practiceOwnerLine', () => {
 	it('names the one Owner, the first of several, or none', () => {
 		expect(practiceOwnerLine({ ...rooted, owners: rooted.owners.slice(0, 1) })).toBe('Renata Alvarez');
@@ -90,123 +68,126 @@ describe('practiceOwnerLine', () => {
 	});
 });
 
-describe('practiceFacts', () => {
-	it('states a Practice by the facts a value alone does not say, and leaves out what says nothing', () => {
-		expect(practiceFacts(rooted)).toEqual([
-			{ label: 'Signed up', value: 'September 14, 2026' },
-			{ label: 'Owner', avatar: { name: 'Renata Alvarez' }, value: 'Renata Alvarez, renata@example.com' },
-			{ label: 'Owner', avatar: { name: 'Ada Bell' }, value: 'Ada Bell, ada@example.com' },
-			{ label: 'Staff', icon: 'users', value: '3 Staff' },
+const asked = { requestedAt: '2026-09-15T10:00:00Z', finalizesAt: '2026-10-15T10:00:00Z' } as const;
+const pending: PracticeRow = { ...rooted, deletion: { ...asked, standing: 'pending_deletion' } };
+const overdue: PracticeRow = { ...rooted, deletion: { ...asked, standing: 'finalize_overdue' } };
+const deleted: PracticeRow = { ...rooted, deletion: { ...asked, standing: 'deleted', deletedAt: '2026-10-15T10:05:00Z' } };
+
+describe('practiceGroups', () => {
+	it('states a Practice by what each fact is about', () => {
+		expect(practiceGroups({ ...rooted, owners: rooted.owners.slice(0, 1), source: 'a referral' })).toEqual([
 			{
-				label: 'Stripe Connect',
-				icon: 'credit-card',
-				value: 'Card payments active, payouts pending. Still due: external_account, business_profile.url. Updated September 15, 2026',
-				tone: 'attention'
+				heading: 'Owner',
+				rows: [
+					{ label: 'Name', value: 'Renata Alvarez' },
+					{ label: 'Email', value: 'renata@example.com' },
+					{ label: 'Staff', value: '3' }
+				]
 			},
-			{ label: 'Credits held', icon: 'coins', value: '12 Credits' },
-			{ label: 'Engagements started', icon: 'handshake', value: '2 Engagements started' },
-			{ label: 'Founding grant', value: '9 Credits, given by Mark Goho on September 15, 2026' },
-			{ label: 'Open Feedback', icon: 'chat-circle', value: '2 open Feedback', tone: 'attention' }
+			{
+				heading: 'Credits',
+				rows: [
+					{ label: 'Held', value: '12' },
+					{ label: 'Engagements started', value: '2' },
+					{ label: 'Founding grant', value: '9 Credits, given by Mark Goho on September 15, 2026' }
+				]
+			},
+			{
+				heading: 'Stripe',
+				rows: [
+					{ label: 'Card payments', value: 'Active' },
+					{ label: 'Payouts', value: 'Pending' },
+					{ label: 'Still due', value: 'external_account, business_profile.url' },
+					{ label: 'Updated', value: 'September 15, 2026' }
+				]
+			},
+			{
+				heading: 'Signup',
+				rows: [
+					{ label: 'Signed up', value: 'September 14, 2026' },
+					{ label: 'Source', value: 'a referral' }
+				]
+			}
 		]);
 	});
 
-	it('dates a sign-up by the day it was in New York, not in UTC', () => {
-		const lateEvening = { ...brandNew, signedUpAt: '2026-09-15T02:00:00Z' };
-
-		expect(practiceFacts(lateEvening)[0]).toEqual({ label: 'Signed up', value: 'September 14, 2026' });
-	});
-
-	it('says what a new Practice does not have yet', () => {
-		const facts = Object.fromEntries(practiceFacts(brandNew).map((fact) => [fact.label, fact.value]));
-
-		expect(facts['Owner']).toBe('No Owner');
-		expect(facts['Staff']).toBe('0 Staff');
-		expect(facts['Stripe Connect']).toBe('Not connected to Stripe');
-		expect(facts['Credits held']).toBe('1 Credit');
-		expect(facts['Engagements started']).toBe('No Engagements started');
-		expect(facts['Founding grant']).toBe('Not given');
-		expect(facts['Open Feedback']).toBe('No open Feedback');
-		expect(facts['Deletion']).toBeUndefined();
-	});
-
-	it('names one Engagement, one Staff member, a connected account with nothing due, and a grant given before ops', () => {
-		const facts = Object.fromEntries(
-			practiceFacts({
-				...rooted,
-				owners: rooted.owners.slice(0, 1),
-				staffCount: 1,
-				engagementsStarted: 1,
-				source: 'a referral',
-				stripeConnect: { ...rooted.stripeConnect, requirementsDue: [], updatedAt: undefined },
-				foundingGrant: { credits: 6, givenAt: '2026-09-15T10:00:00Z' }
-			}).map((fact) => [fact.label, fact.value])
-		);
-
-		expect(facts['Owner']).toBe('Renata Alvarez, renata@example.com');
-		expect(facts['Staff']).toBe('1 Staff member');
-		expect(facts['Engagements started']).toBe('1 Engagement started');
-		expect(facts['Source']).toBe('a referral');
-		expect(facts['Stripe Connect']).toBe('Card payments active, payouts pending');
-		expect(facts['Founding grant']).toBe('6 Credits, given on September 15, 2026, before ops recorded who gave it');
-	});
-
-	it('states a Deletion in its window, one past its date, and a finalized one, toned by what it asks', () => {
-		const asked = { requestedAt: '2026-09-15T10:00:00Z', finalizesAt: '2026-10-15T10:00:00Z' };
-		const pending = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'pending_deletion' } });
-		const overdue = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'finalize_overdue' } });
-		const deleted = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'deleted', deletedAt: '2026-10-15T10:05:00Z' } });
-
-		expect(pending).toContainEqual({
-			label: 'Deletion',
-			icon: 'calendar-x',
-			value: 'Asked for September 15, 2026. Finalizes October 15, 2026',
-			tone: 'attention'
+	it('names each of several Owners', () => {
+		expect(practiceGroups(rooted)[0]).toEqual({
+			heading: 'Owners',
+			rows: [
+				{ label: 'Renata Alvarez', value: 'renata@example.com' },
+				{ label: 'Ada Bell', value: 'ada@example.com' },
+				{ label: 'Staff', value: '3' }
+			]
 		});
-		expect(overdue).toContainEqual({
-			label: 'Deletion',
-			icon: 'calendar-x',
-			value: 'Asked for September 15, 2026. Overdue: was due to finalize October 15, 2026',
-			tone: 'overdue'
-		});
-		expect(deleted).toContainEqual({ label: 'Deletion', icon: 'calendar-x', value: 'Deleted October 15, 2026', tone: undefined });
 	});
 
-	it('says a deleted Practice is deleted when the BFF names no date', () => {
-		const asked = { requestedAt: '2026-09-15T10:00:00Z', finalizesAt: '2026-10-15T10:00:00Z' };
-		const facts = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'deleted' } });
+	it('says what a new Practice does not have yet, and dates its signup in New York', () => {
+		const [owner, held, stripe, signup] = practiceGroups({ ...brandNew, signedUpAt: '2026-09-15T02:00:00Z' });
 
-		expect(facts).toContainEqual({ label: 'Deletion', icon: 'calendar-x', value: 'Deleted', tone: undefined });
+		expect(owner?.rows[0]).toEqual({ label: 'Name', value: 'No Owner' });
+		expect(held?.rows[2]).toEqual({ label: 'Founding grant', value: 'Not given' });
+		expect(stripe?.rows).toEqual([{ label: 'Card payments', value: 'Not connected' }]);
+		expect(signup?.rows).toEqual([{ label: 'Signed up', value: 'September 14, 2026' }]);
+	});
+
+	it('leaves out what Stripe says nothing of, and says when a grant was given before ops', () => {
+		const groups = practiceGroups({
+			...rooted,
+			stripeConnect: { ...rooted.stripeConnect, requirementsDue: [], updatedAt: undefined },
+			foundingGrant: { credits: 6, givenAt: '2026-09-15T10:00:00Z' }
+		});
+
+		expect(groups[2]?.rows.map((row) => row.label)).toEqual(['Card payments', 'Payouts']);
+		expect(groups[1]?.rows[2]?.value).toBe('6 Credits, given on September 15, 2026, before ops recorded who gave it');
 	});
 });
 
-describe('practiceRowStatus and practiceBadge', () => {
-	it('says the Owner and the Staff, and for testing last', () => {
-		expect(practiceRowStatus(rooted)).toBe('Renata Alvarez and 1 more, 3 Staff');
-		expect(practiceRowStatus({ ...rooted, forTesting: true, staffCount: 1 })).toBe('Renata Alvarez and 1 more, 1 Staff member, For testing');
+describe('practiceRowFacts', () => {
+	it('says the Owner, the Staff and the Credits, and for testing last', () => {
+		expect(practiceRowFacts(rooted)).toEqual(['Renata Alvarez and 1 more', '3 Staff', '12 Credits']);
+		expect(practiceRowFacts({ ...brandNew, staffCount: 1, forTesting: true })).toEqual(['No Owner', '1 Staff member', '1 Credit', 'For testing']);
 	});
 
-	it('badges the most urgent need only', () => {
+	it('says where a Deletion stands in place of the Credits', () => {
+		expect(practiceRowFacts(pending)[2]).toBe('Finalizes October 15, 2026');
+		expect(practiceRowFacts(overdue)[2]).toBe('Overdue: was due to finalize October 15, 2026');
+		expect(practiceRowFacts(deleted)[2]).toBe('Deleted October 15, 2026');
+		expect(practiceRowFacts({ ...rooted, deletion: { ...asked, standing: 'deleted' } })[2]).toBe('Deleted');
+	});
+});
+
+describe('deletionDates', () => {
+	it('says when a Deletion was asked for until it is done', () => {
+		expect(deletionDates(rooted)).toEqual([]);
+		expect(deletionDates(pending)).toEqual(['Asked for September 15, 2026', 'Finalizes October 15, 2026']);
+		expect(deletionDates(deleted)).toEqual(['Deleted October 15, 2026']);
+	});
+});
+
+describe('practiceBadge', () => {
+	it('badges the most urgent need only, and nothing on a deleted Practice', () => {
 		expect(practiceBadge({ ...rooted, openFeedback: 0 })).toBeUndefined();
 		expect(practiceBadge(rooted)).toEqual({ label: '2 open Feedback', variant: 'accent' });
+		expect(practiceBadge(pending)).toEqual({ label: 'Deletion asked for', variant: 'warning' });
+		expect(practiceBadge(overdue)).toEqual({ label: 'Deletion asked for', variant: 'error' });
+		expect(practiceBadge({ ...deleted, openFeedback: 0 })).toBeUndefined();
 	});
 });
 
-describe('readPracticeListings', () => {
-	it('draws a live Practice with its acts, a deleted one without, and a dormant one from its own read', async () => {
-		const page = { items: [rooted], hasMore: false };
-		const dormant = { id: 'q-1', name: 'Quiet', signedUpAt: '2023-05-01T14:00:00Z', balance: 1, forTesting: false };
-
-		const liveRead = await readPracticeListings('live', undefined, answering(200, page));
-		const deletedRead = await readPracticeListings('deleted', undefined, answering(200, page));
-		const dormantRead = await readPracticeListings('dormant', undefined, answering(200, { items: [dormant], hasMore: false }));
-
-		expect(liveRead).toMatchObject({ kind: 'ok', value: { items: [{ id: 'p-1', live: rooted }] } });
-		expect(deletedRead).toMatchObject({ kind: 'ok', value: { items: [{ id: 'p-1', live: undefined }] } });
-		expect(dormantRead).toMatchObject({ kind: 'ok', value: { items: [{ id: 'q-1', status: '1 Credit' }] } });
+describe('the list in the address', () => {
+	it.each([
+		['', 'live'],
+		['?show=dormant', 'dormant'],
+		['?show=deleted', 'deleted'],
+		['?show=nonsense', 'live']
+	] as const)('reads %s as %s', (search, kind) => {
+		expect(practiceListOf(new URL(`https://ops.doula.cloud/practices${search}`))).toBe(kind);
 	});
 
-	it('passes a refusal on', async () => {
-		expect(await readPracticeListings('live', undefined, answering(401, { message: 'ended' }))).toEqual({ kind: 'signed-out' });
+	it('writes each list’s own address', () => {
+		expect(practicesHref('live')).toBe('/practices');
+		expect(practicesHref('deleted')).toBe('/practices?show=deleted');
 	});
 });
 

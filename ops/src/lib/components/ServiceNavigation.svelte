@@ -21,25 +21,57 @@
 		signOut?: () => Promise<void>;
 	} = $props();
 
-	const sections: { label: string; href: string; icon: IconName }[] = [
-		{ label: 'Practices', href: resolve('/practices/(browse)'), icon: 'users' },
-		{ label: 'Monthly Credits', href: resolve('/credits'), icon: 'coins' },
-		{ label: 'Sales by state', href: resolve('/sales-by-state'), icon: 'map-pin' },
-		{ label: 'Disputes', href: resolve('/disputes'), icon: 'warning-circle' },
-		{ label: 'Unit cost', href: resolve('/costs'), icon: 'receipt' },
-		{ label: 'Feedback', href: resolve('/feedback'), icon: 'chat-circle' },
-		{ label: 'Questions', href: resolve('/questions/(browse)'), icon: 'magnifying-glass' },
-		{ label: 'Reset two-factor authentication', href: resolve('/staff'), icon: 'identification-card' },
-		{ label: 'Signup allowlist', href: resolve('/signup-allowlist'), icon: 'list-checks' },
-		{ label: 'Signup gate', href: resolve('/signup-gate'), icon: 'user-plus' },
-		{ label: 'Flags', href: resolve('/flags'), icon: 'bookmark-simple' },
-		{ label: 'Segments', href: resolve('/segments'), icon: 'tag' },
-		{ label: 'Legal versions', href: resolve('/legal-versions'), icon: 'file-text' },
-		{ label: 'Stedi notices', href: resolve('/stedi-notices'), icon: 'envelope-simple' },
-		{ label: 'System', href: resolve('/system'), icon: 'gear' },
-		{ label: 'Claude connector', href: resolve('/connector'), icon: 'lock' },
-		{ label: 'Passkeys', href: resolve('/passkeys'), icon: 'user-check' },
-		{ label: 'Operator log', href: resolve('/operator-log'), icon: 'clock-counter-clockwise' }
+	interface Place {
+		label: string;
+		href: string;
+		icon: IconName;
+	}
+
+	const groups: { heading: string; places: Place[] }[] = [
+		{
+			heading: 'People',
+			places: [
+				{ label: 'Practices', href: resolve('/practices/(browse)'), icon: 'users' },
+				{ label: 'Feedback', href: resolve('/feedback'), icon: 'chat-circle' },
+				{ label: 'Questions', href: resolve('/questions/(browse)'), icon: 'magnifying-glass' }
+			]
+		},
+		{
+			heading: 'Money',
+			places: [
+				{ label: 'Monthly Credits', href: resolve('/credits'), icon: 'coins' },
+				{ label: 'Unit cost', href: resolve('/costs'), icon: 'receipt' },
+				{ label: 'Sales by state', href: resolve('/sales-by-state'), icon: 'map-pin' },
+				{ label: 'Disputes', href: resolve('/disputes'), icon: 'warning-circle' }
+			]
+		},
+		{
+			heading: 'Signup',
+			places: [
+				{ label: 'Signup gate', href: resolve('/signup-gate'), icon: 'user-plus' },
+				{ label: 'Signup allowlist', href: resolve('/signup-allowlist'), icon: 'list-checks' },
+				{ label: 'Legal versions', href: resolve('/legal-versions'), icon: 'file-text' }
+			]
+		},
+		{
+			heading: 'Releases',
+			places: [
+				{ label: 'Flags', href: resolve('/flags'), icon: 'bookmark-simple' },
+				{ label: 'Segments', href: resolve('/segments'), icon: 'tag' }
+			]
+		},
+		{
+			heading: 'Service',
+			places: [
+				{ label: 'System', href: resolve('/system'), icon: 'gear' },
+				{ label: 'Stedi notices', href: resolve('/stedi-notices'), icon: 'envelope-simple' },
+				{ label: 'Operator log', href: resolve('/operator-log'), icon: 'clock-counter-clockwise' }
+			]
+		}
+	];
+	const ownPages = [
+		{ label: 'Passkeys', href: resolve('/passkeys') },
+		{ label: 'Claude connector', href: resolve('/connector') }
 	];
 
 	let isMenuOpen = $state(false);
@@ -67,6 +99,20 @@
 	}
 </script>
 
+{#snippet places(variant: 'side' | 'sheet')}
+	{#each groups as group (group.heading)}
+		<section>
+			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a menu group's name is smaller than any size the Heading atom has -->
+			<h2 id="{variant}-{group.heading}">{group.heading}</h2>
+			<ul aria-labelledby="{variant}-{group.heading}"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+				{#each group.places as place (place.href)}
+					<li><NavLink href={place.href} label={place.label} icon={place.icon} current={isCurrent(place.href)} {variant} /></li>
+				{/each}
+			</ul>
+		</section>
+	{/each}
+{/snippet}
+
 <header>
 	<div class="top">
 		{#if operator}
@@ -82,35 +128,17 @@
 		{@const firstName = firstNameOf(operator.name)}
 		{@const lastName = lastNameOf(operator.name)}
 		<nav class="places" aria-label="Operations">
-			<ul>
-				{#each sections as section (section.href)}
-					<li>
-						<NavLink href={section.href} label={section.label} icon={section.icon} current={isCurrent(section.href)} />
-					</li>
-				{/each}
-			</ul>
+			{@render places('side')}
 		</nav>
 		<div class="foot">
-			<AvatarMenu {firstName} {lastName} email={operator.email} signOut={endOperatorSession} named direction="up" align="start" />
+			<AvatarMenu {firstName} {lastName} email={operator.email} signOut={endOperatorSession} pages={ownPages} named direction="up" align="start" />
 		</div>
 		<Drawer bind:open={isMenuOpen} heading="Menu">
 			<div class="more" {@attach shutOnLinkPress}>
 				<nav aria-label="Operations">
-					<ul>
-						{#each sections as section (section.href)}
-							<li>
-								<NavLink
-									href={section.href}
-									label={section.label}
-									icon={section.icon}
-									current={isCurrent(section.href)}
-									variant="sheet"
-								/>
-							</li>
-						{/each}
-					</ul>
+					{@render places('sheet')}
 				</nav>
-				<AvatarMenu {firstName} {lastName} signOut={endOperatorSession} inline />
+				<AvatarMenu {firstName} {lastName} signOut={endOperatorSession} pages={ownPages} inline />
 			</div>
 		</Drawer>
 	{/if}
@@ -161,6 +189,19 @@
 			margin: 0;
 			padding: 0;
 			list-style: none;
+		}
+
+		section + section {
+			margin-block-start: var(--space-4);
+		}
+
+		h2 {
+			margin: 0;
+			padding: 0 var(--space-3) var(--space-1);
+			color: var(--color-on-surface-muted);
+			font-size: var(--text-meta-size);
+			font-weight: var(--font-weight-semibold);
+			line-height: var(--text-label-leading);
 		}
 
 		.foot {

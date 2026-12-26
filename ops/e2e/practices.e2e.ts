@@ -32,22 +32,24 @@ test('An operator reads the Practice list and the Deleted list', async ({ page, 
 	await page.keyboard.press('Enter');
 
 	await expect(page).toHaveURL(`/practices/${liveId}`);
-	await expect(practice).toHaveAttribute('aria-current', 'true');
-	await expect(page.getByRole('heading', { name: live, level: 2 })).toBeVisible();
-	await expect(page.getByText(/^Staff 1, staff-.+@doula-cloud\.invalid$/)).toBeVisible();
+	await expect(page.getByRole('heading', { name: live, level: 1 })).toBeVisible();
+	await expect(page.getByText(/^staff-.+@doula-cloud\.invalid$/)).toBeVisible();
 	await expect(page.getByText('Not given', { exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Give a founding grant' })).toHaveAttribute(
 		'href',
 		`/practices/${liveId}/founding-grant`
 	);
 
+	await page.getByRole('link', { name: 'Back to Practices' }).click();
+	await expect(practice).toBeFocused();
 	await page.getByRole('link', { name: 'Deleted', exact: true }).click();
 
-	await expect(page.getByRole('heading', { name: 'Deleted Practices', level: 1 })).toBeVisible();
+	await expect(page).toHaveURL('/practices?show=deleted');
 	await expect(page.getByRole('link', { name: new RegExp(`^${live}`) })).toHaveCount(0);
 	await page.getByRole('link', { name: new RegExp(`^${gone}`) }).click();
-	await expect(page).toHaveURL(`/practices/deleted/${goneId}`);
-	await expect(page.getByRole('heading', { name: gone, level: 2 })).toBeVisible();
+	await expect(page).toHaveURL(`/practices/${goneId}`);
+	await expect(page.getByRole('heading', { name: gone, level: 1 })).toBeVisible();
 	await expect(page.getByText(/^Deleted [A-Z][a-z]+ \d{1,2}, \d{4}$/)).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Refund Credits' })).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Back to Practices' })).toHaveAttribute('href', '/practices?show=deleted');
 });

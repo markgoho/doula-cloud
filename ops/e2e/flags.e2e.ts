@@ -62,7 +62,7 @@ for (const width of [320, 1280]) {
 		await fits('example');
 		await expect(page.getByText('Off', { exact: true })).toBeVisible();
 		await page.getByRole('link', { name: 'Add a Segment' }).click();
-		await page.getByLabel('Segment').selectOption({ label: `${segment}, 1 Practice` });
+		await page.getByRole('radio', { name: `${segment}, 1 Practice` }).check();
 		await confirm(page, 'Add the Segment', `${segment} added`);
 		await page.getByRole('link', { name: 'Back to example' }).click();
 		await page.getByRole('link', { name: 'Add a Practice' }).click();

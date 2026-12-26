@@ -3,7 +3,7 @@ import { seedPracticeWithStaff } from '../../app/e2e/stack';
 import { signedInOperator, openSection } from './operator';
 
 /*
- * No cell of the Practices table breaks a word across lines (#2615): a run
+ * No fact on a Practice's page breaks a word across lines (#2615): a run
  * of letters and digits whose rendered text lands on more than one line has
  * been split mid-word. A hyphen or an "@" is a place to break, so an email
  * address wrapping at one is not a split word.
@@ -33,7 +33,7 @@ async function wordsBrokenMidWord(page: Page): Promise<string[]> {
 
 for (const colorScheme of ['light', 'dark'] as const) {
 	for (const width of [320, 900, 1300, 1360, 1440]) {
-		test(`The Practices table breaks no word at ${width}px in ${colorScheme}`, async ({ page, request }) => {
+		test(`A Practice’s page breaks no word at ${width}px in ${colorScheme}`, async ({ page, request }) => {
 			await page.emulateMedia({ colorScheme });
 			await page.setViewportSize({ width, height: 900 });
 			const suffix = crypto.randomUUID().slice(0, 8);

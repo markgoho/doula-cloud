@@ -2,10 +2,7 @@
 	import Heading from '$ui/atoms/Heading.svelte';
 	import Link from '$ui/atoms/Link.svelte';
 	import DataTable from '$ui/organisms/DataTable.svelte';
-	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
-	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { CheckRead } from '../checkRead.svelte.ts';
 	import { newYorkDay } from '../dates.ts';
 	import { monthName } from '../monthlyCredits.ts';
 	import { money } from '../money.ts';
@@ -22,18 +19,14 @@
 		type PracticeCost,
 		type UnitCost
 	} from '../unitCost.ts';
-	import MonthPicker from './MonthPicker.svelte';
+	import MonthRead from './MonthRead.svelte';
 
 	let {
 		month,
+		onmonth,
 		onsignedout,
 		fetcher = fetch
-	}: { month: string | undefined; onsignedout: () => void; fetcher?: typeof fetch } = $props();
-
-	const check = new CheckRead<UnitCost>(() => onsignedout());
-	const read = $derived(check.value);
-
-	onMount(() => check.load(() => readUnitCost(month, fetcher)));
+	}: { month: string | undefined; onmonth: (month: string) => void; onsignedout: () => void; fetcher?: typeof fetch } = $props();
 
 	const platform = (lines: CostLine[]) => lines.filter((line) => line.kind === 'platform');
 	const overhead = (lines: CostLine[]) => lines.filter((line) => line.kind === 'overhead');
@@ -156,77 +149,71 @@
 	};
 </script>
 
-<ErrorSummary errors={check.errors} />
+<MonthRead title="Unit cost" address={resolve('/costs')} {month} read={(wanted) => readUnitCost(wanted, fetcher)} {onmonth} {onsignedout}>
+	{#snippet children(read: UnitCost)}
+		<stack-l>
+			<Heading level={2} text="Engagements in {monthName(read.month)}" />
+			<DataTable
+				caption="Engagements in {monthName(read.month)}"
+				emptyMessage=""
+				columns={[
+					{ label: 'Figure', accessor: (row) => row.figure },
+					{ label: 'Value', accessor: (row) => row.value, numeric: true },
+					{ label: 'Source', accessor: (row) => row.source }
+				]}
+				rows={figures(read)}
+			/>
 
-{#if check.state.status === 'failed'}
-	<p><Link href={resolve('/costs')} label="Show the last month that has ended" /></p>
-{/if}
+			<Heading level={2} text="Cost lines in {monthName(read.month)}" />
+			<DataTable
+				caption="Cost lines in {monthName(read.month)}"
+				emptyMessage=""
+				columns={[
+					{
+						label: 'Vendor',
+						accessor: (row) => row.vendor,
+						content: vendorCell
+					},
+					{ label: 'Kind', accessor: (row) => row.kind },
+					{ label: 'Amount', accessor: (row) => row.amount, numeric: true, content: amountCell },
+					{ label: 'Source', accessor: (row) => row.source }
+				]}
+				rows={entries(read)}
+			/>
+			<p><Link href="{resolve('/costs/lines')}?month={encodeURIComponent(read.month)}" label="Enter a cost line" /></p>
 
-{#if read}
-	<stack-l>
-		<MonthPicker action={resolve('/costs')} months={read.months} month={read.month} />
+			<Heading level={2} text="Per Engagement in {monthName(read.month)}" />
+			<DataTable
+				caption="Per Engagement in {monthName(read.month)}"
+				emptyMessage=""
+				columns={[
+					{ label: 'Figure', accessor: (row) => row.figure },
+					{ label: 'Value', accessor: (row) => row.value, numeric: true, content: valueCell },
+					{ label: 'Across', accessor: (row) => row.across },
+					{ label: 'Source', accessor: (row) => row.source }
+				]}
+				rows={perFigures(read)}
+			/>
 
-		<Heading level={2} text="Engagements in {monthName(read.month)}" />
-		<DataTable
-			caption="Engagements in {monthName(read.month)}"
-			emptyMessage=""
-			columns={[
-				{ label: 'Figure', accessor: (row) => row.figure },
-				{ label: 'Value', accessor: (row) => row.value, numeric: true },
-				{ label: 'Source', accessor: (row) => row.source }
-			]}
-			rows={figures(read)}
-		/>
-
-		<Heading level={2} text="Cost lines in {monthName(read.month)}" />
-		<DataTable
-			caption="Cost lines in {monthName(read.month)}"
-			emptyMessage=""
-			columns={[
-				{
-					label: 'Vendor',
-					accessor: (row) => row.vendor,
-					content: vendorCell
-				},
-				{ label: 'Kind', accessor: (row) => row.kind },
-				{ label: 'Amount', accessor: (row) => row.amount, numeric: true, content: amountCell },
-				{ label: 'Source', accessor: (row) => row.source }
-			]}
-			rows={entries(read)}
-		/>
-		<p><Link href="{resolve('/costs/lines')}?month={encodeURIComponent(read.month)}" label="Enter a cost line" /></p>
-
-		<Heading level={2} text="Per Engagement in {monthName(read.month)}" />
-		<DataTable
-			caption="Per Engagement in {monthName(read.month)}"
-			emptyMessage=""
-			columns={[
-				{ label: 'Figure', accessor: (row) => row.figure },
-				{ label: 'Value', accessor: (row) => row.value, numeric: true, content: valueCell },
-				{ label: 'Across', accessor: (row) => row.across },
-				{ label: 'Source', accessor: (row) => row.source }
-			]}
-			rows={perFigures(read)}
-		/>
-
-		<Heading level={2} text="Practices in {monthName(read.month)}" />
-		<DataTable
-			caption="Practices in {monthName(read.month)}"
-			emptyMessage=""
-			columns={[
-				{ label: 'Practice', accessor: (row) => row.practice, content: practiceCell },
-				{ label: 'Engagements', accessor: (row) => String(row.engagements), numeric: true },
-				{ label: 'Checks', accessor: (row) => String(row.checks), numeric: true },
-				{ label: 'Claims', accessor: (row) => String(row.claims), numeric: true },
-				{ label: 'ERAs', accessor: (row) => String(row.eras), numeric: true },
-				{ label: 'Emails', accessor: (row) => String(row.emails), numeric: true },
-				{ label: 'Marginal, estimated', accessor: (row) => row.marginal, numeric: true },
-				{ label: 'Per Engagement, estimated', accessor: (row) => row.perEngagement, numeric: true }
-			]}
-			rows={practiceRows(read)}
-		/>
-	</stack-l>
-{/if}
+			<Heading level={2} text="Practices in {monthName(read.month)}" />
+			<DataTable
+				caption="Practices in {monthName(read.month)}"
+				emptyMessage=""
+				columns={[
+					{ label: 'Practice', accessor: (row) => row.practice, content: practiceCell },
+					{ label: 'Engagements', accessor: (row) => String(row.engagements), numeric: true },
+					{ label: 'Checks', accessor: (row) => String(row.checks), numeric: true },
+					{ label: 'Claims', accessor: (row) => String(row.claims), numeric: true },
+					{ label: 'ERAs', accessor: (row) => String(row.eras), numeric: true },
+					{ label: 'Emails', accessor: (row) => String(row.emails), numeric: true },
+					{ label: 'Marginal, estimated', accessor: (row) => row.marginal, numeric: true },
+					{ label: 'Per Engagement, estimated', accessor: (row) => row.perEngagement, numeric: true }
+				]}
+				rows={practiceRows(read)}
+			/>
+		</stack-l>
+	{/snippet}
+</MonthRead>
 
 {#snippet vendorCell(row: Entry)}
 	{row.vendor}

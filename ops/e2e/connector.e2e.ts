@@ -1,6 +1,6 @@
 import { expect, test } from '../../app/e2e/playwrightTest';
 import { STUB_TOTP_CODE } from '../../app/e2e/totpStub';
-import { openSection, signedInOperator } from './operator';
+import { openOwnPage, signedInOperator } from './operator';
 
 /*
  * A key for the Claude connector made with a fresh code, used, and turned
@@ -19,7 +19,7 @@ for (const width of [320, 1280]) {
 		const name = `Connector Operator ${crypto.randomUUID().slice(0, 8)}`;
 		await signedInOperator(page, request, password, name);
 
-		await openSection(page, 'Claude connector');
+		await openOwnPage(page, 'Claude connector');
 		await fits('Claude connector');
 		await expect(page.getByText('No key is on.')).toBeVisible();
 		await page.getByRole('link', { name: 'Make a key' }).click();
