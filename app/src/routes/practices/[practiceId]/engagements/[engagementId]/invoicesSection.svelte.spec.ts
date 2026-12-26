@@ -1,7 +1,8 @@
 import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetchWithSession } from '#testing/apiMock.js';
-import { invoicesScreen, openInvoice } from '#testing/invoicesSection.js';
+import { invoicesScreen } from '#testing/invoicesSection.js';
+import { openInvoice } from '#testing/openInvoice.js';
 import type { EngagementSummary } from '#lib/engagementDetail.js';
 import { noteWrite } from '#lib/heldReads.svelte.js';
 import type { Invoice } from '#lib/invoice.js';

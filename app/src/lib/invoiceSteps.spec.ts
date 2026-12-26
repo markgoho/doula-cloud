@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { feeParts, invoiceSteps, remindersAfter } from './invoiceSteps.js';
-import { openInvoice } from '#testing/invoicesSection.js';
+import { openInvoice } from '#testing/openInvoice.js';
 import type { Invoice } from './invoice.js';
 
 const now = new Date('2026-11-10T15:00:00Z');
