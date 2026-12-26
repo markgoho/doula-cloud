@@ -9,15 +9,15 @@ import type { Fetcher } from './fetcher.js';
 
 import type { ClientRecord } from './clientDetail.js';
 import { RefusalError, refusalError } from './formErrors.js';
-import { severalOf } from './severalOf.js';
 import { formatCalendarDay, formatPostpartum } from './dates.js';
 import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
-import type { ClientAttention, ClientCareGroup, ClientListResponse, ClientOpenEngagement, ClientMatch as BffClientMatch, ClientCollisionMatch, ClientCountResponse, ClientDoulaCountsResponse, ClientLatestCare as BffClientLatestCare, ClientMergeResponse, ClientSearchMatch as BffClientSearchMatch, ClientSearchResponse } from './bff.generated.js';
+import type { ClientAttention, ClientCareCounts, ClientCareGroup, ClientListResponse, ClientOpenEngagement, ClientMatch as BffClientMatch, ClientCollisionMatch, ClientCountResponse, ClientDoulaCountsResponse, ClientLatestCare as BffClientLatestCare, ClientMergeResponse, ClientSearchMatch as BffClientSearchMatch, ClientSearchResponse } from './bff.generated.js';
 
 export type { ClientListItem } from './bff.generated.js';
 export type OpenEngagement = ClientOpenEngagement;
 export type CareGroup = ClientCareGroup;
 export type Attention = ClientAttention;
+export type CareCounts = ClientCareCounts;
 export type ClientListPage = ClientListResponse;
 
 const LIST = 'GET /api/practices/{practiceId}/clients' as const;
@@ -28,8 +28,8 @@ const CREATE = 'POST /api/practices/{practiceId}/clients' as const;
 const EDIT = 'PUT /api/practices/{practiceId}/clients/{clientId}' as const;
 const MERGE = 'POST /api/practices/{practiceId}/clients/{clientId}/merge' as const;
 
-/** The two axes `loadClients` reads: the default filter, Clients in care
- * flips to everyone with `showAll` (ListHandler's `?all=true`, #499), and
+/** The two axes `loadClients` reads: the default filter, Clients in care or
+ * with a Request waiting, flips to everyone with `showAll` (ListHandler's `?all=true`, #499), and
  * `cursor` is undefined for the first page. Built by hand rather than with
  * a mutable `URLSearchParams` -- `svelte/prefer-svelte-reactivity` bans
  * that pattern. */
@@ -46,10 +46,10 @@ export interface LoadClientsOptions {
 	 */
 	showOwing?: boolean;
 	/**
-	 * Only the Clients with an Engagement under way and no Contract
-	 * (ListHandler's `?noContract=true`, #2724).
+	 * Only the Clients in care whose Contract nobody has signed, one not made
+	 * yet included (ListHandler's `?unsigned=true`).
 	 */
-	showNoContract?: boolean;
+	showUnsigned?: boolean;
 	/**
 	 * Only the Clients with an open Engagement this Staff member is attached
 	 * to (ListHandler's `?doula=<staffId>`).
@@ -77,32 +77,31 @@ export interface LoadClientsOptions {
 	 */
 	order?: ClientOrder;
 	/**
-	 * Only the Clients with something waiting on someone (`?needs=true`).
-	 */
-	needs?: boolean;
-	/**
 	 * Leaves out an erased Client, whom nothing new can be added to
 	 * (`?live=true`): for a screen that picks a Client to act on.
 	 */
 	live?: boolean;
 	/**
-	 * `past` for the Clients whose care has ended (`?care=past`), `nowork` for the
-	 * ones with no Engagement and no Request (`?care=nowork`), and `past,nowork`
-	 * for both; empty for the ones in care or with a Request waiting.
+	 * Where care stands (ListHandler's `?care=`): in care, not yet in care,
+	 * or past, the three parts of everyone. Empty names none of them.
 	 */
 	care?: ClientsCare;
 }
 
-export type ClientsCare = '' | 'past' | 'nowork' | 'past,nowork';
+const CARES = ['inCare', 'notYet', 'past'] as const;
+export type ClientsCare = '' | (typeof CARES)[number];
 
 /**
- * The care an address names, in the one order the BFF reads it.
+ * The care an address names, or none.
  */
 export function clientsCareOf(text: string | null): ClientsCare {
-	const named = severalOf(text ?? '');
-	if (named.includes('past')) return named.includes('nowork') ? 'past,nowork' : 'past';
-	return named.includes('nowork') ? 'nowork' : '';
+	return CARES.find((care) => care === text) ?? '';
 }
+
+/**
+ * How many Clients the BFF sends at a time (`pageSize` in api/internal/client).
+ */
+export const CLIENTS_A_PAGE = 30;
 
 /**
  * The orders the Clients list is read in (#2869). The empty one is the
@@ -118,15 +117,14 @@ export const CLIENT_ORDER_OPTIONS: readonly { value: ClientOrder; label: string 
 	{ value: 'overdue', label: 'Most overdue first' }
 ];
 
-function clientsQuery({ showAll, showMine, showOwing, showNoContract, doula, due, dueFrom, dueTo, order, needs, live, care }: LoadClientsOptions): URLSearchParams {
+function clientsQuery({ showAll, showMine, showOwing, showUnsigned, doula, due, dueFrom, dueTo, order, live, care }: LoadClientsOptions): URLSearchParams {
 	const parts = new URLSearchParams();
 	if (showAll) parts.set('all', 'true');
-	if (needs) parts.set('needs', 'true');
 	if (live) parts.set('live', 'true');
 	if (care) parts.set('care', care);
 	if (showMine) parts.set('mine', 'true');
 	if (showOwing) parts.set('owes', 'true');
-	if (showNoContract) parts.set('noContract', 'true');
+	if (showUnsigned) parts.set('unsigned', 'true');
 	if (doula) parts.set('doula', doula);
 	if (due) parts.set('due', due);
 	else if (dueFrom && dueTo) {
@@ -158,13 +156,12 @@ export async function loadClients(
 					all: options.showAll ?? false,
 					mine: options.showMine ?? false,
 					owes: options.showOwing ?? false,
-					noContract: options.showNoContract ?? false,
+					unsigned: options.showUnsigned ?? false,
 					doula: options.doula ?? '',
 					due: options.due ?? '',
 					dueFrom: options.dueFrom ?? '',
 					dueTo: options.dueTo ?? '',
 					order: options.order ?? '',
-					needs: options.needs ?? false,
 					live: options.live ?? false,
 					care: options.care ?? '',
 					cursor: options.cursor ?? ''
@@ -178,28 +175,6 @@ export async function loadClients(
 	return readRoute(isInBody ? LIST_BY_BODY : LIST, response);
 }
 
-/*
- * Whether the Practice holds any Client record at all -- the test the
- * Clients list's header link decides from (#1609, ADR-0017's amendment
- * of 2026-10-02). The overview's empty state reads `loadClientCount`'s
- * `records` instead (#2095), which answers it without a page of rows.
- *
- * `?all=true` matters, and it is not a detail: `client.ListHandler`
- * defaults to Clients who have work -- an Engagement, or a pending
- * Engagement Request -- so a Practice whose first Client has not been
- * engaged yet reads as having none. A Client with no work and an erased
- * Client are records, and `all=true` returns both.
- *
- * Now that #446 has the endpoint cursor-paginated, one page (at most 30
- * rows) answers the question -- items.length > 0 -- without ever needing
- * hasMore or a second request. Throws as `loadClients` does; each caller
- * chooses what a failed read means for it.
- */
-export async function hasAnyClient(fetcher: Fetcher, practiceId: string): Promise<boolean> {
-	const first = await loadClients(fetcher, practiceId, { showAll: true });
-	return first.items.length > 0;
-}
-
 /**
  * How many Client records the reader can be shown -- `client.CountHandler`,
  * one row from the BFF (#2095). A contractor Doula is told only about the
@@ -207,6 +182,11 @@ export async function hasAnyClient(fetcher: Fetcher, practiceId: string): Promis
  * `loadClients` does.
  */
 export type ClientCount = ClientCountResponse;
+
+/**
+ * That count for a screen, or "unknown" where the read failed.
+ */
+export type ClientRecords = number | 'unknown';
 
 export async function loadClientCount(fetcher: Fetcher, practiceId: string): Promise<ClientCount> {
 	const response = await fetcher(routePath(COUNT, { practiceId }));
@@ -218,8 +198,8 @@ export async function loadClientCount(fetcher: Fetcher, practiceId: string): Pro
 
 /**
  * How many Clients each Doula holds a live attachment on -- `client.
- * DoulaCountsHandler`, one read for the Doula filter's "(no Clients)" marks and
- * the "Only my Clients" switch. A Doula with none is absent from `doulas`.
+ * DoulaCountsHandler`, one read for the Doula filter's choices, "You"
+ * included. A Doula with none is absent from `doulas`.
  * Throws as `loadClients` does.
  */
 export type DoulaCounts = ClientDoulaCountsResponse;
@@ -247,12 +227,6 @@ export function clientOrderPhrase(name: string): string | undefined {
 	const isOffered = name !== '' && CLIENT_ORDER_OPTIONS.some((option) => option.value === name);
 	return isOffered ? ORDER_WORDS[name as ClientOrder] : undefined;
 }
-/**
- * The default list holds a Client with any Engagement, in any status, so current
- * or past care, or a pending Request (ADR-0017); its count line does not name
- * that group. This is the switch's word for the rest: the Clients who match neither.
- */
-export const NO_CARE_YET = 'anyone not yet in care';
 /**
  * Stands where a Doula's name would, when the address names one the Practice
  * does not hold.

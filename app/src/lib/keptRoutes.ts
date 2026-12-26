@@ -107,6 +107,13 @@ export interface KeptPlace {
 	clientId: string;
 }
 
+/*
+ * What the Clients screen asks for as a Doula arrives on "You", and with nothing
+ * narrowed; the BFF's read-ahead sends the first without the past.
+ */
+const YOUR_CLIENTS = '?all=true&mine=true';
+const KEPT_LISTS = new Set([YOUR_CLIENTS, '?all=true', '?mine=true']);
+
 const matchers = Object.entries<KeptRoute>(KEPT_ROUTES).map(([route, kept]) => ({
 	kept,
 	pattern: new RegExp(`^${route.slice('GET '.length).replaceAll(/\{(\w+)\}/g, '(?<$1>[^/]+)')}$`)
@@ -114,15 +121,15 @@ const matchers = Object.entries<KeptRoute>(KEPT_ROUTES).map(([route, kept]) => (
 
 /**
 Where the answer to a GET of `path` is kept, or undefined for one that is not. A
-later page and a filtered list are not: only the Clients list's own "Only my
-Clients" is, since every Client on the device is one of those.
+later page and a filtered list are not: only the Clients list of everyone and "You"
+are, since every Client on the device is in both.
 */
 export function keptPlace(path: string): KeptPlace | undefined {
 	const { pathname: address, search: query } = new URL(path, 'https://device.invalid');
 	for (const { kept, pattern } of matchers) {
 		const found = pattern.exec(address);
 		if (found === null) continue;
-		const canFilter = kept.for === 'clients' && query === '?mine=true';
+		const canFilter = kept.for === 'clients' && KEPT_LISTS.has(query);
 		if (query !== '' && !canFilter) return undefined;
 		const { practiceId = '', engagementId = '', clientId = '', planType = '' } = found.groups ?? {};
 		const row = typeof kept.row === 'string' ? kept.row : kept.row[planType];
@@ -141,7 +148,7 @@ export function placeChangedBy(path: string): KeptPlace | undefined {
 	let address = path.split('?', 1).join('');
 	while (address.includes('/')) {
 		const place = keptPlace(address);
-		if (place !== undefined) return place.for === 'clients' ? keptPlace(`${address}?mine=true`) : place;
+		if (place !== undefined) return place.for === 'clients' ? keptPlace(`${address}${YOUR_CLIENTS}`) : place;
 		address = address.slice(0, address.lastIndexOf('/'));
 	}
 	return undefined;

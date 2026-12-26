@@ -91,7 +91,7 @@ func TestListHandler_RefusesACareItDoesNotKnow(t *testing.T) {
 	}
 }
 
-func TestListHandler_NamesWhatNeedsSomeoneOnACardAndFiltersByIt(t *testing.T) {
+func TestListHandler_NamesWhatNeedsSomeoneOnACard(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "Needs You Practice")
 	const ownerUID = "staff-needs-you-owner"
@@ -179,21 +179,15 @@ func TestListHandler_NamesWhatNeedsSomeoneOnACardAndFiltersByIt(t *testing.T) {
 	if visitAt == nil || !visitAt.Equal(soon) {
 		t.Fatalf("next visit = %v, want %v, the soonest still to come", visitAt, soon)
 	}
-
-	wantExactly(t, "needs you", listWith(t, srv.URL, session, practiceID, "?needs=true"), noDoula, reply, gap, ownDay, ownNight, unsigned, overdue, request)
-	wantExactly(t, "needs you, mine", listWith(t, srv.URL, session, practiceID, "?needs=true&mine=true"), reply, gap, ownDay, ownNight, unsigned, overdue, request)
-	if got := readClients(t, srv.URL, session, practiceID, "?needs=true"); got.ClientCount == nil || *got.ClientCount != 8 {
-		t.Fatalf("count = %v, want 8", got.ClientCount)
-	}
 }
 
-func TestListHandler_NeedsYouHoldsNoMoneyForAContractorAndOnlyHerOwnEngagements(t *testing.T) {
+func TestListHandler_AContractorsCardsHoldNoMoneyAndOnlyTheirOwnEngagements(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "Needs Contractor Practice")
 	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "staff-needs-contractor-owner", []string{ownerRole}, "employee")
 	contractorID := testdb.SeedContractorAtPractice(t, db, practiceID, "staff-needs-contractor")
 
-	overdue, overdueEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Overdue", "", "active")
+	_, overdueEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Overdue", "", "active")
 	testdb.SeedGrantedAttachment(t, db, overdueEngagement, contractorID)
 	seedLateInvoice(t, db, practiceID, overdueEngagement)
 
@@ -216,13 +210,10 @@ func TestListHandler_NeedsYouHoldsNoMoneyForAContractorAndOnlyHerOwnEngagements(
 			t.Errorf("%s attention = %q, want none: money and another Engagement's Message are not hers", item.ClientID, item.Attention)
 		}
 	}
-	wantExactly(t, "needs you", listWith(t, srv.URL, session, practiceID, "?needs=true"))
-	_ = overdue
 }
 
 // TestListHandler_AMessageToAnswerCountsOnlyForItsOwnStaff is #4590: the
-// Clients list says "reply", and lists a Client under Needs you for it, by
-// the Overview's rule. An employed Doula still sees the Client.
+// Clients list says "reply" by the Overview's rule. An employed Doula still sees the Client.
 func TestListHandler_AMessageToAnswerCountsOnlyForItsOwnStaff(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "Needs Reply Practice")
@@ -244,15 +235,14 @@ func TestListHandler_AMessageToAnswerCountsOnlyForItsOwnStaff(t *testing.T) {
 		t.Run(uid, func(t *testing.T) {
 			srv, session := newServer(t, db, uid)
 			defer srv.Close()
-			wantAttention, wantListed := "", []string{}
+			wantAttention := ""
 			if isTheirs {
-				wantAttention, wantListed = "reply", []string{clientID}
+				wantAttention = "reply"
 			}
 			items := readClients(t, srv.URL, session, practiceID, "").Items
 			if len(items) != 1 || string(items[0].Attention) != wantAttention {
 				t.Errorf("list = %+v, want the one Client with attention %q", items, wantAttention)
 			}
-			wantExactly(t, "needs you", listWith(t, srv.URL, session, practiceID, "?needs=true"), wantListed...)
 		})
 	}
 }

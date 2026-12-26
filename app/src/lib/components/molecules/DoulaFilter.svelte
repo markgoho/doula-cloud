@@ -21,11 +21,6 @@
 		 */
 		label?: string;
 		/**
-		 * Whether picking a Doula can match anything in the list as it stands.
-		 * One already in the address is drawn either way, so it can be cleared.
-		 */
-		canPickMatch?: boolean;
-		/**
 		 * Whether "You" can match anything, where a list knows more than the
 		 * session says.
 		 */
@@ -43,14 +38,13 @@
 		isRosterLanded,
 		narrowing,
 		label,
-		canPickMatch = true,
 		isYouOffered = canNarrowToMine(session),
 		hrefOf,
 		onChoose
 	}: Properties = $props();
 
 	const isPickerOffered = $derived(isOwnerOrAdmin(session));
-	const isDrawn = $derived(isDoulaFilterOffered(session, isPickerOffered, narrowing.doula !== '', { canPickMatch, isYouOffered }));
+	const isDrawn = $derived(isDoulaFilterOffered(session, isPickerOffered, narrowing.doula !== '', { isYouOffered }));
 	const offered = $derived(doulaFilterOptions(session, doulas, isPickerOffered, isYouOffered));
 	const isAwaited = $derived(isPickerOffered && !isRosterLanded);
 	const own = $derived(session.staffId);

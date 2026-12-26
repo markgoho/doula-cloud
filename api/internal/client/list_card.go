@@ -36,26 +36,24 @@ const (
 	AttentionUnsigned Attention = "unsigned"
 )
 
-const msgInvalidCare = "The care must be empty, past or nowork."
+const msgInvalidCare = "The care must be empty, inCare, notYet or past."
 
-// careNoWork is ?care=nowork, "No care yet": the Clients who hold no
-// Engagement, ended ones included, and no Request waiting (hasWorkExpr).
-const careNoWork = "nowork"
-
-// carePastAndNoWork is both boxes on: every Client who is not in care.
-const carePastAndNoWork = string(carePast) + "," + careNoWork
+// The answers ?care= takes beside carePast: careInCare is every Client with an
+// open Engagement, the first three care groups together, and careNotYet is the
+// group of that name, a Request waiting or no care begun.
+const careInCare = "inCare"
 
 func isKnownCare(care string) bool {
-	return care == "" || care == string(carePast) || care == careNoWork || care == carePastAndNoWork
+	return care == "" || care == careInCare || care == string(careNotYet) || care == string(carePast)
 }
 
 // The scopes a list request asks for (scopeFor), bound to scopeExpr.
 const (
-	scopeCurrent   = "current"
-	scopePast      = "past"
-	scopeEveryone  = "everyone"
-	scopeNoWork    = "nowork"
-	scopeNotInCare = "notincare"
+	scopeCurrent  = "current"
+	scopeInCare   = careInCare
+	scopeNotYet   = string(careNotYet)
+	scopePast     = string(carePast)
+	scopeEveryone = "everyone"
 )
 
 // fullTermWeeks is the gestational age a due date names, 40w0d, which the
@@ -104,33 +102,74 @@ func careGroupOf(sortAt time.Time, today time.Time, startWeek int) CareGroup {
 	return carePast
 }
 
-// scopeFor is which Clients a list request asks for: the past ones, the ones
-// with no work yet, everyone, or, by default, the ones in care or with a
-// Request waiting. Owing and lacking a Contract narrow whichever it is.
+// scopeFor is which Clients a list request asks for: the care it names,
+// everyone, or, by default, the ones in care or with a Request waiting. Owing
+// and an unsigned Contract narrow whichever it is.
 func scopeFor(req ListRequest) string {
 	switch {
-	case req.Care == string(carePast):
-		return scopePast
-	case req.Care == careNoWork:
-		return scopeNoWork
-	case req.Care == carePastAndNoWork:
-		return scopeNotInCare
+	case req.Care != "":
+		return req.Care
 	case req.All:
 		return scopeEveryone
 	}
 	return scopeCurrent
 }
 
-// scopeExpr is the list's scope at the placeholder n: current is an open
-// Engagement or a pending Request, past is work with neither, no work is no
-// Engagement of any status and no Request, and not in care is the last two.
+// openCareExpr is whether a Client holds an Engagement that is not completed.
+const openCareExpr = `EXISTS (SELECT 1 FROM engagements ce WHERE ce.client_id = c.id AND ce.status <> 'completed')`
+
+// scopeExpr is the list's scope at the placeholder n. In care, not yet and
+// past split everyone in three, by the lines careGroupOf draws; current is in
+// care or a Request waiting.
 func scopeExpr(n int) string {
-	current := `(EXISTS (SELECT 1 FROM engagements ce WHERE ce.client_id = c.id AND ce.status <> 'completed') OR ` + pendingRequestExpr + `)`
-	return fmt.Sprintf(`($%[1]d::text = '%[4]s'
-			   OR ($%[1]d::text = '%[5]s' AND %[2]s)
-			   OR ($%[1]d::text = '%[6]s' AND %[3]s AND NOT %[2]s)
-			   OR ($%[1]d::text = '%[7]s' AND NOT %[3]s)
-			   OR ($%[1]d::text = '%[8]s' AND NOT %[2]s))`, n, current, hasWorkExpr, scopeEveryone, scopeCurrent, scopePast, scopeNoWork, scopeNotInCare)
+	return fmt.Sprintf(`($%[1]d::text = '%[5]s'
+			   OR ($%[1]d::text = '%[6]s' AND (%[2]s OR %[3]s))
+			   OR ($%[1]d::text = '%[7]s' AND %[2]s)
+			   OR ($%[1]d::text = '%[8]s' AND NOT %[2]s AND (%[3]s OR NOT %[4]s))
+			   OR ($%[1]d::text = '%[9]s' AND NOT %[2]s AND NOT %[3]s AND %[4]s))`,
+		n, openCareExpr, pendingRequestExpr, hasWorkExpr, scopeEveryone, scopeCurrent, scopeInCare, scopeNotYet, scopePast)
+}
+
+// CareCounts is how many Clients the list's narrowing matches in each care
+// group, whichever of them the list was asked for.
+type CareCounts struct {
+	OnCall   int `json:"onCall"`
+	DueLater int `json:"dueLater"`
+	Ongoing  int `json:"ongoing"`
+	NotYet   int `json:"notYet"`
+	Past     int `json:"past"`
+}
+
+func (n *CareCounts) add(group CareGroup, clients int) {
+	switch group {
+	case careOnCall:
+		n.OnCall += clients
+	case careLater:
+		n.DueLater += clients
+	case careOngoing:
+		n.Ongoing += clients
+	case careNotYet:
+		n.NotYet += clients
+	case carePast:
+		n.Past += clients
+	}
+}
+
+// careGrouper is careGroupOf at the request's instant, by the Practice's own
+// on-call start week and changeover.
+func careGrouper(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time) (func(sortAt time.Time) CareGroup, error) {
+	var startWeek int
+	if err := tx.QueryRowContext(ctx, `SELECT on_call_start_week FROM practices WHERE id = $1`, practiceID).Scan(&startWeek); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: read on-call start week: %w", err)
+	}
+	onCallClock, err := practicetimezone.LoadOnCallClock(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: read on-call changeover: %w", err)
+	}
+	today := onCallClock.DayOf(now).Time()
+	return func(sortAt time.Time) CareGroup { return careGroupOf(sortAt, today, startWeek) }, nil
 }
 
 // attentionExprs are the five things that need someone on a Client, each a
@@ -139,9 +178,7 @@ func scopeExpr(n int) string {
 // money), staff (the Staff id an ambient contractor is narrowed to, NULL
 // for everyone else) and replies (the Staff id whose own Engagements alone
 // count for a Message to answer, NULL for an Owner or an Admin: #4590, the
-// rule message.AwaitingReplyHandler lists by). One definition: the "Needs you" filter ORs them and the
-// card names the first, so a Client is listed under it exactly when her card
-// says what is waiting. Each is a count over a correlated scalar subquery and
+// rule message.AwaitingReplyHandler lists by). The card names the first of them. Each is a count over a correlated scalar subquery and
 // not an EXISTS: under the row-level security policy the planner estimates one
 // row for every engagements scan, hashes an EXISTS into one scan of the whole
 // table, and for the Doula test planned an anti join that read every
@@ -191,17 +228,8 @@ func attentionFor(now, cutoff, staff, replies int) attentionExprs {
 	}
 }
 
-// needsClause is "Needs you" as a condition on c, whose bind arguments are
-// numbered from first: the flag, the instant, the overdue cutoff, the
-// contractor's Staff id and the Staff id a Message to answer is narrowed to.
-func (f listFilters) needsClause(first int) (string, []any) {
-	a := attentionFor(first+1, first+2, first+3, first+4)
-	clause := fmt.Sprintf(`(NOT $%d::boolean OR %s OR %s OR %s OR %s OR %s OR %s)`,
-		first, a.reply, a.gap, a.noDoula, a.overdue, a.unsigned, pendingRequestExpr)
-	return clause, f.attentionArgs(f.needs)
-}
-
-func (f listFilters) attentionArgs(needs bool) []any {
+// attentionArgs are attentionFor's four binds, in its order.
+func (f listFilters) attentionArgs() []any {
 	var cutoff, staff, replies any
 	if !f.overdueFrom.IsZero() {
 		cutoff = f.overdueFrom
@@ -212,7 +240,7 @@ func (f listFilters) attentionArgs(needs bool) []any {
 	if f.repliesStaff != "" {
 		replies = f.repliesStaff
 	}
-	return []any{needs, f.now, cutoff, staff, replies}
+	return []any{f.now, cutoff, staff, replies}
 }
 
 // cardFactsQuery reads, for one page of Clients, what the card says beyond
@@ -258,25 +286,14 @@ func attentionOf(reply, gap, noDoula, request, overdue, unsigned bool) Attention
 
 // attachCardFacts fills Attention and NextVisitAt for every row of list, in
 // one query keyed on the page's Client ids, and CareGroup from each row's key
-// and the Practice's on-call start week.
-func attachCardFacts(ctx context.Context, tx *sql.Tx, practiceID string, list []ListItem, filters listFilters) error {
+// through groupOf (careGrouper).
+func attachCardFacts(ctx context.Context, tx *sql.Tx, list []ListItem, filters listFilters, groupOf func(time.Time) CareGroup) error {
 	if len(list) == 0 {
 		return nil
 	}
-	var startWeek int
-	if err := tx.QueryRowContext(ctx, `SELECT on_call_start_week FROM practices WHERE id = $1`, practiceID).Scan(&startWeek); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("client: read on-call start week: %w", err)
-	}
-	onCallClock, err := practicetimezone.LoadOnCallClock(ctx, tx, practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("client: read on-call changeover: %w", err)
-	}
-	today := onCallClock.DayOf(filters.now).Time()
-	args := filters.attentionArgs(false)[1:]
+	args := filters.attentionArgs()
 	for i := range list {
-		list[i].CareGroup = careGroupOf(list[i].sortAt, today, startWeek)
+		list[i].CareGroup = groupOf(list[i].sortAt)
 		args = append(args, list[i].ClientID)
 	}
 	rows, err := tx.QueryContext(ctx, cardFactsQuery(len(list)), args...) //nolint:gosec // the query is built from this file's own constants and numeric placeholders; every value rides args

@@ -18,7 +18,7 @@ type plannedRead struct {
 }
 
 // The ceilings are about twice the plans these reads have (15; the count 25,
-// the lists 41 and the rollup 61; Needs you 106 and the card 97, which hold
+// the lists 41 and the rollup 61; the card 97, which holds
 // the five attention flags).
 const (
 	maxOwedSumSubplans    = 30
@@ -36,9 +36,9 @@ func owedReads(practiceID string, cutoff time.Time, page []any) map[string]plann
 	}
 	in := strings.Join(marks, ", ")
 	owes := listFilters{scope: scopeCurrent, now: time.Now(), owes: true}
-	from, countArgs := clientsFromWhere(practiceID, owes, orderDue)
+	count, countArgs := countListedQuery(practiceID, "", false, owes)
 	return map[string]plannedRead{
-		"count of Clients who owe": {`SELECT count(*) ` + from, countArgs, maxOwedListSubplans},
+		"count of Clients who owe": {count, countArgs, maxOwedListSubplans},
 		"card facts":               {cardFactsQuery(len(page)), slices.Concat([]any{time.Now(), cutoff, nil, nil}, page), maxAttentionSubplans},
 		"owed totals":              {fmt.Sprintf(owedTotalsQueryTemplate, in), page, maxOwedSumSubplans},
 		"the record's owed rows":   {owedRowsQuery, page[:1], maxOwedSumSubplans},
@@ -68,7 +68,6 @@ func TestOwedReads_PlanStaysSmall(t *testing.T) {
 		ceiling int
 	}{
 		"list, owes":      {listFilters{scope: scopeCurrent, now: time.Now(), owes: true}, orderDue, maxOwedListSubplans},
-		"list, needs you": {listFilters{scope: scopeCurrent, now: time.Now(), needs: true, overdueFrom: cutoff}, orderDue, maxAttentionSubplans},
 		"list, most owed": {listFilters{scope: scopeCurrent, now: time.Now()}, orderOwed, maxOwedListSubplans},
 		"list, most late": {listFilters{scope: scopeCurrent, now: time.Now(), overdueFrom: cutoff}, orderOverdue, maxOwedListSubplans},
 	} {

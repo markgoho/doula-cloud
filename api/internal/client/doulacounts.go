@@ -7,10 +7,9 @@ import (
 	"fmt"
 )
 
-// DoulaCountsResponse is how many Clients each Doula holds a live attachment
-// on, for the Clients list's "Doula" filter and its "Only my Clients" switch.
-// Counts only, keyed by Staff id: no Client name or id leaves here. A Doula
-// with no live Client is absent from Doulas, so an absent key reads as zero.
+// DoulaCountsResponse is how many Clients each Doula holds the care of, for the
+// Clients list's Doula filter. Counts only, keyed by Staff id: no Client name
+// or id leaves here. A Doula with no Client is absent from Doulas, so an absent key reads as zero.
 type DoulaCountsResponse struct {
 	// Mine is the reader's own count.
 	Mine int `json:"mine"`
@@ -19,18 +18,19 @@ type DoulaCountsResponse struct {
 	Doulas map[string]int `json:"doulas"`
 }
 
-// doulaCountsQuery counts, per Staff member, the Clients with an Engagement
-// that is not completed on which she holds an open, granted attachment: the
-// rule ?doula= applies (doulaExpr), less the merged records the list never
-// shows. DISTINCT because one Client can hold two such Engagements.
+// doulaCountsQuery counts, per Staff member, the Clients whose care that person
+// is on, or was on when it ended: the rule ?doula= applies to everyone
+// (doulaExpr), less the merged records the list never shows. An ambient
+// contractor's reach ends with the care. DISTINCT because one Client can hold two such Engagements.
 // $2 narrows to one Staff member, or is NULL for all of them.
-const doulaCountsQuery = `SELECT da.staff_id, count(DISTINCT c.id)
+//
+//nolint:gosec // built from this file's own constants; every value rides args
+var doulaCountsQuery = `SELECT da.staff_id, count(DISTINCT c.id)
 	  FROM clients c
 	  JOIN engagements de ON de.client_id = c.id
 	  JOIN engagement_attachments da ON da.engagement_id = de.id
 	 WHERE c.practice_id = $1 AND c.standing IN ('live', 'erased')
-	   AND de.status <> 'completed'
-	   AND da.state = 'granted'
+	   AND ((de.status <> 'completed' AND da.state = 'granted') OR ($2::uuid IS NULL AND ` + finishedExpr("da") + `))
 	   AND ($2::uuid IS NULL OR da.staff_id = $2::uuid)
 	 GROUP BY da.staff_id`
 
@@ -38,12 +38,12 @@ const doulaCountsQuery = `SELECT da.staff_id, count(DISTINCT c.id)
 // counts for her, and the Clients she has a Request waiting for (#3157),
 // the two kinds "Mine" lists. Counted apart from the per-Doula map because
 // a waiting Request names no Doula the "Doula" filter could match.
-const mineCountQuery = `SELECT count(DISTINCT id) FROM (
+var mineCountQuery = `SELECT count(DISTINCT id) FROM (
 	SELECT c.id FROM clients c
 	  JOIN engagements de ON de.client_id = c.id
 	  JOIN engagement_attachments da ON da.engagement_id = de.id
 	 WHERE c.practice_id = $1 AND c.standing IN ('live', 'erased')
-	   AND de.status <> 'completed' AND da.state = 'granted' AND da.staff_id = $2
+	   AND ((de.status <> 'completed' AND da.state = 'granted') OR (NOT $3 AND ` + finishedExpr("da") + `)) AND da.staff_id = $2
 	UNION ALL
 	SELECT c.id FROM clients c
 	  JOIN engagement_requests wr ON wr.client_id = c.id
@@ -84,7 +84,7 @@ func countDoulaClients(ctx context.Context, tx *sql.Tx, practiceID, staffID stri
 		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
 		return DoulaCountsResponse{}, fmt.Errorf("client: read doula clients: %w", err)
 	}
-	if err := tx.QueryRowContext(ctx, mineCountQuery, practiceID, staffID).Scan(&resp.Mine); err != nil {
+	if err := tx.QueryRowContext(ctx, mineCountQuery, practiceID, staffID, onlyHers).Scan(&resp.Mine); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DoulaCountsResponse{}, fmt.Errorf("client: count own clients: %w", err)
 	}

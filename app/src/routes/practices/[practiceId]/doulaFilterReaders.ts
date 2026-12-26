@@ -16,7 +16,7 @@ export const readers = {
 };
 export type Reader = keyof typeof readers;
 
-const NOT_A_DOULA = new Set(['Needs you', 'No care yet', 'Past', 'Owes money', 'No Contract', 'Needs a Doula', 'Needing cover', 'Prenatal', 'Birth', 'Postpartum']);
+const NOT_A_DOULA = new Set(['Owes money', 'Contract unsigned', 'Needs a Doula', 'Needing cover', 'Prenatal', 'Birth', 'Postpartum']);
 const wordsOf = (box: Element) => box.textContent.trim();
 
 const selectDrawn = () => testPage.getByRole('combobox', { name: 'Doula', exact: true });

@@ -243,16 +243,16 @@ export function doulaFilterOptions(
 /**
  * Whether the Doula filter is drawn on a list (#3680): a picker for an Owner
  * or an Admin where there is a choice, and for a Doula the filter that holds
- * "You" in the place of the old "Mine" switch. A list that at this moment can
- * match no Doula (`canPickMatch`), or not the reader (`isYouOffered`), says so.
+ * "You" in the place of the old "Mine" switch. A list that can never match
+ * the reader (`isYouOffered`) says so.
  */
 export function isDoulaFilterOffered(
 	session: RoleSession & { hasOtherDoulas?: boolean; hasMultipleDoulas?: boolean },
 	isPickerOffered: boolean,
 	isApplied: boolean,
-	{ canPickMatch = true, isYouOffered = canNarrowToMine(session) }: { canPickMatch?: boolean; isYouOffered?: boolean } = {}
+	{ isYouOffered = canNarrowToMine(session) }: { isYouOffered?: boolean } = {}
 ): boolean {
-	return (isPickerOffered && ((canPickMatch && hasDoulaChoice(session)) || isApplied)) || (isYouOffered && hasDoulaChoice(session));
+	return (isPickerOffered && (hasDoulaChoice(session) || isApplied)) || (isYouOffered && hasDoulaChoice(session));
 }
 
 /**

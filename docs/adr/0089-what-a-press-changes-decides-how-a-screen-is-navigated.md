@@ -43,8 +43,13 @@ A dropdown hides every choice but one, so it is the last resort. The founder dec
 | A date or a month | Arrows, or the days typed | The same |
 
 - **Count the choices in one group.** A Practice's Doulas are one group; what a list shows is another. "Everything" is not a choice to count.
-- **No box on means everything**, so there is no "All" box. Several on in one group means any of them, and two groups together narrow by both. A box that says one thing about a row (Needs you, Owes money) is a group of its own, so it narrows whatever else is on.
-- **Clients opens on the Clients in care**, not on everyone ever cared for. Past and No care yet, a group of two, replace that when one is on.
+- **No box on means everything**, so there is no "All" box. Several on in one group means any of them, and two groups together narrow by both. A box that says one thing about a row (Owes money, Contract unsigned) is a group of its own, so it narrows whatever else is on.
+- **Clients opens on everyone, and its controls grow with the Practice** (2026-12-26; it opened on the Clients in care before, with Past and No care yet as boxes). The list is under a heading for each stage of care, soonest due first and past last, and each heading gives its count.
+  - Under 10 Clients there is no filter: the whole list is one short page.
+  - From 10, the boxes: Owes money, Contract unsigned, the Doulas and the due date.
+  - Past 30, which is one page of the list, a gray track stands above them: Everyone, In care, Not yet, Past. A person picks where care stands, then narrows it. The count on each part is of the Clients the boxes match, so "Owes money" shows at once that three of them are past.
+  - The count is of every Client on record, past ones included. A contractor Doula sees only open care and has neither.
+  - **A press never adds or takes away a box.** "Needs you" was a box that came and went with the others; the Overview's own list has that job.
 - **A filter that holds one answer at a time is the gray track**, as a form's question is: which days On call shows. Two ranges on at once would mean nothing, so boxes would promise something false. What shows everything is an answer on that track, so there it counts: when an Invoice was paid is six with "Any time", so it is a dropdown.
 - **Typed to find keeps every answer in the page.** The first five and the chosen one are drawn before anything is typed, then the answers with a word that starts as typed. Past twenty, nothing is drawn until a letter is. An answer that must not be missed ("No Doula") is put among the first five.
 - **A thing to add is not an answer.** "Section heading" was one of six kinds of answer; it is its own "Add a heading" link, and the kinds that are left are five.

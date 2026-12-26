@@ -12,6 +12,9 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
+// everyoneQuery asks for every Client, past ones included.
+const everyoneQuery = "?all=true"
+
 // readClients reads one page of the Clients list at query and requires the
 // 200. A query with a cursor goes as the POST, which is the only way the list
 // takes one (#4011).
@@ -38,7 +41,7 @@ func listRequest(t *testing.T, query string) client.ListRequest {
 	on := func(key string) bool { return q.Get(key) == "true" }
 	return client.ListRequest{
 		All: on("all"), Mine: on("mine"), Owes: on("owes"),
-		NoContract: on("noContract"), Needs: on("needs"), Live: on("live"),
+		Unsigned: on("unsigned"), Live: on("live"),
 		Care: q.Get("care"), Doula: q.Get("doula"), Due: q.Get("due"), DueFrom: q.Get("dueFrom"), DueTo: q.Get("dueTo"),
 		Order: q.Get("order"), Cursor: q.Get("cursor"),
 	}
@@ -89,11 +92,11 @@ func TestListHandler_FirstPageCarriesTheTotalOfTheNarrowing(t *testing.T) {
 	wantClientCount(t, first, 31)
 
 	second := readClients(t, srv.URL, session, practiceID, "?cursor="+*first.NextCursor)
-	if second.ClientCount != nil {
-		t.Fatalf("second page clientCount = %d, want it absent", *second.ClientCount)
+	if second.ClientCount != nil || second.CareCounts != nil {
+		t.Fatalf("second page clientCount = %v, careCounts = %v, want both absent", second.ClientCount, second.CareCounts)
 	}
 
-	wantClientCount(t, readClients(t, srv.URL, session, practiceID, "?all=true"), 32)
+	wantClientCount(t, readClients(t, srv.URL, session, practiceID, everyoneQuery), 32)
 
 	named := listByNameResponse(t, srv.URL, session, practiceID, client.ListRequest{Name: "counted 07"})
 	wantClientCount(t, named, 1)
@@ -132,14 +135,14 @@ func TestListHandler_ContractorTotalIsTheRowsSheCanPageThrough(t *testing.T) {
 	srv, session := newServer(t, db, contractorUID)
 	defer srv.Close()
 
-	wantClientCount(t, readClients(t, srv.URL, session, practiceID, "?all=true"), attached)
-	if rows := pagedClients(t, srv.URL, session, practiceID, "?all=true"); rows != attached {
+	wantClientCount(t, readClients(t, srv.URL, session, practiceID, everyoneQuery), attached)
+	if rows := pagedClients(t, srv.URL, session, practiceID, everyoneQuery); rows != attached {
 		t.Fatalf("rows paged through = %d, want the total %d", rows, attached)
 	}
 
 	noneSrv, noneSession := newServer(t, db, unattachedUID)
 	defer noneSrv.Close()
-	wantClientCount(t, readClients(t, noneSrv.URL, noneSession, practiceID, "?all=true"), 0)
+	wantClientCount(t, readClients(t, noneSrv.URL, noneSession, practiceID, everyoneQuery), 0)
 }
 
 // TestListHandler_MineTotalIsHerOwnClients: ?mine=true narrows the count the
@@ -193,4 +196,75 @@ func TestListHandler_PastMineIsTheCareTheDoulaFinished(t *testing.T) {
 	contractorSrv, contractorSession := newServer(t, db, contractorUID)
 	defer contractorSrv.Close()
 	wantExactly(t, "past, contractor", listWith(t, contractorSrv.URL, contractorSession, practiceID, "?care=past"))
+}
+
+// TestListHandler_CareCountsAreWhatTheNarrowingHoldsInEveryGroup: whichever
+// care the list is asked for, the counts say what the same narrowing holds in
+// the others, so one of them can be chosen knowing what the rest hide.
+func TestListHandler_CareCountsAreWhatTheNarrowingHoldsInEveryGroup(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "Care Counts Practice")
+	const doulaUID, contractorUID = "staff-care-counts-doula", "staff-care-counts-contractor"
+	doulaID := testdb.SeedStaffAtPractice(t, db, practiceID, doulaUID, []string{doulaRole}, "employee")
+	contractorID := testdb.SeedContractorAtPractice(t, db, practiceID, contractorUID)
+
+	near, nearEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Near", "", "active")
+	setDueDate(t, db, nearEngagement, daysFromToday(20))
+	later, laterEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Later", "", "active")
+	setDueDate(t, db, laterEngagement, daysFromToday(40))
+	testdb.SeedGrantedAttachment(t, db, laterEngagement, doulaID)
+	testdb.SeedGrantedAttachment(t, db, laterEngagement, contractorID)
+	undated, _ := testdb.SeedEngagementInStatus(t, db, practiceID, "Undated", "", "active")
+	bare := testdb.SeedNamedClient(t, db, practiceID, "Bare", "")
+	waiting := testdb.SeedNamedClient(t, db, practiceID, "Waiting", "")
+	seedPendingRequest(t, db, practiceID, waiting, doulaID, "birth")
+
+	// Past care, one of them still owing, and a returning Client in care again
+	// with someone else.
+	finish := func(engagementID, staffID string) {
+		t.Helper()
+		testdb.SeedGrantedAttachment(t, db, engagementID, staffID)
+		if _, err := db.Admin.ExecContext(t.Context(),
+			`UPDATE engagement_attachments SET ended_at = now(), ended_by = staff_id, ended_reason = 'engagement_completed' WHERE engagement_id = $1`, engagementID); err != nil {
+			t.Fatalf("end the Attachment: %v", err)
+		}
+	}
+	owing, owingEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Owing", "", "completed")
+	seedClientInvoice(t, db, practiceID, seedClientContract(t, db, owingEngagement, "signed"), "open", 150000)
+	finish(owingEngagement, doulaID)
+	settled, settledEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Settled", "", "completed")
+	finish(settledEngagement, contractorID)
+	returning, returningEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Returning", "", "completed")
+	finish(returningEngagement, doulaID)
+	seedEngagementForClient(t, db, returning, practiceID, "active", "postpartum")
+
+	srv, session := newServer(t, db, doulaUID)
+	defer srv.Close()
+	everyone := client.CareCounts{OnCall: 1, DueLater: 1, Ongoing: 2, NotYet: 2, Past: 2}
+	for query, want := range map[string]struct {
+		counts client.CareCounts
+		ids    []string
+	}{
+		everyoneQuery:                      {everyone, []string{near, later, undated, returning, waiting, bare, owing, settled}},
+		"?care=inCare":                     {everyone, []string{near, later, undated, returning}},
+		"?care=notYet":                     {everyone, []string{waiting, bare}},
+		"?care=past":                       {everyone, []string{owing, settled}},
+		"?care=inCare&owes=true":           {client.CareCounts{Past: 1}, nil},
+		"?all=true&mine=true":              {client.CareCounts{DueLater: 1, NotYet: 1, Past: 1}, []string{later, waiting, owing}},
+		"?all=true&doula=" + doulaID:       {client.CareCounts{DueLater: 1, Past: 1}, []string{later, owing}},
+		"?care=past&doula=" + contractorID: {client.CareCounts{DueLater: 1, Past: 1}, []string{settled}},
+	} {
+		page := readClients(t, srv.URL, session, practiceID, query)
+		wantExactly(t, query, page.Items, want.ids...)
+		wantClientCount(t, page, len(want.ids))
+		if page.CareCounts == nil || *page.CareCounts != want.counts {
+			t.Errorf("%s: careCounts = %+v, want %+v", query, page.CareCounts, want.counts)
+		}
+	}
+
+	contractorSrv, contractorSession := newServer(t, db, contractorUID)
+	defer contractorSrv.Close()
+	if got := readClients(t, contractorSrv.URL, contractorSession, practiceID, everyoneQuery); got.CareCounts == nil || *got.CareCounts != (client.CareCounts{DueLater: 1}) {
+		t.Errorf("a contractor's careCounts = %+v, want only the care open to them", got.CareCounts)
+	}
 }

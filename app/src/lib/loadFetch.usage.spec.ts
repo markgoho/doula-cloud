@@ -13,7 +13,7 @@ import { globFiles } from './globFiles';
  */
 
 const routesRoot = fileURLToPath(new URL('../routes/', import.meta.url));
-const READERS = ['apiFetch', 'streamRead', 'probeSession', 'readSession', 'hasAnyClient'];
+const READERS = ['apiFetch', 'streamRead', 'probeSession', 'readSession', 'loadClientCount'];
 
 const loadFiles = globFiles('**/+{layout,page}.ts', { cwd: routesRoot });
 

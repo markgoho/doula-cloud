@@ -38,23 +38,18 @@ func TestCareGroupOf_OpensOnCallAtThePracticesStartWeek(t *testing.T) {
 	}
 }
 
-func TestScopeFor_PastAndNoWorkWinThenEveryoneThenCurrent(t *testing.T) {
+func TestScopeFor_TheCareNamedWinsThenEveryoneThenCurrent(t *testing.T) {
 	for name, c := range map[string]struct {
 		req  ListRequest
 		want string
 	}{
-		"default":          {ListRequest{}, scopeCurrent},
-		"past":             {ListRequest{Care: string(carePast)}, scopePast},
-		"past and all":     {ListRequest{Care: string(carePast), All: true}, scopePast},
-		"no work":          {ListRequest{Care: careNoWork}, scopeNoWork},
-		"no work and all":  {ListRequest{Care: careNoWork, All: true}, scopeNoWork},
-		"all":              {ListRequest{All: true}, scopeEveryone},
-		"owes narrows":     {ListRequest{Owes: true}, scopeCurrent},
-		"no contract":      {ListRequest{NoContract: true}, scopeCurrent},
-		"past and no work": {ListRequest{Care: carePastAndNoWork}, scopeNotInCare},
-		"past and owes":    {ListRequest{Care: string(carePast), Owes: true}, scopePast},
-		"all and owes":     {ListRequest{All: true, Owes: true}, scopeEveryone},
-		"needs is scoped":  {ListRequest{Needs: true}, scopeCurrent},
+		"default":      {ListRequest{}, scopeCurrent},
+		"in care":      {ListRequest{Care: "inCare"}, scopeInCare},
+		"not yet":      {ListRequest{Care: "notYet"}, scopeNotYet},
+		"past and all": {ListRequest{Care: "past", All: true}, scopePast},
+		"all":          {ListRequest{All: true}, scopeEveryone},
+		"all and owes": {ListRequest{All: true, Owes: true}, scopeEveryone},
+		"owes narrows": {ListRequest{Owes: true, Unsigned: true}, scopeCurrent},
 	} {
 		if got := scopeFor(c.req); got != c.want {
 			t.Errorf("%s: scope = %q, want %q", name, got, c.want)

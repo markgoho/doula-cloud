@@ -84,12 +84,12 @@
 	<section>
 		<h2>Links as parts</h2>
 		<JoinedChoices isRow label="Which Clients">
-			{#each ['current', 'needs', 'nowork', 'past'] as item (item)}
+			{#each ['everyone', 'care', 'notyet', 'past'] as item (item)}
 				<Link
 					href="#{item}"
-					label={{ current: 'Current', needs: 'Needs you', nowork: 'No care yet', past: 'Past' }[item]!}
+					label={{ everyone: 'Everyone 19', care: 'In care 8', notyet: 'Not yet 4', past: 'Past 7' }[item]!}
 					variant="part"
-					current={item === 'current'}
+					current={item === 'everyone'}
 				/>
 			{/each}
 		</JoinedChoices>
@@ -99,7 +99,7 @@
 		<h2>Links as boxes</h2>
 		<stack-l space="var(--space-3)">
 			<Link href="#owes" label="Owes money" variant="box" pressed={true} />
-			<Link href="#nocontract" label="No Contract" variant="box" pressed={false} />
+			<Link href="#unsigned" label="Contract unsigned" variant="box" pressed={false} />
 		</stack-l>
 	</section>
 </stack-l>

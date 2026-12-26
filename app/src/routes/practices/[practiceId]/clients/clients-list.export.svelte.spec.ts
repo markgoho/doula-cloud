@@ -60,7 +60,7 @@ async function setup({ list = {}, isContractor = false }: Caller = {}) {
 			hasOtherDoulas: true,
 			hasDoulaChoice: true,
 			hasMine: Promise.resolve(true),
-			hasAnyClient: Promise.resolve(true),
+			records: Promise.resolve(42),
 			doulas: Promise.resolve([]),
 			everyDoula: Promise.resolve([]),
 			opensOnMine: false,
@@ -100,7 +100,7 @@ describe('the Download CSV button (#2891)', () => {
 	});
 
 	it('posts the applied narrowing', async () => {
-		pageState.url = new URL(`${fixture.url}?owes=true&mine=true&doula=staff-2&dueFrom=2027-03-01&dueTo=2027-03-15&all=true&needs=true`);
+		pageState.url = new URL(`${fixture.url}?owes=true&mine=true&doula=staff-2&dueFrom=2027-03-01&dueTo=2027-03-15&unsigned=true&care=past`);
 		await setup({ list: { clientCount: 16 } });
 
 		await download(csv('16'));
@@ -109,18 +109,17 @@ describe('the Download CSV button (#2891)', () => {
 		expect(path).toBe(`/api/practices/${practiceId}/clients/export`);
 		expect((init as RequestInit).method).toBe('POST');
 		expect(JSON.parse((init as RequestInit).body as string)).toEqual({
-			all: true,
+			all: false,
 			mine: false,
 			owes: true,
-			noContract: false,
+			unsigned: true,
 			doula: 'staff-2',
 			name: '',
 			due: '',
 			dueFrom: '2027-03-01',
 			dueTo: '2027-03-15',
 			order: '',
-			needs: true,
-			care: ''
+			care: 'past'
 		});
 	});
 

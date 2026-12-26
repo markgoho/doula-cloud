@@ -146,10 +146,13 @@ func TestAnInvoiceOnAVoidedContractIsOwedOnEveryScreen(t *testing.T) {
 	if mine.ClientCount == nil || *mine.ClientCount != len(owing) {
 		t.Errorf("?owes=true&mine=true count = %v, want %d", deref(mine.ClientCount), len(owing))
 	}
-	needs := readClients(t, srv.URL, session, practiceID, "?needs=true")
+	late := map[string]bool{}
+	for _, item := range readClients(t, srv.URL, session, practiceID, "").Items {
+		late[item.ClientID] = item.Attention == client.AttentionOverdue
+	}
 	for name, c := range cases {
-		if got, want := idsOf(needs.Items)[ids[name]], c.lateDays > 0; got != want {
-			t.Errorf("%s: under Needs you = %v, want %v", name, got, want)
+		if got, want := late[ids[name]], c.lateDays > 0; got != want {
+			t.Errorf("%s: the card says overdue = %v, want %v", name, got, want)
 		}
 	}
 

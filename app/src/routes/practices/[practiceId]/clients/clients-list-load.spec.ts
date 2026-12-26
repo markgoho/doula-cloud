@@ -6,7 +6,6 @@ import { apiFetch } from '#testing/apiMock.js';
 
 // Only the row count matters to this load, so a row is its id and its work.
 const withWork = { clientId: 'client-1', hasWork: true };
-const withoutWork = { clientId: 'client-2', hasWork: false };
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
@@ -54,28 +53,28 @@ describe('clients/+page.ts load (#539)', () => {
 	});
 
 	it.each([
-		{ records: 3, isHeld: true },
-		{ records: 0, isHeld: false }
-	])('reads whether a contractor Doula has any Client from her own count of $records (#3757)', async ({ records, isHeld }) => {
-		apiFetch.mockResolvedValue(jsonResponse({ records }));
+		{ roles: ['doula'], isContractor: true },
+		{ roles: ['owner'], isContractor: false }
+	])('reads how many Clients there are from the count the BFF keeps to the reader (#3757): $roles', async ({ roles, isContractor }) => {
+		apiFetch.mockImplementation(async () => jsonResponse({ records: 3 }));
 
-		const { result } = await runLoad(['doula'], true);
+		const { result } = await runLoad(roles, isContractor);
 
-		await expect(result.hasAnyClient).resolves.toBe(isHeld);
-		expect(apiFetch.mock.calls).toEqual([[`/api/practices/${practiceId}/clients/count`, undefined, loadFetch]]);
+		await expect(result.records).resolves.toBe(3);
+		expect(apiFetch).toHaveBeenCalledWith(`/api/practices/${practiceId}/clients/count`, undefined, loadFetch);
 	});
 
-	it('never says a contractor Doula has no Clients when her count cannot be read (#3757)', async () => {
+	it('does not guess at how many Clients there are when the count cannot be read (#3757)', async () => {
 		apiFetch.mockResolvedValue(jsonResponse({ error: 'nope' }, 500));
 
 		const { result } = await runLoad(['doula'], true);
 
-		await expect(result.hasAnyClient).resolves.toBe(true);
+		await expect(result.records).resolves.toBe('unknown');
 	});
 
 	it('clears the gate for an owner', async () => {
 		apiFetch.mockResolvedValue(
-			jsonResponse({ items: [withWork, withoutWork], hasMore: false })
+			jsonResponse({ items: [withWork], hasMore: false })
 		);
 
 		const { result } = await runLoad(['owner']);
@@ -300,64 +299,6 @@ describe('whether she holds a live Client', () => {
 		await Promise.all([result.hasMine, result.doulas]);
 
 		expect(apiFetch.mock.calls.filter(([path]) => path === countsPath)).toHaveLength(1);
-	});
-});
-
-// #1609 (ADR-0017's amendment of 2026-10-02): the count of Client
-// records, read with `all=true`, decides where the header link goes --
-// never the "Clients with work" rows the screen shows.
-describe('whether the Practice holds a Client record (#1609)', () => {
-	it('reads the count with all=true, not the filtered list', async () => {
-		apiFetch.mockResolvedValue(jsonResponse({ items: [], hasMore: false }));
-
-		await runLoad(['owner']);
-
-		expect(apiFetch).toHaveBeenCalledWith(
-			`/api/practices/${practiceId}/clients?all=true`,
-			undefined,
-			loadFetch
-		);
-	});
-
-	it('holds none at a Practice with no Client', async () => {
-		apiFetch.mockResolvedValue(jsonResponse({ items: [], hasMore: false }));
-
-		const { result } = await runLoad(['owner']);
-
-		await expect(result.hasAnyClient).resolves.toBe(false);
-	});
-
-	// A Client with no work yet is hidden by the default filter, and the
-	// count still finds her. An erased Client is a record the same way,
-	// and `all=true` returns her too.
-	it('holds one at a Practice whose only Client has no work', async () => {
-		apiFetch.mockResolvedValue(
-			jsonResponse({ items: [withoutWork], hasMore: false })
-		);
-
-		const { result } = await runLoad(['owner']);
-
-		await expect(result.hasAnyClient).resolves.toBe(true);
-	});
-
-	it('holds one at a Practice whose only Client has work', async () => {
-		apiFetch.mockResolvedValue(
-			jsonResponse({ items: [withWork], hasMore: false })
-		);
-
-		const { result } = await runLoad(['owner']);
-
-		await expect(result.hasAnyClient).resolves.toBe(true);
-	});
-
-	// The search works at a Practice of any size, so a failed count falls
-	// back to it rather than to a link that might skip a returning Client.
-	it('falls back to the search when the count cannot be read', async () => {
-		apiFetch.mockResolvedValue(jsonResponse({ error: 'nope' }, 500));
-
-		const { result } = await runLoad(['owner']);
-
-		await expect(result.hasAnyClient).resolves.toBe(true);
 	});
 });
 

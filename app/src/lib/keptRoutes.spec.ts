@@ -115,6 +115,8 @@ describe('keptPlace', () => {
 		[`${CLIENTS}/c-1`, { for: 'client', row: 'client', clientId: 'c-1' }],
 		[CLIENTS, { for: 'clients', row: 'listed' }],
 		[`${CLIENTS}?mine=true`, { for: 'clients', row: 'listed' }],
+		[`${CLIENTS}?all=true`, { for: 'clients', row: 'listed' }],
+		[`${CLIENTS}?all=true&mine=true`, { for: 'clients', row: 'listed' }],
 		['/api/session', { for: 'person', practiceId: '' }]
 	])('finds %s', (path, place) => {
 		expect(keptPlace(path)).toMatchObject(place);
@@ -125,7 +127,8 @@ describe('keptPlace', () => {
 		[`${ENGAGEMENT}/contract`],
 		[`${ENGAGEMENT}/messages?cursor=x`],
 		[`${ENGAGEMENT}/plans/another_plan`],
-		[`${CLIENTS}?mine=true&owes=true`],
+		[`${CLIENTS}?all=true&mine=true&owes=true`],
+		[`${CLIENTS}?care=past`],
 		['/api/portal/session']
 	])('keeps nothing of %s', (path) => {
 		expect(keptPlace(path)).toBeUndefined();
@@ -137,7 +140,7 @@ describe('placeChangedBy', () => {
 		[`${ENGAGEMENT}/messages`, `${ENGAGEMENT}/messages`],
 		[`${ENGAGEMENT}/visits/v-1/notes`, `${ENGAGEMENT}/visits`],
 		[`${ENGAGEMENT}/status`, ENGAGEMENT],
-		[CLIENTS, `${CLIENTS}?mine=true`]
+		[CLIENTS, `${CLIENTS}?all=true&mine=true`]
 	])('a write to %s changes %s', (written, read) => {
 		expect(placeChangedBy(written)?.path).toBe(read);
 	});

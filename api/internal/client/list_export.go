@@ -30,20 +30,19 @@ var clientsExportHeader = []string{
 // Whether a name was searched is kept, never its text, which an Activity row
 // would outlive her Erasure with. The Doulas are ids joined by commas, never names.
 type clientsExportScope struct {
-	All        bool   `json:"all,omitzero"`
-	Mine       bool   `json:"mine,omitzero"`
-	Owes       bool   `json:"owes,omitzero"`
-	NoContract bool   `json:"noContract,omitzero"`
-	Needs      bool   `json:"needs,omitzero"`
-	Live       bool   `json:"live,omitzero"`
-	Care       string `json:"care,omitzero"`
-	DoulaID    string `json:"doulaId,omitzero"`
-	Due        string `json:"due,omitzero"`
-	DueFrom    string `json:"dueFrom,omitzero"`
-	DueTo      string `json:"dueTo,omitzero"`
-	Order      string `json:"order,omitzero"`
-	Rows       int    `json:"rows"`
-	Searched   bool   `json:"searched"`
+	All      bool   `json:"all,omitzero"`
+	Mine     bool   `json:"mine,omitzero"`
+	Owes     bool   `json:"owes,omitzero"`
+	Unsigned bool   `json:"unsigned,omitzero"`
+	Live     bool   `json:"live,omitzero"`
+	Care     string `json:"care,omitzero"`
+	DoulaID  string `json:"doulaId,omitzero"`
+	Due      string `json:"due,omitzero"`
+	DueFrom  string `json:"dueFrom,omitzero"`
+	DueTo    string `json:"dueTo,omitzero"`
+	Order    string `json:"order,omitzero"`
+	Rows     int    `json:"rows"`
+	Searched bool   `json:"searched"`
 }
 
 // ExportHandler answers a POST of the Clients list's own body, a ListRequest
@@ -79,7 +78,7 @@ func ExportHandler() apierr.Endpoint[apierr.Blob] {
 		return csvexport.File{
 			Body: writeClientsCSV(list),
 			Diff: clientsExportScope{
-				All: req.All, Mine: req.Mine, Owes: req.Owes, NoContract: req.NoContract, Needs: req.Needs, Live: req.Live, Care: req.Care, DoulaID: strings.ToLower(req.Doula),
+				All: req.All, Mine: req.Mine, Owes: req.Owes, Unsigned: req.Unsigned, Live: req.Live, Care: req.Care, DoulaID: strings.ToLower(req.Doula),
 				Due: req.Due, DueFrom: req.DueFrom, DueTo: req.DueTo, Order: req.Order,
 				Rows: len(list), Searched: req.Name != "",
 			},

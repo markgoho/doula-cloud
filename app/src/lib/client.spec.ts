@@ -67,9 +67,9 @@ const editFields: ClientEditFields = {
 describe('clientsCareOf', () => {
 	it.each([
 		[new URLSearchParams().get('care'), ''],
+		['inCare', 'inCare'],
+		['notYet', 'notYet'],
 		['past', 'past'],
-		['nowork', 'nowork'],
-		['nowork,past', 'past,nowork'],
 		['everyone', '']
 	])('reads %s from the address as "%s"', (text, care) => {
 		expect(clientsCareOf(text)).toBe(care);
@@ -137,13 +137,12 @@ describe('loadClients', () => {
 			all: false,
 			mine: false,
 			owes: true,
-			noContract: false,
+			unsigned: false,
 			doula: 'staff-1',
 			due: '2027-03',
 			dueFrom: '',
 			dueTo: '',
 			order: 'owed',
-			needs: false,
 			live: false,
 			care: '',
 			cursor: 'next-page'
@@ -166,12 +165,12 @@ describe('loadClients', () => {
 		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients?mine=true');
 	});
 
-	it('appends owes=true and noContract=true when showOwing and showNoContract are set (#2724)', async () => {
+	it('appends owes=true and unsigned=true when showOwing and showUnsigned are set (#2724)', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response({ items: [], hasMore: false }));
 
-		await loadClients(fetcher, 'practice-1', { showMine: true, showOwing: true, showNoContract: true });
+		await loadClients(fetcher, 'practice-1', { showMine: true, showOwing: true, showUnsigned: true });
 
-		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients?mine=true&owes=true&noContract=true');
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients?mine=true&owes=true&unsigned=true');
 	});
 
 	it('appends the Doula beside every other param', async () => {
@@ -189,7 +188,7 @@ describe('loadClients', () => {
 			showAll: true,
 			showMine: true,
 			showOwing: true,
-			showNoContract: true,
+			showUnsigned: true,
 			doula: 'staff-1',
 			dueFrom: '2027-03-01',
 			dueTo: '2027-03-15',
@@ -207,13 +206,12 @@ describe('loadClients', () => {
 			all: true,
 			mine: true,
 			owes: true,
-			noContract: true,
+			unsigned: true,
 			doula: 'staff-1',
 			due: '',
 			dueFrom: '2027-03-01',
 			dueTo: '2027-03-15',
 			order: 'name',
-			needs: false,
 			live: false,
 			care: '',
 			cursor: 'next-page'
@@ -252,13 +250,12 @@ describe('loadClients', () => {
 			all: false,
 			mine: false,
 			owes: false,
-			noContract: false,
+			unsigned: false,
 			doula: '',
 			due: '',
 			dueFrom: '',
 			dueTo: '',
 			order: '',
-			needs: false,
 			live: false,
 			care: '',
 			cursor: ''

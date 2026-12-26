@@ -10,7 +10,7 @@ const doulas = [
 	{ value: 'staff-2', label: 'Priya Raman' }
 ];
 
-async function setup(over: { session?: object; narrowing?: { isMine: boolean; doula: string }; isRosterLanded?: boolean; label?: string; canPickMatch?: boolean; isYouOffered?: boolean } = {}) {
+async function setup(over: { session?: object; narrowing?: { isMine: boolean; doula: string }; isRosterLanded?: boolean; label?: string; isYouOffered?: boolean } = {}) {
 	const onChoose = vi.fn();
 	await render(DoulaFilter, {
 		session: { ...owner, ...over.session },
@@ -18,7 +18,6 @@ async function setup(over: { session?: object; narrowing?: { isMine: boolean; do
 		isRosterLanded: over.isRosterLanded ?? true,
 		narrowing: over.narrowing ?? EVERY_DOULA,
 		label: 'label' in over ? over.label : 'Which Invoices',
-		canPickMatch: over.canPickMatch,
 		isYouOffered: over.isYouOffered,
 		hrefOf: ({ isMine, doula }: { isMine: boolean; doula: string }) => `#${isMine ? 'mine' : doula}`,
 		onChoose
@@ -82,14 +81,6 @@ describe('DoulaFilter', () => {
 
 		await expect.element(box('Renata Alvarez')).toBeVisible();
 		await expect.element(box('You')).not.toBeInTheDocument();
-	});
-
-	it('is not drawn where no pick can match, until one is on', async () => {
-		const none = await setup({ canPickMatch: false, isYouOffered: false });
-		await expect.element(none.box('Priya Raman')).not.toBeInTheDocument();
-
-		const applied = await setup({ canPickMatch: false, isYouOffered: false, narrowing: { isMine: false, doula: 'staff-2' } });
-		await expect.element(applied.box('Priya Raman')).toBeChecked();
 	});
 
 	it('lets a Doula the roster does not name be switched off', async () => {

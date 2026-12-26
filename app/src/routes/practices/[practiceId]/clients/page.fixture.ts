@@ -35,7 +35,8 @@ function gateFor(session: PracticeSession, answered: Partial<ClientsListGate> = 
 		hasOtherDoulas: session.hasOtherDoulas !== false,
 		hasDoulaChoice: hasDoulaChoice(session),
 		hasMine: Promise.resolve(false),
-		hasAnyClient: Promise.resolve(true),
+		// Past thirty, so the switch and the boxes are both on screen.
+		records: Promise.resolve(42),
 		drafts: Promise.resolve([]),
 		doulas: Promise.resolve([]),
 		everyDoula: Promise.resolve([]),
@@ -216,14 +217,17 @@ export const clients: ClientListItem[] = [
 	}
 ];
 
+// Three digits, the widest a count on the switch is likely to be.
+const careCounts = { onCall: 4, dueLater: 118, ongoing: 9, notYet: 23, past: 146 };
+const listOf = (items: ClientListItem[]) => () => jsonResponse({ items, hasMore: false, clientCount: items.length, careCounts });
+
 /*
- * "No care yet" chosen (#458, #1945, #3613): the Work column renders only here, so
- * without this variant the sweep never measured the widest the table
- * gets. The same rows as the base, through the base's own `respond`.
+ * "Not yet" chosen on the switch: the one list with no heading over its
+ * cards. The same rows as the base, through the base's own `respond`.
  */
-export const withEveryone: RouteVariant = {
-	name: 'The Clients list, with No care yet chosen',
-	url: 'https://example.test/practices/practice-1/clients?care=nowork'
+export const withNotYet: RouteVariant = {
+	name: 'The Clients list, with Not yet chosen',
+	url: 'https://example.test/practices/practice-1/clients?care=notYet'
 };
 
 /*
@@ -251,7 +255,7 @@ export const withEveryone: RouteVariant = {
  */
 export const asContractorWithNoClients: RouteVariant = {
 	name: 'The Clients list, as a contractor Doula with nobody attached',
-	component: bindPage(Page, { data: gateFor({ ...practiceSession(['doula']).session, isContractor: true }, { hasAnyClient: Promise.resolve(false) }) }),
+	component: bindPage(Page, { data: gateFor({ ...practiceSession(['doula']).session, isContractor: true }, { records: Promise.resolve(0) }) }),
 	respond: () => jsonResponse({ items: [], hasMore: false })
 };
 
@@ -351,7 +355,7 @@ export const seedLikeClients: ClientListItem[] = typicalClients.map((client, ind
 export const typical: RouteVariant = {
 	name: 'The Clients list, with typical 14-doula agency data',
 	typical: true,
-	respond: () => jsonResponse({ items: typicalClients, hasMore: false })
+	respond: listOf(typicalClients)
 };
 
 /*
@@ -362,20 +366,18 @@ export const typical: RouteVariant = {
 export const typicalBusiest: RouteVariant = {
 	name: 'The Clients list, with the demo Practice’s busiest rows',
 	typical: true,
-	respond: () => jsonResponse({ items: seedLikeClients, hasMore: false })
+	respond: listOf(seedLikeClients)
 };
 
-export const typicalWithEveryone: RouteVariant = {
+export const typicalWithNotYet: RouteVariant = {
 	...typical,
-	name: 'The Clients list, with typical 14-doula agency data and Also show anyone not yet in care on',
-	url: withEveryone.url
+	name: 'The Clients list, with typical 14-doula agency data and Not yet chosen',
+	url: withNotYet.url
 };
 
 /*
- * #2624: a Doula who is not a contractor is also offered "Mine" in the
- * filter bar, beside the switch for anyone not yet in care.
- * With it on the bar draws one switch fewer, a strict subset of this
- * one, so that state is not declared.
+ * #2624: a Doula who is not a contractor is also offered "You" beside the
+ * boxes.
  */
 export const asEmployeeDoula: RouteVariant = {
 	name: 'The Clients list, as an employee Doula',
@@ -397,7 +399,7 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['owner']),
 	url: 'https://example.test/practices/practice-1/clients',
 	component: bindPage(Page, { data: gateFor(owner) }),
-	respond: () => jsonResponse({ items: clients, hasMore: false }),
+	respond: listOf(clients),
 	readyText: 'Clients',
-	variants: [asContractorWithNoClients, withEveryone, typical, typicalBusiest, typicalWithEveryone, asEmployeeDoula, withDrafts]
+	variants: [asContractorWithNoClients, withNotYet, typical, typicalBusiest, typicalWithNotYet, asEmployeeDoula, withDrafts]
 };

@@ -192,14 +192,14 @@ func TestExportClients_HoldsTheListsNarrowing(t *testing.T) {
 	if got := names(client.ListRequest{}); len(got) != 2 {
 		t.Fatalf("default = %v, want the two with work", got)
 	}
-	if got := names(client.ListRequest{Care: "nowork"}); !slices.Equal(got, []string{"Held No Work"}) {
-		t.Fatalf("no work yet = %v", got)
+	if got := names(client.ListRequest{Care: notYet}); !slices.Equal(got, []string{"Held No Work"}) {
+		t.Fatalf("not yet = %v", got)
 	}
 	if got := names(client.ListRequest{Mine: true}); len(got) != 0 {
 		t.Fatalf("mine = %v, want none held by the Owner", got)
 	}
-	if got := names(client.ListRequest{NoContract: true}); len(got) != 2 {
-		t.Fatalf("noContract = %v", got)
+	if got := names(client.ListRequest{Unsigned: true}); len(got) != 2 {
+		t.Fatalf("unsigned = %v", got)
 	}
 	if got := names(client.ListRequest{Owes: true}); len(got) != 0 {
 		t.Fatalf("owes = %v", got)
@@ -236,9 +236,9 @@ func TestExportClients_RecordsWhoWhenWhatAndNeverTheSearch(t *testing.T) {
 	testdb.SeedGrantedAttachment(t, e.DB, eng, doula)
 	e.Exec(`UPDATE engagements SET due_date = '2026-12-10' WHERE id = $1`, eng)
 
-	e.exportRows(client.ListRequest{Name: "quinn", Doula: doula, Owes: false, NoContract: true, DueFrom: "2026-12-01", DueTo: "2026-12-31", Order: orderName})
+	e.exportRows(client.ListRequest{Name: "quinn", Doula: doula, Owes: false, Unsigned: true, DueFrom: "2026-12-01", DueTo: "2026-12-31", Order: orderName})
 
-	want := map[string]any{"noContract": true, "doulaId": doula, "dueFrom": "2026-12-01", "dueTo": "2026-12-31", "order": orderName, "rows": 1.0, "searched": true}
+	want := map[string]any{"unsigned": true, "doulaId": doula, "dueFrom": "2026-12-01", "dueTo": "2026-12-31", "order": orderName, "rows": 1.0, "searched": true}
 	exporttest.RequireRecorded(t, e.DB, e.Practice.ID, e.Staff.ID, "clients_exported", now, want, "quinn")
 }
 

@@ -1154,6 +1154,14 @@ export type ClientActivityAction =
 
 export type ClientAttention = 'gap' | 'no-doula' | 'reply' | 'request' | 'overdue' | 'unsigned';
 
+export interface ClientCareCounts {
+	onCall: number;
+	dueLater: number;
+	ongoing: number;
+	notYet: number;
+	past: number;
+}
+
 export type ClientCareGroup = 'onCall' | 'dueLater' | 'ongoing' | 'notYet' | 'past';
 
 export interface ClientCollisionMatch {
@@ -1430,6 +1438,7 @@ export interface ClientListResponse {
 	nextCursor?: string;
 	hasMore: boolean;
 	clientCount?: number;
+	careCounts?: ClientCareCounts;
 }
 
 export interface ClientMatch {

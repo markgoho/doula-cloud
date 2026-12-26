@@ -205,9 +205,9 @@ func TestListHandler_DueOrderHoldsUnderTheFiltersAndForAnAttachedReader(t *testi
 	seedClientInvoice(t, db, practiceID, seedClientContract(t, db, theirsEngagement, "signed"), "open", 150000)
 
 	// Past Intake with no Contract: hers, and due between her others.
-	noContract, noContractEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Mine No Contract", "mine-none@example.com", "active")
-	testdb.SeedGrantedAttachment(t, db, noContractEngagement, doulaID)
-	setDueDate(t, db, noContractEngagement, "2027-02-01")
+	unsigned, unsignedEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Mine No Contract", "mine-none@example.com", "active")
+	testdb.SeedGrantedAttachment(t, db, unsignedEngagement, doulaID)
+	setDueDate(t, db, unsignedEngagement, "2027-02-01")
 
 	sorted := slices.Clone(owesMine)
 	slices.SortFunc(sorted, func(a, b seeded) int {
@@ -237,6 +237,6 @@ func TestListHandler_DueOrderHoldsUnderTheFiltersAndForAnAttachedReader(t *testi
 	}
 	check("mine+owes", "?mine=true&owes=true", wantOwesMine...)
 	check("owes", "?owes=true", append([]string{theirs}, wantOwesMine...)...)
-	check("mine+noContract", "?mine=true&noContract=true", noContract)
-	check("mine", "?mine=true", owesMine[3].id, owesMine[1].id, noContract, owesMine[0].id, owesMine[2].id)
+	check("mine+unsigned", "?mine=true&unsigned=true", unsigned)
+	check("mine", "?mine=true", owesMine[3].id, owesMine[1].id, unsigned, owesMine[0].id, owesMine[2].id)
 }

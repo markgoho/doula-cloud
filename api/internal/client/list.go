@@ -215,6 +215,10 @@ type ListResponse struct {
 	// reader narrowed to her own attachments only hers. Only the first page
 	// carries it; a request with a cursor omits it.
 	ClientCount *int `json:"clientCount,omitempty"`
+	// CareCounts is that narrowing in every care group, the ones Care leaves
+	// out included, so a reader looking at one is told what the others hold.
+	// Carried as ClientCount is.
+	CareCounts *CareCounts `json:"careCounts,omitzero"`
 }
 
 // ListHandler lists Clients at the current Practice, Client-shaped,
@@ -259,18 +263,17 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 			return
 		}
 		serveList(w, r, c, ListRequest{
-			All:        queryFlag(r, "all"),
-			Mine:       queryFlag(r, "mine"),
-			Owes:       queryFlag(r, "owes"),
-			NoContract: queryFlag(r, "noContract"),
-			Needs:      queryFlag(r, "needs"),
-			Live:       queryFlag(r, "live"),
-			Care:       query.Get("care"),
-			Doula:      query.Get("doula"),
-			Due:        query.Get("due"),
-			DueFrom:    query.Get("dueFrom"),
-			DueTo:      query.Get("dueTo"),
-			Order:      query.Get("order"),
+			All:      queryFlag(r, "all"),
+			Mine:     queryFlag(r, "mine"),
+			Owes:     queryFlag(r, "owes"),
+			Unsigned: queryFlag(r, "unsigned"),
+			Live:     queryFlag(r, "live"),
+			Care:     query.Get("care"),
+			Doula:    query.Get("doula"),
+			Due:      query.Get("due"),
+			DueFrom:  query.Get("dueFrom"),
+			DueTo:    query.Get("dueTo"),
+			Order:    query.Get("order"),
 		})
 	})
 }
@@ -279,19 +282,17 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 // the same filters ListHandler reads from its query string, plus the two it
 // refuses there, a name and a cursor.
 type ListRequest struct {
-	All        bool `json:"all"`
-	Mine       bool `json:"mine"`
-	Owes       bool `json:"owes"`
-	NoContract bool `json:"noContract"`
-	// Needs is "Needs you": only the Clients with something waiting on someone
-	// (needsExpr).
-	Needs bool `json:"needs"`
+	All  bool `json:"all"`
+	Mine bool `json:"mine"`
+	Owes bool `json:"owes"`
+	// Unsigned is "Contract unsigned" (unsignedExpr).
+	Unsigned bool `json:"unsigned"`
 	// Live leaves out an erased Client, whose record admits no new Doula, Visit
 	// or other clientstanding.Act: for a screen that picks a Client to act on.
 	Live bool `json:"live"`
-	// Care is "" for Clients in care or with a Request waiting, "past" for the
-	// ones whose care has ended, "nowork" for the ones with no work yet, or
-	// "past,nowork" for both. `all` shows every Client, past included.
+	// Care is "inCare", "notYet" or "past", the three parts of everyone
+	// (scopeExpr), or "" for Clients in care or with a Request waiting, which
+	// All widens to everyone.
 	Care string `json:"care"`
 	// Doula is the Staff ids to narrow to, joined by commas: a Client is in
 	// when any one of them holds her care.
@@ -362,15 +363,14 @@ func filtersFor(w http.ResponseWriter, c staffauth.Call, req ListRequest) (listF
 		return listFilters{}, false
 	}
 	return listFilters{
-		due:        due,
-		doulas:     doulas,
-		name:       req.Name,
-		scope:      scopeFor(req),
-		needs:      req.Needs,
-		live:       req.Live,
-		owes:       req.Owes,
-		noContract: req.NoContract,
-		finished:   (req.Care == string(carePast) || req.Care == carePastAndNoWork) && !c.Reader.IsAmbientContractor(),
+		due:      due,
+		doulas:   doulas,
+		name:     req.Name,
+		scope:    scopeFor(req),
+		live:     req.Live,
+		owes:     req.Owes,
+		unsigned: req.Unsigned,
+		finished: scopeFor(req) != scopeCurrent && !c.Reader.IsAmbientContractor(),
 	}, true
 }
 
@@ -452,7 +452,13 @@ func serveList(w http.ResponseWriter, r *http.Request, c staffauth.Call, req Lis
 		return
 	}
 
-	if err := attachCardFacts(r.Context(), c.Tx, c.PracticeID, list, filters); err != nil {
+	groupOf, err := careGrouper(r.Context(), c.Tx, c.PracticeID, filters.now)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
+	if err := attachCardFacts(r.Context(), c.Tx, list, filters, groupOf); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
@@ -460,13 +466,13 @@ func serveList(w http.ResponseWriter, r *http.Request, c staffauth.Call, req Lis
 
 	resp := ListResponse{Items: list, HasMore: hasMore, NextCursor: next}
 	if after == nil {
-		count, err := countListedClients(r.Context(), c.Tx, c.PracticeID, c.StaffID, attached, filters)
+		count, byCare, err := countListedClients(r.Context(), c.Tx, c.PracticeID, c.StaffID, attached, filters, groupOf)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		resp.ClientCount = &count
+		resp.ClientCount, resp.CareCounts = &count, &byCare
 	}
 	apierr.WriteJSON(w, http.StatusOK, resp)
 }
@@ -547,14 +553,16 @@ const pendingRequestKindsExpr = `(
 const owesExpr = `(SELECT count(*) ` + owedInvoicesFrom + `
 	WHERE ge.client_id = c.id AND ` + owedInvoicesWhere + `) > 0`
 
-// noContractExpr is ?noContract=true: an Engagement past Intake and not
-// completed that has no Contract row at all. One whose only Contract is
-// voided reads "Contract voided" on the list, not "No Contract yet", so it
-// does not match.
-const noContractExpr = `EXISTS (
-	SELECT 1 FROM engagements ne
-	WHERE ne.client_id = c.id AND ne.status NOT IN ('intake', 'completed')
-	  AND NOT EXISTS (SELECT 1 FROM contracts nc WHERE nc.engagement_id = ne.id)
+// unsignedExpr is ?unsigned=true: an open Engagement whose Contract nobody has
+// signed. One drafted or sent counts from the start, as the card's flag does
+// (attentionExprs); one with no Contract, or only a voided one, counts once it
+// is past Intake, before which none is expected.
+const unsignedExpr = `EXISTS (
+	SELECT 1 FROM engagements ue
+	WHERE ue.client_id = c.id AND ue.status <> 'completed'
+	  AND (EXISTS (SELECT 1 FROM contracts uc WHERE uc.engagement_id = ue.id AND uc.status IN ('draft', 'sent'))
+	       OR (ue.status <> 'intake'
+	           AND NOT EXISTS (SELECT 1 FROM contracts sc WHERE sc.engagement_id = ue.id AND sc.status = 'signed')))
 )`
 
 // maxNameQueryRunes bounds ?q: a name a person looks for is short, and the
@@ -564,25 +572,24 @@ const maxNameQueryRunes = 100
 // listFilters is what the Clients list's address narrows it by.
 type listFilters struct {
 	// scope is which of the Clients the list holds (scopeFor, scopeExpr).
-	scope      string
-	needs      bool
-	live       bool
-	owes       bool
-	noContract bool
-	// finished counts care a Doula was on when it ended as that Doula's: the
-	// Past list, for a reader who keeps it. A contractor's reach ends with
-	// the care (ADR-0008).
+	scope    string
+	live     bool
+	owes     bool
+	unsigned bool
+	// finished counts a past Client as the Doula's who was on the care when
+	// it ended (heldBy): every scope but current, for a reader who keeps such
+	// Clients. A contractor's reach ends with the care (ADR-0008).
 	finished bool
 	// now is the request's one instant, and attachedStaff the Staff id an
 	// ambient contractor's reads are narrowed to, "" for everyone else:
-	// what needsExpr and the card's facts (list_card.go) are counted by.
+	// what the card's facts (list_card.go) are counted by.
 	now           time.Time
 	attachedStaff string
 	// repliesStaff is the Staff id whose own Engagements alone count for a
 	// Message to answer, "" for an Owner or an Admin, who count every one.
 	repliesStaff string
-	// doulas is the Staff ids from ?doula, nil for none: Clients with an open
-	// Engagement one of them holds an open, granted attachment on. It is
+	// doulas is the Staff ids from ?doula, nil for none: Clients one of
+	// them holds the care of (doulaExpr). It is
 	// not money, so every reader may use it; for an ambient contractor it
 	// only narrows the list she already has.
 	doulas []string
@@ -632,20 +639,33 @@ func nameMatchExpr(param int) string {
 }
 
 // doulaExpr is ?doula, bound as $%[1]d: an open Engagement of hers with an
-// open, granted attachment for one of those Staff members. Aliased apart from both
-// list queries' own.
-const doulaExpr = `($%[1]d::uuid[] IS NULL OR EXISTS (
+// open, granted attachment for one of those Staff members, or, with finished,
+// past care one of them was on when it ended. Aliased apart from both list
+// queries' own.
+func (f listFilters) doulaExpr(n int) string {
+	held := `(de.status <> 'completed' AND da.state = 'granted')`
+	if f.finished {
+		held = `(` + held + ` OR ` + finishedExpr("da") + `)`
+	}
+	return fmt.Sprintf(`($%[1]d::uuid[] IS NULL OR EXISTS (
 	SELECT 1 FROM engagements de
 	JOIN engagement_attachments da ON da.engagement_id = de.id
-	WHERE de.client_id = c.id AND de.status <> 'completed'
-	  AND da.staff_id = ANY($%[1]d::uuid[]) AND da.state = 'granted'
-))`
+	WHERE de.client_id = c.id AND da.staff_id = ANY($%[1]d::uuid[]) AND %[2]s
+))`, n, held)
+}
+
+// finishedExpr is whether the attachment at alias was ended by completing the
+// care of a Client who has no open care now. Whoever is on a Client's open
+// care holds it, so one who only finished an earlier birth does not.
+func finishedExpr(alias string) string {
+	return `(` + alias + `.ended_reason = '` + string(attachmentstate.EngagementCompleted) + `' AND NOT ` + openCareExpr + `)`
+}
 
 // narrowing is the ?doula, ?q and due conditions as SQL, with their four bind
 // arguments numbered from first, to be ANDed into either list query.
 func (f listFilters) narrowing(first int) (string, []any) {
 	args := append([]any{f.doulas, textmatch.Contains(f.name)}, f.due.args()...)
-	return fmt.Sprintf(doulaExpr, first) + " AND " + nameMatchExpr(first+1) + " AND " + dueNarrowing(first+2), args
+	return f.doulaExpr(first) + " AND " + nameMatchExpr(first+1) + " AND " + dueNarrowing(first+2), args
 }
 
 // standings is the standings the list admits, as a condition on c.
@@ -741,6 +761,11 @@ func DisableJIT(ctx context.Context, tx *sql.Tx) error {
 // (owedInvoicesFrom) they take 138.7 ms and 130.4 ms (later pages 134.0 ms and
 // 128.8 ms). Re-run 2026-12-23 (#4323), voided Contracts counted and one Client
 // in ten holding one: owed 80.8 ms, overdue 78.8 ms, ?owes=true 79.1 ms.
+// Re-run 2026-12-26, when ?care= became inCare, notYet and past, ?noContract
+// widened into ?unsigned, and ?needs was removed: everyone 36.0 ms, notYet
+// 11.6 ms, past 11.7 ms, inCare with ?unsigned 54.2 ms. countListedQuery, once
+// beside a first page: 36.5 ms, 80.3 ms with ?owes, 62.3 ms with ?unsigned,
+// 20.4 ms for one Doula's. No index and no migration.
 func listClientsQuery(practiceID string, filters listFilters, order string, after *listAfter) (string, []any) {
 	from, args := clientsFromWhere(practiceID, filters, order)
 	//nolint:gosec // from is built from this file's own constants and a numeric placeholder index; every value rides args as a bind parameter
@@ -782,33 +807,31 @@ func joinFor(order string, filters listFilters, next int) (string, []any) {
 }
 
 // clientsFromWhere is the rows the ambient-reach list holds, from FROM on,
-// with its bind arguments $1 to $9. The page and the count (#2867) both read
+// with its bind arguments from $1. The page and the count (#2867) both read
 // it, so the total is of the rows and never of a looser set. The count asks
 // for no order, so it carries no join an order's key needs.
 func clientsFromWhere(practiceID string, filters listFilters, order string) (string, []any) {
 	narrow, narrowArgs := filters.narrowing(5)
 	join, joinArgs := joinFor(order, filters, 5+len(narrowArgs))
-	needs, needsArgs := filters.needsClause(5 + len(narrowArgs) + len(joinArgs))
 	//nolint:gosec // narrow is built from this file's own constants and a numeric placeholder index; every value rides args as a bind parameter
 	from := `FROM clients c` + portalinvite.HerAccessJoin + dueSortJoin + join + `
 		 WHERE c.practice_id = $1 AND ` + filters.standings() + ` AND ` + scopeExpr(2) + `
-		   AND (NOT $3 OR ` + owesExpr + `) AND (NOT $4 OR ` + noContractExpr + `)
-		   AND ` + narrow + ` AND ` + needs
-	return from, slices.Concat([]any{practiceID, filters.scope, filters.owes, filters.noContract}, narrowArgs, joinArgs, needsArgs)
+		   AND (NOT $3 OR ` + owesExpr + `) AND (NOT $4 OR ` + unsignedExpr + `)
+		   AND ` + narrow
+	return from, slices.Concat([]any{practiceID, filters.scope, filters.owes, filters.unsigned}, narrowArgs, joinArgs)
 }
 
 // attachedClientsFromWhere is clientsFromWhere narrowed to Clients staffID
-// holds an open, granted attachment on (on the Past list, held until the
-// care ended), or has a Request waiting for (#3157), with its bind arguments
-// $1 to $10. Both are existence tests, so a Client appears once however many
+// holds an open, granted attachment on (or, past care, held until it ended:
+// finishedExpr), or has a Request waiting for (#3157), with its bind arguments
+// from $1. Both are existence tests, so a Client appears once however many
 // Engagements staffID is attached to.
 func attachedClientsFromWhere(practiceID, staffID string, filters listFilters, order string) (string, []any) {
 	narrow, narrowArgs := filters.narrowing(6)
 	join, joinArgs := joinFor(order, filters, 6+len(narrowArgs))
-	needs, needsArgs := filters.needsClause(6 + len(narrowArgs) + len(joinArgs))
 	held := `ea.state = 'granted'`
 	if filters.finished {
-		held = `ea.ended_reason = '` + string(attachmentstate.EngagementCompleted) + `'`
+		held = `(` + held + ` OR ` + finishedExpr("ea") + `)`
 	}
 	//nolint:gosec // narrow is built from this file's own constants and a numeric placeholder index; every value rides args as a bind parameter
 	from := `FROM clients c
@@ -820,31 +843,57 @@ func attachedClientsFromWhere(practiceID, staffID string, filters listFilters, o
 		            OR EXISTS (SELECT 1 FROM engagement_requests wr
 		                       WHERE wr.client_id = c.id AND wr.requested_by = $2 AND wr.state = 'pending'))
 		       AND ` + scopeExpr(3) + `
-		       AND (NOT $4 OR ` + owesExpr + `) AND (NOT $5 OR ` + noContractExpr + `)
-		       AND ` + narrow + ` AND ` + needs
-	return from, slices.Concat([]any{practiceID, staffID, filters.scope, filters.owes, filters.noContract}, narrowArgs, joinArgs, needsArgs)
+		       AND (NOT $4 OR ` + owesExpr + `) AND (NOT $5 OR ` + unsignedExpr + `)
+		       AND ` + narrow
+	return from, slices.Concat([]any{practiceID, staffID, filters.scope, filters.owes, filters.unsigned}, narrowArgs, joinArgs)
 }
 
-// countListedClients is how many Clients the list holds under filters,
-// counted from the very FROM and WHERE the page reads: attached when the
-// reader's list is narrowed to her own attachments (an ambient contractor, or
-// ?mine=true), so a contractor's total is her own and never the Practice's.
-func countListedClients(ctx context.Context, tx *sql.Tx, practiceID, staffID string, attached bool, filters listFilters) (int, error) {
-	var query string
-	var args []any
-	if attached {
-		from, a := attachedClientsFromWhere(practiceID, staffID, filters, orderDue)
-		query, args = `SELECT count(DISTINCT c.id) `+from, a //nolint:gosec // from is built from this file's own constants; every value rides args
-	} else {
-		from, a := clientsFromWhere(practiceID, filters, orderDue)
-		query, args = `SELECT count(*) `+from, a //nolint:gosec // from is built from this file's own constants; every value rides args
-	}
-	var n int
-	if err := tx.QueryRowContext(ctx, query, args...).Scan(&n); err != nil { //nolint:gosec // query is built from this file's own constants; every value rides args
+// countListedClients is how many Clients the list holds under filters, and how
+// many the same narrowing matches in each care group, read in one pass from
+// the FROM and WHERE the page reads: attached when the reader's list is
+// narrowed to her own attachments (an ambient contractor, or ?mine=true), so a
+// contractor's totals are her own and never the Practice's. A care group is a
+// range of dueSortJoin's keys, so the rows come back one per key and groupOf
+// names each, by the one rule the cards are grouped by.
+func countListedClients(ctx context.Context, tx *sql.Tx, practiceID, staffID string, attached bool, filters listFilters, groupOf func(time.Time) CareGroup) (int, CareCounts, error) {
+	query, args := countListedQuery(practiceID, staffID, attached, filters)
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return 0, fmt.Errorf("client: count listed clients: %w", err)
+		return 0, CareCounts{}, fmt.Errorf("client: count listed clients: %w", err)
 	}
-	return n, nil
+	defer func() { _ = rows.Close() }()
+	var listed int
+	var byCare CareCounts
+	for rows.Next() {
+		var sortAt time.Time
+		var every, inScope int
+		if err := rows.Scan(&sortAt, &every, &inScope); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return 0, CareCounts{}, fmt.Errorf("client: scan listed clients: %w", err)
+		}
+		listed += inScope
+		byCare.add(groupOf(sortAt), every)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return 0, CareCounts{}, fmt.Errorf("client: read listed clients: %w", err)
+	}
+	return listed, byCare, nil
+}
+
+// countListedQuery is countListedClients' SQL and its bind arguments: the
+// list's rows for everyone, and the scope as a filter on the second count.
+func countListedQuery(practiceID, staffID string, attached bool, filters listFilters) (string, []any) {
+	scope := filters.scope
+	filters.scope = scopeEveryone
+	from, args := clientsFromWhere(practiceID, filters, orderDue)
+	if attached {
+		from, args = attachedClientsFromWhere(practiceID, staffID, filters, orderDue)
+	}
+	args = append(args, scope)
+	//nolint:gosec // from is built from this file's own constants; every value rides args
+	return `SELECT due.sort_at, count(*), count(*) FILTER (WHERE ` + scopeExpr(len(args)) + `) ` + from + ` GROUP BY due.sort_at`, args
 }
 
 // listAttachedClients is listClients narrowed to Clients staffID holds an

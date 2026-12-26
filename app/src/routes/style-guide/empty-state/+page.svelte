@@ -2,7 +2,7 @@
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import { showAllLabel, showFilterLabel } from '#lib/emptyFilter.js';
+	import { showAllLabel } from '#lib/emptyFilter.js';
 </script>
 
 <stack-l space="var(--space-6)">
@@ -27,7 +27,7 @@
 
 	<stack-l space="var(--space-4)">
 		<h2>An empty filter and the way out</h2>
-		<EmptyState message="Nothing needs you" action={{ label: showFilterLabel('Current', 'Clients'), href: '/style-guide/empty-state' }} />
+		<EmptyState message="No Clients match" action={{ label: showAllLabel('Clients'), href: '/style-guide/empty-state' }} />
 	</stack-l>
 
 	<stack-l space="var(--space-4)">
