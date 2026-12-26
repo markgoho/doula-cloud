@@ -47,7 +47,7 @@ For the account of each person who owns or works at a practice, and for a visito
 - We do not sell anyone's data.
 - We do not use it to advertise to anyone, and DoulaCloud shows no advertisements.
 - No email we send is tracked for opens or clicks. A message from your doula is only a message.
-- We do not study what a named person does in DoulaCloud. The record of who changed what is there for the practice to read, and all we count is how many Credits each practice bought and spent, and where practices come from.
+- We do not study what a named person does in DoulaCloud. The record of who changed what is there for the practice to read. All we count is how many Credits each practice bought and spent, how much it used of what we pay for, such as emails and coverage checks, and where practices come from.
 
 ## If you own a practice
 
@@ -311,7 +311,7 @@ One row per claim that names a company, a cookie, a store on the device, or how 
 | Who decides about your data | The Practice decides about a Client's record, and DoulaCloud holds it for her; DoulaCloud decides about account and visitor data. | ADR-0027 (erasure is the Practice's act); ADR-0033 (a login is the person's own). |
 | What we never do | No sale, no advertising. | Nothing in `api/` or `app/` sends data to an advertiser; ADR-0046. |
 | What we never do | No open or click tracking in any email. | ADR-0030. Checked: `mail.MailgunSender.Send` posts only a `text` part, so there is nothing a tracking pixel could ride in, and the tracking CNAME is not installed. |
-| What we never do | No study of a named person's use; the only counts are Credits bought and spent, and where Practices come from. | ADR-0046, "the app counts nothing about anyone"; ADR-0082 and #1393 for the source. |
+| What we never do | No study of a named person's use; the only counts are Credits bought and spent, what a Practice used that DoulaCloud pays for, and where Practices come from. | ADR-0046, "the app counts nothing about anyone"; ADR-0062's amendment of 2026-12-16 for the unit cost read (coverage checks, claims, remittances and emails, for each Practice each month), checked 2026-12-26 against `readPracticeCosts` in `api/cmd/ops/marginal.go`; ADR-0082 and #1393 for the source. |
 | If you own a practice | Identity Platform checks the password, and DoulaCloud does not store it. | ADR-0026. Checked: the `staff` table holds `identity_uid`, `name` and `email`, and no password column exists. |
 | If you own a practice | Stripe takes the Credit payment; no card number reaches DoulaCloud. | `docs/environment.md` "No PHI reaches Stripe": the Credit flow sends a Practice id and a count. |
 | If you own a practice | The Practice Page is public and carries a named contact. | `GLOSSARY.md` **Practice Page**; `site/src/routes/p/[slug]/+page.svelte`. |
