@@ -668,10 +668,10 @@ func TestErase_AMinorOnAPlanIsHeldFromTheAgeOfMajorityAndTheHoldKeepsTheDay(t *t
 	e.billedTo("mmc-ny-healthfirst")
 	mustExec(t, e.DB.Admin, `UPDATE clients SET date_of_birth = '2010-06-01' WHERE id = $1`, e.ClientID)
 
-	e.requireHeldUntil(e.erasureResponse().Held, "2038-06-01")
+	e.requireHeldUntil(e.erasureResponse().Held, "2038-12-31")
 
 	hold := reqtest.Expect[client.Hold](t, http.MethodGet, e.holdURL(), http.StatusOK, e.SignedIn)
-	if hold.Until == nil || *hold.Until != "2038-06-01" {
+	if hold.Until == nil || *hold.Until != "2038-12-31" {
 		t.Errorf("after the Erasure the hold ends %v, want the same day", hold.Until)
 	}
 }

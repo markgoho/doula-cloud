@@ -1991,7 +1991,7 @@
       "quote": "\"for 10 (ten) years from the age of majority\"; \"six (6) years from the age of majority for children\"; \"for a minor, six (6) years after majority\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "The later of this and M7 holds. With no date of birth on record, M7 alone holds. Built by [#4882](https://github.com/markgoho/doula-cloud/issues/4882)"
+      "note": "The later of this and M7 holds. It runs to December 31 of its year, because the day a hold ends is told and logged, and the exact day would give the date of birth away. With no date of birth on record, M7 alone holds. Built by [#4882](https://github.com/markgoho/doula-cloud/issues/4882)"
     },
     {
       "id": "M7b",

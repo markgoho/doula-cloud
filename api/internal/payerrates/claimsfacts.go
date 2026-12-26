@@ -601,7 +601,9 @@ func (r *Retention) Until(days ClaimDays) (string, bool) {
 }
 
 // minorUntil is the day a minor's records may stop being kept, empty for a
-// Client who was of age or whose date of birth nobody recorded.
+// Client who was of age or whose date of birth nobody recorded. It is the last
+// day of its year: the day a hold ends is told and logged unsealed, and the
+// anniversary itself would give the date of birth away.
 func (r *Retention) minorUntil(days ClaimDays) string {
 	if r.Minor == nil {
 		return ""
@@ -610,7 +612,8 @@ func (r *Retention) minorUntil(days ClaimDays) string {
 		return ""
 	}
 	until, _ := shift(days.BornOn, ageOfMajority+r.Minor.YearsFromMajority, 0)
-	return until
+	year, _, _ := strings.Cut(until, "-")
+	return year + "-12-31"
 }
 
 func shift(date string, years, days int) (string, bool) {

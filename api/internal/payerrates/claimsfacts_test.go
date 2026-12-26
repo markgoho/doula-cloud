@@ -737,12 +737,12 @@ func TestAMinorsRecordsAreKeptFromTheAgeOfMajority(t *testing.T) {
 	for name, c := range map[string]struct {
 		payer, born, first, want string
 	}{
-		"16 at Healthfirst":                        {healthfirst, sixteen, care, "2038-06-01"},
-		"13 at Fidelis Care":                       {fidelis, "2013-09-01", care, "2037-09-01"},
-		"13 at MetroPlusHealth":                    {"mmc-ny-metroplus", "2013-09-01", care, "2037-09-01"},
+		"16 at Healthfirst":                        {healthfirst, sixteen, care, "2038-12-31"},
+		"13 at Fidelis Care":                       {fidelis, "2013-09-01", care, "2037-12-31"},
+		"13 at MetroPlusHealth":                    {"mmc-ny-metroplus", "2013-09-01", care, "2037-12-31"},
 		"16 at Fidelis Care, later from the care":  {fidelis, sixteen, care, tenYears},
 		"18 on the day of care":                    {healthfirst, "2009-03-10", care, tenYears},
-		"17 at the first Visit and 18 at the last": {healthfirst, "2009-03-10", "2027-03-01", tenYears},
+		"17 at the first Visit and 18 at the last": {healthfirst, "2009-03-10", "2027-03-01", "2037-12-31"},
 		"no date of birth":                         {healthfirst, "", care, tenYears},
 		"16 at a plan that asks for no more":       {hip, sixteen, care, tenYears},
 	} {
