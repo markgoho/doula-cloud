@@ -16,12 +16,12 @@ export default {
 		{
 			name: 'screen-run-a-team',
 			readers: ['run-a-team'],
-			alt: 'Clients for someone who runs a team. A search box, then Current, Needs you, No care yet and Past, then 56 Clients. Under On call now are five, each with a due date and at least one Doula.'
+			alt: 'Clients for someone who runs a team. A row of boxes to press, starting with Needs you, then Any Doula and Due any time, then 56 Clients. Under On call now are five, each with a due date and at least one Doula.'
 		},
 		{
 			name: 'screen-on-a-team',
 			readers: ['on-a-team'],
-			alt: 'Clients for a doula on a team, with You chosen in the menu of Doulas. Under On call now is Millie Boyd. Under Due later are Tessa Moreau and Grace Whitfield.'
+			alt: 'Clients for a doula on a team, with the box You checked. Under On call now is Millie Boyd. Under Due later are Tessa Moreau and Grace Whitfield.'
 		},
 		{
 			name: 'screen-contractor',
@@ -33,25 +33,7 @@ export default {
 		{
 			key: 'find-a-client',
 			heading: 'Find a Client',
-			words: [
-				{
-					readers: ['on-a-team'],
-					text: "The list opens on your own Clients. To see everyone's, press the menu that says **You** and pick **Any Doula**."
-				},
-				{ readers: ['work-alone'], text: "**Current** is everyone in care now. People you've added with no care started are under **No care yet**, and once care has ended they're under **Past**." },
-				{ readers: ['run-a-team', 'on-a-team'], text: '**Current** is everyone in care now, and anyone whose care is waiting for a yes. People with no care started are under **No care yet**.' },
-				{ readers: ['run-a-team'], text: "Once a Client's care has ended, look under **Past**." },
-				{ readers: ['on-a-team'], text: "Once a Client's care has ended, look under **Past**. With **You** picked, it has the ones you were on." },
-				{ readers: ['contractor'], text: "**Current** is every Client you're on now." },
-				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'To see only the Clients with something waiting, press **Needs you**. It could be a message with no answer, an unsigned Contract or an overdue Invoice.' },
-				{ readers: ['contractor'], text: 'To see only the ones with something waiting, press **Needs you**. It could be a message with no answer or an unsigned Contract.' },
-				{ readers: ['run-a-team'], text: "To see one Doula's Clients, press **Any Doula** and pick a name." },
-				{
-					readers: ['work-alone', 'run-a-team', 'on-a-team'],
-					text: 'You can also check **Owes money** or **No Contract**, or choose a month from **Due any time**. On a phone, look behind **Filters** for these.'
-				},
-				'With more than 10 Clients on the list, you get a search box too. Type any part of a name.'
-			],
+			words: "Type any part of a name in **Find a Client**. It's at the top of the menu, or above the page on a phone. Press the name to open that [Client's page](a-clients-page).",
 			notes: [
 				{
 					readers: ['contractor'],
@@ -61,8 +43,31 @@ export default {
 				},
 				{
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
-					question: "Can't find someone?",
-					answer: 'Look under **No care yet** and **Past** too. If you have a search box, type the name. When it is only on another list, press **Search every Client**.'
+					question: 'Does it say **No Clients match**?',
+					answer: 'It looks through every Client, whatever the list shows, so check the spelling. If you never added that person, press **Add a Client** right there.'
+				}
+			]
+		},
+		{
+			key: 'choose-who-you-see',
+			heading: 'Choose who the list shows',
+			words: [
+				{ readers: ['work-alone'], text: 'The list opens on everyone in care now. Press a box above it to change that, and press it again to go back.' },
+				{ readers: ['run-a-team'], text: 'The list opens on everyone in care now, and anyone whose care is waiting for a yes. Press a box above it to change that, and press it again to go back.' },
+				{ readers: ['on-a-team'], text: "The list opens on your own Clients in care now, and anyone you've asked to start care with. To see everyone's, press **You** to turn it off." },
+				{ readers: ['contractor'], text: "The list has every Client you're on now." },
+				{ readers: ['work-alone', 'run-a-team'], text: '**No care yet** has people with no care started. **Past** has the ones whose care has ended.' },
+				{ readers: ['on-a-team'], text: '**No care yet** has people with no care started. **Past** has the ones whose care has ended, and with **You** checked, only the ones you were on.' },
+				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'To see only the Clients with something waiting, press **Needs you**. It could be a message with no answer, an unsigned Contract or an overdue Invoice.' },
+				{ readers: ['contractor'], text: 'To see only the ones with something waiting, press **Needs you**. It could be a message with no answer or an unsigned Contract.' },
+				{ readers: ['run-a-team'], text: "To see one Doula's Clients, press **Any Doula** and pick a name. In a small team, each Doula has a box to press instead." },
+				{
+					readers: ['work-alone', 'run-a-team', 'on-a-team'],
+					text: 'You can also press **Owes money** or **No Contract**, or choose a month from **Due any time**.'
+				},
+				{
+					readers: ['work-alone', 'run-a-team', 'on-a-team'],
+					text: 'On a phone, look behind **Filters** for everything but **Needs you**, **No care yet** and **Past**.'
 				}
 			]
 		},

@@ -11,22 +11,22 @@ export default {
 		{
 			name: 'screen-work-alone',
 			readers: ['work-alone'],
-			alt: 'Settings for a doula who works alone. The settings are in a list, in groups: Practice, Care, Getting paid, Insurance, Security and DoulaCloud account. Practice name is open beside it.'
+			alt: 'Settings for a doula who works alone, in groups: Practice, Care, Getting paid, Insurance, Security and DoulaCloud account. Under most names is what the setting is now.'
 		},
 		{
 			name: 'screen-run-a-team',
 			readers: ['run-a-team'],
-			alt: 'Settings for an Owner with a team. The settings are in a list, in groups: Practice, Care, Getting paid, Insurance, Security and DoulaCloud account. Practice name is open beside it.'
+			alt: 'Settings for an Owner with a team, in groups: Practice, Care, Getting paid, Insurance, Security and DoulaCloud account. Under most names is what the setting is now.'
 		},
 		{
 			name: 'screen-on-a-team',
 			readers: ['on-a-team'],
-			alt: 'Settings for a doula on a team. The list has Care Plan, Birth Plan, Contract and Activity. The Care Plan is open beside it, with nothing to change.'
+			alt: 'Settings for a doula on a team. Under Care are Care Plan, Birth Plan and Contract. Under DoulaCloud account is Activity.'
 		},
 		{
 			name: 'screen-contractor',
 			readers: ['contractor'],
-			alt: 'Settings for a contractor. The list has Care Plan, Birth Plan, Contract and Activity. The Care Plan is open beside it, with nothing to change.'
+			alt: 'Settings for a contractor. Under Care are Care Plan, Birth Plan and Contract. Under DoulaCloud account is Activity.'
 		}
 	],
 	parts: [
@@ -34,6 +34,7 @@ export default {
 			key: 'change-a-setting',
 			readers: ['work-alone', 'run-a-team'],
 			heading: 'Change a setting',
+			isOnScreen: false,
 			words: [
 				'Press a setting to open it. Under most names, you can see what it is set to now.',
 				'Most changes wait until you press **Save**. If you leave before that, the app asks first.',
