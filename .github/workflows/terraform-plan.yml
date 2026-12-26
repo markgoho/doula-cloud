@@ -9,12 +9,11 @@
 #
 # Required check, per the ticket, not an advisory annotation -- and also
 # scheduled, because a console change produces no commit and therefore no
-# push to trigger anything. Both are true at once, and that has a real cost:
-# the first console drift blocks every unrelated pull request until someone
-# reconciles it or a maintainer relaxes the ruleset. That trade is recorded,
-# not softened here -- see the issue for the reasoning. The one exception is
-# a pull request whose own diff touches the configuration a job plans: it is
-# applied after merge, so its plan is reported and passes (#2503).
+# push to trigger anything. A pull request that changes no Terraform skips the
+# plans (#4874, ADR-0034), so drift made in a console turns the next trunk push
+# or the daily run red, and holds up no unrelated pull request. A pull request
+# whose own diff touches the configuration a job plans is applied after merge,
+# so its plan is reported and passes (#2503).
 name: Terraform Plan
 
 on:
@@ -78,6 +77,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Says whether a pull request changes Terraform or what a plan runs (#4874).
+  # One that doesn't skips all three plans, and a job skipped by its own `if:`
+  # reports as passed. The plans fail closed: they run unless this succeeded
+  # and said no. A trunk push, the schedule and a manual run always plan.
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      terraform: ${{ steps.files.outputs.terraform }}
+    steps:
+      - name: Look for a change the plans read
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES_URL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100
+          EXPECTED: ${{ github.event.pull_request.changed_files }}
+        run: |
+          set -euo pipefail
+          files=$(gh api "$FILES_URL" --paginate --jq '.[] | [.filename, (.previous_filename // "")] | @tsv')
+          terraform=false
+          # The API lists at most 3000 files, so a shorter list plans.
+          if [ "$(grep -c . <<< "$files" || true)" != "$EXPECTED" ]; then
+            terraform=true
+          elif tr '\t' '\n' <<< "$files" | grep -Eq '^(terraform/|\.github/workflows/terraform-plan\.yml$|\.github/actions/gcp-auth/|scripts/(retry|stripe-plan)\.sh$)'; then
+            terraform=true
+          fi
+          echo "terraform=$terraform" | tee -a "$GITHUB_OUTPUT"
+
   plan:
     # GitHub forces GITHUB_TOKEN to read-only, non-OIDC permissions on a
     # pull_request event opened by Dependabot, so id-token: write is
@@ -98,7 +128,8 @@ jobs:
     # BEHIND Dependabot PR becomes the actor, the old skip did not fire, and
     # Google Cloud auth failed on a required check (#2207, run 41211979038).
     # The author stays Dependabot whoever updates the branch.
-    if: github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]'
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (github.event.pull_request.user.login != 'dependabot[bot]' && (needs.changes.result != 'success' || needs.changes.outputs.terraform == 'true'))) }}
     runs-on: ubuntu-26.04
     # 10 -> 15: room for the 480s `-lock-timeout` in the "Terraform plan"
     # step below, plus setup, on top of the plan itself. `timeout-minutes`
@@ -421,7 +452,8 @@ jobs:
   # job is green, so the check can be required before the founder creates the
   # key. What is red and what is only reported: scripts/stripe-plan.sh.
   plan-stripe-sandbox:
-    if: github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]'
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (github.event.pull_request.user.login != 'dependabot[bot]' && (needs.changes.result != 'success' || needs.changes.outputs.terraform == 'true'))) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
@@ -467,7 +499,8 @@ jobs:
         run: bash scripts/stripe-plan.sh "${JOB#plan-}"
 
   plan-stripe-live:
-    if: github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]'
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (github.event.pull_request.user.login != 'dependabot[bot]' && (needs.changes.result != 'success' || needs.changes.outputs.terraform == 'true'))) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
