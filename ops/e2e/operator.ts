@@ -44,6 +44,14 @@ export async function pressSignOut(page: Page): Promise<void> {
 	await page.getByRole('button', { name: 'Sign out' }).click();
 }
 
+// The operator's own pages, which stand under the name and not among the places.
+export async function openOwnPage(page: Page, name: string): Promise<void> {
+	const menu = page.getByRole('button', { name: 'Menu' });
+	if (await menu.isVisible()) await menu.click();
+	else await page.getByRole('button', { name: /^Your account/ }).click();
+	await page.getByRole('link', { name, exact: true }).click();
+}
+
 export async function openSection(page: Page, name: string): Promise<void> {
 	const menu = page.getByRole('button', { name: 'Menu' });
 	if (await menu.isVisible()) await menu.click();

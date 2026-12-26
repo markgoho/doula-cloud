@@ -1,4 +1,3 @@
-import type { RecordFact } from '$ui/molecules/RecordFacts.types.js';
 import { answer, type Outcome } from './act.ts';
 import type { DormantPage, DormantPractice } from './bff.generated.ts';
 import { cursorQuery, routeRequest } from './bffRoute.ts';
@@ -7,12 +6,15 @@ import { newYorkDay } from './dates.ts';
 
 export type { DormantPage, DormantPractice } from './bff.generated.ts';
 
-export function dormantFacts(row: DormantPractice): RecordFact[] {
-	return [
-		{ label: 'Signed up', value: newYorkDay(row.signedUpAt) },
-		{ label: 'Credits held', icon: 'coins', value: credits(row.balance) },
-		{ label: 'Last contact', value: row.lastContactAt ? newYorkDay(row.lastContactAt) : 'Never' }
-	];
+export function lastContact(row: DormantPractice): string {
+	return `Last contact: ${row.lastContactAt ? newYorkDay(row.lastContactAt) : 'never'}`;
+}
+
+/**
+What a row says under the name.
+*/
+export function dormantRowFacts(row: DormantPractice): string[] {
+	return [credits(row.balance), lastContact(row), ...(row.forTesting ? ['For testing'] : [])];
 }
 
 export async function readDormantPractices(

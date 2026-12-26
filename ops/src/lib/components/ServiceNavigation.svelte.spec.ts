@@ -6,25 +6,18 @@ import ServiceNavigation from './ServiceNavigation.svelte';
 
 const operator = { name: 'Mark Goho', email: 'mark@example.com', hasPasskey: false };
 
-const SECTIONS = [
-	['Practices', '/practices'],
-	['Monthly Credits', '/credits'],
-	['Sales by state', '/sales-by-state'],
-	['Disputes', '/disputes'],
-	['Unit cost', '/costs'],
-	['Feedback', '/feedback'],
-	['Questions', '/questions'],
-	['Reset two-factor authentication', '/staff'],
-	['Signup allowlist', '/signup-allowlist'],
-	['Signup gate', '/signup-gate'],
-	['Flags', '/flags'],
-	['Segments', '/segments'],
-	['Legal versions', '/legal-versions'],
-	['Stedi notices', '/stedi-notices'],
-	['System', '/system'],
-	['Claude connector', '/connector'],
+const GROUPS = {
+	People: ['Practices', 'Feedback', 'Questions'],
+	Money: ['Monthly Credits', 'Unit cost', 'Sales by state', 'Disputes'],
+	Signup: ['Signup gate', 'Signup allowlist', 'Legal versions'],
+	Releases: ['Flags', 'Segments'],
+	Service: ['System', 'Stedi notices', 'Operator log']
+};
+const PLACES = Object.values(GROUPS).flat();
+
+const OWN_PAGES = [
 	['Passkeys', '/passkeys'],
-	['Operator log', '/operator-log']
+	['Claude connector', '/connector']
 ] as const;
 
 async function setupNarrow(signOut = vi.fn<() => Promise<void>>().mockResolvedValue()) {
@@ -35,13 +28,25 @@ async function setupNarrow(signOut = vi.fn<() => Promise<void>>().mockResolvedVa
 }
 
 describe('ServiceNavigation', () => {
-	it('links the service name home and every section, in order', async () => {
+	it('links the service name home and every place under its heading, in order', async () => {
 		await render(ServiceNavigation, { operator, pathname: '/', onsignedout: vi.fn() });
 
 		await expect.element(page.getByRole('link', { name: 'DoulaCloud operations' })).toHaveAttribute('href', '/');
-		const links = page.getByRole('navigation', { name: 'Operations' }).getByRole('link');
-		await expect.poll(() => links.elements().map((link) => link.textContent.trim())).toEqual(SECTIONS.map(([label]) => label));
-		for (const [label, href] of SECTIONS) {
+		const menu = page.getByRole('navigation', { name: 'Operations' });
+		await expect.poll(() => menu.getByRole('heading').elements().map((heading) => heading.textContent)).toEqual(Object.keys(GROUPS));
+		for (const [heading, labels] of Object.entries(GROUPS)) {
+			const links = menu.getByRole('list', { name: heading }).getByRole('link');
+			expect(links.elements().map((link) => link.textContent.trim())).toEqual(labels);
+		}
+		await expect.element(menu.getByRole('link', { name: 'Unit cost' })).toHaveAttribute('href', '/costs');
+	});
+
+	it('keeps the operator’s own pages under the name', async () => {
+		await render(ServiceNavigation, { operator, pathname: '/', onsignedout: vi.fn() });
+
+		await page.getByRole('button', { name: 'Your account, Mark Goho' }).click();
+
+		for (const [label, href] of OWN_PAGES) {
 			await expect.element(page.getByRole('link', { name: label })).toHaveAttribute('href', href);
 		}
 	});
@@ -111,7 +116,7 @@ describe('ServiceNavigation', () => {
 			await page.getByRole('button', { name: 'Menu' }).click();
 
 			const links = page.getByRole('dialog', { name: 'Menu' }).getByRole('link');
-			await expect.poll(() => links.elements().map((link) => link.textContent.trim())).toEqual(SECTIONS.map(([label]) => label));
+			await expect.poll(() => links.elements().map((link) => link.textContent.trim())).toEqual([...PLACES, ...OWN_PAGES.map(([label]) => label)]);
 			await expect.element(page.getByRole('link', { name: 'Monthly Credits' })).toHaveAttribute('aria-current', 'page');
 			const system = page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'System' });
 			system.element().addEventListener('click', (event) => event.preventDefault());

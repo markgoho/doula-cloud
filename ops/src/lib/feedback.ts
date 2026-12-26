@@ -1,8 +1,10 @@
 
-import type { RecordFact } from '$ui/molecules/RecordFacts.types.js';
+import { resolve } from '$app/paths';
 import { answer, type Outcome } from './act.ts';
-import type { FeedbackKind, FeedbackPage, FeedbackPiece, IssueStatus } from './bff.generated.ts';
+import type { FeedbackKind, FeedbackPage, FeedbackPiece, FeedbackSummary, IssueStatus } from './bff.generated.ts';
 import { routeRequest } from './bffRoute.ts';
+import type { FactGroup } from './factGroup.ts';
+import { SHOW } from './listAddress.ts';
 
 type Instant = string;
 
@@ -49,27 +51,22 @@ export function kindLabel(kind: FeedbackKind): string {
 	return KIND_LABELS[kind];
 }
 
-// What a list row or a panel's header says about the issue, where it asks the operator to look: an issue that opened needs nothing.
+// What a list row or an opened piece's heading says about the issue, where it asks the operator to look: an issue that opened needs nothing.
 export function issueBadge(issue: IssueStatus): { label: string; variant: 'neutral' | 'warning' | 'error' } | undefined {
 	switch (issue.state) {
 		case 'opened': {
 			return undefined;
 		}
 		case 'pending': {
-			return { label: 'Waiting to open', variant: 'neutral' };
+			return { label: 'No GitHub issue yet', variant: 'neutral' };
 		}
 		case 'retrying': {
-			return { label: 'Not opened yet', variant: 'warning' };
+			return { label: 'No GitHub issue yet', variant: 'warning' };
 		}
 		case 'dead_lettered': {
-			return { label: 'Not opened', variant: 'error' };
+			return { label: 'No GitHub issue', variant: 'error' };
 		}
 	}
-}
-
-function sender({ sender: from }: FeedbackPiece): string {
-	if (from.kind === 'client') return from.name ? `${from.name}, a Client` : 'A Client with no name on record';
-	return from.name || 'No name on record';
 }
 
 function role(piece: FeedbackPiece): string {
@@ -87,29 +84,81 @@ export const ISSUE_TONES: Record<IssueStatus['state'], 'attention' | 'overdue' |
 	dead_lettered: 'overdue'
 };
 
-// The kind and the sent time head the panel, so the facts hold the rest.
-export function pieceFacts(piece: FeedbackPiece): RecordFact[] {
-	const facts: RecordFact[] = [
-		{ label: 'Sender', avatar: piece.sender.name ? { name: piece.sender.name } : undefined, value: sender(piece) },
-		{ label: 'Email address', icon: 'envelope-simple', value: piece.sender.email || 'No address on record' },
-		{ label: 'Role', value: role(piece) },
-		{ label: 'Practice', value: piece.practiceName ?? 'None: sent from a screen outside any Practice' },
+const APP_BUILD_SHOWN = 8;
+
+/**
+ * The screen a piece was sent from, in words: the last named step of its
+ * route. A Practice's own first page has no name in the route, so it is Home.
+ */
+export function screenName(routeId: string): string {
+	const [section, ...rest] = routeId.split('/').filter((step) => step !== '' && !/^[([]/.test(step));
+	if (section === undefined) return 'Home';
+	const isPortal = section === 'portal';
+	const step = rest.at(-1) ?? (section === 'practices' || isPortal ? 'home' : section);
+	const name = step.charAt(0).toUpperCase() + step.slice(1).replaceAll('-', ' ');
+	return isPortal ? `Client portal, ${name}` : name;
+}
+
+/**
+What a row says under the kind.
+*/
+export function pieceRowFacts(piece: FeedbackSummary): string[] {
+	const facts = [screenName(piece.routeId), sentAt(piece.sentAt)];
+	return piece.issue.state === 'opened' ? [...facts, issueLabel(piece.issue)] : facts;
+}
+
+/**
+The facts beside a piece's words. The kind and the sent time head the page.
+*/
+export function pieceGroups(piece: FeedbackPiece): FactGroup[] {
+	return [
 		{
-			label: 'GitHub issue',
-			value: issueLabel(piece.issue),
-			href: piece.issue.url,
-			tone: ISSUE_TONES[piece.issue.state]
+			heading: 'Follow-up',
+			rows: [
+				{ label: 'GitHub', value: issueLabel(piece.issue), href: piece.issue.url },
+				...(piece.issue.lastError ? [{ label: 'Last error', value: piece.issue.lastError }] : [])
+			]
+		},
+		{
+			heading: 'Sent by',
+			rows: [
+				{ label: 'Name', value: piece.sender.name || 'No name on record' },
+				{ label: 'Role', value: role(piece) },
+				{
+					label: 'Practice',
+					value: piece.practiceName ?? 'None',
+					href: piece.practiceId && resolve('/practices/(browse)/[practiceId]', { practiceId: piece.practiceId })
+				},
+				{ label: 'Email', value: piece.sender.email || 'No address on record' }
+			]
+		},
+		{
+			heading: 'Sent from',
+			rows: [
+				{ label: 'Screen', value: screenName(piece.routeId) },
+				{ label: 'Address', value: piece.pageUrl },
+				{ label: 'Browser', value: piece.browser },
+				{ label: 'Window', value: `${piece.screenWidth}px wide` },
+				{ label: 'App build', value: piece.appBuild.slice(0, APP_BUILD_SHOWN) }
+			]
 		}
 	];
-	if (piece.issue.lastError) facts.push({ label: 'Last error', value: piece.issue.lastError });
-	facts.push(
-		{ label: 'Page', value: piece.pageUrl },
-		{ label: 'Route', value: piece.routeId },
-		{ label: 'App build', value: piece.appBuild },
-		{ label: 'Screen width', value: `${piece.screenWidth}px` },
-		{ label: 'Browser', value: piece.browser }
-	);
-	return facts;
+}
+
+/**
+The list an address asks for.
+*/
+export function feedbackListOf(address: { searchParams: Pick<URLSearchParams, 'get'> }): FeedbackList {
+	return address.searchParams.get(SHOW) === 'unopened' ? 'unopened' : 'all';
+}
+
+export function feedbackHref(list: FeedbackList) {
+	const all = resolve('/feedback');
+	return list === 'all' ? all : (`${all}?${SHOW}=${list}` as const);
+}
+
+export function pieceHref(feedbackId: string) {
+	return resolve('/feedback/[feedbackId]', { feedbackId });
 }
 
 export async function readFeedback(

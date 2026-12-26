@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '../../app/e2e/playwrightTest';
 import { STUB_TOTP_CODE } from '../../app/e2e/totpStub';
-import { openSection, pressSignOut, signedInOperator } from './operator';
+import { openOwnPage, pressSignOut, signedInOperator } from './operator';
 
 /*
  * A passkey added, used to sign in and to confirm a change, and removed,
@@ -40,7 +40,7 @@ for (const width of [320, 1280]) {
 		const name = `Passkey Operator ${crypto.randomUUID().slice(0, 8)}`;
 		await signedInOperator(page, request, password, name);
 
-		await openSection(page, 'Passkeys');
+		await openOwnPage(page, 'Passkeys');
 		await fits('Passkeys');
 		await page.getByRole('link', { name: 'Add a passkey' }).click();
 		await fits('Add a passkey');
@@ -64,13 +64,13 @@ for (const width of [320, 1280]) {
 		await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
 		await expect(page.getByText(`You are signed in as ${name}`)).toBeVisible();
 
-		await openSection(page, 'Claude connector');
+		await openOwnPage(page, 'Claude connector');
 		await page.getByRole('link', { name: 'Make a key' }).click();
 		await expect(page.getByLabel('Password')).toHaveCount(0);
 		await page.getByRole('button', { name: 'Make the key' }).click();
 		await fits(/^Key made, works until /);
 
-		await openSection(page, 'Passkeys');
+		await openOwnPage(page, 'Passkeys');
 		await fits('Passkeys');
 		await expect(page.getByText('Not used yet')).toHaveCount(0);
 		await page.getByRole('link', { name: 'Remove Passkey' }).click();

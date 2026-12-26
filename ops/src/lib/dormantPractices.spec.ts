@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { dormantFacts, readDormantPractices, type DormantPractice } from './dormantPractices.ts';
+import { dormantRowFacts, readDormantPractices, type DormantPractice } from './dormantPractices.ts';
 
 function answering(status: number, body?: unknown) {
 	return vi.fn<typeof fetch>(
@@ -16,20 +16,13 @@ const quiet: DormantPractice = {
 	forTesting: false
 };
 
-describe('dormantFacts', () => {
-	it('states when the Practice signed up, the Credits it holds and its last contact', () => {
-		expect(dormantFacts(quiet)).toEqual([
-			{ label: 'Signed up', value: 'May 1, 2023' },
-			{ label: 'Credits held', icon: 'coins', value: '4 Credits' },
-			{ label: 'Last contact', value: 'October 1, 2024' }
-		]);
-	});
-
-	it('says nobody has ever been seen at a Practice with no contact on record', () => {
-		expect(dormantFacts({ ...quiet, balance: 1, lastContactAt: undefined })).toEqual([
-			{ label: 'Signed up', value: 'May 1, 2023' },
-			{ label: 'Credits held', icon: 'coins', value: '1 Credit' },
-			{ label: 'Last contact', value: 'Never' }
+describe('dormantRowFacts', () => {
+	it('states the Credits held and the last contact, and for testing last', () => {
+		expect(dormantRowFacts(quiet)).toEqual(['4 Credits', 'Last contact: October 1, 2024']);
+		expect(dormantRowFacts({ ...quiet, balance: 1, lastContactAt: undefined, forTesting: true })).toEqual([
+			'1 Credit',
+			'Last contact: never',
+			'For testing'
 		]);
 	});
 });

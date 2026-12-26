@@ -13,6 +13,7 @@ import type {
 	QuestionView
 } from './bff.generated.ts';
 import { routeRequest } from './bffRoute.ts';
+import { SHOW } from './listAddress.ts';
 import { ISSUE_TONES, issueLabel, sentAt } from './feedback.ts';
 
 export type { MarkView, QuestionDeletionResult, QuestionLine, QuestionMark, QuestionMarkResult, QuestionPage, QuestionSummary, QuestionView } from './bff.generated.ts';
@@ -47,11 +48,6 @@ const FILTER_OF = new Map<string, QuestionFilter>([
 	['fix-this', 'fix_this'],
 	['write-about-this', 'write_about_this']
 ]);
-
-/**
-The address's parameter for the filter.
-*/
-export const SHOW = 'show';
 
 export const FILTERS = [
 	{ value: 'answered', label: 'Answered' },

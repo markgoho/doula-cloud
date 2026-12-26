@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { sentAt } from '../feedback.ts';
 	import type { QuestionList } from '../questionList.svelte.ts';
-	import { filtersOf, FILTERS, listHref, MARK_LABELS, outcomeLabel, questionHref, spentLine, withFilter } from '../questions.ts';
+	import { filtersOf, FILTERS, listHref, MARK_LABELS, outcomeLabel, questionHref, spentLine, withFilter, type QuestionSummary } from '../questions.ts';
 	import Button from '$ui/atoms/Button.svelte';
 	import Heading from '$ui/atoms/Heading.svelte';
 	import Link from '$ui/atoms/Link.svelte';
@@ -11,6 +11,8 @@
 	import FilterRow from '$ui/molecules/FilterRow.svelte';
 	import ListRow from '$ui/molecules/ListRow.svelte';
 	import SearchField from '$ui/molecules/SearchField.svelte';
+	import RowFacts from './RowFacts.svelte';
+	import RowList from './RowList.svelte';
 
 	let {
 		questions,
@@ -31,7 +33,6 @@
 	} = $props();
 
 	let typed = $state(untrack(() => questions.words));
-	let rows = $state<HTMLUListElement>();
 
 	$effect(() => {
 		const next = filters;
@@ -70,12 +71,14 @@
 		search(typed);
 	}
 
-	$effect(() => {
-		if (!returnedFrom) return;
-		const row = rows?.querySelector<HTMLElement>(`a[href="${CSS.escape(questionHref(returnedFrom))}"]`);
-		row?.focus({ preventScroll: true });
-		row?.scrollIntoView({ block: 'nearest' });
-	});
+	function rowFacts(question: QuestionSummary): string[] {
+		return [
+			outcomeLabel(question),
+			sentAt(question.askedAt),
+			...(question.marks.length > 0 ? [`Marked: ${question.marks.map((mark) => MARK_LABELS[mark]).join(', ')}`] : []),
+			...(question.previousQuestion ? [`After: ${question.previousQuestion}`] : [])
+		];
+	}
 </script>
 
 <stack-l space="var(--space-group)">
@@ -112,24 +115,13 @@
 		</div>
 	{/if}
 	{#if questions.items.length > 0}
-		<ul bind:this={rows} aria-busy={questions.isReading}>
-			{#each questions.items as question (question.id)}
-				<li>
-					<ListRow href={questionHref(question.id)} name={question.question}>
-						{#snippet detail()}
-							<span class="facts">
-								<span>{outcomeLabel(question)}</span>
-								<span>{sentAt(question.askedAt)}</span>
-								{#if question.marks.length > 0}
-									<span>Marked: {question.marks.map((mark) => MARK_LABELS[mark]).join(', ')}</span>
-								{/if}
-								{#if question.previousQuestion}<span>After: {question.previousQuestion}</span>{/if}
-							</span>
-						{/snippet}
-					</ListRow>
-				</li>
-			{/each}
-		</ul>
+		<RowList items={questions.items} isBusy={questions.isReading} returnedTo={returnedFrom && questionHref(returnedFrom)}>
+			{#snippet row(question: QuestionSummary)}
+				<ListRow href={questionHref(question.id)} name={question.question}>
+					{#snippet detail()}<RowFacts facts={rowFacts(question)} />{/snippet}
+				</ListRow>
+			{/snippet}
+		</RowList>
 		{#if questions.hasMore}
 			<Button label="Show more questions" loading={questions.isLoadingMore} onClick={() => questions.more()} />
 		{/if}
@@ -147,26 +139,6 @@
 		.count {
 			margin: 0;
 			color: var(--color-on-surface-muted);
-		}
-
-		ul {
-			display: flex;
-			flex-direction: column;
-			gap: var(--space-1);
-			/* A row's own padding, so its words line up with the title. */
-			margin: 0 calc(-1 * var(--space-3));
-			padding: 0;
-			list-style: none;
-		}
-
-		.facts {
-			display: flex;
-			flex-wrap: wrap;
-			column-gap: var(--space-6);
-		}
-
-		.facts > span {
-			min-inline-size: 0;
 		}
 	}
 </style>

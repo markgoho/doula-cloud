@@ -6,6 +6,7 @@
 	import { resolve } from '$app/paths';
 	import Button from '$ui/atoms/Button.svelte';
 	import TextInput from '$ui/atoms/TextInput.svelte';
+	import BackLink from '$ui/molecules/BackLink.svelte';
 	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
 	import LabeledField from '$ui/molecules/LabeledField.svelte';
 	import { CheckAct } from '#lib/checkAct.svelte.js';
@@ -33,6 +34,7 @@
 <svelte:head><title>Reset two-factor authentication – DoulaCloud operations</title></svelte:head>
 
 {#if page.data.operator}
+	<BackLink href={resolve('/practices/(browse)')} label="Back to Practices" />
 	<ErrorSummary {errors} />
 	<Heading level={1} text="Reset two-factor authentication" />
 	<p class="sub">Ask the person on the call for the email address they sign in with.</p>

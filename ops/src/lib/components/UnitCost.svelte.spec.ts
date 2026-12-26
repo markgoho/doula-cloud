@@ -63,7 +63,7 @@ describe('UnitCost', () => {
 	it('shows the month’s Engagements, revenue and cost lines', async () => {
 		const fetcher = answering(200, october);
 
-		await render(UnitCost, { month: undefined, fetcher, onsignedout: vi.fn() });
+		await render(UnitCost, { month: undefined, onmonth: vi.fn(), fetcher, onsignedout: vi.fn() });
 
 		const engagements = page.getByRole('table', { name: 'Engagements in October 2026' });
 		await expect.element(engagements.getByRole('row', { name: 'Engagements 3 Measured' })).toBeVisible();
@@ -79,7 +79,7 @@ describe('UnitCost', () => {
 	});
 
 	it('shows each per-Engagement figure with its denominator and how it was come by', async () => {
-		await render(UnitCost, { month: undefined, fetcher: answering(200, october), onsignedout: vi.fn() });
+		await render(UnitCost, { month: undefined, onmonth: vi.fn(), fetcher: answering(200, october), onsignedout: vi.fn() });
 
 		const figures = page.getByRole('table', { name: 'Per Engagement in October 2026' });
 		await expect.element(figures.getByRole('row', { name: 'Revenue $13.33 3 Engagements Measured' })).toBeVisible();
@@ -90,7 +90,7 @@ describe('UnitCost', () => {
 	it('marks Stripe’s own fees measured and Stedi estimated, and says what each Platform figure is made of', async () => {
 		const full = { ...october, lines: [gcp, stripe, stedi, mail, registrar] };
 
-		await render(UnitCost, { month: undefined, fetcher: answering(200, full), onsignedout: vi.fn() });
+		await render(UnitCost, { month: undefined, onmonth: vi.fn(), fetcher: answering(200, full), onsignedout: vi.fn() });
 
 		const lines = page.getByRole('table', { name: 'Cost lines in October 2026' });
 		await expect.element(lines.getByRole('row', { name: 'Stripe Platform $2.50 Measured' })).toBeVisible();
@@ -101,7 +101,7 @@ describe('UnitCost', () => {
 	});
 
 	it('lists each Practice with its counts, marks one for testing, and totals the rest', async () => {
-		await render(UnitCost, { month: undefined, fetcher: answering(200, october), onsignedout: vi.fn() });
+		await render(UnitCost, { month: undefined, onmonth: vi.fn(), fetcher: answering(200, october), onsignedout: vi.fn() });
 
 		const practices = page.getByRole('table', { name: 'Practices in October 2026' });
 		await expect.element(practices.getByRole('row', { name: 'Rooted Birth Collective 3 3 2 1 4 $1.50 $0.50' })).toBeVisible();
@@ -113,7 +113,7 @@ describe('UnitCost', () => {
 		const charged = { ...stedi, source: 'entered', amountCents: 500, estimateCents: 150, enteredBy: 'Mark Goho', enteredAt: '2026-11-02T14:00:00Z', note: '' };
 		const full = { ...october, lines: [gcp, charged] };
 
-		await render(UnitCost, { month: undefined, fetcher: answering(200, full), onsignedout: vi.fn() });
+		await render(UnitCost, { month: undefined, onmonth: vi.fn(), fetcher: answering(200, full), onsignedout: vi.fn() });
 
 		const lines = page.getByRole('table', { name: 'Cost lines in October 2026' });
 		await expect.element(lines.getByRole('row', { name: 'Stedi Mark Goho, November 2, 2026 Platform $5.00 Estimated $1.50 Entered' })).toBeVisible();
@@ -122,7 +122,7 @@ describe('UnitCost', () => {
 	it('reads one Engagement in the singular', async () => {
 		const one = { ...october, engagements: { creditsSpent: 1, granted: 0 } };
 
-		await render(UnitCost, { month: undefined, fetcher: answering(200, one), onsignedout: vi.fn() });
+		await render(UnitCost, { month: undefined, onmonth: vi.fn(), fetcher: answering(200, one), onsignedout: vi.fn() });
 
 		await expect.element(page.getByRole('cell', { name: '1 Engagement', exact: true }).first()).toBeVisible();
 	});
@@ -135,7 +135,7 @@ describe('UnitCost', () => {
 			perEngagement: {}
 		};
 
-		await render(UnitCost, { month: undefined, fetcher: answering(200, none), onsignedout: vi.fn() });
+		await render(UnitCost, { month: undefined, onmonth: vi.fn(), fetcher: answering(200, none), onsignedout: vi.fn() });
 
 		const figures = page.getByRole('table', { name: 'Per Engagement in October 2026' });
 		await expect.element(figures.getByRole('row', { name: 'Revenue — 0 Engagements Measured' })).toBeVisible();
@@ -153,7 +153,7 @@ describe('UnitCost', () => {
 			perEngagement: { revenueCents: 1333, platformCents: 500, overheadCents: 200, marginalCents: 50 }
 		};
 
-		await render(UnitCost, { month: undefined, fetcher: answering(200, down), onsignedout: vi.fn() });
+		await render(UnitCost, { month: undefined, onmonth: vi.fn(), fetcher: answering(200, down), onsignedout: vi.fn() });
 
 		const lines = page.getByRole('table', { name: 'Cost lines in October 2026' });
 		await expect.element(lines.getByRole('row', { name: 'GCP Platform Not connected' })).toBeVisible();
@@ -164,20 +164,16 @@ describe('UnitCost', () => {
 		await expect.element(page.getByRole('table', { name: 'Per Engagement in October 2026' }).getByText('Entered', { exact: true }).first()).toBeVisible();
 	});
 
-	it('offers only the closed months, the one shown chosen, and a link to enter a line for it', async () => {
-		await render(UnitCost, { month: '2026-10', fetcher: answering(200, october), onsignedout: vi.fn() });
+	it('links to a cost line for the month on screen', async () => {
+		await render(UnitCost, { month: '2026-10', onmonth: vi.fn(), fetcher: answering(200, october), onsignedout: vi.fn() });
 
-		const picker = page.getByRole('combobox', { name: 'Month' });
-		await expect.element(picker).toHaveValue('2026-10');
-		await expect.element(picker.getByRole('option')).toHaveLength(2);
-		await expect.element(page.getByRole('button', { name: 'Show month' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Enter a cost line' })).toHaveAttribute('href', '/costs/lines?month=2026-10');
 	});
 
 	it('says why a refused month is refused and offers the last month that has ended', async () => {
 		const refused = { code: 'INVALID_ARGUMENT', message: 'Choose a month that has ended, written as YYYY-MM.' };
 
-		await render(UnitCost, { month: '2026-11', fetcher: answering(400, refused), onsignedout: vi.fn() });
+		await render(UnitCost, { month: '2026-11', onmonth: vi.fn(), fetcher: answering(400, refused), onsignedout: vi.fn() });
 
 		await expect.element(page.getByText(refused.message)).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Show the last month that has ended' })).toHaveAttribute('href', '/costs');
@@ -186,7 +182,7 @@ describe('UnitCost', () => {
 	it('hands a signed-out operator to the sign-in', async () => {
 		const onsignedout = vi.fn();
 
-		await render(UnitCost, { month: undefined, fetcher: answering(401, { code: 'UNAUTHORIZED', message: 'Sign in.' }), onsignedout });
+		await render(UnitCost, { month: undefined, onmonth: vi.fn(), fetcher: answering(401, { code: 'UNAUTHORIZED', message: 'Sign in.' }), onsignedout });
 
 		await expect.poll(() => onsignedout).toHaveBeenCalled();
 	});

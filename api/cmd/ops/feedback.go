@@ -114,22 +114,22 @@ func feedbackRead(db *sql.DB, repo string) apierr.Endpoint[opsapi.FeedbackPiece]
 
 func readFeedbackPiece(r *http.Request, tx *sql.Tx, repo, id string) (opsapi.FeedbackPiece, error) {
 	var p opsapi.FeedbackPiece
-	var roles, name, email, practice sql.NullString
+	var roles, name, email, practice, practiceID sql.NullString
 	var portal bool
 	var number sql.NullInt64
 	var job feedback.OpenJob
 	err := tx.QueryRowContext(r.Context(),
 		`SELECT id, kind, text, page_url, route_id, app_build, screen_width, browser, sent_at, roles, from_portal,
-		        issue_number, sender_name, sender_email, practice_name, job_status, attempt_count, last_error, dead_letter_reason
+		        issue_number, sender_name, sender_email, practice_name, practice_id, job_status, attempt_count, last_error, dead_letter_reason
 		   FROM ops_feedback_piece($1)`, id,
 	).Scan(&p.ID, &p.Kind, &p.Text, &p.PageURL, &p.RouteID, &p.AppBuild, &p.ScreenWidth, &p.Browser, &p.SentAt,
-		&roles, &portal, &number, &name, &email, &practice,
+		&roles, &portal, &number, &name, &email, &practice, &practiceID,
 		&job.Status, &job.Attempts, &job.LastError, &job.DeadLetterReason)
 	if err != nil {
 		return p, fmt.Errorf("read feedback piece: %w", err)
 	}
 	p.Role = feedback.RoleText(portal, roles)
-	p.PracticeName = practice.String
+	p.PracticeID, p.PracticeName = practiceID.String, practice.String
 	p.Sender = opsapi.FeedbackSender{Kind: opsapi.SenderStaff, Name: name.String, Email: email.String}
 	if portal {
 		p.Sender.Kind = opsapi.SenderClient

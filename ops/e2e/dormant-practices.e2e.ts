@@ -19,18 +19,19 @@ test('An operator reads the dormant-Practices list', async ({ page, request }) =
 	await openSection(page, 'Practices');
 	await page.getByRole('link', { name: 'Dormant', exact: true }).click();
 
-	await expect(page.getByRole('heading', { name: 'Dormant Practices', level: 1 })).toBeVisible();
+	await expect(page).toHaveURL('/practices?show=dormant');
 	const practice = page.getByRole('link', { name: new RegExp(`^${dormant}`) });
 	await expect(practice).toContainText('3 Credits');
+	await expect(practice).toContainText('Last contact: ');
 	await expect(page.getByRole('link', { name: new RegExp(`^${empty}`) })).toHaveCount(0);
 
 	await practice.click();
 
-	await expect(page.getByRole('heading', { name: dormant, level: 2 })).toBeVisible();
-	await expect(page.getByText('Last contact')).toBeVisible();
+	await expect(page.getByRole('heading', { name: dormant, level: 1 })).toBeVisible();
+	await expect(page.getByText(/^Last contact: /)).toBeVisible();
 
 	await page.setViewportSize({ width: 320, height: 640 });
 
-	await expect(page.getByRole('heading', { name: dormant, level: 2 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: dormant, level: 1 })).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

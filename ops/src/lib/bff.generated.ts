@@ -184,6 +184,7 @@ export interface FeedbackPiece {
 	browser: string;
 	sentAt: string;
 	role: string;
+	practiceId?: string;
 	practiceName?: string;
 	sender: FeedbackSender;
 	issue: IssueStatus;

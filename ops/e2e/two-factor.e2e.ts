@@ -48,7 +48,8 @@ test('An operator checks and sends a two-factor reset with a fresh code', async 
 	const staffId = seedStaffAtPractices(localId, 'Priya', 'Raman', ['Lakeside Birth Collective', 'Rooted Doula Care']);
 	await signedInOperator(page, request, password, 'Two-Factor Operator');
 
-	await openSection(page, 'Reset two-factor authentication');
+	await openSection(page, 'Practices');
+	await page.getByRole('link', { name: 'Reset two-factor authentication' }).click();
 	await page.getByRole('button', { name: 'Find' }).click();
 	await expect(page.getByRole('alert').filter({ hasText: 'There is a problem' })).toContainText(
 		'Enter the email address the person signs in with'

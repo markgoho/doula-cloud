@@ -180,6 +180,7 @@ func TestFeedbackPiece_ShowsEveryFieldAndAStaffSendersNameAndEmail(t *testing.T)
 		"browser": "Firefox 131",
 		"sentAt": "2026-09-20T14:30:00Z",
 		"role": "owner, doula",
+		"practiceId": "`+s.practiceID+`",
 		"practiceName": "Rooted Birth Collective",
 		"sender": {"kind": "staff", "name": "Renata Alvarez", "email": "renata@example.com"},
 		"issue": {"state": "opened", "number": 17, "url": "https://github.com/acme/feedback/issues/17", "attempts": 0}
