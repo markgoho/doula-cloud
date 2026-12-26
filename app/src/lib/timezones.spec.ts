@@ -32,7 +32,7 @@ describe('timezoneOptions', () => {
 	});
 
 	it('adds the zone a Practice actually holds when the seven do not carry it', () => {
-		// Without this, the select renders blank for a Practice stored in
+		// Without this, the question renders blank for a Practice stored in
 		// Indianapolis and silently rewrites her zone on the next save.
 		const options = timezoneOptions('America/Indiana/Indianapolis');
 

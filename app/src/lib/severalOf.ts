@@ -1,8 +1,8 @@
 /**
- * The most choices a filter shows as boxes (ADR-0089): past this many in one
- * group, it is a dropdown.
+ * The most choices shown whole (ADR-0089): past this many in one group, a filter
+ * is a dropdown and the answers of a question in a form are typed to find.
  */
-export const MOST_BOXES = 5;
+export const MOST_CHOICES_SHOWN = 5;
 
 /**
  * Several values in one part of an address, joined by commas: `?kind=care,money`.

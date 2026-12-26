@@ -13,6 +13,7 @@ import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { question } from '#testing/question.js';
 
 // jscpd:ignore-start -- the route spec's own mocks of the page state, the API and navigation, which a spec file must declare itself
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -128,7 +129,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 	it('offers neither once no line is postpartum care, and sends neither', async () => {
 		await setup((path, init) => (init?.method === 'PUT' ? jsonResponse(draft) : toApiResponder({ ...fixture, respond: () => jsonResponse(hoursDraft) })(path)));
 
-		for (const index of [0, 1, 2]) await page.getByLabelText('Care given').nth(index).selectOptions('prenatal');
+		for (const index of [0, 1, 2]) await question('Care given', page, index).choose('prenatal');
 
 		await expect.element(page.getByRole('checkbox', { name: /hours|birth/ })).not.toBeInTheDocument();
 		await page.getByRole('button', { name: 'Save lines' }).click();
@@ -213,9 +214,9 @@ describe('The Superbill prepare screen (#3392)', () => {
 	it('offers the doulas the API sends, and no doula, and sends the one chosen', async () => {
 		await setup((path, init) => (init?.method === 'PUT' ? jsonResponse(draft) : toApiResponder(fixture)(path)));
 
-		const third = page.getByLabelText('Doula').nth(2);
-		await expect.element(third).toHaveValue('');
-		await third.selectOptions('staff-2');
+		const third = question('Doula', page, 2);
+		await expect.poll(() => third.value()).toBe('');
+		await third.choose('staff-2');
 		await page.getByRole('button', { name: 'Save lines' }).click();
 
 		await expect.element(page.getByText('Lines saved.')).toBeVisible();
@@ -230,9 +231,9 @@ describe('The Superbill prepare screen (#3392)', () => {
 
 		const region = page.getByRole('region', { name: /^Line 4/ });
 		await expect.element(region.getByLabelText('Procedure code')).toHaveValue('T1032');
-		await expect.element(region.getByLabelText('Place of service')).toHaveValue('12');
-		await expect.element(region.getByLabelText('Diagnosis code')).toHaveValue('Z32.2');
-		await expect.element(region.getByLabelText('Doula')).toHaveValue('');
+		await expect.poll(() => question('Place of service', region).value()).toBe('12');
+		await expect.poll(() => question('Diagnosis code', region).value()).toBe('Z32.2');
+		await expect.poll(() => question('Doula', region).value()).toBe('');
 	});
 
 	it('names a charge that is not an amount beside its field, and sends nothing', async () => {
@@ -328,10 +329,10 @@ describe('The Superbill prepare screen (#3392)', () => {
 		await expect.element(line.getByRole('status')).toHaveTextContent('Line 4 added from the Visit.');
 		await expect.element(line.getByRole('status')).toHaveFocus();
 		await expect.element(line.getByLabelText('Day')).toHaveValue('13');
-		await expect.element(line.getByLabelText('Care given')).toHaveValue('postpartum');
-		await expect.element(line.getByLabelText('Diagnosis code')).toHaveValue('Z39.2');
+		await expect.poll(() => question('Care given', line).value()).toBe('postpartum');
+		await expect.poll(() => question('Diagnosis code', line).value()).toBe('Z39.2');
 		await expect.element(line.getByLabelText('Units')).toHaveValue('0');
-		await expect.element(line.getByLabelText('Doula')).toHaveValue('staff-2');
+		await expect.poll(() => question('Doula', line).value()).toBe('staff-2');
 		await expect.element(line.getByLabelText('Charge')).toHaveValue('0.00');
 		await expect.element(page.getByLabelText('Charge').first()).toHaveValue('75.00');
 		expect(page.getByRole('heading', { name: VISITS }).elements()).toHaveLength(0);
@@ -350,7 +351,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 
 		const line = page.getByRole('region', { name: 'Line 3' });
 		await expect.element(line.getByLabelText('Procedure code')).toHaveValue('T1033');
-		await expect.element(line.getByLabelText('Place of service')).toHaveValue('21');
+		await expect.poll(() => question('Place of service', line).value()).toBe('21');
 		expect(page.getByRole('heading', { name: VISITS }).elements()).toHaveLength(0);
 		expect(apiFetchWithSession.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
 	});

@@ -10,7 +10,8 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClientDetail } from '#lib/clientDetail.js';
-import { DOULA_RADIOS_MAX, type RequestDoulas } from '#lib/engagementRequest.js';
+import type { RequestDoulas } from '#lib/engagementRequest.js';
+import { MOST_CHOICES_SHOWN } from '#lib/severalOf.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../../../routeFixture.js';
 import { persephone } from '../../client.fixture.js';
 import Page from './+page.svelte';
@@ -40,7 +41,7 @@ const DOULAS_PATH = '/engagement-request-doulas';
  * double-barreled one, the widest label a two-option question gets.
  *
  * `agencyRoster` is a 14-doula agency as its Owner reads
- * it: fifteen options in a select, nothing selected. It is the busy
+ * it: fifteen options, typed to find, nothing selected. It is the busy
  * state, and the one a 320px column has to hold. The names are a real roster's spread,
  * with the two shapes that wrap a radio label: the double-barreled
  * surname, and a long name with no hyphen to break on.
@@ -74,12 +75,10 @@ export const agencyRoster: RequestDoulas = {
 };
 
 /*
- * #2034: past `DOULA_RADIOS_MAX` the question is a select, so the agency
- * above draws one. `teamRoster` is the most radios the question draws:
- * the agency's first seven, the double-barreled surname among them.
+ * The most Doulas the question draws whole, with No Doula.
  */
 export const teamRoster: RequestDoulas = {
-	items: agencyRoster.items.slice(0, DOULA_RADIOS_MAX),
+	items: agencyRoster.items.slice(0, MOST_CHOICES_SHOWN - 1),
 	callerIsOnlyDoula: false
 };
 
@@ -158,12 +157,12 @@ export const asSoloOwner: RouteVariant = {
 };
 
 /*
- * An Owner of a seven-Doula Practice (#2034): the radios at their longest,
- * one short of the select `asApprover` draws. Its own `respond` for the
+ * An Owner of a four-Doula Practice: every answer drawn, one short of the
+ * roster `asApprover` finds by typing. Its own `respond` for the
  * reason `asApprover` has one.
  */
 export const asTeamOwner: RouteVariant = {
-	name: 'Requesting a new Engagement, as an Owner of seven Doulas',
+	name: 'Requesting a new Engagement, as an Owner of four Doulas',
 	pageData: practiceSession(['owner']),
 	respond: respondToOwner(teamRoster),
 	readyText: 'Add care for Persephone Ochieng-Whitfield'

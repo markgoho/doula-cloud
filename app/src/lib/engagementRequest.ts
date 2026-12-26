@@ -20,6 +20,7 @@ import type {
 	EngagementrequestRequestResponse
 } from './bff.generated.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
+import { MOST_CHOICES_SHOWN } from './severalOf.js';
 
 const DOULAS = 'GET /api/practices/{practiceId}/engagement-request-doulas' as const;
 const REQUEST = 'POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests' as const;
@@ -80,51 +81,19 @@ export const NO_DOULA_YET = 'none';
  * Attachment, so it is never "No Doula assigned". */
 export const NO_DOULA_YET_LABEL = 'No Doula';
 
-/** The options of "Who is the Doula?", in the order ADR-0017 gives them:
- * the person at the form first, her label ending "(you)"; then the rest
- * in the order the server sent them; "No Doula" last. The server
- * already puts the reader first, so this marks her and reorders nothing. */
+/**
+ * The answers to "Who is the Doula?", in the order ADR-0017 gives them: the
+ * person at the form first, marked "(you)", then the rest in the order the
+ * server sent them, and "No Doula" last. Where they are typed to find
+ * (ADR-0089), "No Doula" comes second, so it is among those drawn.
+ */
 export function doulaOptions(doulas: RequestDoula[], selfStaffId: string): { value: string; label: string }[] {
-	return [
-		...doulas.map(({ staffId, name }) => ({
-			value: staffId,
-			label: staffId === selfStaffId ? `${name} (you)` : name
-		})),
-		{ value: NO_DOULA_YET, label: NO_DOULA_YET_LABEL }
-	];
-}
-
-/**
- * The most Doulas "Who is the Doula?" asks as radios (#2034). Past it the
- * question is a select: the brief's Miller's Law and Choice Overload rule
- * is nothing past about seven before it is broken up, and GOV.UK's Radios
- * guidance sends a long list to a select. Fifteen radios, the typical
- * Practice, made the form a 2,000px page.
- */
-export const DOULA_RADIOS_MAX = 7;
-
-/**
- * Whether the roster is long enough for the select (#2034).
- */
-export function isDoulaSelect(doulas: readonly unknown[]): boolean {
-	return doulas.length > DOULA_RADIOS_MAX;
-}
-
-/**
- * The select's options (#2034): the person at the form, then "No Doula
- * yet", then everybody else. The radios keep "No Doula" last because
- * every radio is on screen; a select folds the list behind a control, so
- * the two answers the pre-selection departure rests on (her own name and
- * "No Doula", docs/design/govuk-alignment.md) come first, where the
- * list opens. An Admin who is not a Doula has no "(you)" row.
- */
-export function doulaSelectOptions(doulas: RequestDoula[], selfStaffId: string): { value: string; label: string }[] {
-	const options = doulaOptions(doulas, selfStaffId);
-	const noDoula = options.at(-1)!;
-	const people = options.slice(0, -1);
-	const self = people.filter((option) => option.value === selfStaffId);
-	const others = people.filter((option) => option.value !== selfStaffId);
-	return [...self, noDoula, ...others];
+	const people = doulas.map(({ staffId, name }) => ({
+		value: staffId,
+		label: staffId === selfStaffId ? `${name} (you)` : name
+	}));
+	const noDoula = { value: NO_DOULA_YET, label: NO_DOULA_YET_LABEL };
+	return people.length < MOST_CHOICES_SHOWN ? [...people, noDoula] : [...people.slice(0, 1), noDoula, ...people.slice(1)];
 }
 
 /** The answer selected when the form opens: the reader herself where she

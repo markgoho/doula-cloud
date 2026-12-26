@@ -6,6 +6,7 @@ import { signupDraft } from '../signupJourney.svelte.js';
 import Page from './+page.svelte';
 import { fixture } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
+import { question } from '#testing/question.js';
 
 /*
  * #1166: the zone the founder states for her Practice, on the journey's
@@ -41,7 +42,7 @@ async function setup() {
 describe('the zone a Practice is created in (#1166)', () => {
 	it('refuses to continue with no zone chosen', async () => {
 		await setup();
-		await testPage.getByRole('combobox', { name: 'Which state do you work from?' }).selectOptions('New Jersey');
+		await question('Which state do you work from?').choose('New Jersey');
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
 		// The summary entry, which is the one that moves focus to the
@@ -55,14 +56,10 @@ describe('the zone a Practice is created in (#1166)', () => {
 	it('offers the seven US zones by the name a person would say', async () => {
 		await setup();
 
-		const control = testPage.getByRole('combobox', { name: 'What timezone does this Practice work in?' });
-		await expect.element(control).toBeVisible();
-		// Read off the control: an <option> inside a closed <select> is not
-		// a visible element, and the order matters as much as the
-		// membership -- east to west, the way the country is usually read.
-		const labels = [...control.element().querySelectorAll('option')].map((option) => option.textContent);
-		expect(labels).toEqual([
-			'Choose a timezone',
+		const control = question('What timezone does this Practice work in?');
+		await expect.element(control.group).toBeVisible();
+		// East to west, the way the country is usually read.
+		expect(control.answers()).toEqual([
 			'Eastern time (New York)',
 			'Central time (Chicago)',
 			'Mountain time (Denver)',

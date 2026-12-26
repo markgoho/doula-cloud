@@ -15,10 +15,10 @@
 	let { question }: Properties = $props();
 </script>
 
-<Button type="submit" label="Save question" loading={question.submission.isSubmitting} />
+<Button type="submit" label="Save {question.noun}" loading={question.submission.isSubmitting} />
 {#if !question.isNew}
 	<Button
-		label={`${question.retireVerb} question`}
+		label={`${question.retireVerb} ${question.noun}`}
 		variant="link"
 		onClick={() => (question.isConfirmingRetire = true)}
 	/>

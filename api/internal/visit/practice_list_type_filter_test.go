@@ -129,12 +129,27 @@ func TestPracticeSchedule_TypeSelectsWhatDeriveTypeSays(t *testing.T) {
 	}
 }
 
+func TestPracticeSchedule_SeveralTypesKeepAnyOfThem(t *testing.T) {
+	f := newScheduleEnv(t, fixture.Owner())
+	prenatal, birth, _ := seedTypedVisits(t, f)
+	from, to := rfc3339Window(time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC))
+
+	page := f.searchSchedule(visit.ScheduleListRequest{From: from, To: to, Type: "birth,prenatal"})
+	got, want := visitIDs(page), []string{prenatal, birth}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Fatalf("birth or prenatal = %v, want %v", got, want)
+	}
+	wantVisitCount(t, page, 2)
+}
+
 func TestPracticeSchedule_TypeNarrowsTheListBody(t *testing.T) {
 	f := newScheduleEnv(t, fixture.Owner())
 	_, birth, _ := seedTypedVisits(t, f)
 	from, to := rfc3339Window(time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC))
 
-	page := f.searchSchedule(visit.ScheduleListRequest{From: from, To: to, Type: visit.TypeBirth})
+	page := f.searchSchedule(visit.ScheduleListRequest{From: from, To: to, Type: string(visit.TypeBirth)})
 	if got := visitIDs(page); !slices.Equal(got, []string{birth}) {
 		t.Fatalf("type birth = %v, want [%s]", got, birth)
 	}
@@ -177,7 +192,7 @@ func TestPracticeSchedule_TypeCountAgreesWithEveryRowAcrossPagesAndOrders(t *tes
 func TestPracticeSchedule_AnUnknownTypeIsA400(t *testing.T) {
 	f := newScheduleEnv(t, fixture.Owner())
 
-	for _, value := range []string{"Birth", "antenatal", "any", "1"} {
+	for _, value := range []string{"Birth", "antenatal", "any", "1", "birth,", "birth,antenatal"} {
 		t.Run(value, func(t *testing.T) {
 			body := reqtest.ExpectBody(t, http.MethodGet, f.scheduleURL(url.Values{typeParameter: {value}}), http.StatusBadRequest, f.SignedIn)
 			if !strings.Contains(string(body), visit.MsgInvalidType) {

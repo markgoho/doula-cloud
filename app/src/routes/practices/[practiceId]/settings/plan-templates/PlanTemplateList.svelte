@@ -117,6 +117,9 @@
 				emptyMessage="No questions yet."
 				changeHref={canChange ? changeHref : undefined}
 			/>
+			{#if canChange}
+				<div><Link href="{resolve('/practices/[practiceId]/settings/plan-templates/[planType]/[questionId]', { practiceId, planType, questionId: 'new' })}?kind=section_header" label="Add a heading" /></div>
+			{/if}
 		{/if}
 	</stack-l>
 {/snippet}

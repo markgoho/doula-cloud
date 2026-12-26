@@ -1,7 +1,6 @@
 <script lang="ts">
-	import Select from '#lib/components/atoms/Select.svelte';
-	import LabeledField from './LabeledField.svelte';
 	import { timezoneOptions } from '#lib/timezones.js';
+	import RadioGroup from './RadioGroup.svelte';
 
 	interface Properties {
 		/**
@@ -37,32 +36,18 @@
 </script>
 
 <!--
-	A native <select> over seven fixed options: the Rule of Least Power
-	answer, and it needs no JavaScript to be usable. The full IANA list is
-	deliberately not what a person is handed -- she knows she is on
-	Eastern time, not that she is in America/New_York -- and the API,
-	which checks the real database, is what actually decides whether a
-	zone is a zone.
-
-	Composed on LabeledField like WorkStateField beside it, so this field
-	can say what is wrong with it in the one place that markup lives.
-
-	No `width` (#1216), and the column on purpose: the longest label,
-	"Mountain time, no daylight saving (Phoenix)", is 43 characters, past
-	GOV.UK's widest step of 30, and a select narrower than its longest
-	option cuts the chosen answer off. A stored zone outside the seven is
-	labeled from its IANA name (zoneLabel), and can be longer still.
+	The full IANA list is deliberately not what a person is handed: a doula
+	knows her own clock is on Eastern time, not that it is America/New_York.
+	The API, which checks the real database, decides whether a zone is a zone.
 -->
-<LabeledField {id} {error} label="What timezone does this Practice work in?" {hint} {isLabelHidden}>
-	{#snippet children({ id: controlId, describedBy, invalid })}
-		<Select
-			id={controlId}
-			{describedBy}
-			{invalid}
-			{options}
-			placeholder="Choose a timezone"
-			bind:value
-			required
-		/>
-	{/snippet}
-</LabeledField>
+<RadioGroup
+	fieldId={id}
+	{error}
+	legend="What timezone does this Practice work in?"
+	{hint}
+	isLegendHidden={isLabelHidden}
+	findLabel="Find a timezone"
+	{options}
+	{value}
+	onChange={(chosen) => (value = chosen)}
+/>

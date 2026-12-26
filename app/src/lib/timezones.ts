@@ -87,12 +87,12 @@ export function detectTimezone(): string {
 }
 
 /**
- * The options a timezone select shows: the seven US zones, plus `current`
+ * The options a timezone question shows: the seven US zones, plus `current`
  * when it is a real zone outside them.
  *
  * Without that second half, a Practice already stored in
  * `America/Indiana/Indianapolis` -- or a browser reporting
- * `America/Detroit` -- would meet a select whose value matches no option,
+ * `America/Detroit` -- would meet a question whose value matches no option,
  * which renders as blank and silently rewrites her zone the moment she
  * saves. Showing the zone actually held is the honest answer, even
  * though it is not one of the seven -- labeled the way the seven are

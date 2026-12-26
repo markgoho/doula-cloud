@@ -8,7 +8,7 @@ const signUpAs = (first: string, last: string, email: string, practice: string):
 	{ press: { role: 'button', name: 'Continue' } },
 	{ fill: { label: 'What is your Practice called? (optional)' }, with: practice },
 	{ press: { role: 'button', name: 'Continue' } },
-	{ choose: 'New York', from: { label: 'Which state do you work from?' } },
+	{ choose: 'New York', from: { role: 'group', name: 'Which state do you work from?' } },
 	{ press: { role: 'button', name: 'Continue' } }
 ];
 

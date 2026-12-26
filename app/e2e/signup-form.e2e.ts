@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PREVIEW_SERVER_ORIGIN } from './ports';
 import { practiceSignupSource } from './stack';
 import { seedAccountWithNoPractice, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
+import { findAnswer } from './typeToFind';
 
 // Every other spec in this suite provisions its Practice with
 // POST /api/staff/signup directly (fixture setup is not automation, #207) --
@@ -29,10 +30,10 @@ async function walkToCheck(
 	await page.getByRole('button', { name: 'Continue' }).click();
 
 	await expect(page).toHaveURL(/\/signup\/where$/);
-	await page.getByLabel('Which state do you work from?').selectOption('New York');
+	await findAnswer(page, 'Find a state', 'New York');
 	// #1166: chosen rather than left on whatever zone the runner reports,
 	// so what the journey sends is the same on a laptop and in CI.
-	await page.getByLabel('What timezone does this Practice work in?').selectOption('America/New_York');
+	await findAnswer(page, 'Find a timezone', 'Eastern time (New York)');
 	await page.getByRole('button', { name: 'Continue' }).click();
 
 	await expect(page).toHaveURL(/\/signup\/check$/);
@@ -188,8 +189,8 @@ test('A signed-in account with no Practice sets one up without being asked for a
 	await page.getByRole('button', { name: 'Continue' }).click();
 
 	await expect(page).toHaveURL(/\/signup\/where$/);
-	await page.getByLabel('Which state do you work from?').selectOption('New York');
-	await page.getByLabel('What timezone does this Practice work in?').selectOption('America/New_York');
+	await findAnswer(page, 'Find a state', 'New York');
+	await findAnswer(page, 'Find a timezone', 'Eastern time (New York)');
 	await page.getByRole('button', { name: 'Continue' }).click();
 
 	await expect(page).toHaveURL(/\/signup\/check$/);

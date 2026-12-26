@@ -21,6 +21,7 @@ import { asDoula, asNewField, changedField, fixture } from './question.fixture.j
 import { goto, pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { question } from '#testing/question.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
@@ -68,15 +69,14 @@ beforeEach(() => {
 });
 
 describe('a Client field (#2193)', () => {
-		// jscpd:ignore-end
 	it('opens the field as it is saved, its kind of answer kept', async () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('dialog', { name: 'Change a question' })).toBeVisible();
 		await expect.element(testPage.getByLabelText('Question', { exact: true })).toHaveValue(changedField.label);
-		await expect.element(testPage.getByLabelText('Kind of answer')).toBeDisabled();
+		expect(testPage.getByRole('radio').elements()).toHaveLength(0);
 		// Its place counts only the questions still asked.
-		await expect.element(testPage.getByRole('option', { name: '2 of 2' })).toBeInTheDocument();
+		await expect.element(testPage.getByLabelText('Place in the list')).toHaveValue('2');
 	});
 
 	it('goes back to the list when it is closed', async () => {
@@ -86,13 +86,14 @@ describe('a Client field (#2193)', () => {
 
 		expect(goto).toHaveBeenCalledWith(listHref);
 	});
+	// jscpd:ignore-end
 
 	it('saves the whole template with this field changed and moved, and lands on the list saying so', async () => {
 		await setup();
 		const landing = captureLanding(goto);
 
 		await testPage.getByLabelText('Question', { exact: true }).fill('How did you find us?');
-		await testPage.getByLabelText('Place in the list').selectOptions('1 of 2');
+		await testPage.getByLabelText('Place in the list').fill('1');
 		await saveButton().click();
 
 		await expect.poll(() => landing.href).toBe(listHref);
@@ -141,8 +142,7 @@ describe('a Client field not yet saved (#2193)', () => {
 		await setup(asNew);
 
 		await expect.element(testPage.getByRole('dialog', { name: 'Add a question' })).toBeVisible();
-		await expect.element(testPage.getByLabelText('Kind of answer')).toHaveValue('multi_select');
-		await expect.element(testPage.getByLabelText('Kind of answer')).toBeEnabled();
+		await expect.poll(() => question('Kind of answer').value()).toBe('multi_select');
 		expect(testPage.getByLabelText('Place in the list').query()).toBeNull();
 		expect(testPage.getByRole('button', { name: 'Archive question' }).query()).toBeNull();
 	});
@@ -168,7 +168,7 @@ describe('a Client field not yet saved (#2193)', () => {
 	it('asks the kind of answer in the same form, and refuses a save without one', async () => {
 		await setup({ ...asNew, url: 'https://example.test/practices/practice-1/settings/client-fields/new' });
 
-		await expect.element(testPage.getByLabelText('Kind of answer')).toHaveValue('');
+		await expect.poll(() => question('Kind of answer').value()).toBe('');
 		await testPage.getByLabelText('Question', { exact: true }).fill('Languages spoken at home');
 		await saveButton().click();
 
@@ -180,7 +180,7 @@ describe('a Client field not yet saved (#2193)', () => {
 		await setup({ ...asNew, url: 'https://example.test/practices/practice-1/settings/client-fields/new' });
 		const landing = captureLanding(goto);
 
-		await testPage.getByLabelText('Kind of answer').selectOptions('Long answer');
+		await question('Kind of answer').choose('Long answer');
 		await testPage.getByLabelText('Question', { exact: true }).fill('Anything else');
 		await saveButton().click();
 

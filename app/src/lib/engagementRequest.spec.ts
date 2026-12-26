@@ -1,11 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
 	approveRequest,
-	DOULA_RADIOS_MAX,
 	doulaOptions,
-	doulaSelectOptions,
 	initialDoulaAnswer,
-	isDoulaSelect,
 	kindLabel,
 	loadApprovalDetail,
 	loadMyRequests,
@@ -120,45 +117,15 @@ describe('doulaOptions', () => {
 		]);
 	});
 
+	it('puts No Doula second where the answers are typed to find', () => {
+		const five = Array.from({ length: 5 }, (_, index) => ({ staffId: `staff-${index}`, name: `Doula ${index}` }));
+
+		expect(doulaOptions(five.slice(0, 4), 'staff-0').at(-1)!.value).toBe('none');
+		expect(doulaOptions(five, 'staff-0').map(({ value }) => value)).toEqual(['staff-0', 'none', 'staff-1', 'staff-2', 'staff-3', 'staff-4']);
+	});
+
 	it('still offers No Doula at a Practice with nobody to name', () => {
 		expect(doulaOptions([], 'staff-1')).toEqual([{ value: 'none', label: 'No Doula' }]);
-	});
-});
-
-function rosterOf(count: number) {
-	return Array.from({ length: count }, (_, index) => ({ staffId: `staff-${index}`, name: `Doula ${index}` }));
-}
-
-describe('isDoulaSelect', () => {
-	it('keeps radios up to the threshold and turns to a select past it', () => {
-		expect(isDoulaSelect(rosterOf(DOULA_RADIOS_MAX))).toBe(false);
-		expect(isDoulaSelect(rosterOf(DOULA_RADIOS_MAX + 1))).toBe(true);
-	});
-});
-
-describe('doulaSelectOptions', () => {
-	const roster = [
-		{ staffId: 'staff-1', name: 'Renata Alvarez' },
-		{ staffId: 'staff-2', name: 'Amara Okafor' },
-		{ staffId: 'staff-3', name: 'Beth Lin' }
-	];
-
-	it('puts the person at the form, then No Doula, before everybody else', () => {
-		expect(doulaSelectOptions(roster, 'staff-1').map((option) => option.label)).toEqual([
-			'Renata Alvarez (you)',
-			'No Doula',
-			'Amara Okafor',
-			'Beth Lin'
-		]);
-	});
-
-	it('opens on No Doula where the person at the form is not in the list', () => {
-		expect(doulaSelectOptions(roster, 'staff-9').map((option) => option.value)).toEqual([
-			'none',
-			'staff-1',
-			'staff-2',
-			'staff-3'
-		]);
 	});
 });
 

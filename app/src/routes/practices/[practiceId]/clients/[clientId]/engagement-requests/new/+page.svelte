@@ -20,11 +20,9 @@
 	 * that selects an answer when the form opens: she is the only Doula at
 	 * the Practice. In every other case nothing is selected and the submit
 	 * is refused until she chooses. That pre-selection is a recorded
-	 * departure from GOV.UK (docs/design/govuk-alignment.md). Radios up to
-	 * seven Doulas, so "No Doula" is on screen beside her own name and
-	 * one press away. Past seven it is a select (#2034, `DOULA_RADIOS_MAX`):
-	 * fifteen radios made a 2,000px page, and the select lists her own name
-	 * and "No Doula" first, where it opens.
+	 * departure from GOV.UK (docs/design/govuk-alignment.md). Past five
+	 * answers the rest are typed to find (ADR-0089), with her own name and
+	 * "No Doula" first, so both are on screen and one press away.
 	 *
 	 * Two button labels, not one, read from the signed-in Staff member's
 	 * own roles -- practices/[practiceId]/+layout.ts's already-resolved
@@ -63,10 +61,8 @@
 	import {
 		NO_DOULA_YET,
 		doulaOptions,
-		doulaSelectOptions,
 		initialDoulaAnswer,
 		kindLabel,
-		isDoulaSelect,
 		loadRequestDoulas,
 		requestEngagement,
 		type NewEngagementRequest,
@@ -84,7 +80,6 @@
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import VerificationLink from '#lib/components/molecules/VerificationLink.svelte';
@@ -94,7 +89,6 @@
 	const KIND_NAME = 'engagement-request-kind';
 	const kindFieldId = `${KIND_NAME}-birth`;
 	const dueDateId = 'engagement-request-due-date';
-	const DOULA_NAME = 'engagement-request-doula';
 	const noteId = 'engagement-request-note';
 
 	// What intake's save did, when a new Client's flow led here (#1710).
@@ -125,14 +119,10 @@
 
 	const isApprover = $derived(isOwnerOrAdmin(session));
 	const doulaChoices = $derived(doulas ? doulaOptions(doulas.items, session.staffId) : []);
-	const isDoulaSelectShown = $derived(doulas ? isDoulaSelect(doulas.items) : false);
-	// A refusal about the question points at the select, or at the radios'
-	// first option, which is where GOV.UK sends an error link for a radio
-	// group. The first option is the first person in the list, or "No
-	// Doula yet" at a Practice with nobody to name.
-	const doulaFieldId = $derived(
-		isDoulaSelectShown ? DOULA_NAME : radioFieldId(DOULA_NAME, doulaChoices[0]?.value ?? NO_DOULA_YET)
-	);
+	// A refusal about the question points at its first option, where GOV.UK
+	// sends an error link for a radio group, or at the box a long roster is
+	// found with.
+	const doulaFieldId = 'engagement-request-doula';
 	// The BFF's own field names (engagementrequest.RequestBody's json
 	// tags) mapped onto this form's controls, so a refusal it names lands
 	// on the right one (#488).
@@ -431,32 +421,15 @@
 			/>
 		{/snippet}
 	</LabeledField>
-	{#if isDoulaSelectShown}
-		<!-- #2034: past DOULA_RADIOS_MAX, a select (engagementRequest.ts). -->
-		<LabeledField id={doulaFieldId} label="Who is the Doula?" error={submission.errorFor(doulaFieldId)}>
-			{#snippet children({ id, describedBy, invalid })}
-				<Select
-					{id}
-					{describedBy}
-					{invalid}
-					options={doulaSelectOptions(doulas!.items, session.staffId)}
-					placeholder="Choose a Doula"
-					value={doula}
-					onChange={(value: string) => (doula = value)}
-					required
-				/>
-			{/snippet}
-		</LabeledField>
-	{:else}
-		<RadioGroup
-			legend="Who is the Doula?"
-			name={DOULA_NAME}
-			error={submission.errorFor(doulaFieldId)}
-			options={doulaChoices}
-			value={doula}
-			onChange={(value: string) => (doula = value)}
-		/>
-	{/if}
+	<RadioGroup
+		legend="Who is the Doula?"
+		findLabel="Find a Doula"
+		fieldId={doulaFieldId}
+		error={submission.errorFor(doulaFieldId)}
+		options={doulaChoices}
+		value={doula}
+		onChange={(value: string) => (doula = value)}
+	/>
 	<!--
 		#1512: an Owner or an Admin approves her own request in the same
 		act, so nobody else reads the note and the field says nothing about

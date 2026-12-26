@@ -11,6 +11,7 @@ import Page from './+page.svelte';
 import type { PageProps as PageProperties, RouteParams as RouteParameters } from './$types';
 import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { question } from '#testing/question.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
@@ -32,7 +33,7 @@ async function setup(variant: Partial<RouteVariant<RouteParameters>> = {}, isHel
 // jscpd:ignore-end
 
 const day = (name: string) => page.getByRole('checkbox', { name });
-const doula = (weekday: string) => page.getByRole('combobox', { name: weekday });
+const doula = (weekday: string) => question(weekday);
 const check = () => page.getByRole('button', { name: 'Check the Visits' }).click();
 
 async function fillWhen(firstDay: string, lastDay: string) {
@@ -50,9 +51,9 @@ describe('The several Visits screen (#3936)', () => {
 		await day('Friday').click();
 		await fillWhen('2099-01-05', '2099-01-16');
 		await expect.element(page.getByText('The next day')).toBeVisible();
-		await doula('Monday').selectOptions(PRIYA);
-		await doula('Friday').selectOptions(LONG_NAME);
-		await expect.element(doula('Tuesday')).not.toBeInTheDocument();
+		await doula('Monday').choose(PRIYA);
+		await doula('Friday').choose(LONG_NAME);
+		await expect.element(doula('Tuesday').group).not.toBeInTheDocument();
 		await check();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(CHECK));
@@ -68,9 +69,9 @@ describe('The several Visits screen (#3936)', () => {
 		await setup();
 
 		await day('Monday').click();
-		await expect.element(doula('Monday')).toHaveValue(PRIYA);
+		await expect.poll(() => doula('Monday').value()).toBe(PRIYA);
 		await expect.element(page.getByText(/to this birth/)).not.toBeInTheDocument();
-		await doula('Monday').selectOptions(LONG_NAME);
+		await doula('Monday').choose(LONG_NAME);
 
 		await expect.element(page.getByText('Adds Anastasia-Konstantinovna Wojciechowska-Featherstonehaugh to this birth')).toBeVisible();
 	});
@@ -92,7 +93,7 @@ describe('The several Visits screen (#3936)', () => {
 
 		await day('Monday').click();
 		await fillWhen('2099-01-05', '2099-01-16');
-		await doula('Monday').selectOptions('staff-lena');
+		await doula('Monday').choose('staff-lena');
 		await check();
 
 		await expect.element(page.getByRole('link', { name: /^Monday: Lena Vasquez/ })).toBeVisible();
@@ -104,7 +105,7 @@ describe('The several Visits screen (#3936)', () => {
 
 		await day('Monday').click();
 		await fillWhen('2099-01-05', '2099-01-05');
-		await expect.element(doula('Monday')).not.toBeInTheDocument();
+		await expect.element(doula('Monday').group).not.toBeInTheDocument();
 		await check();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(CHECK));
@@ -117,7 +118,7 @@ describe('The several Visits screen (#3936)', () => {
 		holdSeveralVisits(changed);
 
 		await expect.element(day('Wednesday')).toBeChecked();
-		await expect.element(doula('Wednesday')).toHaveValue(LONG_NAME);
+		await expect.poll(() => doula('Wednesday').value()).toBe(LONG_NAME);
 		await check();
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(CHECK));
 		expect(heldSeveralVisits('engagement-1')?.visits).toEqual(changed.visits);

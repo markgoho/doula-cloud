@@ -9,13 +9,13 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import { MEDICAID_REFUSAL, MEDICAID_OVERRIDE_REFUSED, type MedicaidBlock } from '#lib/invoice.js';
 
 	const OTHER = '__other__';
@@ -46,7 +46,7 @@
 	let submitError = $state('');
 	let isRaising = $state(false);
 
-	const options = $derived([...block.notCovered, { value: OTHER, label: 'Another service, written in' }]);
+	const options = $derived([...block.notCovered.map((service) => ({ value: service, label: service })), { value: OTHER, label: 'Another service, written in' }]);
 	const isWriting = $derived(chosen === OTHER);
 	const errors = $derived(
 		[
@@ -85,19 +85,15 @@
 		{#if errors.length > 0}
 			<ErrorSummary {errors} />
 		{/if}
-		<LabeledField id={selectFieldId} label="Service" error={fieldError && !isWriting ? fieldError : undefined}>
-			{#snippet children({ id, describedBy, invalid })}
-				<Select
-					{id}
-					{describedBy}
-					{invalid}
-					value={chosen}
-					{options}
-					placeholder="Choose a service"
-					onChange={(value) => (chosen = value)}
-				/>
-			{/snippet}
-		</LabeledField>
+		<RadioGroup
+			legend="Service"
+			findLabel="Find a service"
+			fieldId={selectFieldId}
+			{options}
+			value={chosen}
+			onChange={(value) => (chosen = value)}
+			error={fieldError && !isWriting ? fieldError : undefined}
+		/>
 		{#if isWriting}
 			<LabeledField id={writeFieldId} label="Service this Invoice is for" error={fieldError || undefined}>
 				{#snippet children({ id, describedBy, invalid })}

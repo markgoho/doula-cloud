@@ -11,6 +11,7 @@ import { fixture as youFixture } from './page.fixture.js';
 import { fixture as practiceFixture } from './practice/page.fixture.js';
 import { fixture as whereFixture } from './where/page.fixture.js';
 import { goto, pageState, refreshAll } from '#testing/routePage.js';
+import { question } from '#testing/question.js';
 
 /*
  * Setting up a Practice as three question pages (#2049). These are the
@@ -286,10 +287,8 @@ describe('the third page: where she works', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Choose the state you work from' })).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
 
-		await testPage.getByRole('combobox', { name: 'Which state do you work from?' }).selectOptions('New Jersey');
-		await testPage
-			.getByRole('combobox', { name: 'What timezone does this Practice work in?' })
-			.selectOptions('Central time (Chicago)');
+		await question('Which state do you work from?').choose('New Jersey');
+		await question('What timezone does this Practice work in?').choose('Central time (Chicago)');
 		await continueButton().click();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/signup/check'));

@@ -4,7 +4,7 @@ const ADD_TIME_AWAY = { press: { role: 'link', name: 'Add time away' } } as cons
 const CONTINUE: Step = { press: { role: 'button', name: 'Continue' } };
 const FILL_A_GAP = { press: { role: 'button', name: 'Add a Doula', isPartial: true, nth: 0 } } as const;
 const FIND_A_BACKUP = { press: { role: 'button', name: 'Find a backup', isPartial: true } } as const;
-const DAYS = { role: 'combobox', name: 'Days' } as const;
+const DAYS = { role: 'group', name: 'Days' } as const;
 const DAYS_AWAY: readonly Step[] = [
 	{ fill: { label: 'From' }, with: '2027-03-11T08:00' },
 	{ fill: { label: 'Until' }, with: '2027-03-14T08:00' }
@@ -74,7 +74,7 @@ export default {
 			name: 'cover',
 			eachReader: ['run-a-team'],
 			path: 'on-call',
-			steps: [ADD_TIME_AWAY, { choose: 'Priya Raman', from: { label: 'Who is away?' } }, CONTINUE, ...DAYS_AWAY, CONTINUE],
+			steps: [ADD_TIME_AWAY, { choose: 'Priya Raman', from: { role: 'group', name: 'Who is away?' } }, CONTINUE, ...DAYS_AWAY, CONTINUE],
 			crop: { to: [{ role: 'heading', name: 'Who is covering?' }, { role: 'button', name: 'Continue' }] }
 		}
 	]

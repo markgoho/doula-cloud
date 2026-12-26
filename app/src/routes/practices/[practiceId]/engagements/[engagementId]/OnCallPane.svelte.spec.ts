@@ -16,6 +16,7 @@ import { onCallPanel, session } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { componentOf } from '#testing/componentOf.js';
 import { paneSection } from '#testing/onCallSection.js';
+import { question } from '#testing/question.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
@@ -164,7 +165,7 @@ describe('Time away', () => {
 		const drawer = testPage.getByRole('dialog', { name: 'Time away' });
 		const adder = drawer.getByRole('button', { name: 'Add time away' });
 		const changer = drawer.getByRole('button', { name: /^Change Bo Ng.s time away/ });
-		const firstField = drawer.getByRole('combobox', { name: 'Who is away?' });
+		const firstField = question('Who is away?', drawer);
 
 		async function setupTimeAway(gaps = [gap]) {
 			await testPage.viewport(width, height);
@@ -178,7 +179,7 @@ describe('Time away', () => {
 		it('goes into the form from Add time away, and back to it on Cancel', async () => {
 			await setupTimeAway();
 			await adder.click();
-			await expect.element(firstField).toHaveFocus();
+			await expect.poll(() => firstField.holdsFocus()).toBe(true);
 
 			await drawer.getByRole('button', { name: 'Cancel', exact: true }).click();
 			await expect.element(adder).toHaveFocus();
@@ -187,7 +188,7 @@ describe('Time away', () => {
 		it('goes into the form from Change, and back to it on Cancel', async () => {
 			await setupTimeAway();
 			await changer.click();
-			await expect.element(firstField).toHaveFocus();
+			await expect.poll(() => firstField.holdsFocus()).toBe(true);
 
 			await drawer.getByRole('button', { name: 'Cancel', exact: true }).click();
 			await expect.element(changer).toHaveFocus();
@@ -199,7 +200,7 @@ describe('Time away', () => {
 		])('goes back to the control on the page when Escape closes the form opened from %s', async (_name, control) => {
 			const pageOpener = await setupTimeAway();
 			await control.click();
-			await expect.element(firstField).toBeVisible();
+			await expect.element(firstField.group).toBeVisible();
 
 			await userEvent.keyboard('{Escape}');
 			await expect.element(drawer).not.toBeInTheDocument();
@@ -208,7 +209,7 @@ describe('Time away', () => {
 
 		it('goes back to the control on the page when Cancel closes a form with no list behind it', async () => {
 			const pageOpener = await setupTimeAway([]);
-			await expect.element(firstField).toHaveFocus();
+			await expect.poll(() => firstField.holdsFocus()).toBe(true);
 
 			await drawer.getByRole('button', { name: 'Cancel', exact: true }).click();
 			await expect.element(pageOpener).toHaveFocus();

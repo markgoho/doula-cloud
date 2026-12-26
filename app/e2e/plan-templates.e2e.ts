@@ -25,14 +25,14 @@ test('Practice Owner adds a Plan Template question in its drawer and moves it to
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/plan-templates$`));
 
 	// The seeded Care Plan questions, section headings among them, each a link to its own drawer.
-	const changes = page.getByRole('main').getByRole('link').and(page.locator('[href*="/plan-templates/"]:not([href$="/new"])'));
+	const changes = page.getByRole('main').getByRole('link').and(page.locator('[href*="/plan-templates/"]:not([href*="/new"])'));
 	await expect(changes.first()).toBeVisible();
 	const seededCount = await changes.count();
 	expect(seededCount).toBeGreaterThan(0);
 
 	// Add a question opens its drawer, which asks the kind of answer with the rest.
 	await page.getByRole('link', { name: 'Add a question' }).click();
-	await page.getByLabel('Kind of answer').selectOption({ label: 'Short answer' });
+	await page.getByRole('radio', { name: 'Short answer' }).click();
 	await page.getByLabel('Question', { exact: true }).fill('Favorite music');
 	await page.getByRole('button', { name: 'Save question' }).click();
 
@@ -44,7 +44,7 @@ test('Practice Owner adds a Plan Template question in its drawer and moves it to
 
 	// Its own drawer moves it to the top of the list.
 	await changes.last().click();
-	await page.getByLabel('Place in the list').selectOption({ label: `1 of ${seededCount + 1}` });
+	await page.getByLabel('Place in the list').fill('1');
 	await page.getByRole('button', { name: 'Save question' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'Care Plan questions saved' })).toBeVisible();
 	await expect(changes.first()).toContainText('Favorite music');

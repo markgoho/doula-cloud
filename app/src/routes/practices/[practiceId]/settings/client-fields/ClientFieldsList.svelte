@@ -145,7 +145,9 @@
 			emptyMessage="No extra questions yet."
 			changeHref={canChange ? changeHref : undefined}
 		/>
-		{#if !canChange}
+		{#if canChange}
+			<div><Link href="{resolve('/practices/[practiceId]/settings/client-fields/[questionId]', { practiceId, questionId: 'new' })}?kind=section_header" label="Add a heading" /></div>
+		{:else}
 			<Text text="Only an Owner or Admin can change these" tone="muted" />
 		{/if}
 	{/if}

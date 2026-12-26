@@ -34,12 +34,12 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import CertificationStatements from './CertificationStatements.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../../+layout.js';
@@ -157,18 +157,15 @@
 
 {#snippet enrollmentForm()}
 	{#if record}
-		<LabeledField id={ids.program} label="Program or plan" error={submission.errorFor(ids.program)}>
-			{#snippet children({ id, describedBy, invalid })}
-				<Select
-					{id}
-					{describedBy}
-					{invalid}
-					value={payerId}
-					options={record.programs.map((candidate) => ({ value: candidate.payerId, label: candidate.name }))}
-					onChange={(value) => choose(value)}
-				/>
-			{/snippet}
-		</LabeledField>
+		<RadioGroup
+			legend="Program or plan"
+			fieldId={ids.program}
+			findLabel="Find a program"
+			options={record.programs.map((candidate) => ({ value: candidate.payerId, label: candidate.name }))}
+			value={payerId}
+			onChange={(value) => choose(value)}
+			error={submission.errorFor(ids.program)}
+		/>
 		<LabeledField
 			id={ids.providerId}
 			label="ID with this program"
@@ -179,18 +176,14 @@
 				<TextInput {id} {describedBy} {invalid} value={providerId} onInput={(value) => (providerId = value)} autocomplete="off" width={20} />
 			{/snippet}
 		</LabeledField>
-		<LabeledField id={ids.status} label="Status" error={submission.errorFor(ids.status)}>
-			{#snippet children({ id, describedBy, invalid })}
-				<Select
-					{id}
-					{describedBy}
-					{invalid}
-					value={status}
-					options={(['applied', 'active', 'ended'] as const).map((value) => ({ value, label: STATUS_LABELS[value] }))}
-					onChange={(value) => (status = value as EnrollmentStatus)}
-				/>
-			{/snippet}
-		</LabeledField>
+		<RadioGroup
+			legend="Status"
+			fieldId={ids.status}
+			options={(['applied', 'active', 'ended'] as const).map((value) => ({ value, label: STATUS_LABELS[value] }))}
+			value={status}
+			onChange={(value) => (status = value)}
+			error={submission.errorFor(ids.status)}
+		/>
 		<LabeledField id={ids.effectiveFrom} label="Effective date" error={submission.errorFor(ids.effectiveFrom)}>
 			{#snippet children({ id, describedBy, invalid })}
 				<TextInput {id} {describedBy} {invalid} type="date" value={effectiveFrom} onInput={(value) => (effectiveFrom = value)} />

@@ -82,6 +82,10 @@
 			cursor: pointer;
 		}
 
+		.joined > :global(.part[hidden]) {
+			display: none;
+		}
+
 		.joined.row > :global(.part) {
 			flex: none;
 			padding-block: var(--space-1);

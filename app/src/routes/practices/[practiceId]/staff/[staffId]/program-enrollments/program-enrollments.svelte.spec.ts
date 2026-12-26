@@ -15,6 +15,7 @@ import '#lib/styles/app.css';
 import { pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { question } from '#testing/question.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -59,7 +60,7 @@ describe('Program enrollments', () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(record));
 
 		await testPage.getByLabelText('ID with this program').fill('NY-1');
-		await testPage.getByLabelText('Status').selectOptions('active');
+		await question('Status').choose('active');
 		await testPage.getByLabelText('Effective date').fill('2027-01-02');
 		await testPage.getByLabelText('Group NPI').fill('1234567893');
 		await testPage.getByRole('button', { name: 'Save enrollment' }).click();
@@ -110,9 +111,9 @@ describe('Program enrollments', () => {
 	it('loads what is recorded for another program when it is chosen', async () => {
 		await setup();
 
-		await testPage.getByLabelText('Program or plan').selectOptions('mmc-ny-highmark-wny');
+		await question('Program or plan').choose('mmc-ny-highmark-wny');
 
-		await expect.element(testPage.getByLabelText('Status')).toHaveValue('applied');
+		await expect.poll(() => question('Status').value()).toBe('applied');
 		await expect.element(testPage.getByLabelText('ID with this program')).toHaveValue('');
 	});
 

@@ -43,7 +43,7 @@ async function setup({ subject = fixture, url = fixture.url, outcome }: SetupOpt
 }
 
 function changeLinks() {
-	return testPage.getByRole('link').filter({ hasNotText: /Add a question|Read more about/ });
+	return testPage.getByRole('link').filter({ hasNotText: /Add a (question|heading)|Read more about/ });
 }
 
 describe('plan-templates settings screen: the plan type (#3617)', () => {
