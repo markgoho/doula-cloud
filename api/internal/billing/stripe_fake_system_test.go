@@ -8,18 +8,6 @@ import (
 	"doula-cloud/api/internal/billing"
 )
 
-func TestFakeStripeClient_AnswersThePlatformAccountAndItsError(t *testing.T) {
-	f := billing.NewFakeStripeClient()
-	f.PlatformAccount = "acct_fake"
-	if got, err := f.PlatformAccountID(t.Context()); got != "acct_fake" || err != nil {
-		t.Errorf("PlatformAccountID() = %q, %v", got, err)
-	}
-	f.PlatformAccountErr = errors.New("down")
-	if _, err := f.PlatformAccountID(t.Context()); err == nil {
-		t.Error("PlatformAccountID() = nil error, want the set one")
-	}
-}
-
 func TestFakeStripeClient_CountsUndeliveredEventsUpToTheLimitAndRecordsTheWindow(t *testing.T) {
 	f := billing.NewFakeStripeClient()
 	f.Undelivered = 5

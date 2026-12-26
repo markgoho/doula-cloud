@@ -182,7 +182,11 @@ func (c *StripeAPIClient) CreateCheckoutSession(ctx context.Context, req Checkou
 		SuccessURL: stripe.String(c.appBaseURL + "/practices/" + req.PracticeID + "/settings/credits?checkout=success"),
 		CancelURL:  stripe.String(c.appBaseURL + "/practices/" + req.PracticeID + "/settings/credits?checkout=canceled"),
 		PaymentIntentData: &stripe.CheckoutSessionCreatePaymentIntentDataParams{
-			Metadata: map[string]string{metadataPracticeID: req.PracticeID},
+			// Stripe's default, automatic_async, leaves the balance
+			// transaction off the charge for some seconds, so the purchase
+			// webhook would find no fee to record (PaymentFeeCents).
+			CaptureMethod: stripe.String(string(stripe.PaymentIntentCaptureMethodAutomatic)),
+			Metadata:      map[string]string{metadataPracticeID: req.PracticeID},
 		},
 		Metadata: map[string]string{
 			metadataPracticeID: req.PracticeID,
@@ -232,18 +236,6 @@ func (c *StripeAPIClient) RefundPayment(ctx context.Context, paymentIntentID, id
 	}
 	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
 	return refund.ID, nil
-}
-
-// PlatformAccountID retrieves the account the key belongs to.
-func (c *StripeAPIClient) PlatformAccountID(ctx context.Context) (string, error) {
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	account, err := c.client.V1Accounts.Retrieve(ctx, nil)
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	if err != nil {
-		return "", fmt.Errorf("billing: retrieve platform account: %w", err)
-	}
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	return account.ID, nil
 }
 
 // PaymentFeeCents reads the fee off the balance transaction of the

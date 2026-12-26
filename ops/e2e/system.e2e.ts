@@ -19,7 +19,6 @@ for (const width of [320, 1440]) {
 		for (const heading of ['Stripe', 'Webhooks', 'Stripe event types', 'Outboxes', 'Signup gate', 'Signup allowlist']) {
 			await expect(page.getByRole('heading', { name: heading, level: 2, exact: true })).toBeVisible();
 		}
-		await expect(page.getByText('Platform account')).toBeVisible();
 
 		// DataTable draws a table where the frame holds one and a group of records where it does not.
 		const isNarrow = width === 320;

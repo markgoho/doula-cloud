@@ -12,7 +12,7 @@ function answering(status: number, body: unknown) {
 const none = { signature: 0, livemode: 0, body: 0, payload: 0, other: 0, failed: 0 };
 
 const system: System = {
-	stripe: { mode: 'test', platformAccountId: 'acct_1Platform', undelivered: { count: 2, atLeast: false } },
+	stripe: { mode: 'test', undelivered: { count: 2, atLeast: false } },
 	webhooks: [
 		{ route: 'stripe_platform', lastArrivalAt: '2026-11-02T14:05:00Z', refusals: none },
 		{ route: 'stripe_connect', refusals: { ...none, signature: 2, livemode: 1 } },
@@ -75,12 +75,11 @@ beforeEach(async () => {
 });
 
 describe('System', () => {
-	it('shows the Stripe mode, the platform account and the events Stripe could not deliver', async () => {
+	it('shows the Stripe mode and the events Stripe could not deliver', async () => {
 		const fetcher = await show();
 
 		await expect.element(page.getByRole('heading', { name: 'Stripe', level: 2, exact: true })).toBeVisible();
 		await expect.element(page.getByText('Test mode')).toBeVisible();
-		await expect.element(page.getByText('acct_1Platform')).toBeVisible();
 		await expect.element(page.getByText('Events Stripe could not deliver in the last 7 days')).toBeVisible();
 		await expect.element(page.getByText('2 events')).toBeVisible();
 		expect(fetcher).toHaveBeenCalledWith('/api/system', { credentials: 'include' });
@@ -90,8 +89,7 @@ describe('System', () => {
 		await show({ ...system, stripe: { mode: 'live' } });
 
 		await expect.element(page.getByText('Live mode')).toBeVisible();
-		await expect.element(page.getByText('Stripe did not answer').first()).toBeVisible();
-		await expect.element(page.getByText('Stripe did not answer').nth(1)).toBeVisible();
+		await expect.element(page.getByText('Stripe did not answer')).toBeVisible();
 	});
 
 	it('shows a floor as “or more”', async () => {

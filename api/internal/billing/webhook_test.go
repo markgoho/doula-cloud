@@ -360,17 +360,13 @@ func TestPostPurchaseWebhookHandler_OversizedBodyRejected(t *testing.T) {
 		reqtest.Body("", oversized), reqtest.Header("Stripe-Signature", "t=1,v1=deadbeef"))
 }
 
-// TestPostPurchaseWebhookHandler_NonexistentPracticeRejected proves a
-// well-formed but nonexistent practice_id -- which should never happen,
-// since we set that metadata ourselves at Checkout Session creation --
-// is refused with a 400 via credit_ledger's foreign key, and
-// rolls back rather than leaving a stray stripe_webhook_events row with
-// no corresponding credit.
-func TestPostPurchaseWebhookHandler_NonexistentPracticeRejected(t *testing.T) {
+// TestPostPurchaseWebhookHandler_NonexistentPracticeRollsBack proves a
+// well-formed but nonexistent practice_id, which a Sandbox purchase on
+// another stack carries, leaves no stray stripe_webhook_events row behind.
+func TestPostPurchaseWebhookHandler_NonexistentPracticeRollsBack(t *testing.T) {
 	e := newWebhookEnv(t)
 
-	const nonexistentPracticeID = "00000000-0000-0000-0000-000000000000"
-	e.deliver(checkoutCompletedPayload(t, "evt_nonexistent_practice", nonexistentPracticeID, 3, paidStatus), webhookTestSecret, http.StatusBadRequest)
+	e.deliver(checkoutCompletedPayload(t, "evt_nonexistent_practice", noSuchPractice, 3, paidStatus), webhookTestSecret, http.StatusOK)
 
 	count := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM stripe_webhook_events WHERE event_id = 'evt_nonexistent_practice'`)
 	if count != 0 {
