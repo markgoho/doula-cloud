@@ -63,7 +63,7 @@ concurrency:
 
 jobs:
   heal:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     # Only a failure on its first attempt can be rerun.
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1)

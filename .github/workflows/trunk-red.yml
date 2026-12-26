@@ -89,7 +89,7 @@ concurrency:
 
 jobs:
   alarm:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       # On `workflow_run` this is the default branch's head, never the
