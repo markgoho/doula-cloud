@@ -33,16 +33,13 @@ export default {
 		{
 			key: 'find-a-client',
 			heading: 'Find a Client',
-			words: [
-				"Type any part of a name in **Find a Client**. It's at the top of the menu, or above the page on a phone. Press the name to open that [Client's page](a-clients-page).",
-				"To go straight to one part of the page, add its name. For example, type a Client's name and then “visits”."
-			],
+			words: "Type any part of a name in **Find a Client**. It's at the top of the menu, or above the page on a phone. Press the name to open that [Client's page](a-clients-page).",
 			notes: [
 				{
 					readers: ['contractor'],
 					question: 'Is a Client missing?',
 					answer:
-						"You find only the Clients you're on, so the Practice may have more. When your care for a Client ends, that Client leaves your list. What you're paid stays on [Offers](offers#your-work)."
+						"You see only the Clients you're on, so the Practice may have more. When your care for a Client ends, that Client leaves your list. What you're paid stays on [Offers](offers#your-work)."
 				},
 				{
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],

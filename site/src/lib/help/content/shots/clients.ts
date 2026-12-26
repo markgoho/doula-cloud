@@ -15,7 +15,7 @@ export default {
 			markers: [
 				{ part: 'find-a-client', at: FIND, nudge: { x: 180 } },
 				{ part: 'choose-who-you-see', at: NEEDS_YOU, nudge: { x: 975 } },
-				{ part: 'the-cards', at: { role: 'heading', name: 'On call now' }, nudge: { x: 180 } },
+				{ part: 'the-cards', at: { role: 'heading', name: 'On call now' }, nudge: { x: -40 } },
 				{ part: 'add-a-client', at: ADD_A_CLIENT, nudge: { x: 224 } },
 				{ part: 'download-the-list', at: { role: 'button', name: 'Download CSV' }, nudge: { x: 212, y: 48 } }
 			]
@@ -28,7 +28,7 @@ export default {
 			markers: [
 				{ part: 'find-a-client', at: FIND, nudge: { x: 180 } },
 				{ part: 'choose-who-you-see', at: NEEDS_YOU, nudge: { x: 975 } },
-				{ part: 'the-cards', at: { role: 'heading', name: 'On call now' }, nudge: { x: 180 } },
+				{ part: 'the-cards', at: { role: 'heading', name: 'On call now' }, nudge: { x: -40 } },
 				{ part: 'add-a-client', at: ADD_A_CLIENT, nudge: { x: 224 } },
 				{ part: 'download-the-list', at: { role: 'button', name: 'Download CSV' }, nudge: { x: 212, y: 48 } }
 			]
@@ -41,7 +41,7 @@ export default {
 			markers: [
 				{ part: 'find-a-client', at: FIND, nudge: { x: 180 } },
 				{ part: 'choose-who-you-see', at: NEEDS_YOU, nudge: { x: 975 } },
-				{ part: 'the-cards', at: { role: 'heading', name: 'On call now' }, nudge: { x: 180 } },
+				{ part: 'the-cards', at: { role: 'heading', name: 'On call now' }, nudge: { x: -40 } },
 				{ part: 'add-a-client', at: ADD_A_CLIENT, nudge: { x: 224 } }
 			]
 		},
