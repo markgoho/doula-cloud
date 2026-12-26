@@ -50,17 +50,21 @@ Beside it, the bill, the same one the [home page](home-page.md) carries.
 
 A Credit is $20. One Credit covers one birth, with the visits before and after it. Sales tax is added where it applies.
 
-Adding a client is free, so you can add someone who's still deciding. Once you're hired, you use a Credit the day you add the birth, even if it's months away. More visits don't cost extra, and twins count as one birth.
+Each of these is one Credit:
+
+- **Birth care.** It starts when you're hired and goes through your last visit after the birth.
+- **Birth care with extra postpartum care.** Put the extra visits or hours in the same contract, and it's one Credit.
+- **Postpartum care on its own.** You start after the birth, for as many visits, weeks or hours as you and your client agree on. Adding hours later doesn't use another Credit.
+
+More visits don't cost extra, and twins count as one birth.
+
+Adding a client is free, so you can add someone who's still deciding. Once you're hired, you add the birth or the postpartum care, and you use the Credit that day, even if the birth is months away.
 
 Adding another doula to your practice doesn't change what you pay, and neither does what you charge. Every feature is included, from the contract and the birth plan to invoices.
 
 ## When it's another $20
 
-A past client's next baby is another Credit. If you're partway through with a client when you join, adding that birth uses a Credit too.
-
-Postpartum care you sell on its own is another Credit, however many weeks or hours it runs. You use the Credit the day you add that care for a client who's hired you. If you add more hours after that, it doesn't use another.
-
-If you took on the birth too, keep the postpartum visits on that birth and there's nothing more to pay.
+A past client's next baby uses another Credit. If you're partway through with a client when you join, adding that care uses a Credit too.
 
 ## Your first three births are free
 
@@ -128,10 +132,11 @@ Or write to me at [hello@doula.cloud](mailto:hello@doula.cloud).
 |---|---|---|
 | The headline | The price and the offer, first | [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md); ADR-0088 |
 | "A Credit is $20. One Credit covers one birth…" | The agreement's sentence, word for word. It puts plain words beside "Credit" | `message.md`; the Terms |
-| "Adding a client is free… Once you're hired, you use a Credit the day you add the birth, even if it's months away." | A Credit locks when the Engagement is created, and not before | `GLOSSARY.md`, **Credit** |
+| The three kinds of care | The founder's rule of 2026-12-25: one client, one birth, one stretch of care is one Credit, whether it starts before the birth or after. Each case is named because a doula reads for the one that is theirs | `GLOSSARY.md`, **Engagement**; [ADR-0084](../adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md) |
+| "Adding a client is free… Once you're hired, you add the birth or the postpartum care, and you use the Credit that day, even if the birth is months away." | A Credit locks when the Engagement is created, and not before | `GLOSSARY.md`, **Credit** |
 | "twins are one birth" | A Credit is for the Engagement, however many babies are born | [#4022](https://github.com/markgoho/doula-cloud/issues/4022) |
 | "Adding another doula… neither does what you charge" | No seat price and no percentage | [#3766](https://github.com/markgoho/doula-cloud/issues/3766); [#3945](https://github.com/markgoho/doula-cloud/issues/3945) |
-| When it's another $20 | Each is its own Engagement. The free case is said beside the paid one | #4022; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md) |
+| When it's another $20 | Each is its own Engagement. | #4022; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md) |
 | What a year costs | Arithmetic, printed from the price | ADR-0088 |
 | Medicaid billing for New York doulas | What the price includes that a doula would otherwise pay for by the claim | [`medicaid-billing.md`](medicaid-billing.md) |
 | What your clients pay goes to you | The Practice is the merchant, and Stripe's fee is said before it is met on a statement | The Terms, "Your practice is the merchant" |

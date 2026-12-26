@@ -202,7 +202,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 
 	<EntrySection heading="What {PRODUCT_NAME} costs">
 		<p>A Credit is {price}. One Credit covers one birth, with the visits before and after it.</p>
-		<p>Postpartum care you sell on its own is one Credit too, however many weeks or hours it runs. Your three free Credits work for that as well.</p>
+		<p>If you only do the postpartum care, that's one Credit too, however many weeks or hours it runs. Your three free Credits work for that as well.</p>
 		<p>
 			You use a Credit the day you add a birth for a client who's hired you, even if the birth is months away. If you don't take on anyone in a month, you won't be charged.
 			Adding another doula to your practice doesn't change what you pay.

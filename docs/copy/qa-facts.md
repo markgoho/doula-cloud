@@ -92,6 +92,7 @@
 
 - One Credit costs $20 and covers one birth, however many babies, with the visits before and after it. <!-- source: site/src/lib/legal.ts, api/internal/billing/creditprice.go -->
 - Sales tax is added where it applies. <!-- source: api/internal/billing/purchase.go -->
+- Birth care and postpartum care for the same birth, in one contract, use one Credit together. <!-- source: docs/adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md, api/internal/billing/billing.go -->
 - Postpartum care sold on its own uses one Credit. A past client's next baby uses another. <!-- source: site/src/lib/legalTexts/TermsOfService20261226.svelte, api/internal/engagement/kind.go -->
 - Adding a client uses no Credit. Adding care for a birth uses one, and so does adding postpartum care sold on its own. The Credit is used the day the care is added, which can be months before the birth. <!-- source: api/internal/client/create.go, api/internal/engagementrequest/approve.go, api/internal/billing/billing.go -->
 - A new practice gets three free Credits, once. You don't need a card until you buy a Credit. <!-- source: api/internal/staffauth/signup.go, site/src/lib/legalTexts/TermsOfService20261226.svelte -->
