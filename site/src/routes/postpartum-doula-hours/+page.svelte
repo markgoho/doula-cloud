@@ -96,7 +96,7 @@ The price is printed from the Terms in force (#1841), never typed.
 			Postpartum care you sell on its own is {price}, however many weeks or hours it runs. That's one Credit, and your first three Credits are free. There's no monthly fee, and sales tax is added where it applies.
 		</p>
 		<p>
-			If you took on the birth too, keep the postpartum visits on the same record and there's nothing more to pay.
+			If you're there for the birth too, put the birth and the postpartum care in one contract, and it's {price} for both.
 		</p>
 		<p>If you leave, you can download everything and delete your practice yourself.</p>
 		<p><a href="/pricing">Pricing</a></p>

@@ -57,9 +57,26 @@
 			A Credit is {price}. One Credit covers one birth, with the visits before and after it. Sales tax is added
 			where it applies.
 		</p>
+		<p>Each of these is one Credit:</p>
+		<ul class="prose-list">
+			<li>
+				<strong>Birth care.</strong> It starts when you're hired and goes through your last visit after the birth.
+			</li>
+			<li>
+				<strong>Birth care with extra postpartum care.</strong> Put the extra visits or hours in the same contract, and
+				it's one Credit.
+			</li>
+			<li>
+				<strong>Postpartum care on its own.</strong> You start after the birth, for as many visits, weeks or hours as you
+				and your client agree on. Adding hours later doesn't use another Credit.
+			</li>
+		</ul>
 		<p>
-			Adding a client is free, so you can add someone who's still deciding. Once you're hired, you use a Credit the day you add the birth, even if it's months away. More visits don't cost
-			extra, and twins count as one birth.
+			More visits don't cost extra, and twins count as one birth.
+		</p>
+		<p>
+			Adding a client is free, so you can add someone who's still deciding. Once you're hired, you add the birth or the
+			postpartum care, and you use the Credit that day, even if the birth is months away.
 		</p>
 		<p>
 			Adding another doula to your practice doesn't change what you pay, and neither does what you charge. Every feature is included, from the contract and the birth plan to invoices.
@@ -67,13 +84,7 @@
 	</EntrySection>
 
 	<EntrySection heading="When it's another {price}">
-		<p>A past client's next baby is another Credit. If you're partway through with a client when you join, adding that birth uses a Credit too.</p>
-		<p>
-			Postpartum care you sell on its own is another Credit, however many weeks or hours it runs. You use the Credit the day you add that care for a client who's hired you. If you add more hours after that, it doesn't use another.
-		</p>
-		<p>
-			If you took on the birth too, keep the postpartum visits on that birth and there's nothing more to pay.
-		</p>
+		<p>A past client's next baby uses another Credit. If you're partway through with a client when you join, adding that care uses a Credit too.</p>
 		<AskLine line="ask-counts" />
 	</EntrySection>
 
