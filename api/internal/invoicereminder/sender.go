@@ -38,7 +38,7 @@ const dueQuery = `SELECT d.invoice_id::text, d.timing::text, d.practice_id::text
 	         JOIN engagements e ON e.id = ct.engagement_id
 	         JOIN practices p ON p.id = r.practice_id
 	        CROSS JOIN LATERAL (
-	              SELECT timezone(p.timezone, i.due_at)::date + CASE r.timing WHEN 'before' THEN -$2::int ELSE $2::int END AS goes_on
+	              SELECT (i.due_at AT TIME ZONE p.timezone)::date + CASE r.timing WHEN 'before' THEN -$2::int ELSE $2::int END AS goes_on
 	             ) day
 	        WHERE r.is_on AND r.handled_at IS NULL
 	          FOR UPDATE OF r SKIP LOCKED

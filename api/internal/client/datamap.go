@@ -313,10 +313,11 @@ var dataTables = []DataTable{
 		ExportFile: "invoice_visit_hours.csv",
 	},
 	{
-		Name:       "invoice_reminders",
-		Stays:      followsEngagement,
-		ExportFile: "invoice_reminder.csv",
-		Omitted:    map[string][]string{"which mail carried it": {"outbox_id"}},
+		Name:          "invoice_reminders",
+		AfterDeletion: ourAccounts,
+		Stays:         followsEngagement,
+		ExportFile:    "invoice_reminder.csv",
+		Omitted:       map[string][]string{"which mail carried it": {"outbox_id"}},
 	},
 	{
 		Name:       "messages",
