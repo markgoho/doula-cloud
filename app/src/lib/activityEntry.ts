@@ -478,7 +478,7 @@ const CHANGES: readonly (readonly [key: string, side: Side])[] = [
 	['place', (value) => text(value) && visitPlaceLabel(value as string)],
 	['hoursKind', (value) => text(value) && hoursKindLabel(value as string)],
 	['amountCents', (value) => cents(value)],
-	['reminders', (value) => REMINDERS[text(value) ?? '']],
+	['reminders', (value) => text(value) && REMINDERS[value as string]],
 	['netDays', (value) => (typeof value === 'number' ? `${value} ${value === 1 ? 'day' : 'days'}` : undefined)],
 	['name', (value) => text(value)],
 	['timezone', (value) => text(value)]
