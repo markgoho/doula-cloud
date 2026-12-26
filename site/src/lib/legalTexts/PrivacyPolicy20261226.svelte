@@ -63,8 +63,9 @@ site/src/lib/legalTexts.ts, all in one commit.
 		</li>
 		<li>
 			We do not study what a named person does in {PRODUCT_NAME}. The record of who changed what is
-			there for the practice to read, and all we count is how many Credits each practice bought and
-			spent, and where practices come from.
+			there for the practice to read. All we count is how many Credits each practice bought and
+			spent, how much it used of what we pay for, such as emails and coverage checks, and where
+			practices come from.
 		</li>
 	</ul>
 </PageSection>

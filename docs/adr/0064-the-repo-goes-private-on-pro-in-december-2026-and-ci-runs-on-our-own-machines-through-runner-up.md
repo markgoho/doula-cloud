@@ -2,6 +2,15 @@
 
 Status: accepted, 2026-11-08. Charted on [Wayfinder: private repo and self-hosted CI runners on our own machines (#2715)](https://github.com/markgoho/doula-cloud/issues/2715) and decided on [Going private and self-hosted runners: which jobs run where, and on which plan? (#2719)](https://github.com/markgoho/doula-cloud/issues/2719) and [Prototype: runner-up KVM places run inside WSL on the founder's Windows box, with the laptop as a second machine (#2742)](https://github.com/markgoho/doula-cloud/issues/2742), with evidence from [#2716](https://github.com/markgoho/doula-cloud/issues/2716), [#2717](https://github.com/markgoho/doula-cloud/issues/2717), [#2718](https://github.com/markgoho/doula-cloud/issues/2718) and [#2729](https://github.com/markgoho/doula-cloud/issues/2729). Written on [#2720](https://github.com/markgoho/doula-cloud/issues/2720).
 
+> **Measured again, 2026-12-26.** Nothing here had been built by then, and the repo was still public. Four facts below have changed, and [Spec: the repo goes private and CI runs on the founder's machines (#4873)](https://github.com/markgoho/doula-cloud/issues/4873) holds the numbers and what follows from them.
+>
+> - **CI outgrew the two machines.** It ran 113 times a day on average from December 5 to 25, up to 561, and a full pull request now starts about 10 jobs at once. Replaying December 22 (162 runs) onto the places below gives a median of 290 minutes a pull request, against 6 on GitHub's machines. They keep up to about 65 runs a day.
+> - **Cloud sessions now open pull requests while the WSL box is off**, which is what "When a machine is down" says to revisit. The spec has each run choose GitHub's machines when a timer on that box has gone quiet, with no new token.
+> - **More jobs sign in to Google Cloud** than the list under "Which jobs run where". The spec has the current one. The rule is the same.
+> - **The required checks are 12**, with `site`, not 11.
+>
+> The founder has not yet chosen which machines carry more than 65 runs a day, or whether CI may spend money while the home machines are off. Until then the decision below stands and nothing is flipped.
+
 `markgoho/doula-cloud` has been public for the whole build, and every CI job runs on a GitHub-hosted `ubuntu-26.04` runner, which costs nothing on a public repo. A private repo on a personal plan pays for minutes past an allowance, and loses rulesets and branch protection on Free. This records whether the repo goes private, on which plan, where each CI job runs once it is, and what holds the credentials.
 
 ## Visibility and when
