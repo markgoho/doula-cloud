@@ -43,6 +43,8 @@ DoulaCloud is software a doula practice uses to run its business: its clients, e
 
 One Credit starts one engagement: a single client relationship centered on one birth, however many babies, from intake through the end of care. Birth and postpartum engagements cost the same.
 
+Care you add for the same client and the same birth, up to one year after that birth, is part of the same engagement and uses no other Credit. Care for another birth is another engagement.
+
 A Credit costs **$20.00**, plus sales tax where it applies. That is the one price, and every feature is included in it.
 
 There is no subscription, no minimum and no recurring charge. You buy Credits when you want them and are charged nothing in between. Credits do not expire, and the oldest are spent first.
@@ -193,7 +195,7 @@ Email [hello@doula.cloud](mailto:hello@doula.cloud). That address reaches a pers
 
 ## Version history
 
-1. December 26, 2026. A material change. Adds a business associate agreement for a practice that is a covered entity under HIPAA, says a practice is covered from its first electronic eligibility check or claim, and says a covered practice does not use Stripe Invoicing, Billing or Tax for its clients. Says what happens to Credits when a purchase of them is disputed.
+1. December 26, 2026. A material change. Adds a business associate agreement for a practice that is a covered entity under HIPAA, says a practice is covered from its first electronic eligibility check or claim, and says a covered practice does not use Stripe Invoicing, Billing or Tax for its clients. Says that care added for the same birth, up to one year after it, uses no other Credit. Says what happens to Credits when a purchase of them is disputed.
 2. October 3, 2026. Not a material change. Writes the name of the product as one word, DoulaCloud.
 3. September 29, 2026. Not a material change. First version.
 
@@ -209,6 +211,7 @@ One row per section, in page order. "Checked" names the code a sentence was read
 | Opening | States the date the version takes effect, and points at the history. | ADR-0053 (a version is a date). Printed from `site/src/lib/legal.ts`, which reads `api/internal/legal/history.json`. |
 | What DoulaCloud is | Says what is being agreed to, and limits the offer to the United States. | ADR-0027, ADR-0031 and ADR-0033 put every non-US jurisdiction out of scope. |
 | What a Credit costs | The fee disclosure the Stripe Connected Account Agreement asks for: "fees imposed by a Stripe Connect Platform … should be made clear to User in User's Platform Provider Agreement". One price, every feature, no subscription, no minimum, no recurring charge. | `signup-agreement-requirements.md` §1, quoting `stripe-platform-production-requirements.md` §3; ADR-0042 (one price, every feature). Checked: `docs/environment.md` "The price of a Credit". The version's own entry in `api/internal/legal` states the price as `CreditPriceCents`, and that is the authority: checkout charges it, and the Stripe Price is matched to it, not the other way round (#1834). `site/src/lib/legalTexts.svelte.spec.ts` fails when this sentence and that entry disagree. |
+| What a Credit costs | Care added for a birth that already has care uses no other Credit, up to 365 days after the pregnancy ended. Added on 2026-12-26, the version's own date. | ADR-0090, decided from the founder's words of 2026-12-25. |
 | What a Credit costs | Credits do not expire, and the oldest are spent first. | `GLOSSARY.md` **Credit**. |
 | What a Credit costs | A rise is emailed 60 days ahead with its reason, never touches a bought Credit, and leaves the old price open until it starts. The 60 days are longer than the 30 days a material change gets, and the longer promise stands. | ADR-0042, "A price rise never touches a bought Credit" and its consequences. |
 | What a Credit costs | Stripe takes the payment for Credits, and no card number reaches DoulaCloud. | Checked: the Credit purchase is a Stripe Checkout Session (`api/internal/billing`), and `docs/environment.md` "No PHI reaches Stripe". |

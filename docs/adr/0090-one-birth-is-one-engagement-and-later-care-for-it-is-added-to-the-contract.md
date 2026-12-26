@@ -55,6 +55,10 @@ An Owner or an Admin adds it, on any signed Contract. It is the act ADR-0084 bui
 
 Reopening is how a Practice goes on with care that ended before the family bought more. ADR-0015 called it undo and not resumption, so that no second baby is served on a spent Credit. That reason stands and is still held by the freeze on the birth. More care for the *same* birth was never the abuse. It stays an act of an Owner or an Admin, it has no time limit, and it uses no Credit.
 
+## What the Terms say
+
+The Terms say the same from 2026-12-26: care added for the same Client and the same birth, up to one year after it, is the same engagement and uses no other Credit.
+
 ## Rejected
 
 - **A second Engagement that costs nothing.** The Practice would have two records, two Contracts and two Message threads for one family, and the Credit rule would need an exception that someone could use for another baby.

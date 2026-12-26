@@ -55,6 +55,10 @@ the version started (ADR-0053, 2026-12-17 amendment).
 		many babies, from intake through the end of care. Birth and postpartum engagements cost the same.
 	</p>
 	<p>
+		Care you add for the same client and the same birth, up to one year after that birth, is part of
+		the same engagement and uses no other Credit. Care for another birth is another engagement.
+	</p>
+	<p>
 		A Credit costs <strong>$20.00</strong>, plus sales tax where it applies. That is the one price,
 		and every feature is included in it.
 	</p>
