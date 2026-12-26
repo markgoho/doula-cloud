@@ -101,6 +101,11 @@ const MEANING: Record<string, Meaning> = {
     whileOpen:
       'This workflow builds and deploys the marketing site. It runs ONLY on a push to trunk, on a `practice-page-published` dispatch, and once a day after midnight UTC, so a green pull request says nothing about it. While this issue is open, **the live marketing site can be behind trunk**: a merged change to the site, a Practice page published or changed after the last passing run, or a version of the Terms or the Privacy Policy that started since then, is possibly not live.',
   },
+  '.github/workflows/practice-pages.yml': {
+    unproven: 'the bundle of the published Practice pages has',
+    whileOpen:
+      'This workflow reads every published Practice page and request link from the database and hands them to the site. It runs after `migrate` when a push changes what it reads, on a `practice-page-published` dispatch, and once a day. While this issue is open, **a Practice page published, changed or turned off since the last passing run is possibly not live**. A query that names a missing table or grant ran before the migration that adds it: a rerun passes once that `migrate` has.',
+  },
   '.github/workflows/hosting-edge-check.yml': {
     unproven:
       'the comparison of the Hosting edge ranges with the last day of traffic has',

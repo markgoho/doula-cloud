@@ -29,6 +29,7 @@ on:
     # on a name that no workflow file holds.
     workflows:
       - CI
+      - Bundle the Practice pages from the database
       - Claim payment differences
       - Claims rule sources
       - Deploy the marketing site to Firebase Hosting on merge

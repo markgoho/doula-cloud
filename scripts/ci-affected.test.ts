@@ -397,7 +397,7 @@ describe('the command', () => {
       RUN_EVERYTHING: 'a scheduled run',
     });
     expect(written).toBe(
-      'api=true\napp=true\nops=true\nseed=true\nsite=true\nhelp=false\n'
+      'api=true\napp=true\nops=true\nseed=true\nsite=true\nhelp=false\npages=true\n'
     );
     expect(stdout).toContain('a scheduled run; running everything');
   });
@@ -405,14 +405,14 @@ describe('the command', () => {
   test('runs nothing for an empty range', () => {
     const { written } = run('', '0');
     expect(written).toBe(
-      'api=false\napp=false\nops=false\nseed=false\nsite=false\nhelp=false\n'
+      'api=false\napp=false\nops=false\nseed=false\nsite=false\nhelp=false\npages=false\n'
     );
   });
 
   test('runs everything when the list does not hold every changed file', () => {
     const { written, stdout } = run('docs/a.md\t\n', '2');
     expect(written).toBe(
-      'api=true\napp=true\nops=true\nseed=true\nsite=true\nhelp=false\n'
+      'api=true\napp=true\nops=true\nseed=true\nsite=true\nhelp=false\npages=true\n'
     );
     expect(stdout).toContain('listed 1 of 2 changed files');
   });
@@ -425,7 +425,7 @@ describe('the command', () => {
     ];
     const { written } = run(changed.join('\t\n') + '\t\n', '3');
     expect(written).toBe(
-      'api=false\napp=false\nops=false\nseed=false\nsite=false\nhelp=false\n'
+      'api=false\napp=false\nops=false\nseed=false\nsite=false\nhelp=false\npages=false\n'
     );
   });
 });
@@ -460,6 +460,27 @@ describe("the check of Help's labels", () => {
     expect(site).toContain(
       "if: github.event_name == 'pull_request' && needs.changes.outputs.help == 'true'\n        run: bun scripts/help-labels.ts"
     );
+  });
+});
+
+const pagesOf = (...changed: string[]) =>
+  /^pages=(.*)$/m.exec(
+    run(changed.join('\t\n') + '\t\n', String(changed.length)).written
+  )?.[1];
+
+describe('what starts the Practice page bundle', () => {
+  test.each([
+    'api/db/migrations/20261226000000_x.sql',
+    'scripts/sync-practice-pages.ts',
+    '.github/workflows/practice-pages.yml',
+  ])('a change to %s does', (file) => {
+    expect(pagesOf(file)).toBe('true');
+  });
+
+  test('a change to the rest of the API or to the site does not', () => {
+    expect(
+      pagesOf('api/internal/clients/service.go', 'site/src/routes/+page.svelte')
+    ).toBe('false');
   });
 });
 
@@ -758,7 +779,7 @@ describe('the trunk deploy gates in ci.yml', () => {
     const push = siteOnlyPushAfterMigration(false);
     expect(push.stdout).toContain('api/db/migrations/00002_second.sql');
     expect(push.written).toBe(
-      'api=true\napp=true\nops=true\nseed=true\nsite=true\nhelp=false\n'
+      'api=true\napp=true\nops=true\nseed=true\nsite=true\nhelp=false\npages=true\n'
     );
     expect(push.ran).toContain('migrate');
   });
@@ -766,7 +787,7 @@ describe('the trunk deploy gates in ci.yml', () => {
   test('a site-only push after a migration whose run passed runs site alone', () => {
     const push = siteOnlyPushAfterMigration(true);
     expect(push.written).toBe(
-      'api=false\napp=false\nops=false\nseed=false\nsite=true\nhelp=false\n'
+      'api=false\napp=false\nops=false\nseed=false\nsite=true\nhelp=false\npages=false\n'
     );
     expect(push.ran).toEqual([]);
   });
