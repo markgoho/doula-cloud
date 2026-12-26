@@ -526,6 +526,15 @@ describe('the portal and due date locks (#4318)', () => {
 		expect(value({ kind: 'reason', values: { reason: 'name_and_email_changed' } }, 'portal_access_ended')).toEqual({ fact: 'Name and email changed' });
 	});
 
+	it('says the weeks of care, for one Client and for the Practice (ADR-0090)', () => {
+		expect(value({ kind: 'change', values: { careWeeksBefore: 6, careWeeksAfter: 1 } }, 'care_length_changed')).toEqual({ was: '6 weeks', now: '1 week' });
+		const usual = { birthWeeksBefore: 6, birthWeeksAfter: 8, postpartumWeeksBefore: 12, postpartumWeeksAfter: 26 };
+		expect(value({ kind: 'change', values: usual }, 'practice_care_length_changed')).toEqual({
+			was: 'Birth 6 weeks, postpartum 12 weeks',
+			now: 'Birth 8 weeks, postpartum 26 weeks'
+		});
+	});
+
 	it('marks an overridden due date', () => {
 		expect(value({ kind: 'change', values: { dueDateBefore: '2027-03-01', dueDateAfter: '2028-03-01', overridden: true } }, 'due_date_changed')).toHaveProperty('now', 'Mar 1, 2028, 8-week limit overridden');
 	});

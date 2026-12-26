@@ -31,6 +31,7 @@ const STALE = {
 	birthOutcomeRecorded: ['engagement', 'visits', 'onCall', 'activity'],
 	kindChanged: ['engagement', 'onCall', 'hours', 'activity'],
 	dueDateChanged: ['onCall', 'activity'],
+	careLengthChanged: ['activity'],
 	doulaAttached: ['onCall', 'visits', 'activity'],
 	doulaTakenOff: ['visits', 'hours', 'onCall', 'doulaFees', 'roster', 'activity'],
 	coverArranged: ['onCall', 'engagement', 'visits', 'offers', 'activity'],

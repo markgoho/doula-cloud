@@ -48,6 +48,7 @@ export type HelpSetting =
 	| 'contract-template'
 	| 'on-call'
 	| 'urgent-calls'
+	| 'care-length'
 	| 'payments'
 	| 'rates'
 	| 'billing-details'
@@ -173,6 +174,7 @@ export const HELP_PAGES: Readonly<Record<string, HelpAnswer>> = {
 	'/practices/[practiceId]/settings/contract-template': setting('contract-template'),
 	'/practices/[practiceId]/settings/on-call': setting('on-call'),
 	'/practices/[practiceId]/settings/urgent-calls': setting('urgent-calls'),
+	'/practices/[practiceId]/settings/care-length': setting('care-length'),
 	'/practices/[practiceId]/settings/payments': setting('payments'),
 	'/practices/[practiceId]/settings/payments/payment-terms': setting('payments'),
 	'/practices/[practiceId]/settings/rates': setting('rates'),

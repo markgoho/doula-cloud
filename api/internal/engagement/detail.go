@@ -19,6 +19,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/cardpayments"
+	"doula-cloud/api/internal/carelength"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/offer"
@@ -180,6 +181,10 @@ type Detail struct {
 	HasOffers   bool `json:"hasOffers"`
 	// HasHours (#4283) is whether the signed Contract holds postpartum hours.
 	HasHours bool `json:"hasHours"`
+
+	// CareWeeks is how many weeks after the birth care is expected to run
+	// (carelength.WeeksExpr, ADR-0090). Nothing ends by it.
+	CareWeeks int `json:"careWeeks"`
 
 	// OnCallWindow (#2755) is the Engagement's on-call days, the same two
 	// on-call days oncall.DeriveWindow gives the on-call panel, so the hub
@@ -405,13 +410,14 @@ func DetailHandler() apierr.Endpoint[Detail] {
 		err = c.Tx.QueryRowContext(r.Context(),
 			`SELECT e.id, c.id, c.given_name, c.family_name, c.preferred_name, e.status, e.created_at, e.due_date::text,
 			        e.kind::text, e.birth_outcome::text, e.pregnancy_ended_on::text, `+BabyCountsColumns+`, c.standing::text, e.ever_completed,
-			        COALESCE(c.phone, '') <> ''
+			        COALESCE(c.phone, '') <> '', `+carelength.WeeksExpr+`
 			 FROM engagements e
 			 JOIN clients c ON c.id = e.client_id
+			 JOIN practices p ON p.id = e.practice_id
 			 WHERE e.id = $1 AND e.practice_id = $2`,
 			c.EngagementID, c.PracticeID,
 		).Scan(&d.EngagementID, &d.ClientID, &givenName, &familyName, &preferredName, &d.Status, &d.CreatedAt, &dueDate,
-			&d.Kind, &d.BirthOutcome, &d.PregnancyEndedOn, &d.Babies, &d.BabiesBornAlive, &d.ClientStanding, &d.BirthOutcomeKept, &d.ClientHasPhone)
+			&d.Kind, &d.BirthOutcome, &d.PregnancyEndedOn, &d.Babies, &d.BabiesBornAlive, &d.ClientStanding, &d.BirthOutcomeKept, &d.ClientHasPhone, &d.CareWeeks)
 		if !engagementRead(w, err) {
 			return
 		}

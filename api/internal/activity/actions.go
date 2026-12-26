@@ -95,6 +95,7 @@ const (
 	ActionPracticeBillingDetailsChanged PracticeAction = "practice_billing_details_changed"
 	ActionPracticeClaimChargesChanged   PracticeAction = "practice_claim_charges_changed"
 	ActionPracticeUrgentCallsChanged    PracticeAction = "practice_urgent_calls_changed"
+	ActionPracticeCareLengthChanged     PracticeAction = "practice_care_length_changed"
 	ActionPracticeContractTermsChanged  PracticeAction = "practice_contract_terms_changed"
 	ActionPracticeDataExported          PracticeAction = "practice_data_exported"
 	ActionInvoicesExported              PracticeAction = "invoices_exported"
@@ -472,6 +473,11 @@ const (
 	// YYYY-MM-DD calendar days. Written by engagement.ChangeDueDateHandler.
 	// Kept from a Client, beside ActionKindChanged.
 	ActionDueDateChanged EngagementAction = "due_date_changed"
+
+	// ActionCareLengthChanged records one Engagement's own weeks of care
+	// after the birth (ADR-0090) -- diff careWeeksBefore/careWeeksAfter.
+	// Written by carelength.PutEngagementHandler. Kept from a Client.
+	ActionCareLengthChanged EngagementAction = "care_length_changed"
 
 	// ActionBirthOutcomeRecorded records a birth outcome and the date the
 	// pregnancy ended being recorded, corrected or cleared (#293) -- diff

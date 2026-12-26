@@ -192,6 +192,11 @@ describe('loadSettingsSummary', () => {
 		expect(MAY_CHANGE.urgentCalls({ roles: ['doula'] })).toBe(false);
 	});
 
+	it('shows the usual weeks of care for each kind (ADR-0090)', async () => {
+		const set = vi.fn().mockResolvedValue(jsonResponse({ birthWeeks: 6, postpartumWeeks: 12 }));
+		expect(await valueOf('careLength', set, { roles: ['admin'] })).toEqual({ text: 'Birth 6 weeks, postpartum 12 weeks' });
+	});
+
 	it('says a timezone never set is not set', async () => {
 		expect(await valueOf('timezone', emptyTimezone, { roles: ['admin'] })).toEqual({ text: 'Not set' });
 	});

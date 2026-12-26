@@ -394,7 +394,7 @@ func TestResolve_APageOfPracticeEntriesReadsNoEngagement(t *testing.T) {
 }
 
 func TestRoutes_NamesEveryTargetAndSection(t *testing.T) {
-	if got := len(activityopen.Routes()); got != 32 {
+	if got := len(activityopen.Routes()); got != 33 {
 		t.Errorf("routes = %d, want one per target that opens and one per settings page", got)
 	}
 }

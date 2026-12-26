@@ -1354,6 +1354,12 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		h1: 'Practice name'
 	},
 	{
+		key: 'practices/[practiceId]/settings/care-length',
+		archetype: 'F',
+		url: (s) => `/practices/${s.practiceId}/settings/care-length`,
+		h1: 'Length of care'
+	},
+	{
 		key: 'practices/[practiceId]/settings/on-call',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/on-call`,

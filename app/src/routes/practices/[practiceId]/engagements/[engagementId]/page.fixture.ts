@@ -250,6 +250,7 @@ export const detail: EngagementDetail = {
 	hasInvoices: true,
 	hasOffers: true,
 	hasHours: true,
+	careWeeks: 12,
 	// #2597: the Note typed on the Request that started this Engagement,
 	// long and in two lines, as the Owner (its reader) would have written it.
 	startNote: {
