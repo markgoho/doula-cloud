@@ -153,9 +153,9 @@ export default {
 				{ readers: ['work-alone'], text: 'If you have time away coming up, press **Needing cover** to see only the births that still need a backup.' },
 				{
 					readers: ['run-a-team'],
-					text: "To see one Doula's births, press **Any Doula** and pick a name. To see only the births that need someone, press **Needing cover**."
+					text: "To see one Doula's births, press **Any Doula** and pick a name. In a small team, each Doula has a box to press instead. To see only the births that need someone, press **Needing cover**."
 				},
-				{ readers: ['on-a-team'], text: "To see only the births you're on call for, press **Any Doula** and pick **You**." }
+				{ readers: ['on-a-team'], text: "To see only the births you're on call for, press **You**." }
 			]
 		},
 		{
@@ -184,7 +184,7 @@ export default {
 				{
 					question: 'Did the doula say yes?',
 					answer:
-						"DoulaCloud then has that doula on call for the whole birth, so set the days. Press the pencil on the birth's bar, then **Choose days** under the doula's name."
+						'That doula is now on call for those days, and the dashed box is gone.'
 				}
 			]
 		},
@@ -206,7 +206,7 @@ export default {
 				{
 					question: 'Did a contractor say yes?',
 					answer:
-						"DoulaCloud then has that Doula on call for the whole birth, so set the days. Press the pencil on the birth's bar, then **Choose days** under the Doula's name."
+						'That Doula is now on call for those days, and the dashed box is gone.'
 				}
 			]
 		},

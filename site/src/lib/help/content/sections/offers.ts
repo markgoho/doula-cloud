@@ -41,7 +41,7 @@ export default {
 			notes: [
 				{
 					question: 'Did a Doula say yes?',
-					answer: 'It leaves this list. With **First Doula to say yes**, that Doula is now on the birth, and on call for all of it. You can share out the days in [On call](on-call#births). If [the family picks](offers#family-picks), nobody is on the birth until you book someone.'
+					answer: 'It leaves this list. With **First Doula to say yes**, that Doula is now on the birth, and on call for all of it. If you sent the Offer to [fill a gap](on-call#fill-a-gap), that Doula is on call only for those days. You can share out the days in [On call](on-call#births). If [the family picks](offers#family-picks), nobody is on the birth until you book someone.'
 				},
 				{
 					question: 'Do you take births too?',

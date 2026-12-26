@@ -7,7 +7,7 @@ export default {
 		{ readers: ['on-a-team'], text: 'See who owes your Practice, who is late and who has paid.' }
 	],
 	notInMenu:
-		"Invoices isn't in your menu, because it has what every Client pays your Practice. If you need to know something about one, ask an Owner or an Admin. For a Client you're on, look at [A Client's care](a-clients-care). It has the day each Invoice is due and if it's paid, but not the amount. If there's still something to bill, you can send the Invoice there too.",
+		"All Invoices isn't in your menu, because it has what every Client pays your Practice. If you need to know something about one, ask an Owner or an Admin. For a Client you're on, look at [A Client's care](a-clients-care). It has the day each Invoice is due and if it's paid, but not the amount. If there's still something to bill, you can send the Invoice there too.",
 	screens: [
 		{
 			name: 'screen-work-alone',
@@ -41,10 +41,10 @@ export default {
 				"Then come the ones that aren't due yet, and the ones that are paid. **Closed** has any that were voided or written off.",
 				{
 					readers: ['work-alone', 'run-a-team'],
-					text: "To add up a year for your taxes, press **Any time** and pick this year or last year. The top then shows what came in, by the day each Invoice was paid, and what you refunded. **Download CSV** gives you the list you're looking at as a spreadsheet."
+					text: "To add up a year for your taxes, press **Any time** and pick this year or last year. The top then shows what came in, by the day each Invoice was paid. Refunds on those Invoices are there too, even ones you made in a later year. **Download CSV** gives you the list you're looking at as a spreadsheet."
 				},
-				{ readers: ['run-a-team'], text: "To see only one Doula's Clients, press **Any Doula** and pick a name." },
-				{ readers: ['on-a-team'], text: 'To see only your own Clients, press **Any Doula** and pick **You**.' }
+				{ readers: ['run-a-team'], text: "To see only one Doula's Clients, press **Any Doula** and pick a name. In a small team, each Doula has a box to press instead." },
+				{ readers: ['on-a-team'], text: 'To see only your own Clients, press **You**.' }
 			],
 			notes: [
 				{
@@ -76,19 +76,53 @@ export default {
 			]
 		},
 		{
+			key: 'send-a-reminder',
+			readers: ['work-alone', 'run-a-team'],
+			heading: 'Send a reminder',
+			// Nobody whose Invoice is open in the pictures can be sent one.
+			isOnScreen: false,
+			words: [
+				"If an Invoice isn't paid yet, press it in the list, then **Send a reminder**. You can do it before the due date or after.",
+				"The Client gets an email with a link to sign in and see the Invoice. It doesn't say how much is owed, or that it's late. The Invoice then shows who sent the reminder, and when."
+			],
+			notes: [
+				{
+					question: 'No reminder button?',
+					answer:
+						"A Client gets one email a day about paying, and a new Invoice counts as one. There's also no button while a payment is on its way."
+				}
+			]
+		},
+		{
 			key: 'send-an-invoice',
 			heading: 'Send an Invoice',
 			isOnScreen: false,
 			words: [
-				"You do this on [A Client's care](a-clients-care), once the Client has signed the [Contract](contracts). Go to **Invoices**, and you see what's left to bill.",
-				'**Create Invoice** sends one for all of it, right away. To bill less, or pick the day it is due, press **Change** first.',
-				'For care sold by the hour, you can press **Bill hours worked** instead. Pick the days, and it adds up the hours for you.',
+				{
+					readers: ['work-alone', 'run-a-team'],
+					text: "Once the Client has signed the [Contract](contracts), press **New Invoice** and pick that Client. That opens **Invoices** on the [Client's care](a-clients-care), with the amount and the due day ready to change."
+				},
+				{
+					readers: ['work-alone', 'run-a-team'],
+					text: 'When both are right, press **Send Invoice**.',
+					builtLabels: { 'Send Invoice': 'the word Send or Create, then the word Invoice, on one button' }
+				},
+				{
+					readers: ['on-a-team'],
+					text: "You do this on [A Client's care](a-clients-care), once the Client has signed the [Contract](contracts). Go to **Invoices**, and you see what's left to bill."
+				},
+				{
+					readers: ['on-a-team'],
+					text: '**Send Invoice** sends one for all of it, right away. To bill less, or pick the day it is due, press **Change** first.',
+					builtLabels: { 'Send Invoice': 'the word Send or Create, then the word Invoice, on one button' }
+				},
+				'For care sold by the hour, **Bill hours worked** adds up the hours for you. To pick other days, press **Change**, then **Show hours**.',
 				'The Client gets an email, and signs in to see the Invoice.'
 			],
 			pictures: [
 				{
 					name: 'create',
-					alt: 'Invoices for one Client. Owed $600.00, overdue since February 18. Billed $600.00 of the $950.00 fee. Left to bill $350.00. Change is open: amount to bill $350.00, due 30 days from today or on a date.'
+					alt: 'Invoices for one Client. Owed $600.00, overdue since February 18. Billed $600.00 of the $950.00 fee. Left to bill $350.00, with a Send Invoice button. Change is open: amount to bill $350.00, due 30 days from today or on a date.'
 				}
 			],
 			notes: [
@@ -109,7 +143,11 @@ export default {
 						}
 					]
 				},
-				{ question: 'No **Create Invoice** button?', answer: "If there's nothing left to bill, you won't see one. Otherwise, the line in its place says why, such as a Contract that isn't signed." }
+				{
+					question: 'Does it say **Create Invoice** instead?',
+					answer: "The very first Invoice can, because it asks how Clients pay. After that, it means the Client won't get an email, and the line under it says why."
+				},
+				{ question: 'No button to send one?', answer: "If there's nothing left to bill, you won't see one. Otherwise, the line in its place says why, such as a Contract that isn't signed." }
 			]
 		},
 		{
@@ -118,7 +156,7 @@ export default {
 			heading: 'Set up a payment schedule',
 			isOnScreen: false,
 			words: [
-				'If a Client is paying in parts, you can make all the Invoices at once. Each has its own due day. Press **Set up a payment schedule**, near **Create Invoice**.',
+				"If a Client is paying in parts, you can make all the Invoices at once. Each has its own due day. Press **Set up a payment schedule**, under what's left to bill.",
 				'Say how many, and **Fill in equal amounts** does the math. Then press **Review the schedule**, check it, and create the Invoices. The Client gets one email for the whole set, not one for each.'
 			],
 			pictures: [

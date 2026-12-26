@@ -18,10 +18,10 @@ export default {
 			eachReader: ['work-alone', 'run-a-team', 'on-a-team', 'contractor'],
 			path: 'on-call',
 			markers: [
-				{ part: 'tonight', at: { role: 'heading', name: 'Tonight' }, nudge: { x: -36, y: 6 } },
-				{ part: 'births', at: { role: 'heading', name: 'Births' }, readers: ['work-alone'], nudge: { x: -36 } },
-				{ part: 'births', at: { role: 'heading', name: 'Births' }, readers: ['contractor'], nudge: { x: -36, y: -10 } },
-				{ part: 'births', at: { role: 'link', name: 'Births' }, readers: ['run-a-team', 'on-a-team'], nudge: { x: 237, y: -8 } },
+				{ part: 'tonight', at: { role: 'heading', name: 'Tonight' }, nudge: { x: 186, y: -8 } },
+				{ part: 'births', at: { role: 'heading', name: 'Births' }, readers: ['work-alone', 'contractor'], nudge: { x: 186, y: -14 } },
+				// Beside the first birth: under the switch it would read as the number of its other half.
+				{ part: 'births', at: { role: 'link', name: 'Births' }, readers: ['run-a-team', 'on-a-team'], nudge: { x: 80, y: 462 } },
 				// After the last menu in the row, where a phone's number covers none of them.
 				{ part: 'choose-the-days', at: DAYS, readers: ['work-alone'], nudge: { x: 427, y: -12 } },
 				{ part: 'choose-the-days', at: DAYS, readers: ['run-a-team'], nudge: { x: 583, y: -12 } },
@@ -29,7 +29,8 @@ export default {
 				{ part: 'choose-the-days', at: DAYS, readers: ['contractor'], nudge: { x: 229, y: -12 } },
 				{ part: 'find-a-backup', at: FIND_A_BACKUP.press, readers: ['work-alone'], nudge: { x: 34, y: 65 } },
 				{ part: 'fill-a-gap', at: FILL_A_GAP.press, readers: ['run-a-team'], nudge: { x: 207 } },
-				{ part: 'add-time-away', at: ADD_TIME_AWAY.press, readers: ['work-alone', 'run-a-team'], nudge: { x: 120, y: 80 } },
+				{ part: 'add-time-away', at: ADD_TIME_AWAY.press, readers: ['work-alone'], nudge: { x: 152, y: 78 } },
+				{ part: 'add-time-away', at: ADD_TIME_AWAY.press, readers: ['run-a-team'], nudge: { x: 94, y: 78 } },
 				{ part: 'add-time-away', at: ADD_TIME_AWAY.press, readers: ['on-a-team', 'contractor'], nudge: { x: 246 } },
 				{ part: 'on-call-rule', at: { role: 'link', name: 'On-call rule' }, readers: ['work-alone', 'run-a-team'], nudge: { x: 210 } }
 			]

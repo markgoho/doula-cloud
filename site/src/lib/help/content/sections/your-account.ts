@@ -119,6 +119,13 @@ export default {
 			]
 		},
 		{
+			key: 'another-practice',
+			heading: 'Go to another Practice',
+			isOnScreen: false,
+			words: 
+				'If you work at more than one, go back to your Practice first. Then press its name in the menu and pick the other one. On a phone, the name is at the top of the screen.'
+		},
+		{
 			key: 'phone',
 			heading: 'Add DoulaCloud to your phone',
 			isOnScreen: false,

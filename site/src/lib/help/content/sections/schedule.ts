@@ -22,7 +22,7 @@ export default {
 		{
 			name: 'screen-on-a-team',
 			readers: ['on-a-team'],
-			alt: 'Schedule for a doula on a team. Two Visit requests, from Tessa Moreau and Imani Brooks. Next is Imani Brooks, Thursday March 4 at 6:00pm. Below it, March 2027 is set to You and has three Visits.'
+			alt: 'Schedule for a doula on a team. Two Visit requests, from Tessa Moreau and Imani Brooks. Next is Imani Brooks, Thursday March 4 at 6:00pm. Below it, You is checked, and March 2027 has three Visits.'
 		},
 		{
 			name: 'screen-contractor',
@@ -44,7 +44,7 @@ export default {
 				},
 				{
 					readers: ['on-a-team'],
-					text: "When a Client signs in and asks for a Visit, the days asked for wait here. If you're on that Client's care, you get an email. To see everyone's requests, press **You** and pick **Any Doula**."
+					text: "When a Client signs in and asks for a Visit, the days asked for wait here. If you're on that Client's care, you get an email. To see everyone's requests, press **You** to turn it off."
 				},
 				{
 					readers: ['contractor'],
@@ -77,8 +77,8 @@ export default {
 			heading: 'The calendar',
 			words: [
 				'The arrows move you along, and **Today** brings you back. **Week** gives each day more room, and **List** has one Visit under another.',
-				{ readers: ['run-a-team'], text: 'Each Doula has a color. To see just one person, press **Any Doula** and pick a name.' },
-				{ readers: ['on-a-team'], text: "The menu opens this screen on your own Visits. To see everyone's, press **You** and pick **Any Doula**. Each Doula has a color." },
+				{ readers: ['run-a-team'], text: 'Each Doula has a color. To see just one person, press **Any Doula** and pick a name. In a small team, each Doula has a box to press instead.' },
+				{ readers: ['on-a-team'], text: "The menu opens this screen on your own Visits. To see everyone's, press **You** to turn it off. Each Doula has a color." },
 				{ readers: ['contractor'], text: 'Each Doula has a color, so you can tell your Visits from the ones another Doula is making.' },
 				{
 					readers: ['run-a-team'],
@@ -123,8 +123,8 @@ export default {
 			heading: 'Open or move a Visit',
 			words: [
 				'Press a Visit to see the whole name and what kind it is. If the time has changed, press **Move** and enter the new one.',
-				{ readers: ['work-alone'], text: "Moving a Visit doesn't email anyone, so let the Client know." },
-				{ readers: ['run-a-team', 'on-a-team', 'contractor'], text: "Moving a Visit doesn't email anyone, so let the Client know, and the Doula if it isn't yours." },
+				{ readers: ['work-alone'], text: "If the old time and the new one are both still ahead, the Client gets an email. A Client who hasn't set up a sign-in gets none, so let that Client know yourself." },
+				{ readers: ['run-a-team', 'on-a-team', 'contractor'], text: "If the old time and the new one are both still ahead, the Client gets an email. A Client who hasn't set up a sign-in gets none, so let that Client know yourself. If the Visit isn't yours, tell the Doula too." },
 				{ readers: ['work-alone', 'on-a-team', 'contractor'], text: "**Open record** takes you to the Client's care, where your notes on the Visit go." },
 				{ readers: ['run-a-team'], text: "**Open record** takes you to the Client's care, where the notes go. Press **Reassign** there to give the Visit to another Doula." }
 			],
@@ -137,7 +137,7 @@ export default {
 			notes: [
 				{
 					question: 'Is the Visit off?',
-					answer: "Press **Open record**, then **Move** next to the Visit, then **Clear the day**. It leaves Schedule, and stays on the Client's care with no day."
+					answer: "Press **Open record**, then **Move** next to the Visit, then **Clear the day**. It leaves Schedule, and stays on the Client's care with no day. If it was still to come, the Client gets an email that it changed."
 				}
 			]
 		},
@@ -176,7 +176,7 @@ export default {
 				}
 			],
 			notes: [
-				{ question: 'Does the Client get an email?', answer: "Only when it answers a request, or you add several at once with **Add several Visits**. A Client who hasn't set up a sign-in gets none. For any other Visit, send a Message." },
+				{ question: 'Does the Client get an email?', answer: "Yes, if the Visit is still to come. A Client who hasn't set up a sign-in gets none, so let that Client know yourself." },
 				{ readers: ['run-a-team'], question: 'Does a contractor say **no accepted Offer**?', answer: 'That contractor has to accept an Offer for that Client first. See [Offers](offers#send-an-offer).' },
 				{ readers: ['on-a-team', 'contractor'], question: 'Is the Visit for another Doula?', answer: 'Ask an Owner or an Admin. Only they can add one for someone else.' }
 			]
