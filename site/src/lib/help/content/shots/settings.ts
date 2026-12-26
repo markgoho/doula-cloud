@@ -1,10 +1,9 @@
 import type { ShotList } from '../../shots.js';
 
 // The empty right end of a row, clear of its words at 320px too.
-const RIGHT_END = { x: 278 };
+const RIGHT_END = { x: 400 };
 // The settings of an Owner or an Admin are a row or two apart, too close for a number on each, so the first of each group has one.
 const FIRST_OF_EACH_GROUP = [
-	{ part: 'change-a-setting', at: { role: 'button', name: 'Save' } },
 	{ part: 'practice', at: { css: 'a.row', nth: 0 }, nudge: RIGHT_END },
 	{ part: 'care', at: { role: 'link', name: 'Practice questions', isPartial: true }, nudge: RIGHT_END },
 	{ part: 'getting-paid', at: { role: 'link', name: 'Stripe and invoices', isPartial: true }, nudge: RIGHT_END },

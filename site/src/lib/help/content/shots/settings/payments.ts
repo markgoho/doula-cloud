@@ -8,7 +8,7 @@ export default {
 			reader: 'work-alone',
 			signIn: { practice: 'card-payments' },
 			path: 'settings/payments',
-			crop: { to: [{ role: 'heading', name: 'Stripe and invoices' }, { css: '.scope dl' }] }
+			crop: { to: [{ role: 'heading', name: 'Stripe and invoices' }, { css: '.setting dl' }] }
 		}
 	]
 } satisfies ShotList;
