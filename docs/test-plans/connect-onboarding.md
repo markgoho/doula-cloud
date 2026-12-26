@@ -11,6 +11,8 @@ Written from the walk that first completed it ([#236](https://github.com/markgoh
 | chrome-devtools MCP's headless Chrome in WSL | hCaptcha at the email step (#2171's first pass, 2026-10-27) |
 | The founder's own Chrome on Windows, through Claude in Chrome | **no challenge on any screen** |
 
+**From a cloud session**, the founder's Chrome can't reach the stack, so the founder fills in the whole form alone, in an Incognito window, which also leaves the founder's own Stripe session alone. Make the Account Link only once the founder is there: it must be opened within five minutes, and an expired one goes to `?connect=refresh` on `localhost`, which doesn't load. The form ends on a `localhost` page that doesn't load either, so watch the account's `identity.attestations.terms_of_service` and open `?connect=return` in the container's browser when it gets a date (2026-12-26, [#2565](https://github.com/markgoho/doula-cloud/issues/2565)).
+
 Claude in Chrome works from a session in WSL, and the Windows Chrome reaches the WSL stack on `localhost` (`http://localhost:5173`), so nothing else is needed to get there. It replaces `playwriter`, which this recipe used to name. Never solve a challenge; if Stripe serves one, stop and hand over.
 
 The extension connects once per profile, so the walk profile shows in `list_connected_browsers` as a browser of its own. Pick it there with `select_browser` before the first page of the walk; if the session is already pointed at another browser, it is the wrong one. If the walk profile is not listed, the founder opens it and presses **Connect** in the extension.
