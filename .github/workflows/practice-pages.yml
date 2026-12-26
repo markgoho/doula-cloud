@@ -4,13 +4,8 @@ name: Bundle the Practice pages from the database
 # gs://doula-cloud-site-data, so the site deploy builds from the bundle and
 # never connects to Postgres or waits on a migration.
 on:
-  push:
-    branches:
-      - trunk
-    paths:
-      - "api/db/migrations/**"
-      - "scripts/sync-practice-pages.ts"
-      - ".github/workflows/practice-pages.yml"
+  # Not on a push: ci.yml's `practice-pages` job starts this one, once
+  # `migrate` has run, when a push changes a migration, the script or this file.
   # A Practice publishing her page (#441) produces no commit, so no push
   # trigger can ever see it. The BFF fires this event instead, from a
   # queued rebuild (#443) -- one named type, so the workflow answers to
@@ -21,7 +16,12 @@ on:
   # window (ADR-0070) changes the query's answer with no commit.
   schedule:
     - cron: '7 0 * * *'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The commit to bundle with. Empty means the head of trunk.
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -33,69 +33,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
-  # The sync reads tables a migration in the same push may have just granted
-  # `site_builder` (00190, #3204), so it waits for this commit's `migrate`.
-  wait-for-migrate:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 45
-    permissions:
-      actions: read
-    steps:
-      - name: Wait for this commit's migrate job
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          deadline=$((SECONDS + 2400))
-          followed=""
-          while [ "${SECONDS}" -lt "${deadline}" ]; do
-            run_id="${followed}"
-            if [ -z "${run_id}" ]; then
-              run_id=$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow ci.yml --event push --commit "${GITHUB_SHA}" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-            fi
-            if [ -z "${run_id}" ]; then
-              echo "No CI run for ${GITHUB_SHA} yet; waiting."
-            else
-              run_json=$(gh run view "${run_id}" --repo "${GITHUB_REPOSITORY}" --json status,conclusion,jobs)
-              migrate=$(jq -r '[.jobs[] | select(.name == "migrate") | .conclusion][0] // ""' <<< "${run_json}")
-              status=$(jq -r '.status' <<< "${run_json}")
-              conclusion=$(jq -r '.conclusion // ""' <<< "${run_json}")
-              echo "CI run ${run_id}: ${status} ${conclusion}, migrate: ${migrate:-pending}"
-              case "${migrate}" in
-                success | skipped)
-                  exit 0
-                  ;;
-                failure | timed_out)
-                  echo "::error::migrate did not succeed in CI run ${run_id}; rerun this workflow once a migrate has."
-                  exit 1
-                  ;;
-              esac
-              if [ "${status}" = "completed" ]; then
-                if [ "${conclusion}" != "cancelled" ]; then
-                  exit 0
-                fi
-                newest=$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow ci.yml --event push --branch trunk --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-                if [ -z "${newest}" ] || [ "${newest}" = "${run_id}" ]; then
-                  echo "::error::CI run ${run_id} was canceled and no newer trunk run exists; rerun this workflow once a migrate has succeeded."
-                  exit 1
-                fi
-                echo "CI run ${run_id} was canceled; following the newest trunk run, ${newest}."
-                followed="${newest}"
-                continue
-              fi
-            fi
-            sleep 20
-          done
-          echo "::error::Timed out waiting for migrate on ${GITHUB_SHA}."
-          exit 1
-
-
   bundle:
-    needs: wait-for-migrate
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit || github.sha }}
 
       - uses: ./.github/actions/setup-bun
 
