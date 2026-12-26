@@ -16,6 +16,7 @@ import (
 	"doula-cloud/api/internal/invoicenotice"
 	"doula-cloud/api/internal/mail"
 	"doula-cloud/api/internal/outbox"
+	"doula-cloud/api/internal/reminder"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -33,6 +34,8 @@ const (
 	clientAddress = "amara@example.com"
 
 	statusDeadLettered = "dead_lettered"
+
+	reminderSubject = "A reminder about your invoice"
 )
 
 type fixture struct {
@@ -520,7 +523,7 @@ func TestWorker_RemindsAClientOfAnInvoiceToPay(t *testing.T) {
 
 	sent := f.mails(t)
 
-	if len(sent) != 1 || sent[0].To != clientAddress || sent[0].Subject != "A reminder about your invoice" {
+	if len(sent) != 1 || sent[0].To != clientAddress || sent[0].Subject != reminderSubject {
 		t.Fatalf("sent = %+v, want one reminder", sent)
 	}
 	link := appBaseURL + "/portal/engagements/" + f.engagementID + "/invoices/" + f.invoiceID
@@ -550,5 +553,136 @@ func TestWorker_DropsAReminderWithNothingLeftToPay(t *testing.T) {
 				t.Fatalf("sent %d messages, want 0", len(sent))
 			}
 		})
+	}
+}
+
+// setReminder turns on a reminder for each of invoiceIDs and queues their one
+// mail, as package invoicereminder does on its day.
+func (f fixture) setReminder(t *testing.T, invoiceIDs ...string) (outboxID string) {
+	t.Helper()
+	tx := f.db.BeginAdmin(t)
+	outboxID, err := invoicenotice.QueueSetReminder(t.Context(), tx, f.practiceID, invoiceIDs)
+	if err != nil {
+		t.Fatalf("queue set reminder: %v", err)
+	}
+	for _, id := range invoiceIDs {
+		if _, err := tx.ExecContext(t.Context(),
+			`INSERT INTO invoice_reminders (invoice_id, timing, practice_id, is_on, set_by_staff_id, set_at, handled_at, outbox_id)
+			 VALUES ($1, 'before', $2, true, $3, now(), now(), NULLIF($4, '')::uuid)`, id, f.practiceID, f.staffID, outboxID); err != nil {
+			t.Fatalf("set reminder: %v", err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+	return outboxID
+}
+
+func (f fixture) anotherInvoice(t *testing.T) string {
+	t.Helper()
+	return testdb.Scalar[string](t, f.db.Admin,
+		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, reference, due_at, billing_mode)
+		 SELECT practice_id, contract_id, 'open', 100, 'INV-0002', due_at, billing_mode FROM invoices WHERE id = $1 RETURNING id::text`, f.invoiceID)
+}
+
+// #3299: nobody pressed anything for a reminder set with an Invoice, so the
+// send is its Activity entry.
+func TestWorker_SendsASetReminderAndRecordsIt(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.acceptedClient(t)
+	f.setReminder(t, f.invoiceID)
+
+	sent := f.mails(t)
+
+	if len(sent) != 1 || sent[0].Subject != reminderSubject || !strings.Contains(sent[0].Text, "/invoices/"+f.invoiceID+"\n") {
+		t.Fatalf("sent = %+v, want one reminder linking to the Invoice", sent)
+	}
+	entries := f.sentEntries(t)
+	if len(entries) != 1 || !strings.Contains(entries[0], `"notice": "reminder"`) || !strings.HasSuffix(entries[0], "/ system") {
+		t.Fatalf("activity = %v, want one reminder by the system", entries)
+	}
+}
+
+func TestWorker_RemindsOfSeveralInvoicesInOneMail(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.acceptedClient(t)
+	f.setReminder(t, f.invoiceID, f.anotherInvoice(t))
+
+	sent := f.mails(t)
+
+	if len(sent) != 1 || sent[0].Subject != "A reminder about your invoices" ||
+		!strings.Contains(sent[0].Text, "This is a reminder that you have invoices to pay.\n\n"+appBaseURL+"/portal/engagements/"+f.engagementID+"/invoices\n") {
+		t.Fatalf("sent = %+v, want one reminder about both, linking to the list", sent)
+	}
+	requireContentFree(t, sent[0])
+	if entries := f.sentEntries(t); len(entries) != 2 {
+		t.Fatalf("activity = %v, want one entry for each Invoice", entries)
+	}
+}
+
+func TestWorker_ASetReminderTurnedOffWhileItWaited(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.acceptedClient(t)
+	second := f.anotherInvoice(t)
+	f.setReminder(t, f.invoiceID, second)
+	turnOff := func(invoiceID string) {
+		if _, err := f.db.Admin.ExecContext(t.Context(), `UPDATE invoice_reminders SET is_on = false WHERE invoice_id = $1`, invoiceID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	turnOff(second)
+
+	if sent := f.mails(t); len(sent) != 1 || sent[0].Subject != reminderSubject {
+		t.Fatalf("sent = %+v, want one about the Invoice still on", sent)
+	}
+
+	g := newFixture(t, clientAddress)
+	g.acceptedClient(t)
+	g.setReminder(t, g.invoiceID)
+	f = g
+	turnOff(g.invoiceID)
+	if sent := g.mails(t); len(sent) != 0 {
+		t.Fatalf("sent %d messages, want none once it is off", len(sent))
+	}
+}
+
+func TestQueueSetReminder_WritesNothingWhileOneIsWaiting(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.queueReminder(t)
+
+	if id := f.setReminder(t, f.invoiceID); id != "" || f.rows(t) != 1 {
+		t.Fatalf("id = %q with %d rows, want no second mail", id, f.rows(t))
+	}
+}
+
+func TestAskedToPaySince(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	asked := func(since time.Time) reminder.Withheld {
+		tx := f.db.BeginAs(t, testdb.NotificationWorker())
+		defer func() { _ = tx.Rollback() }()
+		if err := invoicenotice.LockClient(t.Context(), tx, f.clientID); err != nil {
+			t.Fatal(err)
+		}
+		out, err := invoicenotice.AskedToPaySince(t.Context(), tx, []string{f.clientID}, since)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out[f.clientID]
+	}
+	hourAgo := time.Now().Add(-time.Hour)
+	f.queueReceipt(t)
+	if got := asked(hourAgo); got != "" {
+		t.Fatalf("after a receipt = %q, want nothing", got)
+	}
+	f.queueRaised(t)
+	if got := asked(hourAgo); got != reminder.EmailedToday {
+		t.Fatalf("after a new Invoice = %q, want emailed", got)
+	}
+	f.queueReminder(t)
+	if got := asked(hourAgo); got != reminder.RemindedToday {
+		t.Fatalf("after a reminder = %q, want reminded", got)
+	}
+	if got := asked(time.Now().Add(time.Hour)); got != "" {
+		t.Fatalf("since later = %q, want nothing", got)
 	}
 }

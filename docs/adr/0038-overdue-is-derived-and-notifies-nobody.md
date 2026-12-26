@@ -54,7 +54,7 @@ Before this decision an Invoice had nothing to be late against. The Stripe rail 
 
 [#3299](https://github.com/markgoho/doula-cloud/issues/3299). Everything above stands, and so does its reason: who chases a Client, and how soon, is the Practice's to decide. What changes is that the Practice can now act on it. [ADR-0043](0043-a-date-is-a-trigger-only-when-someone-set-it.md)'s amendment of the same day holds the rule for both kinds of reminder and the email's words.
 
-**The due day still sends nothing by itself.** No reminder exists on an Invoice until an Owner or an Admin sends one by hand, or sets one while raising the Invoice. An Invoice with neither passes its due day in silence, as before.
+**The due day still sends nothing by itself.** No reminder exists on an Invoice until an Owner or an Admin sends one by hand, or a person sets one while raising the Invoice. An Invoice with neither passes its due day in silence, as before.
 
 **The Client still sees no word for lateness.** The reminder says the same thing before the due day and after it, and never "late" or "overdue". It names no amount, Client or Practice (ADR-0009).
 

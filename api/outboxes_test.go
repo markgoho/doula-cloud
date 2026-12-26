@@ -19,6 +19,7 @@ import (
 // provisioning that made every one of these a console entry.
 var wantOutboxPaths = []string{
 	billingDateReminderPath,
+	invoiceReminderPath,
 	claimSubmissionOutboxPath,
 	consultationRequestExpiryPath,
 	consultationRequestBucketPath,
@@ -142,7 +143,7 @@ func TestOutboxRegistrations_NothingIsUnnudgedByAccident(t *testing.T) {
 		idempotencySweepPath, welcomeCreditsOutboxPath, contractNoticeOutboxPath,
 		superbillNoticeOutboxPath, visitRequestNoticeOutboxPath, doulaPickNoticeOutboxPath, claimSubmissionOutboxPath,
 		webhookArrivalSweepPath, consultationRequestOutboxPath, consultationRequestExpiryPath, consultationRequestBucketPath, questionFixOutboxPath, questionSweepPath,
-		billingDateReminderPath, signedPDFSweepPath,
+		billingDateReminderPath, invoiceReminderPath, signedPDFSweepPath,
 		messageAttachmentSweepPath, enrollmentTaskPDFSweepPath, staffPictureSweepPath, disputeAlertOutboxPath, sealedReadSweepPath,
 	}
 	sort.Strings(want)

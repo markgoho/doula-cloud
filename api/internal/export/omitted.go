@@ -78,6 +78,8 @@ var notExported = map[string]string{
 	"practices.stripe_connect_status_event_id":      stripeCopy,
 	"practices.stripe_connect_status_updated_at":    stripeCopy,
 	"practices.next_invoice_sequence":               bookkeeping,
+	"practices.invoice_reminds_before":              bookkeeping,
+	"practices.invoice_reminds_after":               bookkeeping,
 	"practices.next_superbill_sequence":             bookkeeping,
 	"practices.deletion_moving_to":                  "an answer given to DoulaCloud when a deletion starts, after which nobody at the Practice can export",
 	"practices.standing":                            "computed from the deletion dates practice.csv carries",

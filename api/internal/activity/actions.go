@@ -763,7 +763,8 @@ const (
 	ActionInvoicePaid   EngagementAction = "invoice_paid"
 
 	// ActionInvoiceNoticeSent records DoulaCloud emailing the Client that she
-	// has a new invoice, or that her card payment arrived (#3427). One entry
+	// has a new invoice, that her card payment arrived (#3427), or, on a day
+	// set with the Invoice, that it is still to pay (#3299). One entry
 	// for each Invoice a sent mail told her about, as the system; the diff names which. Kept from a Client, though not from a contractor: the mail names no amount.
 	ActionInvoiceNoticeSent EngagementAction = "invoice_notice_sent"
 
@@ -771,6 +772,14 @@ const (
 	// unpaid Invoice by email (#3299), one entry per reminder. Kept from a
 	// Client, as ActionContractReminded is.
 	ActionInvoiceReminded EngagementAction = "invoice_reminded"
+
+	// ActionInvoiceRemindersSet records a Staff member turning an Invoice's
+	// set reminders on or off after it was sent (#3299), with which were on
+	// before and after; those chosen as it is sent are on ActionInvoiceRaised.
+	// ActionInvoiceRemindersStopped is what was still to come being turned off
+	// because the actor recorded a birth outcome.
+	ActionInvoiceRemindersSet     EngagementAction = "invoice_reminders_set"
+	ActionInvoiceRemindersStopped EngagementAction = "invoice_reminders_stopped"
 
 	// ActionInvoiceReceiptDownloaded records a Client downloading the payment
 	// receipt of a paid Invoice (#3981). Always a ClientActor.

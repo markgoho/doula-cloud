@@ -7,6 +7,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/invoicenotice"
+	"doula-cloud/api/internal/invoicereminder"
 	"doula-cloud/api/internal/money"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
@@ -32,6 +33,9 @@ const (
 type PaymentScheduleRequest struct {
 	Parts       []PaymentSchedulePart `json:"parts"`
 	BillingMode *string               `json:"billingMode,omitempty"`
+	// Reminders is CreateInvoiceRequest's own, set on every part it is not
+	// too late for.
+	Reminders []invoicereminder.Timing `json:"reminders,omitzero"`
 }
 
 // PaymentSchedulePart is one Invoice of the schedule: its amount, and its
@@ -80,6 +84,10 @@ func PostPaymentScheduleHandler(enq tasknudge.Enqueuer) apierr.Endpoint[PaymentS
 			badField(message, fieldParts, message).write(w)
 			return
 		}
+		if refusal := unknownReminder(req.Reminders); refusal != nil {
+			refusal.write(w)
+			return
+		}
 		_, billing, ok := raiseBilling(w, r, c, contractID, priceCents, CreateInvoiceRequest{})
 		if !ok {
 			return
@@ -93,6 +101,7 @@ func PostPaymentScheduleHandler(enq tasknudge.Enqueuer) apierr.Endpoint[PaymentS
 			return
 		}
 
+		rs.choose(req.Reminders)
 		invoices := make([]newInvoice, 0, len(req.Parts))
 		for i, part := range req.Parts {
 			// A microsecond apart, the column's own resolution, so the

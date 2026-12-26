@@ -116,6 +116,7 @@ describe('the values the retired detail sentence held (#3986)', () => {
 			fact: '$500.00, hours came to $640.00, 2 Visits, 12 hours: Dec 3, 2025, 8 hours overnight; No date, 4 hours, daytime'
 		});
 		expect(value({ kind: 'amount', values: { amountCents: 50_000, hoursCents: 50_000, visits: [] } }, 'invoice_raised')).toEqual({ fact: '$500.00' });
+		expect(value({ kind: 'amount', values: { amountCents: 50_000, reminders: 'before' } }, 'invoice_raised')).toEqual({ fact: '$500.00, reminders 3 days before it is due' });
 	});
 
 	it('says a refund was made in the Stripe account', () => {
@@ -151,6 +152,7 @@ describe('the values the retired detail sentence held (#3986)', () => {
 	it('says which mail went', () => {
 		expect(named('invoice_notice_sent', { notice: 'raised' })).toEqual({ fact: 'New Invoice' });
 		expect(named('invoice_notice_sent', { notice: 'payment_received' })).toEqual({ fact: 'Payment received' });
+		expect(named('invoice_notice_sent', { notice: 'reminder' })).toEqual({ fact: 'Reminder' });
 		expect(named('invoice_notice_sent', {})).toBeUndefined();
 	});
 
@@ -252,6 +254,7 @@ describe('entryValue', () => {
 			now: 'Dec 29'
 		});
 		expect(value({ kind: 'change', values: { visitTypeBefore: 'prenatal', visitTypeAfter: 'birth' } })).toEqual({ was: 'Prenatal', now: 'Birth' });
+		expect(value({ kind: 'change', values: { remindersBefore: 'none', remindersAfter: 'both' } })).toEqual({ was: 'None', now: '3 days before and 3 days after it is due' });
 		expect(value({ kind: 'change', values: { placeBefore: undefined, placeAfter: 'office' } })).toEqual({ fact: 'An office' });
 		expect(value({ kind: 'change', values: { hoursKindBefore: 'daytime', hoursKindAfter: 'overnight' } })).toEqual({ was: 'Daytime', now: 'Overnight' });
 		expect(value({ kind: 'change', values: { scheduledAtAfter: '2026-12-18T15:00:00Z' } })).toEqual({ fact: 'Dec 18, 10:00am' });

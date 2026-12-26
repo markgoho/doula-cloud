@@ -8,11 +8,15 @@ const (
 	subjectSeveralRaised   = "You have new invoices"
 	subjectPaymentReceived = "Your payment was received"
 	subjectReminder        = "A reminder about your invoice"
+	subjectSeveralReminder = "A reminder about your invoices"
 )
 
 func message(kind Kind, isSeveral bool, link string) (subject, text string) {
+	if kind == Reminder && isSeveral {
+		return subjectSeveralReminder, reminderBody("you have invoices to pay", link)
+	}
 	if kind == Reminder {
-		return subjectReminder, reminderBody(link)
+		return subjectReminder, reminderBody("you have an invoice to pay", link)
 	}
 	if kind == PaymentReceived {
 		return subjectPaymentReceived, body("Your payment was received. Thank you.", link)
@@ -32,9 +36,9 @@ func body(line, link string) string {
 
 // reminderBody reads the same before and after the due day: it never says the
 // Invoice is late.
-func reminderBody(link string) string {
+func reminderBody(what, link string) string {
 	return "Hello,\n\n" +
-		"This is a reminder that you have an invoice to pay.\n\n" +
+		"This is a reminder that " + what + ".\n\n" +
 		link + "\n\n" +
 		"If you've already paid, you can ignore this email.\n"
 }

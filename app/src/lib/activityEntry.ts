@@ -133,6 +133,8 @@ const TITLES = {
 	invoice_medicaid_override: 'Medicaid check overridden',
 	invoice_notice_sent: 'Invoice email sent',
 	invoice_reminded: 'Invoice reminder sent',
+	invoice_reminders_set: 'Invoice reminders changed',
+	invoice_reminders_stopped: 'Invoice reminders stopped',
 	invoice_paid: 'Invoice paid',
 	invoice_receipt_downloaded: 'Payment receipt downloaded',
 	invoice_payment_failed: 'Payment failed',
@@ -463,8 +465,9 @@ function amountValue(values: Record<string, unknown>, zone: string): string | un
 	const hoursTotal = cents(values.hoursCents);
 	const covered = [hoursTotal && hoursTotal !== amount && `hours came to ${hoursTotal}`, coveredVisits(values.visits, zone)];
 	const schedule = typeof values.part === 'number' && typeof values.parts === 'number' && `payment schedule, ${values.part} of ${values.parts}`;
+	const reminders = REMINDERS[text(values.reminders) ?? ''];
 	const where = values.origin === 'stripe_dashboard' && "in this Practice's Stripe account";
-	const parts = [amount, due && `due ${formatCalendarDayThisYear(due, zone)}`, ...covered, schedule, how, where].filter(Boolean);
+	const parts = [amount, due && `due ${formatCalendarDayThisYear(due, zone)}`, ...covered, schedule, reminders && `reminders ${reminders}`, how, where].filter(Boolean);
 	return parts.length > 0 ? parts.join(', ') : undefined;
 }
 
@@ -478,6 +481,7 @@ const CHANGES: readonly (readonly [key: string, side: Side])[] = [
 	['place', (value) => text(value) && visitPlaceLabel(value as string)],
 	['hoursKind', (value) => text(value) && hoursKindLabel(value as string)],
 	['amountCents', (value) => cents(value)],
+	['reminders', (value) => text(value) && REMINDERS[value as string]],
 	['netDays', (value) => (typeof value === 'number' ? `${value} ${value === 1 ? 'day' : 'days'}` : undefined)],
 	['name', (value) => text(value)],
 	['timezone', (value) => text(value)]
@@ -509,7 +513,14 @@ function urgentCall(phone: unknown, line: unknown): string {
 	return number ? [formatPhoneNumber(number), text(line)].filter(Boolean).join(', ') : 'Not set';
 }
 
-const NOTICES: Record<string, string> = { raised: 'New Invoice', payment_received: 'Payment received' };
+const NOTICES: Record<string, string> = { raised: 'New Invoice', payment_received: 'Payment received', reminder: 'Reminder' };
+
+const REMINDERS: Record<string, string> = {
+	none: 'None',
+	before: '3 days before it is due',
+	after: '3 days after it is due',
+	both: '3 days before and 3 days after it is due'
+};
 
 function onCallDays(values: Record<string, unknown>, zone: string): string {
 	const stretches = (Array.isArray(values.after) ? values.after : []) as { from?: string; to?: string }[];
