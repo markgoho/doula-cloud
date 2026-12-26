@@ -102,6 +102,66 @@ func TestIdentityHandler_CarriesTheNameAStaffRowHolds(t *testing.T) {
 	if out.FirstName != "Test" || out.LastName != "Staff "+strandedAccountUID {
 		t.Fatalf("identity = %+v, want the Staff row's name", out)
 	}
+	if out.PracticeCount != 0 {
+		t.Fatalf("practiceCount = %d, want 0 with no Membership", out.PracticeCount)
+	}
+}
+
+func TestIdentityHandler_CountsThePracticesAndSaysTheWorkState(t *testing.T) {
+	e := newStartPracticeEnv(t)
+	_, staffID := testdb.SeedStaffAtNewPractice(t, e.DB, strandedAccountUID, []string{doulaRole}, contractorType)
+	want := testdb.Scalar[string](t, e.DB.Admin, `SELECT work_state FROM staff WHERE id = $1`, staffID)
+
+	out := e.identity(t, authntest.SeedSession(t, e.DB.App, strandedAccountUID))
+	if out.PracticeCount != 1 || out.WorkState != want {
+		t.Fatalf("identity = %+v, want one Practice and work state %q", out, want)
+	}
+}
+
+// #4864: a contractor Doula sets up a Practice of their own. The Practice
+// they work at keeps its Membership and gains no record of the new one.
+func TestStartPracticeHandler_StartsAnotherForSomeoneAlreadyAtAPractice(t *testing.T) {
+	e := newStartPracticeEnv(t)
+	agencyID, staffID := testdb.SeedStaffAtNewPractice(t, e.DB, strandedAccountUID, []string{doulaRole}, contractorType)
+	token := authntest.SeedSession(t, e.DB.App, strandedAccountUID)
+	person := `SELECT first_name || last_name || work_state || work_state_reported_at::text FROM staff WHERE id = $1`
+	agencyRows := `SELECT count(*) FROM activity WHERE practice_id = $1`
+	before := testdb.Scalar[string](t, e.DB.Admin, person, staffID)
+	loggedBefore := testdb.Scalar[int](t, e.DB.Admin, agencyRows, agencyID)
+
+	resp := e.start(t, token, staffauth.SignupRequest{
+		PracticeName: "Own Practice", FirstName: jamieName, LastName: ownerLastName, WorkState: "VT", PracticeCount: 1,
+	})
+	defer resp.Body.Close()
+	reqtest.RequireStatus(t, resp, http.StatusCreated)
+	out := reqtest.Decode[staffauth.SignupResponse](t, resp)
+
+	if out.StaffID != staffID || out.PracticeID == agencyID {
+		t.Fatalf("created = %+v, want a new Practice for the same person", out)
+	}
+	if got := testdb.Scalar[string](t, e.DB.Admin,
+		`SELECT employment_type::text FROM practice_memberships WHERE practice_id = $1 AND staff_id = $2`, agencyID, staffID); got != contractorType {
+		t.Fatalf("employment type at the first Practice = %q, want it unchanged", got)
+	}
+	if got := testdb.Scalar[int](t, e.DB.Admin,
+		`SELECT quantity FROM credit_ledger WHERE practice_id = $1 AND granted_to_staff_id = $2`, out.PracticeID, staffID); got != 3 {
+		t.Fatalf("free Credits = %d, want 3", got)
+	}
+	if got := testdb.Scalar[string](t, e.DB.Admin, person, staffID); got != before {
+		t.Fatalf("person = %q, want %q: the form did not ask", got, before)
+	}
+	if got := testdb.Scalar[int](t, e.DB.Admin, agencyRows, agencyID); got != loggedBefore {
+		t.Fatalf("the first Practice's activity rows = %d, want %d", got, loggedBefore)
+	}
+
+	// The same press again, after an answer that was lost.
+	token = authntest.SeedSession(t, e.DB.App, strandedAccountUID)
+	again := e.start(t, token, staffauth.SignupRequest{FirstName: jamieName, LastName: ownerLastName, WorkState: "VT", PracticeCount: 1})
+	defer again.Body.Close()
+	reqtest.RequireStatus(t, again, http.StatusConflict)
+	if got := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM practice_memberships WHERE staff_id = $1`, staffID); got != 2 {
+		t.Fatalf("Practices = %d, want 2", got)
+	}
 }
 
 func TestIdentityHandler_RefusesNoSession(t *testing.T) {
@@ -180,7 +240,7 @@ func TestStartPracticeHandler_ResumesAStaffRowWithNoMembership(t *testing.T) {
 	}
 }
 
-func TestStartPracticeHandler_RefusesAnIdentityAlreadyInAPractice(t *testing.T) {
+func TestStartPracticeHandler_RefusesWhenThePracticesAreNotTheOnesShown(t *testing.T) {
 	e := newStartPracticeEnv(t)
 	testdb.SeedStaffAtNewPractice(t, e.DB, strandedAccountUID, []string{ownerRole}, employeeType)
 	token := authntest.SeedSession(t, e.DB.App, strandedAccountUID)

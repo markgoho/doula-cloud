@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PREVIEW_SERVER_ORIGIN } from './ports';
+import { enterPractice, signIn } from './auth';
+import { API_URL, PREVIEW_SERVER_ORIGIN } from './ports';
+import { seedContractorDoula } from './portalClient';
 import { practiceSignupSource } from './stack';
-import { seedAccountWithNoPractice, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
+import { seedAccountWithNoPractice, seedFoundingOwner, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
 import { findAnswer } from './typeToFind';
 
 // Every other spec in this suite provisions its Practice with
@@ -202,6 +204,39 @@ test('A signed-in account with no Practice sets one up without being asked for a
 	await expect(
 		page.getByRole('status').filter({ hasText: 'Second Wind Doulas is ready. Start with a Client you have now.' })
 	).toBeVisible();
+});
+
+// #4864: a contractor Doula follows the door on Add a Client. The journey
+// asks only about the new Practice, and both Practices are then in the
+// switcher.
+test('A contractor Doula sets up a Practice of their own from Add a Client', async ({ page, request, context }) => {
+	const agency = await seedFoundingOwner(request, { practiceName: 'Rooted Test Collective' });
+	const owner = await signIn(request, API_URL, agency.idToken);
+	const contractor = await seedContractorDoula(request, agency.practiceId, owner);
+	await enterPractice(context, page, contractor.headers, agency.practiceId);
+
+	await page.goto(`/practices/${agency.practiceId}/clients/new`);
+	await page.getByRole('link', { name: 'Set up a Practice' }).click();
+
+	await expect(page).toHaveURL(/\/signup\/practice$/);
+	await page.getByLabel('What is your Practice called? (optional)').fill('Casey Birth Care');
+	await page.getByRole('button', { name: 'Continue' }).click();
+
+	await expect(page).toHaveURL(/\/signup\/where$/);
+	await expect(page.getByText('Which state do you work from?')).toHaveCount(0);
+	await findAnswer(page, 'Find a timezone', 'Eastern time (New York)');
+	await page.getByRole('button', { name: 'Continue' }).click();
+
+	await expect(page).toHaveURL(/\/signup\/check$/);
+	await expect(page.getByText("Other Practices you work at can't see this one.")).toBeVisible();
+	await page.getByRole('button', { name: 'Create your Practice' }).click();
+
+	await expect(
+		page.getByRole('status').filter({ hasText: 'Casey Birth Care is ready. Start with a Client you have now.' })
+	).toBeVisible();
+	await expect(page).not.toHaveURL(new RegExp(agency.practiceId));
+	await page.getByRole('button', { name: 'Casey Birth Care' }).filter({ visible: true }).click();
+	await expect(page.getByRole('link', { name: /Rooted Test Collective/ }).filter({ visible: true })).toBeVisible();
 });
 
 // #3758: Sign out on the journey's first page navigates to the page it is

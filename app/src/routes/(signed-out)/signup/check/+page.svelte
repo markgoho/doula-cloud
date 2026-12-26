@@ -70,7 +70,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	// #3377: sent here by /no-practice, so she is signed in and the
 	// Practice is made with the credential she already holds.
 	const identity = $derived(signupDraft.identity);
-	const steps = $derived(railSteps(undefined, signupDraft.visited));
+	const steps = $derived(railSteps(undefined, signupDraft.visited, signupDraft.isAnother));
 	const ownName = $derived(`${answers.firstName.trim()} ${answers.lastName.trim()}`.trim());
 	// The name the Practice is created with: an empty answer is her own
 	// name, what the BFF does with it (#1536). One expression for the
@@ -82,13 +82,26 @@ import { routeRequest } from '#lib/bffRoute.js';
 	);
 
 	/*
-	 * One group with no heading (#2033): six rows, each a page's answer.
+	 * One group with no heading (#2033): a row for each answer a page asked
+	 * for, so a person who works at a Practice already has two (#4864).
 	 * An empty Practice name shows what the BFF does with it (#1536): the
 	 * Practice takes her own name.
 	 */
+	const practiceNameRow = $derived({
+		label: 'Practice name',
+		value: practiceName || 'Your own name',
+		changeHref: changeHref('practice'),
+		changes: 'Practice name'
+	});
+	const timezoneRow = $derived({
+		label: 'Timezone',
+		value: timezoneName || NOT_ANSWERED,
+		changeHref: changeHref('where'),
+		changes: 'timezone'
+	});
 	const sections = $derived<AnswerSection[]>([
 		{
-			answers: [
+			answers: signupDraft.isAnother ? [practiceNameRow, timezoneRow] : [
 				{ label: 'Name', value: ownName || NOT_ANSWERED, changeHref: changeHref('you'), changes: 'name' },
 				{
 					label: 'Email address',
@@ -99,24 +112,14 @@ import { routeRequest } from '#lib/bffRoute.js';
 						? { changeHref: '', changes: '' }
 						: { changeHref: changeHref('you'), changes: 'email' })
 				},
-				{
-					label: 'Practice name',
-					value: practiceName || 'Your own name',
-					changeHref: changeHref('practice'),
-					changes: 'Practice name'
-				},
+				practiceNameRow,
 				{
 					label: 'State you work from',
 					value: answers.workStateName || NOT_ANSWERED,
 					changeHref: changeHref('where'),
 					changes: 'state you work from'
 				},
-				{
-					label: 'Timezone',
-					value: timezoneName || NOT_ANSWERED,
-					changeHref: changeHref('where'),
-					changes: 'timezone'
-				}
+				timezoneRow
 			]
 		}
 	]);
@@ -199,6 +202,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 					lastName: answers.lastName,
 					workState: workStateCode(answers.workStateName),
 					timezone: answers.timezone,
+					practiceCount: identity?.practiceCount,
 					...signupDraft.source
 				})
 			}
@@ -331,6 +335,10 @@ import { routeRequest } from '#lib/bffRoute.js';
 {/snippet}
 
 {#snippet declaration()}
+	{#if signupDraft.isAnother}
+		<!-- #4864: what the Privacy Policy says of each Practice a person works at. -->
+		<p>Other Practices you work at can't see this one.</p>
+	{/if}
 	<!--
 		#1547 (ADR-0053): the Practice agrees through its Owner by this
 		sentence, joined to the button as its accessible description --

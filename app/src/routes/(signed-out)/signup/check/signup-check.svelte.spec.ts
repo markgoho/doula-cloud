@@ -282,7 +282,7 @@ describe('signing up when the account half-landed (#745)', () => {
  * nothing asks her for, or makes, a credential.
  */
 describe('creating the Practice when already signed in (#3377)', () => {
-	const identity = { email: 'priya@example.com', firstName: 'Priya', lastName: 'Sharma' };
+	const identity = { email: 'priya@example.com', firstName: 'Priya', lastName: 'Sharma', workState: 'NY', practiceCount: 0 };
 
 	beforeEach(() => {
 		signupDraft.setIdentity(identity);
@@ -326,9 +326,35 @@ describe('creating the Practice when already signed in (#3377)', () => {
 		expect(testPage.getByRole('link', { name: 'Enter a password' }).elements()).toHaveLength(0);
 	});
 
-	it('offers the way to the Practice, and nothing to press again, when there is one already (#3404)', async () => {
+	it('asks a person who works at a Practice for the new one alone, and says the others cannot see it (#4864)', async () => {
+		signupDraft.setIdentity({ ...identity, practiceCount: 1 });
 		await setup();
-		const message = 'You already belong to a Practice.';
+
+		const changes = testPage.getByRole('link', { name: /^Change/ }).elements();
+		expect(changes.map((link) => link.getAttribute('href'))).toEqual([
+			'/signup/practice?from=check',
+			'/signup/where?from=check'
+		]);
+		await expect.element(testPage.getByText('2 of 2 steps completed')).toBeVisible();
+		await expect.element(testPage.getByText("Other Practices you work at can't see this one.")).toBeVisible();
+
+		globalFetch.mockResolvedValueOnce(jsonResponse({ practiceId: 'practice-2' }, 201));
+		await create();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/practices/practice-2'));
+		expect(sentBody()).toMatchObject({ practiceCount: 1, firstName: 'Priya', lastName: 'Sharma', workState: 'NY' });
+	});
+
+	it('says nothing of other Practices to a person who has none', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText('priya@example.com')).toBeVisible();
+		expect(testPage.getByText(/Other Practices/).elements()).toHaveLength(0);
+	});
+
+	it('offers the way to the Practice, and nothing to press again, when it may be made already (#3404, #4864)', async () => {
+		await setup();
+		const message = 'Your Practices have changed since you started. This one may already be set up.';
 		globalFetch.mockResolvedValueOnce(jsonResponse({ code: 'ALREADY_IN_A_PRACTICE', message }, 409));
 		await create();
 

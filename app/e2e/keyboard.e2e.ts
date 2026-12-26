@@ -314,7 +314,7 @@ test('A contractor Doula reaches the explainer\'s "Set up a Practice" link, with
 		'the "Set up a Practice" link on the contractor Doula\'s Add a Client door'
 	);
 	await page.keyboard.press('Enter');
-	await expect(page).toHaveURL(/\/signup$/);
+	await expect(page).toHaveURL(/\/signup\/practice$/);
 });
 
 /*

@@ -36,6 +36,7 @@ import type { FormError } from '#lib/formSubmission.svelte.js';
 import { CHANGE_QUERY } from '#lib/intakeJourney.js';
 import { passwordRefusal } from '#lib/passwordRule.js';
 import { TIMEZONE_NEEDED, detectTimezone } from '#lib/timezones.js';
+import { workStateName } from '#lib/workStates.js';
 
 /**
  * Ends the session of a person who is signed in and is not who the journey
@@ -117,6 +118,20 @@ export const SIGNUP_STEPS: readonly SignupStep[] = [
 		fieldIds: [FIELD_IDS.workState, FIELD_IDS.timezone]
 	}
 ];
+
+/**
+ * The pages for a person who works at a Practice already (#4864): the new
+ * Practice's name and its timezone. Their name and the state they work from
+ * are one answer across Practices, changed on Your account.
+ */
+const ANOTHER_STEPS: readonly SignupStep[] = SIGNUP_STEPS.filter(({ id }) => id !== 'you').map((step) =>
+	step.id === 'where' ? { ...step, label: 'Timezone' } : step
+);
+
+/**
+Where /signup sends a person who is asked nothing about themselves.
+*/
+export const ANOTHER_START_HREF = resolve('/(signed-out)/signup/practice');
 
 export const CHECK_HREF = resolve('/(signed-out)/signup/check');
 
@@ -212,6 +227,11 @@ export interface SignedInIdentity {
 	email: string;
 	firstName: string;
 	lastName: string;
+	workState: string;
+	/**
+	How many Practices they work at now (#4864).
+	*/
+	practiceCount: number;
 }
 
 export class SignupDraft {
@@ -249,10 +269,18 @@ export class SignupDraft {
 	}
 
 	/**
+	Whether this Practice is one more for a person who works at one already (#4864).
+	*/
+	get isAnother(): boolean {
+		return (this.identity?.practiceCount ?? 0) > 0;
+	}
+
+	/**
 	 * Takes in who is signed in. Her address is the identity's, whatever an
 	 * earlier signed-out draft held, and her name opens on what a Staff row
 	 * already holds unless she has typed one. Nobody signed in clears the
-	 * address the last identity left.
+	 * address the last identity left. A person who works at a Practice is not
+	 * asked their name or state (#4864), so both are what the account holds.
 	 */
 	setIdentity(identity: SignedInIdentity | undefined): void {
 		const previous = this.identity;
@@ -263,6 +291,12 @@ export class SignupDraft {
 				firstName: this.answers.firstName || identity.firstName,
 				lastName: this.answers.lastName || identity.lastName
 			});
+			if (this.isAnother)
+				this.update({
+					firstName: identity.firstName,
+					lastName: identity.lastName,
+					workStateName: workStateName(identity.workState)
+				});
 			this.password = '';
 		} else if (previous) {
 			this.update({ email: '' });
@@ -333,8 +367,12 @@ function isOnStep(refusal: FormError, id: SignupStepId): boolean {
 /**
 The rail's data. No `current` on the check page.
 */
-export function railSteps(currentId: SignupStepId | undefined, visited: readonly SignupStepId[]): JourneyStep[] {
-	return SIGNUP_STEPS.map((step) => ({
+export function railSteps(
+	currentId: SignupStepId | undefined,
+	visited: readonly SignupStepId[],
+	isAnother = false
+): JourneyStep[] {
+	return (isAnother ? ANOTHER_STEPS : SIGNUP_STEPS).map((step) => ({
 		label: step.label,
 		href: step.href,
 		status: step.id === currentId ? 'current' : (visited.includes(step.id) ? 'completed' : 'todo')

@@ -55,7 +55,7 @@
 	let { stepId, question, hint, outcome, validate, controls }: Properties = $props();
 
 	const isFromCheck = $derived(page.url.searchParams.get(CHANGE_PARAMETER) === CHANGE_VALUE);
-	const steps = $derived(railSteps(stepId, signupDraft.visited));
+	const steps = $derived(railSteps(stepId, signupDraft.visited, signupDraft.isAnother));
 
 	// Opened on what the check page's button was refused for, when that
 	// refusal belongs to a control on this page (#2049).

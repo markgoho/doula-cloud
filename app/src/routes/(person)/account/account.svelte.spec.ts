@@ -294,6 +294,20 @@ describe('the account summary', () => {
 		expect(testPage.getByText(/Last confirmed/).elements()).toHaveLength(0);
 	});
 
+	it('names each Practice and what they are there, and offers to set up another (#4864)', async () => {
+		await setup({
+			sessionResponse: jsonResponse({
+				...session,
+				memberships: [{ ...session.memberships[0], roles: ['doula'], employmentType: 'contractor' }]
+			})
+		});
+
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Practices' })).toBeVisible();
+		await expect.element(testPage.getByText('Riverside Doula Collective')).toBeVisible();
+		await expect.element(testPage.getByText('Doula, contractor')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Set up another Practice' })).toHaveAttribute('href', '/signup');
+	});
+
 	it('links a doula to Program enrollments at each Practice where they work as one (#3468)', async () => {
 		await setup({
 			sessionResponse: jsonResponse({
