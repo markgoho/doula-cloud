@@ -64,7 +64,7 @@ to put a name down.
 		</p>
 		<p>
 			You use the Credit the day you add a birth for a client who's hired you, even if the birth is months away. If a client comes back for another baby, that's a new
-			Credit. Postpartum care you sell on its own uses its own Credit.
+			Credit. If you only do the postpartum care, that's one Credit too.
 		</p>
 		<p>
 			It's {price} a birth whatever you charge. Adding another doula to your practice doesn't change what you pay, and
